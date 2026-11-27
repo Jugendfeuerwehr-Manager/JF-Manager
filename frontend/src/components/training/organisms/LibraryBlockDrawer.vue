@@ -12,9 +12,9 @@
     <p v-else-if="error" class="library-drawer__state" role="alert">{{ error }}</p>
 
     <article v-else-if="block" class="library-drawer__body">
-      <div v-if="canManage || canDelete" class="library-drawer__actions">
+      <div v-if="block.can_edit || canDelete" class="library-drawer__actions">
         <RouterLink
-          v-if="canManage"
+          v-if="block.can_edit"
           :to="{ name: 'training-library-edit', params: { id: block.id } }"
           class="p-button p-button-outlined p-component library-drawer__link"
         >
@@ -120,7 +120,7 @@ import type { LibraryBlockDetail, LibraryBlockUsageSession } from '@/types/train
 
 const USAGE_PREVIEW = 5
 
-const props = defineProps<{ blockId: number | null; canManage: boolean; canDelete: boolean }>()
+const props = defineProps<{ blockId: number | null; canDelete: boolean }>()
 const emit = defineEmits<{ close: []; deleted: [id: number] }>()
 
 const libraryStore = useLibraryStore()

@@ -183,3 +183,39 @@ class LibrarySearchTests(TestCase):
 
     def test_anonymous_users_get_no_facets(self):
         self.assertIn(client_for().get(f"{URL}facets/").status_code, (401, 403))
+
+
+class LibraryDepartmentContributorTests(TestCase):
+    """Department roles with the library right contribute (PR #35); the page offers what they may do."""
+
+    def setUp(self):
+        from django.contrib.auth.models import Group as AuthGroup
+
+        from departments.models import UserDepartmentRole
+
+        self.department = Department.objects.create(name="A", code="a")
+        group = AuthGroup.objects.create(name="Bibliothek in Abteilung")
+        group.permissions.add(Permission.objects.get(codename="can_manage_library"))
+        self.contributor = get_user_model().objects.create_user(username="ajw")
+        UserDepartmentRole.objects.create(user=self.contributor, department=self.department).groups.add(group)
+        self.central = Item.objects.create(name="Feuerwehrleine")
+        self.foreign = LibraryBlock.objects.create(title="Fremd")
+
+    def test_contributor_adds_material_and_edits_only_own_blocks(self):
+        client = client_for(self.contributor)
+        self.assertEqual(client.get(f"{URL}material_options/").status_code, 200)
+        response = client.post(URL, {"title": "Eigen", "materials": [{"item": self.central.pk}]}, format="json")
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertTrue(client.get(f"{URL}{response.data['id']}/").data["can_edit"])
+        self.assertFalse(client.get(f"{URL}{self.foreign.pk}/").data["can_edit"])
+        self.assertEqual(client.patch(f"{URL}{self.foreign.pk}/", {"title": "x"}, format="json").status_code, 403)
+
+    def test_facets_report_what_the_page_may_offer(self):
+        rights = client_for(self.contributor).get(f"{URL}facets/").data["rights"]
+        self.assertEqual(rights, {"create": True, "manage": False, "delete": False})
+        reader = client_for(get_user_model().objects.create_user(username="leser2"))
+        self.assertEqual(
+            reader.get(f"{URL}facets/").data["rights"], {"create": False, "manage": False, "delete": False}
+        )
+        admin = client_for(get_user_model().objects.create_superuser(username="root"))
+        self.assertEqual(admin.get(f"{URL}facets/").data["rights"], {"create": True, "manage": True, "delete": True})

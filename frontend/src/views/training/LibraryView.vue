@@ -5,9 +5,9 @@
         <p class="library__eyebrow">Ausbildung</p>
         <h1 class="library__title">Übungsbibliothek</h1>
       </div>
-      <div v-if="canManage" class="library__header-actions">
-        <Button label="Verwalten" icon="pi pi-folder" severity="secondary" outlined @click="showManage = true" />
-        <RouterLink :to="{ name: 'training-library-new' }" class="p-button p-component library__new">
+      <div v-if="canManage || canCreate" class="library__header-actions">
+        <Button v-if="canManage" label="Verwalten" icon="pi pi-folder" severity="secondary" outlined @click="showManage = true" />
+        <RouterLink v-if="canCreate" :to="{ name: 'training-library-new' }" class="p-button p-component library__new">
           <i class="pi pi-plus" aria-hidden="true"></i>
           <span>Neuer Baustein</span>
         </RouterLink>
@@ -105,7 +105,7 @@
           <div class="library__empty-actions">
             <Button v-if="filterCount" label="Filter entfernen" severity="secondary" outlined @click="clearFacets" />
             <RouterLink
-              v-if="canManage"
+              v-if="canCreate"
               :to="{ name: 'training-library-new', query: search ? { title: search.trim() } : {} }"
               class="p-button p-component"
             >
@@ -164,7 +164,6 @@
 
     <LibraryBlockDrawer
       :block-id="openBlockId"
-      :can-manage="canManage"
       :can-delete="canDelete"
       @close="closeBlock"
       @deleted="onDeleted"
@@ -192,18 +191,18 @@ import { usageLabel } from '@/components/training/utils/libraryLabels'
 import {
   DURATION_LABELS, LIBRARY_PAGE_SIZE, ORDERING_OPTIONS, ORIGIN_LABELS, USAGE_LABELS, useLibraryQuery,
 } from '@/composables/useLibraryQuery'
-import { useAuthStore } from '@/stores/auth'
 import { useLibraryStore } from '@/stores/library'
 
 const route = useRoute()
 const router = useRouter()
-const auth = useAuthStore()
 const libraryStore = useLibraryStore()
 const { search, category, tags, duration, usage, origin, ordering, page, view, apiQuery, filterCount, reset } = useLibraryQuery()
 
-// Reading is open to everyone signed in; the backend still decides every write.
-const canManage = computed(() => auth.hasPerm('training.can_manage_library'))
-const canDelete = computed(() => canManage.value && auth.hasPerm('training.delete_libraryblock'))
+// Reading is open to everyone signed in. The backend reports what the page may offer
+// (department roles may add blocks, PR #35) and still decides every write.
+const canCreate = computed(() => libraryStore.facets?.rights.create ?? false)
+const canManage = computed(() => libraryStore.facets?.rights.manage ?? false)
+const canDelete = computed(() => libraryStore.facets?.rights.delete ?? false)
 
 const searchInput = ref<HTMLInputElement | null>(null)
 const showManage = ref(false)

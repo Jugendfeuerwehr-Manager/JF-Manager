@@ -8,13 +8,13 @@
       <h1 class="library-edit__title">{{ heading }}</h1>
     </header>
 
-    <Message v-if="!canManage" severity="warn" :closable="false">
-      Für das Bearbeiten der Bibliothek fehlt dir das Recht „Gemeinsame Bibliothek pflegen“.
-    </Message>
-    <div v-else-if="loading" class="library-edit__state" role="status">
+    <div v-if="loading" class="library-edit__state" role="status">
       <ProgressSpinner style="width: 2.5rem; height: 2.5rem" aria-label="Baustein wird geladen" />
     </div>
     <Message v-else-if="error" severity="error" :closable="false">{{ error }}</Message>
+    <Message v-else-if="block && !block.can_edit" severity="warn" :closable="false">
+      Diesen Baustein dürfen nur die Bibliotheksredaktion und die Person ändern, die ihn angelegt hat.
+    </Message>
     <section v-else class="library-edit__card">
       <LibraryBlockForm
         :key="block?.id ?? 'new'"
@@ -34,7 +34,6 @@ import Message from 'primevue/message'
 import ProgressSpinner from 'primevue/progressspinner'
 import { useToast } from 'primevue/usetoast'
 import LibraryBlockForm from '@/components/training/molecules/LibraryBlockForm.vue'
-import { useAuthStore } from '@/stores/auth'
 import { useLibraryStore } from '@/stores/library'
 import { getApiErrorMessage } from '@/utils/apiError'
 import type { LibraryBlockDetail } from '@/types/training'
@@ -46,10 +45,8 @@ const props = withDefaults(defineProps<{ blockId?: number | null; initialTitle?:
 
 const router = useRouter()
 const toast = useToast()
-const auth = useAuthStore()
 const libraryStore = useLibraryStore()
 
-const canManage = computed(() => auth.hasPerm('training.can_manage_library'))
 const block = ref<LibraryBlockDetail | null>(null)
 const loading = ref(false)
 const error = ref<string | null>(null)

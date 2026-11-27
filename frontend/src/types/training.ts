@@ -82,6 +82,8 @@ export interface LibraryBlockDetail {
   media: TrainingMedia[]
   usage_count: number
   last_used_date: string | null
+  /** Global library editors, or the author with the right from a department role. */
+  can_edit: boolean
 }
 
 export interface LibraryBlockCreate {
@@ -128,6 +130,8 @@ export interface LibraryFacets {
   duration: Record<LibraryDurationBucket, number>
   usage: Record<LibraryUsageFilter, number>
   origin: Record<LibraryOriginFilter, number>
+  /** What the page may offer; the backend still decides every request. */
+  rights: { create: boolean; manage: boolean; delete: boolean }
 }
 
 // Federation export/import

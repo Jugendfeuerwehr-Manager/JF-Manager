@@ -21,7 +21,7 @@ const detail: LibraryBlockDetail = {
   id: 4, export_uuid: 'u', title: 'Mastwurf', description: 'Kurz', content: '<p>Ablauf</p>',
   learning_objective: 'Ziel', safety_notes: '', materials: [{ id: 1, item: null, variant: null, quantity: 2, label: 'Rundholz' }],
   default_duration_minutes: 30, category: null, tags: [], color: '', nextcloud_folder_url: '', is_public: false,
-  source_instance_url: '', created_by: null, created_at: '', updated_at: '', media: [], usage_count: 0, last_used_date: null,
+  source_instance_url: '', created_by: null, created_at: '', updated_at: '', media: [], usage_count: 0, last_used_date: null, can_edit: true,
 }
 
 const stubs = {

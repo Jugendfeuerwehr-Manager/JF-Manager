@@ -19,7 +19,7 @@ from jf_manager_backend.html_safety import sanitize_rich_html
 from jf_manager_backend.permissions import OrgWideWritePermission
 from members.models import Attachment
 from training.api.filters import LibraryBlockFilter
-from training.api.permissions import CanManageLibrary
+from training.api.permissions import LIBRARY_PERMISSION, CanManageLibrary, holds_library_permission_in_department
 from training.api.serializers import (
     LibraryBlockCategorySerializer,
     LibraryBlockDetailSerializer,
@@ -61,6 +61,16 @@ def _resize_and_optimise(original_file, filename: str):
     buf.seek(0)
     base = os.path.splitext(filename)[0]
     return buf, f"{base}{ext}"
+
+
+def library_rights(user):
+    """What the page may offer; CanManageLibrary still decides every request."""
+    editor = user.has_perm(LIBRARY_PERMISSION)
+    return {
+        "create": editor or holds_library_permission_in_department(user),
+        "manage": editor,
+        "delete": editor and user.has_perm("training.delete_libraryblock"),
+    }
 
 
 class LibraryBlockCategoryViewSet(viewsets.ModelViewSet):
@@ -126,12 +136,12 @@ class LibraryBlockViewSet(viewsets.ModelViewSet):
         """Counts per category, tag, duration, usage and origin for the current search.
 
         Each group is counted without its own filter, so a selected chip still shows its neighbours."""
-        return Response(facets(self._filtered))
+        return Response({**facets(self._filtered), "rights": library_rights(request.user)})
 
     @action(detail=False, methods=["get"])
     def material_options(self, request):
         """Central inventory items only: library blocks are shared by all departments."""
-        if not request.user.has_perm("training.can_manage_library"):
+        if not library_rights(request.user)["create"]:
             return Response({"detail": "Keine Berechtigung."}, status=status.HTTP_403_FORBIDDEN)
         items = Item.objects.filter(department__isnull=True)
         search = request.query_params.get("search", "").strip()
