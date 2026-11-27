@@ -70,6 +70,9 @@ class LibraryBlock(models.Model):
 
     # Rich-text content (HTML from Tiptap)
     content = models.TextField(blank=True, verbose_name="Inhalt (HTML)")
+    # Same planning fields as a planned block, so one form serves both.
+    learning_objective = models.TextField(blank=True, verbose_name="Lernziel")
+    safety_notes = models.TextField(blank=True, verbose_name="Sicherheitshinweise")
 
     default_duration_minutes = models.PositiveIntegerField(
         default=15,
@@ -121,3 +124,38 @@ class LibraryBlock(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class LibraryBlockMaterial(models.Model):
+    """Material need of a library block; copied into the planned block, never books stock.
+
+    The library is shared by all departments, so only central inventory items
+    (department=NULL) are linked; anything else is kept as free text."""
+
+    class Meta:
+        verbose_name = "Materialbedarf (Bibliothek)"
+        verbose_name_plural = "Materialbedarfe (Bibliothek)"
+        ordering = ["pk"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(quantity__gte=1), name="training_library_material_positive_quantity"
+            ),
+        ]
+
+    block = models.ForeignKey(LibraryBlock, on_delete=models.CASCADE, related_name="materials")
+    item = models.ForeignKey(
+        "inventory.Item", on_delete=models.SET_NULL, null=True, blank=True, related_name="+", verbose_name="Artikel"
+    )
+    variant = models.ForeignKey(
+        "inventory.ItemVariant",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name="Variante",
+    )
+    quantity = models.PositiveIntegerField(default=1, verbose_name="Menge")
+    label = models.CharField(max_length=200, blank=True, verbose_name="Bezeichnung")
+
+    def __str__(self):
+        return f"{self.quantity} × {self.label}"

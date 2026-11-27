@@ -1,4 +1,4 @@
-from .library_block import LibraryBlock, LibraryBlockCategory, LibraryBlockTag
+from .library_block import LibraryBlock, LibraryBlockCategory, LibraryBlockMaterial, LibraryBlockTag
 from .training_block import BlockKind, TrainingBlock, TrainingBlockMaterial
 from .training_debrief import TrainingDebrief
 from .training_media import TrainingMedia
@@ -9,6 +9,7 @@ __all__ = [
     "BlockKind",
     "LibraryBlock",
     "LibraryBlockCategory",
+    "LibraryBlockMaterial",
     "LibraryBlockTag",
     "TrainingBlock",
     "TrainingBlockMaterial",

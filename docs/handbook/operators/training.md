@@ -48,6 +48,10 @@ Das **Handout** (Drucken oder PDF) enthält Version und Stand, den Ablauf, je St
 
 In der Bibliothek pflegst du wiederverwendbare Inhalte mit Kategorien, Tags und einer Standarddauer. Ein Bibliotheksbaustein wird beim Einfügen in die Übung kopiert; spätere Änderungen in der Bibliothek verändern geplante Übungen nicht.
 
+Die Suche oben durchsucht Titel, Kurzbeschreibung, Inhalt, Lernziel, Tags, Kategorie und Material (Tastenkürzel **Strg K** bzw. **⌘ K**). Darunter wählst du eine Kategorie; links grenzt du nach Dauer, Tags, Verwendung („noch nie verwendet“, „länger als 6 Monate nicht“) und Herkunft ein. Die Zahlen neben jedem Filter zeigen, wie viele Bausteine du damit findest. Suche und Filter stehen in der Adresse, du kannst sie also als Link weitergeben. Ein Klick auf einen Baustein öffnet ihn zum Lesen mit Inhalt, Lernziel, Sicherheitshinweisen, Material, Bildern und den Übungen, in denen er schon eingeplant war; **Bearbeiten** führt von dort ins Formular.
+
+Bibliothek und Planer nutzen dasselbe Formular für einen Baustein: Titel, Dauer, Farbe, Nextcloud-Ordner, Inhalt, Lernziel, Sicherheitshinweise, Material sowie Bilder und Anhänge. Beim Einfügen in eine Übung werden Lernziel, Sicherheitshinweise und Material mitkopiert. Weil die Bibliothek allen Abteilungen gehört, lassen sich dort nur zentrale Inventarartikel verknüpfen; Artikel einer Abteilung bleiben als Freitext stehen, auch wenn du einen Baustein aus dem Planer **In Bibliothek speichern**st. Kategorien, Tags sowie Import und Export findest du unter **Verwalten**.
+
 Im Planer öffnest du die Bibliothek mit **Bibliothek** als Seitenleiste. Ziehe einen Baustein in die Bahn einer Gruppe und an die gewünschte Uhrzeit, oder tippe ihn an, um ihn einzufügen. Die Breite der Leiste lässt sich am Rand ziehen (oder per Pfeiltasten ändern) und wird gemerkt; auf großen Bildschirmen zeigt sie Beschreibung, Tags und Nutzung in zwei Spalten.
 
 ![Ein Bibliotheksbaustein wird in eine Gruppenbahn gezogen](../images/planner-drag.gif)

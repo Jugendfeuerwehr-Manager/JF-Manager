@@ -2,6 +2,9 @@ import { describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import BlockEditDialog from '../BlockEditDialog.vue'
+import BlockFormFields from '../BlockFormFields.vue'
+import { useLibraryStore } from '@/stores/library'
+import type { LibraryBlockDetail } from '@/types/training'
 import { useTrainingPlannerStore } from '@/stores/trainingPlanner'
 
 vi.mock('primevue/usetoast', () => ({ useToast: () => ({ add: vi.fn() }) }))
@@ -62,5 +65,28 @@ describe('BlockEditDialog linked stations', () => {
     await wrapper.findAll('button').find((b) => b.text() === 'Übernehmen')!.trigger('click')
     await flushPromises()
     expect(update.mock.calls[0]![1]).not.toHaveProperty('station_key')
+  })
+})
+
+describe('BlockEditDialog shared form', () => {
+  it('edits the same content fields as the library and saves them there', async () => {
+    const { wrapper } = await open(1)
+    const fields = wrapper.findComponent(BlockFormFields)
+    expect(fields.props('blockType')).toBe('training')
+    expect(fields.props('contentLabel')).toBe('Ablauf')
+    fields.vm.$emit('update:modelValue', {
+      ...fields.props('modelValue'),
+      learning_objective: 'Knoten sicher legen',
+      materials: [{ item: null, variant: null, quantity: 3, label: 'Leine' }, { item: null, variant: null, quantity: 1, label: '' }],
+    })
+    await flushPromises()
+    const create = vi.spyOn(useLibraryStore(), 'createBlock').mockResolvedValue({} as LibraryBlockDetail)
+    await wrapper.findAll('button').find((b) => b.text() === 'In Bibliothek speichern')!.trigger('click')
+    await flushPromises()
+    expect(create.mock.calls[0]![0]).toEqual({
+      title: 'Knotenkunde', content: '<p>Ablauf</p>', default_duration_minutes: 25, color: '', nextcloud_folder_url: '',
+      learning_objective: 'Knoten sicher legen', safety_notes: '',
+      materials: [{ item: null, variant: null, quantity: 3, label: 'Leine' }],
+    })
   })
 })

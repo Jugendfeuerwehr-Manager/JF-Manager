@@ -4,6 +4,11 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+### Neu
+
+- **Übungsbibliothek neu gestaltet:** zentrale Suche über Titel, Inhalt, Tags, Kategorie und Material, Kategorie-Chips und Filter für Dauer, Tags, Verwendung und Herkunft mit Trefferzahlen, Karten- oder Listenansicht, Sortierung nach letzter Verwendung. Ein Baustein öffnet sich zum Lesen (mit Verwendungen); Bearbeiten hat eine eigene Seite. Kategorien, Tags und Import/Export liegen unter **Verwalten**.
+- **Ein Formular für Bausteine:** Bibliothek und Planer bearbeiten dieselben Felder. Bibliotheksbausteine haben jetzt Lernziel, Sicherheitshinweise und Material; beim Einplanen werden sie mitkopiert. In der Bibliothek lassen sich nur zentrale Inventarartikel verknüpfen, alles andere bleibt Freitext.
+
 ## [3.4.1] – 2026-11-25
 
 ### Hinweise zum Update

@@ -1,9 +1,13 @@
 """Serializers for LibraryBlock, LibraryBlockCategory, LibraryBlockTag."""
 
+from django.db import transaction
 from rest_framework import serializers
 
 from jf_manager_backend.html_safety import SanitizedHTMLField
-from training.models import LibraryBlock, LibraryBlockCategory, LibraryBlockTag, TrainingMedia
+from training.library import MATERIAL_LIMIT, replace_materials
+from training.models import LibraryBlock, LibraryBlockCategory, LibraryBlockMaterial, LibraryBlockTag, TrainingMedia
+
+from .material import MaterialSerializer
 
 
 class LibraryBlockCategorySerializer(serializers.ModelSerializer):
@@ -31,12 +35,21 @@ class TrainingMediaSerializer(serializers.ModelSerializer):
         return obj.url
 
 
+class LibraryMaterialSerializer(MaterialSerializer):
+    """Same rows as a planned block; department items are stored as free text (see training.library)."""
+
+    class Meta(MaterialSerializer.Meta):
+        model = LibraryBlockMaterial
+
+
 class LibraryBlockListSerializer(serializers.ModelSerializer):
     category_name = serializers.CharField(source="category.name", read_only=True)
     category_color = serializers.CharField(source="category.color", read_only=True)
     tags = LibraryBlockTagSerializer(many=True, read_only=True)
     usage_count = serializers.IntegerField(read_only=True, default=0)
     last_used_date = serializers.DateField(read_only=True, allow_null=True, default=None)
+    media_count = serializers.IntegerField(read_only=True, default=0)
+    material_count = serializers.IntegerField(read_only=True, default=0)
 
     class Meta:
         model = LibraryBlock
@@ -52,9 +65,12 @@ class LibraryBlockListSerializer(serializers.ModelSerializer):
             "tags",
             "color",
             "is_public",
+            "source_instance_url",
             "created_at",
             "usage_count",
             "last_used_date",
+            "media_count",
+            "material_count",
         ]
 
 
@@ -77,6 +93,9 @@ class LibraryBlockDetailSerializer(serializers.ModelSerializer):
         required=False,
     )
     media = serializers.SerializerMethodField()
+    materials = LibraryMaterialSerializer(many=True, required=False)
+    usage_count = serializers.IntegerField(read_only=True, default=0)
+    last_used_date = serializers.DateField(read_only=True, allow_null=True, default=None)
 
     class Meta:
         model = LibraryBlock
@@ -86,6 +105,9 @@ class LibraryBlockDetailSerializer(serializers.ModelSerializer):
             "title",
             "description",
             "content",
+            "learning_objective",
+            "safety_notes",
+            "materials",
             "default_duration_minutes",
             "category",
             "category_id",
@@ -99,8 +121,15 @@ class LibraryBlockDetailSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
             "media",
+            "usage_count",
+            "last_used_date",
         ]
         read_only_fields = ["export_uuid", "created_by", "created_at", "updated_at"]
+
+    def validate_materials(self, value):
+        if len(value) > MATERIAL_LIMIT:
+            raise serializers.ValidationError(f"Höchstens {MATERIAL_LIMIT} Materialpositionen je Baustein.")
+        return value
 
     def get_media(self, obj):
         from django.contrib.contenttypes.models import ContentType
@@ -109,20 +138,27 @@ class LibraryBlockDetailSerializer(serializers.ModelSerializer):
         qs = TrainingMedia.objects.filter(content_type=ct, object_id=obj.pk)
         return TrainingMediaSerializer(qs, many=True, context=self.context).data
 
+    @transaction.atomic
     def update(self, instance, validated_data):
         tags = validated_data.pop("tags", None)
+        materials = validated_data.pop("materials", None)
         instance = super().update(instance, validated_data)
         if tags is not None:
             instance.tags.set(tags)
+        if materials is not None:
+            replace_materials(instance, materials)
         return instance
 
+    @transaction.atomic
     def create(self, validated_data):
         tags = validated_data.pop("tags", [])
+        materials = validated_data.pop("materials", [])
         request = self.context.get("request")
         if request and request.user.is_authenticated:
             validated_data["created_by"] = request.user
         instance = super().create(validated_data)
         instance.tags.set(tags)
+        replace_materials(instance, materials)
         return instance
 
 
@@ -146,8 +182,17 @@ class LibraryBlockExportSerializer(serializers.ModelSerializer):
             "tags",
             "color",
             "nextcloud_folder_url",
+            "learning_objective",
+            "safety_notes",
+            "materials",
             "media",
         ]
+
+    materials = serializers.SerializerMethodField()
+
+    def get_materials(self, obj):
+        # Inventory ids are local to an installation; only name and quantity travel.
+        return [{"label": row.label, "quantity": row.quantity} for row in obj.materials.all()]
 
     def get_tags(self, obj):
         return list(obj.tags.values_list("name", flat=True))

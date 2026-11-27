@@ -1,8 +1,10 @@
 """Django-filter FilterSets for Training API."""
 
+from django.db.models import Q
 from django_filters import rest_framework as filters
 
-from training.models import LibraryBlock, TrainingBlock, TrainingSession
+from training.library import DURATION_BUCKETS, duration_q, origin_q, usage_q
+from training.models import LibraryBlock, LibraryBlockTag, TrainingBlock, TrainingSession
 
 
 class TrainingSessionFilter(filters.FilterSet):
@@ -31,8 +33,13 @@ class TrainingBlockFilter(filters.FilterSet):
 
 
 class LibraryBlockFilter(filters.FilterSet):
+    """Library search: one text query plus facets. Values of one facet are OR-ed, facets are AND-ed."""
+
     category = filters.NumberFilter(field_name="category__id")
-    tag = filters.NumberFilter(field_name="tags__id")
+    tag = filters.ModelMultipleChoiceFilter(field_name="tags", queryset=LibraryBlockTag.objects.all())
+    duration = filters.MultipleChoiceFilter(choices=[(key, key) for key in DURATION_BUCKETS], method="filter_duration")
+    usage = filters.MultipleChoiceFilter(choices=[("unused", "unused"), ("stale", "stale")], method="filter_usage")
+    origin = filters.MultipleChoiceFilter(choices=[("own", "own"), ("imported", "imported")], method="filter_origin")
     is_public = filters.BooleanFilter()
     search = filters.CharFilter(method="filter_search")
 
@@ -41,6 +48,24 @@ class LibraryBlockFilter(filters.FilterSet):
         fields = ["category", "tag", "is_public"]
 
     def filter_search(self, queryset, name, value):
-        from django.db.models import Q
+        value = value.strip()
+        if not value:
+            return queryset
+        return queryset.filter(
+            Q(title__icontains=value)
+            | Q(description__icontains=value)
+            | Q(content__icontains=value)
+            | Q(learning_objective__icontains=value)
+            | Q(tags__name__icontains=value)
+            | Q(category__name__icontains=value)
+            | Q(materials__label__icontains=value)
+        ).distinct()
 
-        return queryset.filter(Q(title__icontains=value) | Q(description__icontains=value))
+    def filter_duration(self, queryset, name, value):
+        return queryset.filter(duration_q(value)) if value else queryset
+
+    def filter_usage(self, queryset, name, value):
+        return queryset.filter(usage_q(value)) if value else queryset
+
+    def filter_origin(self, queryset, name, value):
+        return queryset.filter(origin_q(value)) if value else queryset

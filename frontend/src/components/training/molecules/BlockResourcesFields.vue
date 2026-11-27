@@ -1,7 +1,7 @@
 <template>
   <fieldset class="resources">
-    <legend>Ausbilder und Material</legend>
-    <div class="field">
+    <legend>{{ showInstructors ? 'Ausbilder und Material' : 'Material' }}</legend>
+    <div v-if="showInstructors" class="field">
       <label for="block-instructors">Ausbilder</label>
       <MultiSelect
         input-id="block-instructors"
@@ -20,7 +20,7 @@
 
     <div class="field">
       <span class="resources__label" id="block-materials-label">Materialbedarf</span>
-      <p class="resources__hint">Nur Planung: Bestand und Verfügbarkeit im Inventar ändern sich nicht.</p>
+      <p class="resources__hint">{{ materialHint }}</p>
       <ul v-if="materials.length" class="resources__materials" aria-labelledby="block-materials-label">
         <li v-for="(row, index) in materials" :key="index" class="resources__material">
           <AutoComplete
@@ -74,7 +74,21 @@ import Select from 'primevue/select'
 import { trainingSessionsApi } from '@/api/training'
 import type { BlockMaterial, InstructorMini, MaterialOption } from '@/types/training'
 
-const props = defineProps<{ sessionId: number | null; instructors: InstructorMini[]; materials: BlockMaterial[] }>()
+interface Props {
+  sessionId: number | null
+  instructors?: InstructorMini[]
+  materials: BlockMaterial[]
+  /** Library blocks have no session: they search central items and plan no instructors. */
+  searchMaterials?: (query: string) => Promise<MaterialOption[]>
+  showInstructors?: boolean
+  materialHint?: string
+}
+const props = withDefaults(defineProps<Props>(), {
+  instructors: () => [],
+  searchMaterials: undefined,
+  showInstructors: true,
+  materialHint: 'Nur Planung: Bestand und Verfügbarkeit im Inventar ändern sich nicht.',
+})
 const emit = defineEmits<{ 'update:instructors': [value: InstructorMini[]]; 'update:materials': [value: BlockMaterial[]] }>()
 
 const options = ref<InstructorMini[]>([])
@@ -92,7 +106,7 @@ const instructorChoices = computed(() => {
 })
 
 async function loadInstructors() {
-  if (!props.sessionId || props.sessionId < 0) return
+  if (!props.showInstructors || !props.sessionId || props.sessionId < 0) return
   loadingInstructors.value = true
   instructorError.value = ''
   try {
@@ -108,10 +122,15 @@ function setInstructors(ids: number[]) {
   emit('update:instructors', instructorChoices.value.filter((o) => ids.includes(o.id)))
 }
 
+async function findMaterials(query: string): Promise<MaterialOption[]> {
+  if (props.searchMaterials) return props.searchMaterials(query)
+  if (!props.sessionId) return []
+  return (await trainingSessionsApi.materialOptions(props.sessionId, query)).data
+}
+
 async function search(query: string) {
-  if (!props.sessionId) return
   try {
-    suggestions.value = (await trainingSessionsApi.materialOptions(props.sessionId, query)).data
+    suggestions.value = await findMaterials(query)
     for (const option of suggestions.value) known.value.set(option.id, option)
   } catch {
     suggestions.value = []

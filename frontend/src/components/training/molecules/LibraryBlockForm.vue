@@ -1,136 +1,86 @@
 <template>
-  <div class="library-block-form">
-    <div class="form-layout" :class="{ 'with-panel': showAssetPanel }">
-      <!-- Main form fields -->
-      <div class="form-main">
-        <div class="field">
-          <label for="lb-title">Titel *</label>
-          <InputText id="lb-title" v-model="form.title" :invalid="!form.title && submitted" class="w-full" />
-          <small v-if="!form.title && submitted" class="p-error">Bitte Titel eingeben</small>
-        </div>
-
+  <form class="library-block-form" novalidate @submit.prevent="submit">
+    <BlockFormFields
+      v-model="content"
+      block-type="library"
+      id-prefix="lb"
+      :block-id="currentBlockId"
+      :submitted="submitted"
+      :search-materials="libraryStore.searchMaterials"
+      material-hint="Nur zentrale Inventarartikel lassen sich verknüpfen, alles andere bleibt Freitext. Beim Einplanen wird die Liste in den Trainingsblock übernommen."
+    >
+      <template #facts>
         <div class="field">
           <label for="lb-description">Kurzbeschreibung</label>
-          <Textarea id="lb-description" v-model="form.description" rows="2" class="w-full" />
+          <Textarea id="lb-description" v-model="meta.description" rows="2" auto-resize class="w-full" />
+          <small class="field-hint">Erscheint auf der Karte und in Suchtreffern.</small>
         </div>
-
-        <div class="field-row">
-          <div class="field">
-            <label>Kategorie</label>
-            <Select
-              v-model="form.category_id"
-              :options="categories"
-              option-label="name"
-              option-value="id"
-              show-clear
-              placeholder="Keine Kategorie"
-              class="w-full"
-            />
-          </div>
-
-          <div class="field">
-            <label>Dauer (Min.)</label>
-            <InputNumber v-model="form.default_duration_minutes" :min="1" :max="480" class="w-full" />
-          </div>
-
-          <div class="field">
-            <label>Farbe</label>
-            <div class="color-picker-row">
-              <input type="color" v-model="form.color" class="color-input" />
-              <span class="color-hint">{{ form.color ?? 'Keine' }}</span>
-            </div>
-          </div>
-        </div>
-
         <div class="field">
-          <label>Tags</label>
+          <label for="lb-category">Kategorie</label>
+          <Select
+            v-model="meta.category_id"
+            input-id="lb-category"
+            :options="categories"
+            option-label="name"
+            option-value="id"
+            show-clear
+            placeholder="Keine Kategorie"
+            class="w-full"
+          />
+        </div>
+        <div class="field">
+          <label for="lb-tags">Tags</label>
           <MultiSelect
-            v-model="form.tag_ids"
+            v-model="meta.tag_ids"
+            input-id="lb-tags"
             :options="tags"
             option-label="name"
             option-value="id"
+            display="chip"
+            filter
             placeholder="Tags auswählen"
             class="w-full"
           />
         </div>
-
-        <div class="field">
-          <label>Nextcloud-Ordner-URL</label>
-          <InputText v-model="form.nextcloud_folder_url" class="w-full" placeholder="https://…" />
+      </template>
+      <template #settings>
+        <div class="field-checkbox">
+          <Checkbox v-model="meta.is_public" input-id="lb-public" binary />
+          <label for="lb-public">
+            <strong>Zum Export freigeben</strong>
+            <span>Andere JF-Manager-Installationen dürfen den Baustein importieren.</span>
+          </label>
         </div>
-
-        <div class="field field-checkbox">
-          <Checkbox v-model="form.is_public" input-id="lb-public" :binary="true" />
-          <label for="lb-public">Öffentlich (für Export freigeben)</label>
-        </div>
-
-        <div class="field">
-          <label>Inhalt</label>
-          <div class="editor-wrapper">
-            <BlockEditor
-              v-model="form.content"
-              :block-type="blockType"
-              :block-id="currentBlockId"
-              placeholder="Ausbildungsinhalt hier beschreiben…"
-              min-height="300px"
-            />
-          </div>
-        </div>
-      </div>
-
-      <!-- Asset panel (shown when blockId exists) -->
-      <div v-if="showAssetPanel" class="form-panel">
-        <AssetPanel :block-type="blockType" :block-id="currentBlockId" />
-      </div>
-    </div>
+      </template>
+    </BlockFormFields>
 
     <div class="form-actions">
-      <Button label="Abbrechen" severity="secondary" outlined @click="emit('cancel')" />
-      <Button
-        :label="initialData ? 'Speichern' : 'Erstellen'"
-        icon="pi pi-check"
-        :loading="saving"
-        @click="submit"
-      />
+      <Button type="button" label="Abbrechen" severity="secondary" outlined @click="emit('cancel')" />
+      <Button type="submit" :label="currentBlockId ? 'Speichern' : 'Erstellen'" icon="pi pi-check" :loading="saving" />
     </div>
-  </div>
+  </form>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue'
-import InputText from 'primevue/inputtext'
-import InputNumber from 'primevue/inputnumber'
+import { ref, watch, onMounted } from 'vue'
 import Textarea from 'primevue/textarea'
 import Select from 'primevue/select'
 import MultiSelect from 'primevue/multiselect'
 import Checkbox from 'primevue/checkbox'
 import Button from 'primevue/button'
-import BlockEditor from '../atoms/BlockEditor.vue'
-import AssetPanel from './AssetPanel.vue'
-import { useLibraryStore } from '@/stores/library'
 import { useToast } from 'primevue/usetoast'
 import { storeToRefs } from 'pinia'
-import type { LibraryBlockDetail, LibraryBlockCreate } from '@/types/training'
-
-/** Internal form state - all fields required to avoid undefined assignment errors */
-interface BlockFormData {
-  title: string
-  description: string
-  content: string
-  default_duration_minutes: number
-  category_id: number | null
-  tag_ids: number[]
-  color: string
-  nextcloud_folder_url: string
-  is_public: boolean
-}
+import BlockFormFields from './BlockFormFields.vue'
+import { useLibraryStore } from '@/stores/library'
+import type { BlockFormValue, LibraryBlockCreate, LibraryBlockDetail } from '@/types/training'
 
 interface Props {
   initialData?: LibraryBlockDetail | null
-  blockType?: 'library' | 'training'
+  /** New block: title taken over from the library search. */
+  initialTitle?: string
 }
 
-const props = withDefaults(defineProps<Props>(), { blockType: 'library' })
+const props = defineProps<Props>()
 const emit = defineEmits<{
   success: [blockId: number]
   cancel: []
@@ -142,61 +92,65 @@ const toast = useToast()
 const submitted = ref(false)
 const currentBlockId = ref<number | null>(props.initialData?.id ?? null)
 
-const form = ref<BlockFormData>({
-  title: '',
-  description: '',
-  content: '',
-  default_duration_minutes: 15,
-  category_id: null,
-  tag_ids: [],
-  color: '',
-  nextcloud_folder_url: '',
-  is_public: false,
-})
+const content = ref<BlockFormValue>({ ...emptyContent(), title: props.initialTitle ?? '' })
+const meta = ref({ description: '', category_id: null as number | null, tag_ids: [] as number[], is_public: false })
 
-const showAssetPanel = computed(() => currentBlockId.value !== null)
-
-onMounted(async () => {
-  await Promise.all([libraryStore.fetchCategories(), libraryStore.fetchTags()])
-  if (props.initialData) populateForm(props.initialData)
-})
-
-watch(() => props.initialData, (data) => {
-  if (data) {
-    populateForm(data)
-    currentBlockId.value = data.id
+function emptyContent(): BlockFormValue {
+  return {
+    title: '', content: '', duration_minutes: 15, color: '', nextcloud_folder_url: '',
+    learning_objective: '', safety_notes: '', materials: [],
   }
-})
+}
 
-function populateForm(data: LibraryBlockDetail) {
-  form.value = {
+function populate(data: LibraryBlockDetail) {
+  currentBlockId.value = data.id
+  content.value = {
     title: data.title,
-    description: data.description ?? '',
     content: data.content ?? '',
-    default_duration_minutes: data.default_duration_minutes ?? 15,
-    category_id: data.category?.id ?? null,
-    tag_ids: data.tags.map((t) => t.id),
+    duration_minutes: data.default_duration_minutes ?? 15,
     color: data.color ?? '',
     nextcloud_folder_url: data.nextcloud_folder_url ?? '',
+    learning_objective: data.learning_objective ?? '',
+    safety_notes: data.safety_notes ?? '',
+    materials: (data.materials ?? []).map((m) => ({ ...m })),
+  }
+  meta.value = {
+    description: data.description ?? '',
+    category_id: data.category?.id ?? null,
+    tag_ids: data.tags.map((t) => t.id),
     is_public: data.is_public,
   }
 }
 
+function payload(): LibraryBlockCreate {
+  const { duration_minutes, materials, ...rest } = content.value
+  return {
+    ...rest,
+    ...meta.value,
+    default_duration_minutes: duration_minutes,
+    materials: materials.filter((m) => m.item || m.label.trim()),
+  }
+}
+
+onMounted(async () => {
+  await Promise.all([libraryStore.fetchCategories(), libraryStore.fetchTags()])
+})
+
+watch(() => props.initialData, (data) => { if (data) populate(data) }, { immediate: true })
+
 async function submit() {
   submitted.value = true
-  if (!form.value.title.trim()) return
-
+  if (!content.value.title.trim()) return
   try {
-    if (props.initialData) {
-      await libraryStore.updateBlock(props.initialData.id, form.value as LibraryBlockCreate)
-      emit('success', props.initialData.id)
-    } else {
-      const block = await libraryStore.createBlock(form.value as LibraryBlockCreate)
-      if (block) {
-        currentBlockId.value = block.id
-        emit('success', block.id)
-      }
+    if (currentBlockId.value) {
+      await libraryStore.updateBlock(currentBlockId.value, payload())
+      emit('success', currentBlockId.value)
+      return
     }
+    const block = await libraryStore.createBlock(payload())
+    if (!block) return
+    currentBlockId.value = block.id
+    emit('success', block.id)
   } catch {
     toast.add({
       severity: 'error',
@@ -209,34 +163,25 @@ async function submit() {
 </script>
 
 <style scoped>
-.form-layout {
+.library-block-form { display: flex; flex-direction: column; gap: var(--jf-space-3); }
+.field { display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; }
+.field > label { font-size: var(--jf-text-sm); font-weight: var(--jf-weight-medium); color: var(--jf-color-text-muted); }
+.field-hint { color: var(--jf-color-text-muted); font-size: var(--jf-text-xs); }
+.field-checkbox {
   display: flex;
-  gap: 1rem;
+  align-items: flex-start;
+  gap: var(--jf-space-1);
+  padding: var(--jf-space-1-5);
+  border-radius: var(--jf-radius-md);
+  background: var(--jf-color-ground);
 }
-.form-layout.with-panel {
-  grid-template-columns: 1fr 280px;
-  display: grid;
-}
-.form-main { flex: 1; display: flex; flex-direction: column; gap: 1rem; }
-.form-panel { width: 280px; flex-shrink: 0; }
-
-.field { display: flex; flex-direction: column; gap: 0.35rem; }
-.field-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; }
-.field-checkbox { flex-direction: row; align-items: center; gap: 0.5rem; }
-.field label { font-size: 0.875rem; font-weight: 500; color: var(--p-text-muted-color); }
-
-.color-picker-row { display: flex; align-items: center; gap: 0.5rem; }
-.color-input { width: 2.5rem; height: 2rem; border: none; background: none; cursor: pointer; }
-.color-hint { font-size: 0.875rem; color: var(--p-text-muted-color); }
-
-.editor-wrapper { min-height: 0; }
-
+.field-checkbox label { display: flex; flex-direction: column; gap: 0.125rem; cursor: pointer; }
+.field-checkbox label span { color: var(--jf-color-text-muted); font-size: var(--jf-text-sm); }
 .form-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 0.75rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--p-content-border-color);
-  margin-top: 1rem;
+  gap: var(--jf-space-1-5);
+  padding-top: var(--jf-space-2);
+  border-top: 1px solid var(--jf-color-border);
 }
 </style>

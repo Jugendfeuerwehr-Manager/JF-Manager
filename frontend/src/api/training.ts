@@ -8,6 +8,8 @@ import type {
   LibraryBlockDetail,
   LibraryBlockExportPackage,
   LibraryBlockList,
+  LibraryFacets,
+  LibraryQuery,
   LibraryBlockTag,
   LibraryBlockUpdate,
   LibraryBlockUsageSession,
@@ -167,9 +169,32 @@ export const trainingBlocksApi = {
 
 // ─── Library API ──────────────────────────────────────────────────────────────
 
+/**
+ * Library search parameters without empty values. Lists are sent as repeated keys
+ * (tag=1&tag=2), as django-filter expects, via LIBRARY_PARAMS_SERIALIZER; the
+ * request interceptor spreads `params`, so they must stay a plain object.
+ */
+export function libraryParams(params: LibraryQuery | Record<string, unknown> = {}): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(params).filter(([, value]) => value !== undefined && value !== null && value !== '' && !(Array.isArray(value) && !value.length)),
+  )
+}
+const LIBRARY_PARAMS_SERIALIZER = { indexes: null }
+
 export const libraryApi = {
-  list(params?: Record<string, unknown>) {
-    return apiClient.get<PaginatedResponse<LibraryBlockList>>('/training/library/', { params })
+  list(params?: LibraryQuery | Record<string, unknown>) {
+    return apiClient.get<PaginatedResponse<LibraryBlockList>>('/training/library/', {
+      params: libraryParams(params), paramsSerializer: LIBRARY_PARAMS_SERIALIZER,
+    })
+  },
+  facets(params?: LibraryQuery) {
+    const { limit: _limit, offset: _offset, ordering: _ordering, ...filters } = params ?? {}
+    return apiClient.get<LibraryFacets>('/training/library/facets/', {
+      params: libraryParams(filters), paramsSerializer: LIBRARY_PARAMS_SERIALIZER,
+    })
+  },
+  materialOptions(search: string) {
+    return apiClient.get<MaterialOption[]>('/training/library/material_options/', { params: { search } })
   },
   get(id: number) {
     return apiClient.get<LibraryBlockDetail>(`/training/library/${id}/`)
