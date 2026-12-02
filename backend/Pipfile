@@ -41,6 +41,7 @@ nh3 = "==0.3.7"
 drf-spectacular-sidecar = "*"
 channels = "~=4.3"
 uvicorn = {version = "~=0.38", extras = ["standard"]}
+wsproto = "~=1.2"
 
 [requires]
 python_version = "3.12"

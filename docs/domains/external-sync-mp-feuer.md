@@ -1,0 +1,118 @@
+# MP-FEUER-Connector (PoC)
+
+Bindet die MP-FEUER-Datenbank einer Wehr live und bidirektional an den JF Manager an. Ein Windows-Dienst bei der
+Wehr (Repository `MpFeuerConnector`, .NET 10) liest und schreibt MP-FEUER direkt und verbindet sich **ausgehend**
+per WSS mit dem JF Manager. Die Merge-Entscheidung trifft der Connector; der Server wendet nur idempotent an.
+
+> **Stand:** Proof of Concept. Der Connector verweigert per Code-Sperre jede Datenbank und jeden Netzdaten-Pfad,
+> deren Name nicht auf `_poc` endet. Gearbeitet wird ausschließlich mit Kopien.
+
+## Umfang im PoC
+
+| MP-FEUER | JF Manager | Richtung (Default) |
+|---|---|---|
+| Personenart × `ABT_STAMM` (`PER`/`JUG`/`KIN`) | `Department` mit `kind` (Auto-Modus legt an) | MPF → JFM |
+| `PER/JUG/KIN_STAMM` | `Member` | ↔ |
+| erste Zeile `*_EINHEITEN` | `Member.group` (Gruppe in der Abteilung) | ↔ |
+| `PER_DIENSTGRAD` | `Member.rank` | ↔ |
+| `*_ARCHIV_DAT` | `Member.left_at` | MPF → JFM |
+| `JUG/KIN_EB_1/2_*` | `Parent` (+ Kind) | ↔ |
+| `*_AUSWEIS_NR`, `*_BEMERKUNG_1` | `identityCardNumber`, `notes` | aus (sensibel) |
+
+Richtung je Feld (`→`, `←`, `↔`, `aus`), Neuanlage je Richtung, Löschmodus (archivieren/löschen/ignorieren) und
+Konfliktpolicy (neuester gewinnt, MPF gewinnt, JFM gewinnt, zur Prüfung) stellt die Config-UI des Connectors ein.
+
+## Bausteine im Backend (`backend/external_sync/`)
+
+| Datei | Aufgabe |
+|---|---|
+| `models.py` | `SyncJob.Provider.MP_FEUER`, `ConnectorDevice`, `EnrollmentToken`, `SyncOutboxEvent`, `ConnectorInbox` |
+| `mp_feuer/enrollment.py`, `pki.py` | Einmal-Kopplungscode → Gerätezertifikat, eigene CA (`CONNECTOR_CA_DIR`) |
+| `mp_feuer/signals.py` | Change-Capture (`post_save`/`post_delete`/`m2m_changed` → `on_commit` → Outbox) |
+| `mp_feuer/origin.py` | `sync_origin`: was der Connector anwendet, erzeugt kein Echo |
+| `mp_feuer/apply.py` | `ensure_department` (Auto-Modus), `apply_upsert`, `apply_delete`, `bind_existing`, `snapshot` |
+| `mp_feuer/consumer.py` | WSS-Protokoll, Idempotenz über `ConnectorInbox`, Outbox-Pumpe mit ACK |
+| `mp_feuer/gateway_auth.py`, `uvicorn_tls.py` | Geräteidentität aus dem Client-Zertifikat (ASGI-TLS-Extension oder Proxy-Header) |
+| `jf_manager_backend/asgi.py` | ASGI nur für `/ws/connector/`; die Anwendung bleibt auf uwsgi |
+| `api/connector.py` | `POST /api/v1/connector/enroll/` |
+| `api/viewsets.py` | `POST sync-jobs/{id}/connector-token/`, `GET …/connector-devices/`, `POST …/connector-devices/{d}/revoke/` |
+
+### Sicherheit und Begründung der Maschinenidentität
+
+AGENTS.md verbietet API-Keys und Token-Anmeldung. Der Connector meldet sich deshalb **nicht** an der API an:
+
+- Eine Person mit `external_sync.change_syncjob` (im Geltungsbereich des Jobs) erzeugt einen Kopplungscode (24 h,
+  einmalig, nur der SHA-256 wird gespeichert).
+- Der Connector erzeugt lokal ein Schlüsselpaar und schickt nur einen CSR. Der Server signiert mit der Connector-CA
+  (Client-Auth, 2 Jahre) und legt ein `ConnectorDevice` mit Fingerprint an.
+- Das Zertifikat gilt ausschließlich am Gateway `/ws/connector/`. Das Gateway prüft Kette (TLS), Aussteller, Laufzeit,
+  Sperrstatus des Geräts und ob der Job aktiv ist. Gesperrte Geräte (`…/revoke/`) werden sofort abgewiesen.
+- Der Enroll-Endpunkt ist `AllowAny` ohne Sitzung (keine Cookies → kein CSRF-Risiko) und gedrosselt (10/min je IP).
+
+### Protokoll (JSON über WSS, Version 1)
+
+| Richtung | Nachricht | Inhalt |
+|---|---|---|
+| C → S | `hello` | `protocol`, `connector_version` |
+| S → C | `welcome` | `device_id`, `job_id` |
+| C → S | `status` | `schema_state` (`ok`/`warning`/`write_stopped`/`incompatible`/`paused`), `schema_version`, `details` |
+| C → S | `request` | `msg_id`, `action` (`ensure_department`, `apply`, `delete`, `bind`, `snapshot`), `payload` |
+| S → C | `response` | `msg_id`, `ok`, `data` / `error` (Wiederholung derselben `msg_id` liefert die gespeicherte Antwort) |
+| S → C | `change` | `seq`, `object_type`, `operation`, `jfm_id`, `external_id`, `payload` |
+| C → S | `ack` | `seq` (der Connector hat das Ereignis dauerhaft im lokalen Eingang abgelegt) |
+| C ↔ S | `ping`/`pong` | Herzschlag |
+
+Bei `incompatible` oder `paused` lehnt der Server schreibende Requests ab und hält Ausgangsereignisse zurück
+(„Outbox puffert“); nach Freigabe wird alles Unbestätigte erneut gesendet.
+
+## Lokaler PoC-Betrieb (Windows, ohne Docker)
+
+```powershell
+# Backend (SQLite) und Gateway mit mTLS (ohne Reverse-Proxy)
+python manage.py mp_feuer_setup                     # Job anlegen, Kopplungscode ausgeben
+python manage.py connector_gateway_cert --out C:\PoC\gateway
+python manage.py runserver 127.0.0.1:8000
+uvicorn jf_manager_backend.asgi:application --host 127.0.0.1 --port 8443 `
+  --ssl-keyfile C:\PoC\gateway\server.key --ssl-certfile C:\PoC\gateway\server.pem `
+  --ssl-ca-certs C:\PoC\gateway\ca.pem --ssl-cert-reqs 2 `
+  --ws external_sync.mp_feuer.uvicorn_tls:ClientCertWSProtocol
+
+# Connector koppeln und starten
+MpFeuerConnector.exe enroll --token <code> --server http://localhost:8000 --gateway wss://localhost:8443/ws/connector/
+MpFeuerConnector.exe            # Konsole; als Dienst: sc.exe create … obj= "NT SERVICE\MpFeuerConnector"
+```
+
+Produktiv (später): Compose-Service `connector-gateway` (uvicorn) hinter Caddy mit
+`client_auth { mode require_and_verify; trusted_ca_cert_file … }`; Caddy reicht das Zertifikat als
+Base64-DER im Header weiter (`CONNECTOR_CLIENT_CERT_HEADER`). Für mehrere Gateway-Prozesse fragt die Outbox-Pumpe
+die Datenbank ab (1 s); ein Channel-Layer ist nicht nötig.
+
+## MP-FEUER-Befunde, auf denen der Connector aufbaut
+
+- Trigger `*_TRG_TSINSERT/TSUPDATE/DELETELOG` setzen `*_CREATED_TS/_UPDATED_TS` und schreiben Löschungen nach
+  `SYS_DELETED`. Das Handzeichen kommt aus `CONTEXT_INFO` (Bytes 1–36 = `BEN_ID`, Byte 37 = Transfermodus) über
+  `SYS_GET_CURRENT_USER()`. Der Connector setzt `CONTEXT_INFO` auf seinen gesperrten Benutzer „JF Manager Sync“
+  (Handzeichen `JFM`) – so sind seine Schreibvorgänge in MP-FEUER erkennbar.
+- Der Insert-Trigger setzt nur `*_CREATED_TS`; der Poller nutzt `COALESCE(*_UPDATED_TS, *_CREATED_TS)` mit 15 s
+  Überlappung und erkennt Echos/Doppelte am zuletzt gesehenen Stand.
+- `PER_GESCHLECHT` ist im Bestand unzuverlässig (alle 106/„M“); das Geschlecht wird aus `*_ANREDE` abgeleitet.
+- Mehrfachwerte (`*_EINHEITEN`, `*_FUNKTIONEN`) sind CRLF-getrennt.
+- Pflichtspalten ohne Default in `PER_STAMM` außer Schlüsseln: keine (`*_ABT_INDEX` setzt der Connector).
+
+## Schema-Prüfung
+
+Manifest `schema/mpfeuer-<SYS_DB_VERSION>.json` im Connector-Repo (Spalten, PK, Trigger- und Funktions-Hashes,
+DMS-Layout), erzeugt mit `SchemaTool snapshot`. Geprüft wird bei Dienststart, über einen billigen
+Struktur-Fingerabdruck in jedem Zyklus (vor jedem Schreib-Batch) und vollständig alle 10 Minuten bzw. sofort bei
+Änderung von `SYS_DB_VERSION`, Programmversion (Registry) oder Dienststatus. Reaktionen wie im Umsetzungsplan;
+bei „inkompatibel“ hält der PoC den Abgleich vollständig an, damit fehlende Spalten nicht als Leerwerte übertragen
+werden.
+
+## Bekannte Grenzen des PoC
+
+- `Member.group` ist ein Einzelwert: nur die erste Einheit wird abgebildet, weitere bleiben in MP-FEUER erhalten.
+- Ein Mitglied in mehreren verknüpften Abteilungen wird der ersten zugeordneten Quelle zugeschlagen.
+- Elternteile werden nur aus MP-FEUER angelegt; ein im JF Manager neu angelegter Elternteil wird nicht nach MP-FEUER
+  geschrieben.
+- Erstabgleich-Assistent (Name + Geburtsdatum), Werte-Mappings (`PAR_VORGABE`), Betreuer-Mapping, Dokumente (G26),
+  Übungen und Inventar folgen nach dem PoC-Review.

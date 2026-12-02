@@ -255,6 +255,9 @@ class ApplyTests(TestCase):
         items = snapshot(self.job, "member")
         self.assertEqual([item["external_id"] for item in items], ["PER:g"])
         self.assertNotIn(outside.pk, [item["jfm_id"] for item in items])
+        self.assertFalse(items[0]["source_deleted"])
+        apply_delete(self.job, "member", "PER:g")
+        self.assertTrue(snapshot(self.job, "member")[0]["source_deleted"])
 
 
 class ChangeCaptureTests(TestCase):

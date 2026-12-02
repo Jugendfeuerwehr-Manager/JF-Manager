@@ -223,12 +223,18 @@ def snapshot(job, object_type):
         raise ApplyError(f"Snapshot für '{object_type}' nicht unterstützt.")
     model = MODEL_BY_TYPE[object_type]
     content_type = ContentType.objects.get_for_model(model)
-    external_ids = dict(
-        job.bindings.filter(object_type=object_type, content_type=content_type).values_list("object_id", "external_id")
-    )
+    bindings = {
+        object_id: (external_id, deleted)
+        for object_id, external_id, deleted in job.bindings.filter(
+            object_type=object_type, content_type=content_type
+        ).values_list("object_id", "external_id", "is_deleted_in_source")
+    }
     items = []
     for obj in queryset.select_related("group") if object_type == ObjectType.MEMBER else queryset:
         data = serialize(object_type, obj)
-        data["external_id"] = external_ids.get(obj.pk, "")
+        external_id, deleted = bindings.get(obj.pk, ("", False))
+        data["external_id"] = external_id
+        # In MP-FEUER gelöscht (archiviert): weder neu verknüpfen noch erneut in MP-FEUER anlegen.
+        data["source_deleted"] = deleted
         items.append(data)
     return items
