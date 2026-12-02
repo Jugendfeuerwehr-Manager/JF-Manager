@@ -39,6 +39,8 @@ spond = "==1.2.1"
 pywebpush = "==2.3.0"
 nh3 = "==0.3.7"
 drf-spectacular-sidecar = "*"
+channels = "~=4.3"
+uvicorn = {version = "~=0.38", extras = ["standard"]}
 
 [requires]
 python_version = "3.12"

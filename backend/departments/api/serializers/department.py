@@ -14,6 +14,7 @@ class DepartmentSerializer(serializers.ModelSerializer):
         fields = [
             "id",
             "name",
+            "kind",
             "code",
             "color",
             "description",

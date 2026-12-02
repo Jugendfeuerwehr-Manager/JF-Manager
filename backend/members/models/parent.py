@@ -23,6 +23,8 @@ class Parent(models.Model):
     phone = models.CharField(max_length=200, blank=True, default="", verbose_name="Telefon")
     mobile = models.CharField(max_length=200, blank=True, default="", verbose_name="Mobil")
     notes = models.TextField(blank=True, default="", verbose_name="Bemerkungen")
+    created_at = models.DateTimeField(auto_now_add=True, null=True, verbose_name="Erstellt am")
+    updated_at = models.DateTimeField(auto_now=True, null=True, verbose_name="Aktualisiert am")
 
     def __str__(self):
         return self.name + " " + self.lastname

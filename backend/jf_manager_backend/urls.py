@@ -14,6 +14,7 @@ from drf_spectacular.views import (
     SpectacularSwaggerSplitView,
 )
 
+from external_sync.api.connector import ConnectorEnrollView
 from jf_manager_backend.dashboard_api import DashboardSummaryView
 from members.attachment_links import attachment_preview, deny_direct_attachments
 from privacy.api.viewsets import PublicLegalPageView, SubjectAccessView
@@ -67,6 +68,7 @@ api_patterns = [
     path("api/v1/my/", include("portal.self_urls")),
     path("api/v1/participation/", include("participation.urls")),
     path("api/v1/dashboard/summary/", DashboardSummaryView.as_view(), name="dashboard-summary"),
+    path("api/v1/connector/enroll/", ConnectorEnrollView.as_view(), name="connector-enroll"),
     path("api/v1/", include(api.urls)),
     # Browser session endpoints
     path("api/v1/auth/session/", SessionStatusView.as_view(), name="session-status"),

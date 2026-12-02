@@ -877,9 +877,34 @@ class SpondExternalSyncProvider(BaseExternalSyncProvider):
         return stats
 
 
+class MpFeuerExternalSyncProvider(BaseExternalSyncProvider):
+    """MP-FEUER synchronisiert live über den Connector bei der Wehr; es gibt keinen serverseitigen Lauf."""
+
+    ONLINE_WINDOW = timezone.timedelta(minutes=2)
+
+    def __init__(self):
+        super().__init__(key="mp_feuer")
+
+    def test_connection(self, job):
+        recent = timezone.now() - self.ONLINE_WINDOW
+        device = job.connector_devices.filter(status="active").order_by("-last_seen_at").first()
+        if device is None:
+            return {"ok": False, "message": "Noch kein Connector gekoppelt."}
+        if not device.last_seen_at or device.last_seen_at < recent:
+            return {"ok": False, "message": f"Connector '{device.name}' ist nicht verbunden."}
+        return {
+            "ok": device.accepts_writes,
+            "message": f"Connector '{device.name}' verbunden, Schema: {device.get_schema_state_display()}.",
+        }
+
+    def run(self, job, triggered_by):
+        raise ProviderNotImplementedError("MP-FEUER synchronisiert live über den Connector; kein manueller Lauf.")
+
+
 PROVIDERS = {
     "spond": SpondExternalSyncProvider(),
     "hi_org": BaseExternalSyncProvider(key="hi_org"),
+    "mp_feuer": MpFeuerExternalSyncProvider(),
 }
 
 

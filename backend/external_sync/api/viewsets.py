@@ -9,6 +9,7 @@ from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from external_sync.api.connector import ConnectorDeviceSerializer
 from external_sync.api.serializers import (
     SpondGroupsLookupSerializer,
     SpondTopLevelGroupSerializer,
@@ -18,7 +19,8 @@ from external_sync.api.serializers import (
     SyncJobListSerializer,
     SyncRunSerializer,
 )
-from external_sync.models import SyncJob, SyncRun
+from external_sync.models import ConnectorDevice, SyncJob, SyncRun
+from external_sync.mp_feuer.enrollment import EnrollmentError, create_enrollment_token
 from external_sync.services import ProviderNotImplementedError, ProviderRuntimeError, get_provider
 from jf_manager_backend.permissions import DepartmentRoleModelPermissions
 
@@ -57,6 +59,9 @@ class SyncJobActionPermissions(DepartmentRoleModelPermissions):
         "spond_top_level_groups": "external_sync.test_syncjob",
         "garbage_collect": "external_sync.garbage_collect_syncjob",
         "garbage_collection_preview": "external_sync.garbage_collect_syncjob",
+        "connector_token": "external_sync.change_syncjob",
+        "connector_devices": "external_sync.view_syncjob",
+        "connector_revoke_device": "external_sync.change_syncjob",
     }
 
     def _required_permissions(self, request, view):
@@ -107,8 +112,18 @@ class SyncJobViewSet(ExternalSyncScopeMixin, viewsets.ModelViewSet):
             return SyncJobListSerializer
         if self.action in {"spond_top_level_groups"}:
             return SpondGroupsLookupSerializer
-        if self.action in {"run_now", "preview", "test_connection", "garbage_collection_preview", "garbage_collect"}:
+        if self.action in {
+            "run_now",
+            "preview",
+            "test_connection",
+            "garbage_collection_preview",
+            "garbage_collect",
+            "connector_token",
+            "connector_revoke_device",
+        }:
             return SyncJobActionSerializer
+        if self.action == "connector_devices":
+            return ConnectorDeviceSerializer
         return SyncJobDetailSerializer
 
     def perform_create(self, serializer):
@@ -258,6 +273,32 @@ class SyncJobViewSet(ExternalSyncScopeMixin, viewsets.ModelViewSet):
         deleted_count = bindings.count()
         bindings.delete()
         return Response({"job": job.id, "deleted_count": deleted_count})
+
+    @action(detail=True, methods=["post"], url_path="connector-token")
+    def connector_token(self, request, pk=None):
+        """Einmal-Kopplungscode für einen MP-FEUER-Connector; der Klartext wird nur hier einmal ausgegeben."""
+        job = self.get_object()
+        try:
+            token, record = create_enrollment_token(job, created_by=request.user)
+        except EnrollmentError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({"token": token, "expires_at": record.expires_at}, status=status.HTTP_201_CREATED)
+
+    @action(detail=True, methods=["get"], url_path="connector-devices")
+    def connector_devices(self, request, pk=None):
+        job = self.get_object()
+        devices = job.connector_devices.all()
+        return Response({"results": ConnectorDeviceSerializer(devices, many=True).data})
+
+    @action(detail=True, methods=["post"], url_path=r"connector-devices/(?P<device_id>\d+)/revoke")
+    def connector_revoke_device(self, request, pk=None, device_id=None):
+        job = self.get_object()
+        device = job.connector_devices.filter(pk=device_id).first()
+        if device is None:
+            return Response({"detail": "Gerät nicht gefunden."}, status=status.HTTP_404_NOT_FOUND)
+        device.status = ConnectorDevice.Status.REVOKED
+        device.save(update_fields=["status"])
+        return Response(ConnectorDeviceSerializer(device).data)
 
 
 class SyncRunViewSet(ExternalSyncScopeMixin, viewsets.ReadOnlyModelViewSet):

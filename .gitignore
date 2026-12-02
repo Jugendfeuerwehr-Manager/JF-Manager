@@ -178,3 +178,6 @@ backend/dump.rdb
 # Generated documentation sources, static website and delivery ZIP
 /.docs-build/
 /.venv-docs/
+
+# MP-FEUER-Connector: CA-Schlüssel nie einchecken
+backend/connector_ca/

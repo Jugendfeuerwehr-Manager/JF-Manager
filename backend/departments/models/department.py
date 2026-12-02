@@ -10,7 +10,19 @@ class Department(models.Model):
     that are visible to users of every department.
     """
 
+    class Kind(models.TextChoices):
+        """Fachliche Art der Abteilung: Grundlage für Filter, Statistik und Vorbelegungen."""
+
+        JUGEND = "jugend", "Jugendfeuerwehr"
+        KINDER = "kinder", "Kinderfeuerwehr"
+        EINSATZ = "einsatz", "Einsatzabteilung"
+        ALTERS = "alters", "Altersabteilung"
+        EHREN = "ehren", "Ehrenabteilung"
+        MUSIK = "musik", "Musikabteilung"
+        SONSTIGE = "sonstige", "Sonstige"
+
     name = models.CharField(max_length=200, verbose_name="Name")
+    kind = models.CharField(max_length=20, choices=Kind.choices, default=Kind.JUGEND, verbose_name="Art")
     code = models.SlugField(
         max_length=50,
         unique=True,

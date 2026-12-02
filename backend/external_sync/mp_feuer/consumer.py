@@ -1,0 +1,200 @@
+"""WSS-Consumer für den MP-FEUER-Connector (Protokoll siehe docs/domains/external-sync-mp-feuer.md).
+
+Connector → Server: hello, status, request (ensure_department | apply | delete | bind | snapshot), ack, ping
+Server → Connector: welcome, response, change, pong, error
+"""
+
+import asyncio
+import logging
+
+from asgiref.sync import sync_to_async
+from channels.generic.websocket import AsyncJsonWebsocketConsumer
+from django.db import IntegrityError, transaction
+from django.utils import timezone
+
+from external_sync.models import ConnectorDevice, ConnectorInbox, SyncOutboxEvent
+
+from . import PROTOCOL_VERSION
+from .apply import ApplyError, apply_delete, apply_upsert, bind_existing, ensure_department, snapshot
+
+logger = logging.getLogger(__name__)
+
+PUMP_INTERVAL_SECONDS = 1.0
+PUMP_BATCH = 100
+CLOSE_UNAUTHORIZED = 4401
+CLOSE_PROTOCOL = 4400
+
+
+def _load_device(device_id):
+    return ConnectorDevice.objects.select_related("job").filter(pk=device_id).first()
+
+
+def _touch(device_id, **fields):
+    fields["last_seen_at"] = timezone.now()
+    ConnectorDevice.objects.filter(pk=device_id).update(**fields)
+
+
+def _handle_request(device, action, payload):
+    job = device.job
+    if action == "snapshot":
+        return {"items": snapshot(job, payload.get("object_type", ""))}
+    if not device.accepts_writes:
+        raise ApplyError("Schema inkompatibel oder pausiert: keine Schreibvorgänge.")
+    if action == "ensure_department":
+        return ensure_department(
+            job,
+            source_key=payload["source_key"],
+            name=payload.get("name") or payload["source_key"],
+            kind=payload.get("kind", "sonstige"),
+            target_department_id=payload.get("target_department_id"),
+            auto_create=bool(payload.get("auto_create", True)),
+        )
+    if action == "apply":
+        return apply_upsert(
+            job,
+            payload["object_type"],
+            payload["external_id"],
+            payload.get("fields") or {},
+            department_id=payload.get("department_id"),
+            allow_create=bool(payload.get("allow_create", True)),
+        )
+    if action == "delete":
+        return apply_delete(job, payload["object_type"], payload["external_id"], payload.get("mode", "archive"))
+    if action == "bind":
+        return bind_existing(job, payload["object_type"], payload["jfm_id"], payload["external_id"])
+    raise ApplyError(f"Unbekannte Aktion '{action}'.")
+
+
+def _process_request(device_id, msg_id, action, payload):
+    device = _load_device(device_id)
+    if device is None or device.status != ConnectorDevice.Status.ACTIVE:
+        return {"ok": False, "error": "Gerät gesperrt."}
+    cached = ConnectorInbox.objects.filter(job=device.job, msg_id=msg_id).first() if action != "snapshot" else None
+    if cached:
+        return cached.response
+    try:
+        response = {"ok": True, "data": _handle_request(device, action, payload)}
+    except (ApplyError, KeyError, ValueError, TypeError) as exc:
+        response = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
+    if action != "snapshot":
+        try:
+            with transaction.atomic():
+                ConnectorInbox.objects.create(job=device.job, msg_id=msg_id, response=response)
+        except IntegrityError:
+            pass
+    return response
+
+
+def _pending_events(job_id, after_id):
+    events = SyncOutboxEvent.objects.filter(job_id=job_id, acked_at__isnull=True, id__gt=after_id).order_by("id")[
+        :PUMP_BATCH
+    ]
+    return [
+        {
+            "type": "change",
+            "seq": event.pk,
+            "object_type": event.object_type,
+            "operation": event.operation,
+            "jfm_id": event.object_id,
+            "external_id": event.external_id,
+            "payload": event.payload,
+        }
+        for event in events
+    ]
+
+
+def _ack(device_id, job_id, seq, result):
+    updated = SyncOutboxEvent.objects.filter(job_id=job_id, pk=seq, acked_at__isnull=True).update(
+        acked_at=timezone.now(), result=result or {}
+    )
+    if updated:
+        ConnectorDevice.objects.filter(pk=device_id, last_acked_seq__lt=seq).update(last_acked_seq=seq)
+
+
+def _device_accepts_writes(device_id):
+    device = ConnectorDevice.objects.filter(pk=device_id).only("schema_state", "status").first()
+    return bool(device and device.status == ConnectorDevice.Status.ACTIVE and device.accepts_writes)
+
+
+class ConnectorConsumer(AsyncJsonWebsocketConsumer):
+    async def connect(self):
+        self.device_id = self.scope.get("connector_device_id")
+        self.pump_task = None
+        if not self.device_id:
+            await self.close(code=CLOSE_UNAUTHORIZED)
+            return
+        device = await sync_to_async(_load_device)(self.device_id)
+        self.job_id = device.job_id
+        await self.accept()
+
+    async def disconnect(self, code):
+        if self.pump_task:
+            self.pump_task.cancel()
+
+    async def receive_json(self, content, **kwargs):
+        kind = content.get("type")
+        if kind == "hello":
+            await self._hello(content)
+        elif kind == "status":
+            await sync_to_async(_touch)(
+                self.device_id,
+                schema_state=content.get("schema_state", ConnectorDevice.SchemaState.UNKNOWN),
+                schema_version=str(content.get("schema_version", ""))[:30],
+                schema_details=content.get("details") or [],
+            )
+        elif kind == "request":
+            response = await sync_to_async(_process_request)(
+                self.device_id, str(content.get("msg_id", ""))[:64], content.get("action"), content.get("payload") or {}
+            )
+            await self.send_json({"type": "response", "msg_id": content.get("msg_id"), **response})
+        elif kind == "ack":
+            await sync_to_async(_ack)(self.device_id, self.job_id, int(content.get("seq", 0)), content.get("result"))
+        elif kind == "ping":
+            await sync_to_async(_touch)(self.device_id)
+            await self.send_json({"type": "pong"})
+        else:
+            await self.send_json({"type": "error", "error": f"Unbekannter Nachrichtentyp '{kind}'."})
+
+    async def _hello(self, content):
+        protocol = content.get("protocol")
+        if protocol != PROTOCOL_VERSION:
+            await self.send_json({"type": "error", "error": f"Protokollversion {protocol} nicht unterstützt."})
+            await self.close(code=CLOSE_PROTOCOL)
+            return
+        await sync_to_async(_touch)(
+            self.device_id,
+            protocol_version=protocol,
+            connector_version=str(content.get("connector_version", ""))[:50],
+        )
+        await self.send_json(
+            {
+                "type": "welcome",
+                "protocol": PROTOCOL_VERSION,
+                "device_id": self.device_id,
+                "job_id": self.job_id,
+                "server_time": timezone.now().isoformat(),
+            }
+        )
+        if self.pump_task is None:
+            self.pump_task = asyncio.create_task(self._pump())
+
+    async def _pump(self):
+        """Liefert unbestätigte Ausgangsereignisse der Reihe nach; pausiert bei inkompatiblem Schema."""
+        last_sent = 0
+        try:
+            while True:
+                if not await sync_to_async(_device_accepts_writes)(self.device_id):
+                    last_sent = 0  # nach Freigabe alles Unbestätigte erneut senden
+                    await asyncio.sleep(PUMP_INTERVAL_SECONDS * 5)
+                    continue
+                events = await sync_to_async(_pending_events)(self.job_id, last_sent)
+                for event in events:
+                    await self.send_json(event)
+                    last_sent = event["seq"]
+                if not events:
+                    await asyncio.sleep(PUMP_INTERVAL_SECONDS)
+        except asyncio.CancelledError:
+            return
+        except Exception:
+            logger.exception("Outbox-Pumpe für Gerät %s abgebrochen", self.device_id)
+            await self.close()

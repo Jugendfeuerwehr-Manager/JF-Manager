@@ -1,0 +1,153 @@
+"""Change-Capture: Änderungen an Mitgliedern, Eltern, Gruppen und Abteilungen werden nach dem Commit
+als ``SyncOutboxEvent`` für jeden aktiven MP-FEUER-Job abgelegt, in dessen Geltungsbereich sie liegen.
+
+Änderungen, die der Connector selbst anwendet (``sync_origin``), werden nicht erfasst.
+"""
+
+import logging
+
+from django.contrib.contenttypes.models import ContentType
+from django.db import transaction
+from django.db.models.signals import m2m_changed, post_delete, post_save
+from django.dispatch import receiver
+
+from departments.models import Department
+from external_sync.models import SyncBinding, SyncJob, SyncOutboxEvent
+from members.models import Group, Member, Parent
+
+from .origin import current_sync_origin
+from .serialize import MODEL_BY_TYPE, serialize
+
+logger = logging.getLogger(__name__)
+ObjectType = SyncBinding.ObjectType
+TYPE_BY_MODEL = {model: object_type for object_type, model in MODEL_BY_TYPE.items()}
+
+
+def _active_jobs():
+    return list(SyncJob.objects.filter(provider=SyncJob.Provider.MP_FEUER, enabled=True))
+
+
+def _department_ids(job):
+    return set(job.bindings.filter(object_type=ObjectType.DEPARTMENT).values_list("object_id", flat=True))
+
+
+def _external_id(job, object_type, obj_id):
+    content_type = ContentType.objects.get_for_model(MODEL_BY_TYPE[object_type])
+    return (
+        job.bindings.filter(object_type=object_type, content_type=content_type, object_id=obj_id)
+        .values_list("external_id", flat=True)
+        .first()
+        or ""
+    )
+
+
+def _in_scope(job, object_type, obj, external_id):
+    if external_id:
+        return True
+    departments = _department_ids(job)
+    if not departments:
+        return False
+    if object_type == ObjectType.MEMBER:
+        return obj.departments.filter(id__in=departments).exists()
+    if object_type == ObjectType.PARENT:
+        return obj.children.filter(departments__in=departments).exists()
+    if object_type == ObjectType.GROUP:
+        return obj.department_id in departments
+    return obj.pk in departments
+
+
+def _flush(object_type, obj_id, deleted_external):
+    model = MODEL_BY_TYPE[object_type]
+    obj = None if deleted_external is not None else model.objects.filter(pk=obj_id).first()
+    for job in _active_jobs():
+        try:
+            _emit(job, object_type, obj_id, obj, deleted_external)
+        except Exception:  # Sync darf das Speichern im JF Manager nie scheitern lassen
+            logger.exception("Ausgangsereignis für %s %s konnte nicht erzeugt werden", object_type, obj_id)
+
+
+def _emit(job, object_type, obj_id, obj, deleted_external):
+    if deleted_external is not None:
+        external_id = deleted_external.get(job.pk, "")
+        if not external_id:
+            return
+        SyncOutboxEvent.objects.create(
+            job=job,
+            object_type=object_type,
+            object_id=obj_id,
+            external_id=external_id,
+            operation=SyncOutboxEvent.Operation.DELETE,
+        )
+        return
+    if obj is None:
+        return
+    external_id = _external_id(job, object_type, obj_id)
+    if not _in_scope(job, object_type, obj, external_id):
+        return
+    payload = serialize(object_type, obj)
+    last_pending = (
+        SyncOutboxEvent.objects.filter(job=job, object_type=object_type, object_id=obj_id, acked_at__isnull=True)
+        .order_by("-id")
+        .first()
+    )
+    if last_pending and last_pending.payload.get("fields") == payload["fields"]:
+        return  # mehrere Speichervorgänge im selben Request: nur ein Ereignis
+    SyncOutboxEvent.objects.create(
+        job=job,
+        object_type=object_type,
+        object_id=obj_id,
+        external_id=external_id,
+        operation=SyncOutboxEvent.Operation.UPSERT,
+        payload=payload,
+    )
+
+
+def _queue(object_type, obj_id, deleted_external=None):
+    if current_sync_origin() is not None:
+        return
+    # Ein Callback je Änderung: bei Rollback verwirft Django ihn, nichts bleibt hängen.
+    transaction.on_commit(lambda: _flush(object_type, obj_id, deleted_external))
+
+
+def _model_saved(sender, instance, raw=False, **kwargs):
+    if raw:
+        return
+    _queue(TYPE_BY_MODEL[sender], instance.pk)
+
+
+def _model_deleted(sender, instance, **kwargs):
+    if current_sync_origin() is not None:
+        return
+    object_type = TYPE_BY_MODEL[sender]
+    external = {}
+    for job in _active_jobs():
+        external_id = _external_id(job, object_type, instance.pk)
+        if external_id:
+            external[job.pk] = external_id
+    if external:
+        _queue(object_type, instance.pk, deleted_external=external)
+
+
+for _model in (Member, Parent, Group, Department):
+    post_save.connect(_model_saved, sender=_model, dispatch_uid=f"mp_feuer_save_{_model.__name__}")
+    post_delete.connect(_model_deleted, sender=_model, dispatch_uid=f"mp_feuer_delete_{_model.__name__}")
+
+
+@receiver(m2m_changed, sender=Member.departments.through, dispatch_uid="mp_feuer_member_departments")
+def _member_departments_changed(sender, instance, action, reverse, pk_set, **kwargs):
+    if action not in {"post_add", "post_remove", "post_clear"}:
+        return
+    if reverse:  # department.members.add(...)
+        for member_id in pk_set or ():
+            _queue(ObjectType.MEMBER, member_id)
+        return
+    _queue(ObjectType.MEMBER, instance.pk)
+
+
+@receiver(m2m_changed, sender=Parent.children.through, dispatch_uid="mp_feuer_parent_children")
+def _parent_children_changed(sender, instance, action, reverse, pk_set, **kwargs):
+    if action not in {"post_add", "post_remove", "post_clear"}:
+        return
+    if reverse:
+        return
+    _queue(ObjectType.PARENT, instance.pk)

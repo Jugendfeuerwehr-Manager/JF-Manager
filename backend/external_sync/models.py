@@ -11,6 +11,7 @@ class SyncJob(models.Model):
     class Provider(models.TextChoices):
         SPOND = "spond", "Spond"
         HI_ORG = "hi_org", "Hi-Org"
+        MP_FEUER = "mp_feuer", "MP-FEUER (Connector)"
 
     class Scope(models.TextChoices):
         ORGANIZATION = "organization", "Organisation"
@@ -156,6 +157,7 @@ class SyncBinding(models.Model):
         MEMBER = "member", "Mitglied"
         GROUP = "group", "Gruppe"
         DEPARTMENT = "department", "Abteilung"
+        PARENT = "parent", "Elternteil"
 
     job = models.ForeignKey(SyncJob, on_delete=models.CASCADE, related_name="bindings", verbose_name="Job")
     object_type = models.CharField(max_length=20, choices=ObjectType.choices, verbose_name="Objekttyp")
@@ -186,3 +188,116 @@ class SyncBinding(models.Model):
 
     def __str__(self):
         return f"{self.get_object_type_display()}: {self.external_name or self.external_id}"
+
+
+# --- MP-FEUER-Connector -----------------------------------------------------------------------
+# Ein Windows-Connector bei der Wehr verbindet sich ausgehend per WSS. Er weist sich mit einem
+# Gerätezertifikat (mTLS) aus, das der Server beim Enrollment mit einer eigenen CA ausstellt.
+# Das ist eine Maschinenidentität nur für die Connector-Endpunkte, keine Benutzeranmeldung.
+
+
+class ConnectorDevice(models.Model):
+    class Status(models.TextChoices):
+        ACTIVE = "active", "Aktiv"
+        REVOKED = "revoked", "Gesperrt"
+
+    class SchemaState(models.TextChoices):
+        UNKNOWN = "unknown", "Unbekannt"
+        OK = "ok", "OK"
+        WARNING = "warning", "Warnung"
+        WRITE_STOPPED = "write_stopped", "Schreiben teilweise gestoppt"
+        INCOMPATIBLE = "incompatible", "Schema inkompatibel"
+        PAUSED = "paused", "Pausiert (Update läuft)"
+
+    job = models.ForeignKey(SyncJob, on_delete=models.CASCADE, related_name="connector_devices", verbose_name="Job")
+    name = models.CharField(max_length=200, verbose_name="Name")
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.ACTIVE, verbose_name="Status")
+    cert_fingerprint = models.CharField(max_length=64, unique=True, verbose_name="Zertifikat (SHA-256)")
+    cert_serial = models.CharField(max_length=64, verbose_name="Seriennummer")
+    cert_not_after = models.DateTimeField(verbose_name="Zertifikat gültig bis")
+    protocol_version = models.PositiveIntegerField(null=True, blank=True, verbose_name="Protokollversion")
+    connector_version = models.CharField(max_length=50, blank=True, verbose_name="Connector-Version")
+    schema_state = models.CharField(
+        max_length=20, choices=SchemaState.choices, default=SchemaState.UNKNOWN, verbose_name="Schema-Status"
+    )
+    schema_version = models.CharField(max_length=30, blank=True, verbose_name="MP-FEUER-DB-Version")
+    schema_details = models.JSONField(default=list, blank=True, verbose_name="Schema-Befunde")
+    last_seen_at = models.DateTimeField(null=True, blank=True, verbose_name="Zuletzt verbunden")
+    last_acked_seq = models.PositiveBigIntegerField(default=0, verbose_name="Zuletzt bestätigtes Ereignis")
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="Erstellt am")
+
+    class Meta:
+        verbose_name = "Connector-Gerät"
+        verbose_name_plural = "Connector-Geräte"
+        ordering = ["job", "name"]
+
+    def __str__(self):
+        return f"{self.name} ({self.get_status_display()})"
+
+    @property
+    def accepts_writes(self):
+        """Der Server schickt keine Schreib-Commands an Geräte mit inkompatiblem oder pausiertem Schema."""
+        return self.schema_state not in {self.SchemaState.INCOMPATIBLE, self.SchemaState.PAUSED}
+
+
+class EnrollmentToken(models.Model):
+    """Einmal-Kopplungscode für einen Connector; gespeichert wird nur der Hash."""
+
+    job = models.ForeignKey(SyncJob, on_delete=models.CASCADE, related_name="enrollment_tokens", verbose_name="Job")
+    token_hash = models.CharField(max_length=64, unique=True, verbose_name="Hash")
+    expires_at = models.DateTimeField(verbose_name="Gültig bis")
+    used_at = models.DateTimeField(null=True, blank=True, verbose_name="Verwendet am")
+    device = models.OneToOneField(
+        ConnectorDevice, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Gerät"
+    )
+    created_by = models.ForeignKey(
+        "users.CustomUser", on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Erstellt von"
+    )
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="Erstellt am")
+
+    class Meta:
+        verbose_name = "Kopplungscode"
+        verbose_name_plural = "Kopplungscodes"
+        ordering = ["-created_at"]
+
+    def is_usable(self, now=None):
+        now = now or timezone.now()
+        return self.used_at is None and self.expires_at > now
+
+
+class SyncOutboxEvent(models.Model):
+    """Transaktionaler Ausgang: Änderungen im JF Manager, die der Connector noch bestätigen muss."""
+
+    class Operation(models.TextChoices):
+        UPSERT = "upsert", "Anlegen/Ändern"
+        DELETE = "delete", "Löschen"
+
+    job = models.ForeignKey(SyncJob, on_delete=models.CASCADE, related_name="outbox_events", verbose_name="Job")
+    object_type = models.CharField(max_length=20, choices=SyncBinding.ObjectType.choices, verbose_name="Objekttyp")
+    object_id = models.PositiveBigIntegerField(verbose_name="Objekt-ID")
+    external_id = models.CharField(max_length=255, blank=True, verbose_name="Externe ID")
+    operation = models.CharField(max_length=10, choices=Operation.choices, verbose_name="Operation")
+    payload = models.JSONField(default=dict, blank=True, verbose_name="Daten")
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="Erstellt am")
+    acked_at = models.DateTimeField(null=True, blank=True, verbose_name="Bestätigt am")
+    result = models.JSONField(default=dict, blank=True, verbose_name="Ergebnis")
+
+    class Meta:
+        verbose_name = "Sync-Ausgangsereignis"
+        verbose_name_plural = "Sync-Ausgangsereignisse"
+        ordering = ["id"]
+        indexes = [models.Index(fields=["job", "acked_at", "id"], name="outbox_job_pending")]
+
+
+class ConnectorInbox(models.Model):
+    """Bereits verarbeitete Nachrichten des Connectors (Idempotenz bei Wiederholung)."""
+
+    job = models.ForeignKey(SyncJob, on_delete=models.CASCADE, related_name="connector_inbox", verbose_name="Job")
+    msg_id = models.CharField(max_length=64, verbose_name="Nachrichten-ID")
+    response = models.JSONField(default=dict, blank=True, verbose_name="Antwort")
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="Erstellt am")
+
+    class Meta:
+        verbose_name = "Connector-Eingang"
+        verbose_name_plural = "Connector-Eingang"
+        constraints = [models.UniqueConstraint(fields=["job", "msg_id"], name="uniq_connector_inbox_msg")]
