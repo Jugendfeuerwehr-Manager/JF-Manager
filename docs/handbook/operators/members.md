@@ -10,7 +10,46 @@
 4. Ergänze Eltern beziehungsweise Erziehungsberechtigte und speichere den Datensatz.
 5. Öffne anschließend das Mitgliederprofil und prüfe die Angaben.
 
-Das Mitgliederprofil bündelt **Qualifikationen**, **Sonderaufgaben**, **Einträge**, **Anwesenheit**, **Ausrüstung** und **Anhänge**. So kannst du vor einem Gespräch beispielsweise die vergangenen Dienste, vorhandene Nachweise und ausgegebene Ausrüstung an einer Stelle ansehen.
+Kommt das Mitglied über einen digitalen Aufnahmeantrag, legt die Übernahme den Datensatz an; siehe [Aufnahme und Jahresmeldung](admissions.md).
+
+Das Mitgliederprofil bündelt **Qualifikationen**, **Sonderaufgaben**, **Einträge**, **Mitgliedschaft**, **Anwesenheit**, **Ausrüstung** und **Anhänge**. So kannst du vor einem Gespräch beispielsweise die vergangenen Dienste, vorhandene Nachweise und ausgegebene Ausrüstung an einer Stelle ansehen. Bei Einträgen, Qualifikationen und Sonderaufgaben steht, **wer sie wann angelegt** hat.
+
+Felder, die eure Organisation zusätzlich braucht (z. B. Schule oder T-Shirt-Größe), stehen beim Bearbeiten unter **Zusatzangaben**. Welche Zusatzfelder es gibt, legt die Administration unter **Einstellungen › Mitglieder › Zusatzfelder** fest.
+
+### Mitgliedschaft und Verlauf
+
+Der Reiter **Mitgliedschaft** zeigt Zugänge, Stufenwechsel und Abgänge mit Datum, Abteilung und wer sie eingetragen hat. Aus diesem Verlauf entsteht die [Jahresmeldung](admissions.md#jahresmeldung). Fehlt bei einem Abgang der Grund, kannst du ihn hier nachtragen.
+
+![Reiter Mitgliedschaft mit einem Abgang und Grund](../images/member-membership.png)
+
+*Jeder Eintrag nennt Datum, Statuswechsel, Grund und die Person, die ihn erfasst hat.*
+
+### Austritt erfassen
+
+1. Öffne das Mitglied, tippe auf **⋮ Weitere Aktionen** und wähle **Austritt erfassen**.
+2. Wähle das **Austrittsdatum**. Es liegt frühestens am Eintrittstag.
+3. Wähle die **Art des Abgangs**: **Übertritt in die Einsatzabteilung** oder **Sonstiger Abgang**. Bei einem sonstigen Abgang wählst du für die Jahresmeldung einen **Grund**, z. B. Wohnortwechsel.
+4. Setze bei Bedarf einen **neuen Status** und bestätige mit **Austritt erfassen**.
+
+![Dialog Austritt erfassen mit Datum, Art, Grund und Hinweisen zu den Folgen](../images/member-leave.png)
+
+*Der Dialog erklärt, was nach dem Austritt passiert.*
+
+Das Mitglied bleibt sichtbar und ist als ausgetreten gekennzeichnet. Anwesenheiten und Qualifikationen bleiben für Dienstbuch und Statistik erhalten. Nach Ablauf der Aufbewahrungsfrist (Standard 12 Monate, einstellbar unter **Einstellungen › Datenschutz**) wird es automatisch anonymisiert; 30 Tage vorher bekommt die Leitung eine Aufgabe im Eingang. Bis dahin lässt sich der Austritt über **Austritt zurücknehmen** rückgängig machen.
+
+### DJF-Mitgliedsausweis drucken
+
+Der JF-Manager bedruckt den vorgedruckten gelben Ausweis der Deutschen Jugendfeuerwehr. Gedruckt werden nur die Angaben, nicht der Rahmen.
+
+1. Öffne das Mitglied und wähle **⋮ Weitere Aktionen → DJF-Ausweis drucken**. Nach der Übernahme eines Aufnahmeantrags öffnet sich der Dialog von selbst.
+2. Prüfe die vorausgefüllten **Angaben**. Du kannst sie hier für den Druck anpassen, ohne den Datensatz zu ändern. Die **Vorschau** links zeigt das Ergebnis live.
+3. Ist ein Profilbild hinterlegt, kann das **Passbild** mitgedruckt werden. Die Farbkorrektur gleicht den gelben Karton aus; den Farbton stellst du passend zu euren Ausweisen ein.
+4. Beim ersten Mal: **Probedruck mit Hilfslinien** auf Normalpapier, gegen das Licht auf einen Ausweis legen und den **Versatz** in Millimetern anpassen. Die Einstellung bleibt in diesem Browser gespeichert.
+5. Ausweis in den Drucker legen, **Drucken** wählen und im Druckdialog **Tatsächliche Größe (100 %)** einstellen. **Als PDF speichern** erzeugt eine Datei, z. B. für einen anderen Rechner.
+
+![Dialog DJF-Mitgliedsausweis drucken mit Vorschau, Angaben und Druckereinstellungen](../images/member-idcard.png)
+
+*Die Vorschau zeigt Schrift und Lage der Angaben auf dem Ausweis. Ohne Profilbild bleibt das Bildfeld zum Einkleben frei.*
 
 Im Bereich **Eltern** pflegst du die zugehörigen Kontaktdaten. Halte insbesondere E-Mail-Adressen aktuell, wenn ihr den Versand an Eltern verwendet. Ein Elternkontakt allein ist kein Benutzerkonto zur Anmeldung. Portalzugänge befinden sich noch in Entwicklung.
 

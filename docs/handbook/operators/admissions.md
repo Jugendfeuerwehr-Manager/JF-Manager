@@ -48,9 +48,7 @@
 
 ## Austritt
 
-Erfasse einen Austritt im Mitglied über **Austritt erfassen**: Datum, Art (Übertritt in die
-Einsatzabteilung oder sonstiger Abgang) und für die Jahresmeldung den Grund. Fehlende Gründe lassen
-sich im Reiter **Mitgliedschaft** nachtragen.
+Austritte erfasst du im Mitglied über **Austritt erfassen**, mit Datum, Art und Grund für die Jahresmeldung. Die Schritte stehen unter [Austritt erfassen](members.md#austritt-erfassen). Fehlende Gründe trägst du im Reiter **Mitgliedschaft** nach.
 
 ## Jahresmeldung
 
@@ -62,3 +60,9 @@ sich im Reiter **Mitgliedschaft** nachtragen.
    Mitglieder.
 5. Übertrage die Werte mit den Kopier-Knöpfen ins Statistikportal und **schreibe** die Meldung
    nach dem Stichtag **fest**. Das Folgejahr rechnet dann mit diesen Zahlen weiter.
+
+![Jahresmeldung mit Plausibilitätsprüfung, Bereichen und Kopier-Knöpfen je Wert](../images/annual-report.png)
+
+*Die Zeilen stehen in derselben Reihenfolge wie im Statistikportal der DJF. **Excel** lädt die Werte als Tabelle herunter.*
+
+Die Zahlen entstehen aus dem Verlauf im Reiter **Mitgliedschaft**: Zugänge, Abgänge mit Grund und die Stufen aus **Einstellungen › Mitglieder › Mitgliedstatus**. Welche Kategorie eine Stufe hat, bestimmt, wie sie in der Meldung zählt. Stimmt eine Zahl nicht, korrigiere den Verlauf am Mitglied, nicht die Meldung.

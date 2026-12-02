@@ -4,6 +4,19 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+### Hinweise zum Update
+
+- Datenbankmigration (neue App „Inventur“, Buchungsart „Inventurkorrektur“).
+- Die Rollenvorlagen **Inventarverwaltung (Abteilung/Organisation)** haben Version 3 (Inventur anlegen, prüfen und buchen). Unter **Rollenvorlagen** die neue Version übernehmen. Neue Vorlage **Inventurhelfer** für Personen, die nur zählen.
+
+### Neu
+
+- **Inventur:** Bestand zählen und Abweichungen buchen. Gezählt wird auf dem Smartphone nach Lagerort oder nach Artikel (Tippen auf die Größe = +1, Zahlenblock für Stapel, Scan von Regal-Etiketten und Artikelcodes), auch ohne Verbindung. Blindzählung zeigt das Soll erst nach dem Zählen; Abweichungen werden direkt nachgezählt. Im Browser gibt es einen Zählplatz mit Tastaturbedienung, die Prüfung mit Gründen (Aussortieren, nachgeholte Ausgabe, Umlagerung, Inventurdifferenz) und das Buchen. Persönliche Lagerorte von Mitgliedern werden nicht gezählt.
+
+### Dokumentation
+
+- Handbuch: neue bebilderte Seite **Inventur**; Austritt erfassen, Mitgliedschaftsverlauf, DJF-Ausweis drucken, Zusatzangaben und „angelegt von“ bei den Mitgliedern; Bild zur Jahresmeldung; Dienst mit Termin im Ausbildungskalender. Die Seite **Aufnahme und Jahresmeldung** steht jetzt in der Navigation.
+
 ## [3.4.1] – 2026-11-25
 
 ### Hinweise zum Update

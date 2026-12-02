@@ -37,7 +37,7 @@ Warnungen zu Material, Orten oder Ausbildern helfen bei der Planung. Materialbed
 
 Anwesenheitsstatus speichern sofort je Person. Der Übungsplaner sammelt Änderungen dagegen als Entwurf, bis du **Speichern** wählst. Achte auf Rückmeldungen und Versionskonflikte. Bei einem Konflikt zuerst den aktuellen Stand prüfen; eine erneute Auswahl oder Wirkungsvorschau ist eine bewusste Entscheidung.
 
-Die Web-App benötigt eine Internetverbindung. Installation auf dem Startbildschirm macht sie nicht zu einer Offline-Datenbank. Fehlgeschlagene Änderungen werden nicht im Hintergrund für später gesammelt. Ausdrucke und Handouts sind Momentaufnahmen mit einem bestimmten Stand.
+Die Web-App benötigt eine Internetverbindung. Installation auf dem Startbildschirm macht sie nicht zu einer Offline-Datenbank. Fehlgeschlagene Änderungen werden nicht im Hintergrund für später gesammelt. Einzige Ausnahme sind Zählschritte einer [Inventur](operators/stocktaking.md). Ausdrucke und Handouts sind Momentaufnahmen mit einem bestimmten Stand.
 
 ## Webadministration und Hostbetrieb
 
