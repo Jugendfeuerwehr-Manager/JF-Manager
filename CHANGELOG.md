@@ -25,6 +25,10 @@ jfctl doctor
 - **Restic ohne Vorinstallation:** `jfctl` lädt das Sicherungsprogramm Restic selbst in der neuesten offiziellen Version (Prüfsumme der Release-Datei wird geprüft) und hält es bei `jfctl update` und `jfctl backup create` (geplante Sicherung höchstens wöchentlich) aktuell. Damit klappt die Installation auch auf NAS-Systemen und VMs ohne passende Paketquelle. Mit `JF_RESTIC=system` bleibt ein selbst installiertes Restic im Einsatz.
 - **Inventur:** Bestand zählen und Abweichungen buchen. Gezählt wird auf dem Smartphone nach Lagerort oder nach Artikel (Tippen auf die Größe = +1, Zahlenblock für Stapel, Scan von Regal-Etiketten und Artikelcodes), auch ohne Verbindung. Blindzählung zeigt das Soll erst nach dem Zählen; Abweichungen werden direkt nachgezählt. Im Browser gibt es einen Zählplatz mit Tastaturbedienung, die Prüfung mit Gründen (Aussortieren, nachgeholte Ausgabe, Umlagerung, Inventurdifferenz) und das Buchen. Persönliche Lagerorte von Mitgliedern werden nicht gezählt.
 
+### Behoben
+
+- **Backend-Image:** enthält jetzt alle aktuellen Debian-Sicherheitsupdates (u. a. `libpam`, `libzstd`), auch wenn das Basis-Image noch nicht nachgezogen ist.
+
 ### Dokumentation
 
 - Handbuch: neue bebilderte Seite **Inventur**; Austritt erfassen, Mitgliedschaftsverlauf, DJF-Ausweis drucken, Zusatzangaben und „angelegt von“ bei den Mitgliedern; Bild zur Jahresmeldung; Dienst mit Termin im Ausbildungskalender. Die Seite **Aufnahme und Jahresmeldung** steht jetzt in der Navigation.
