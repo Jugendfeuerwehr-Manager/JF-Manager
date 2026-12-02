@@ -118,13 +118,15 @@ class TransactionViewSet(
                     {"detail": "Diese Buchung ist bereits eine Gegenbuchung oder wurde korrigiert."}, status=409
                 )
 
-            if original.transaction_type == "IN":
+            if original.transaction_type == "ADJUST":
+                kind, source, target = "ADJUST", original.target, original.source
+            elif original.transaction_type == "IN":
                 kind, source, target = "OUT", original.target, None
             elif original.transaction_type in ("OUT", "DISCARD"):
                 kind, source, target = "IN", None, original.source
             else:
                 kind, source, target = "MOVE", original.target, original.source
-            if (kind == "IN" and target is None) or (kind != "IN" and source is None):
+            if (kind == "IN" and target is None) or (kind not in ("IN", "ADJUST") and source is None):
                 raise serializers.ValidationError({"detail": "Quell- oder Zielort der ursprünglichen Buchung fehlt."})
             if kind == "MOVE" and target is None:
                 raise serializers.ValidationError({"detail": "Quellort der ursprünglichen Buchung fehlt."})

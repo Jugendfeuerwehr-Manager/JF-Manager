@@ -128,6 +128,8 @@ class Transaction(models.Model):
         ("LOAN", "Ausleihe"),
         ("RETURN", "Rückgabe"),
         ("DISCARD", "Aussortierung"),
+        # Only the stocktaking booking service posts corrections: plus with target, minus with source.
+        ("ADJUST", "Inventurkorrektur"),
     ]
     DISCARD_REASONS = [
         ("LOST", "Verloren"),
@@ -219,6 +221,8 @@ class Transaction(models.Model):
             raise ValidationError("Quelle ist erforderlich für Ausgang/Aussortierung.")
         if self.transaction_type in ["MOVE", "LOAN"] and (not self.source or not self.target):
             raise ValidationError("Quelle und Ziel sind erforderlich für Umlagerung/Ausleihe.")
+        if self.transaction_type == "ADJUST" and (self.source is None) == (self.target is None):
+            raise ValidationError("Eine Inventurkorrektur hat entweder einen Quell- oder einen Zielort.")
         if self.source == self.target and self.source is not None:
             raise ValidationError("Quelle und Ziel dürfen nicht identisch sein.")
         # Validate discard_reason is only set for DISCARD transactions
@@ -272,13 +276,15 @@ class Transaction(models.Model):
     def update_stock(self):
         stock_params = {"item_id": self.item_id, "item_variant_id": self.item_variant_id}
         target_stock = None
-        if self.transaction_type in ("IN", "MOVE", "LOAN", "RETURN"):
+        if self.transaction_type in ("IN", "MOVE", "LOAN", "RETURN") or (
+            self.transaction_type == "ADJUST" and self.target is not None
+        ):
             target_stock, _created = Stock.objects.get_or_create(
                 location=self.target, defaults={"quantity": 0}, **stock_params
             )
 
         source_stock = None
-        if self.transaction_type != "IN":
+        if self.transaction_type != "IN" and self.source is not None:
             source_stock = Stock.objects.filter(location=self.source, **stock_params).first()
             if source_stock is None:
                 raise ValidationError("Kein Bestand am Quellort vorhanden.")

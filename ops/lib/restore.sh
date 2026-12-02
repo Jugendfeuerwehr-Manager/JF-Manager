@@ -23,7 +23,7 @@ restore_preflight() { # id staging-dir -> sets RESTORE_* variables
     step "Vorabprüfung der Sicherung $id (es wird noch nichts ersetzt)"
     if [[ $id != dir:* ]]; then
         restic_env
-        have restic || die "$EX_PRECHECK" "restic ist nicht installiert."
+        restic_available || die "$EX_PRECHECK" "restic ist nicht installiert."
         restic cat config >/dev/null 2>&1 ||
             die "$EX_PRECHECK" "Repository $JF_BACKUP_REPO nicht lesbar – Passwort ($JF_BACKUP_PASSWORD_FILE) oder Ziel falsch."
         ok "Repository erreichbar, Passwort korrekt"

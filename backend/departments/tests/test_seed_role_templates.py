@@ -20,11 +20,17 @@ def run_seed(*args):
 class SeedRoleTemplatesTests(TestCase):
     def test_catalog_has_separate_scope_variants_and_leadership_only_list_export(self):
         specs = {spec.key: spec for spec in ROLE_SPECS}
-        self.assertEqual(len(specs), 16)
+        self.assertEqual(len(specs), 17)
         self.assertIn("members.export_memberlist", specs["youth_director"].permissions)
         self.assertIn("members.export_memberlist", specs["department_youth_director"].permissions)
         self.assertNotIn("members.export_memberlist", specs["youth_leader"].permissions)
         self.assertNotIn("members.export_memberlist", specs["supervisor"].permissions)
+        # Stocktaking helpers count without any material or booking right.
+        self.assertEqual(
+            set(specs["inventory_counter"].permissions),
+            {"stocktaking.view_stockcount", "stocktaking.count_stockcount"},
+        )
+        self.assertIn("stocktaking.book_stockcount", specs["inventory_manager"].permissions)
         for spec in ROLE_SPECS:
             with self.subTest(key=spec.key):
                 self.assertEqual(
@@ -34,9 +40,9 @@ class SeedRoleTemplatesTests(TestCase):
 
     def test_seed_creates_each_role_once_without_assigning_users(self):
         output = run_seed()
-        self.assertIn("16 neue Vorlagen", output)
-        self.assertEqual(RoleTemplate.objects.count(), 16)
-        self.assertEqual(Group.objects.filter(name__startswith="jf_role__").count(), 16)
+        self.assertIn("17 neue Vorlagen", output)
+        self.assertEqual(RoleTemplate.objects.count(), 17)
+        self.assertEqual(Group.objects.filter(name__startswith="jf_role__").count(), 17)
         for spec in ROLE_SPECS:
             template = RoleTemplate.objects.select_related("group").get(key=spec.key)
             self.assertEqual(template.group.name, spec.group_name)
@@ -50,8 +56,8 @@ class SeedRoleTemplatesTests(TestCase):
             self.assertFalse(template.group.user_set.exists())
 
         self.assertIn("0 neue Vorlagen", run_seed())
-        self.assertEqual(RoleTemplate.objects.count(), 16)
-        self.assertEqual(Group.objects.filter(name__startswith="jf_role__").count(), 16)
+        self.assertEqual(RoleTemplate.objects.count(), 17)
+        self.assertEqual(Group.objects.filter(name__startswith="jf_role__").count(), 17)
 
     def test_existing_customizations_are_reported_and_never_overwritten(self):
         run_seed()

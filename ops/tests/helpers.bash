@@ -40,6 +40,7 @@ JF_ACME_EMAIL=admin@example.org
 JF_DATA_DIR=$BATS_TEST_TMPDIR/data
 JF_BACKUP_REPO=$BATS_TEST_TMPDIR/repo
 JF_BACKUP_PASSWORD_FILE=$JFCTL_ETC/backup.pass
+JF_RESTIC=system
 CONF
     printf 'POSTGRES_PASSWORD=pg-secret-value\n' >"$JFCTL_ETC/secrets.env"
     printf "DJANGO_SECRET_KEY=django-secret-value\nFIELD_ENCRYPTION_KEY=fernet-secret-value\nALLOWED_HOSTS=jf.example.org\nCSRF_TRUSTED_ORIGINS=https://jf.example.org\nFRONTEND_URL=https://jf.example.org\n" >"$JFCTL_ETC/app.env"
