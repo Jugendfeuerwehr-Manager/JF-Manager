@@ -54,7 +54,7 @@ _backup_repo_die() { # state
 
 backup_repo_init() {
     restic_env
-    have restic || die "$EX_PRECHECK" "restic ist nicht installiert."
+    restic_available || die "$EX_PRECHECK" "restic ist nicht installiert."
     _backup_password_check
     local state; state=$(backup_repo_state)
     case $state in
@@ -72,7 +72,7 @@ backup_repo_init() {
 # successful backups is not recreated silently (unmounted disk, changed path).
 backup_repo_ready() {
     restic_env
-    have restic || die "$EX_PRECHECK" "restic ist nicht installiert."
+    restic_available || die "$EX_PRECHECK" "restic ist nicht installiert."
     _backup_password_check
     local state last
     state=$(backup_repo_state)
@@ -272,6 +272,7 @@ cmd_backup() {
             if [ "$kind" = scheduled ]; then
                 exec 9>"$JF_LOCK_FILE"
                 flock -n 9 || { log "Geplante Sicherung übersprungen: anderer jfctl-Vorgang läuft"; return 0; }
+                restic_refresh_if_due
             else
                 acquire_lock "backup create"
             fi

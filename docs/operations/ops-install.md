@@ -7,6 +7,7 @@ Gilt ab OPS-02. Unterstützt werden **Docker Compose** (Compose V2) und **Debian
 - Debian 13 (für Compose auch andere Linux-Systeme mit systemd, Docker Engine und Compose V2), amd64, mindestens 2 GB RAM und 5 GB freier Speicher im Datenverzeichnis.
 - Domainname mit DNS-Eintrag auf den Server (integriertes HTTPS) oder ein vorhandener Reverse Proxy.
 - Bei integriertem HTTPS freie Ports 80 und 443.
+- Internetzugang zu `github.com`. Restic muss **nicht** vorinstalliert sein: `jfctl` lädt das Sicherungsprogramm selbst (siehe [Restic](#restic)).
 
 ## Ablauf
 
@@ -31,6 +32,7 @@ Der Assistent fragt zuerst alle Angaben ab und ändert noch nichts:
 | Domain, Zeitzone | –, `Europe/Berlin` | |
 | HTTPS | `caddy` | `proxy`: Adresse:Port für Nginx und IP-Adresse(n) des Proxys |
 | Backup-Ziel, Backup-Passwort | `/var/backups/jf-manager/restic`, wird erzeugt | Passwort verdeckt; mindestens 12 Zeichen |
+| Sicherungsprogramm Restic | `bundled` | `bundled`: jfctl lädt die neueste offizielle Version und hält sie aktuell; `system`: selbst installiertes Restic |
 | Erstes Administrationskonto | `admin`, Passwort wird erzeugt | nur bei `install` |
 
 Mit `--expert` zusätzlich: Instanzname, Datenverzeichnis, Backup-Zeitplan und -Aufbewahrung, Prüfung des Herkunftsnachweises; im Compose-Modus auch Subnetz und Projektname (`JF_COMPOSE_PROJECT`, Standard `jf-manager`). Für eine Migration auf demselben Host einen anderen Projektnamen als der Altstack wählen, z. B. `jf-manager-v3`; er wird für alle späteren Verwaltungsbefehle gespeichert.
@@ -45,9 +47,20 @@ Der Installer protokolliert eine Warnung; Speicherplatz, Ports, Konfiguration un
 
 **Vorabprüfung** vor jeder Änderung: Angaben, Betriebssystem und Architektur (nativ: Debian 13), systemd, Docker Compose V2 (Compose), freier Speicher, Arbeitsspeicher, belegte Ports, DNS (Warnung), Passwortlängen, bei `restore` Lesbarkeit des Repositorys mit dem Passwort, Release laden und Prüfsummen prüfen. Erst danach folgen Zusammenfassung und Rückfrage.
 
-**Schritte** (`/etc/jf-manager/install.state`): Pakete, Konfiguration (Geheimnisse werden erzeugt), Release, Laufzeit (Images bzw. Python-Umgebung, Web-Push-Schlüssel), Datenbank, Migration und Rollenvorlagen (bzw. Wiederherstellung), Start, Backup-Repository, Wartungs-Timer, Administrationskonto, erste Sicherung, Abschlussprüfung. Ein abgebrochener Lauf setzt beim nächsten `jfctl install` am ersten offenen Schritt fort; erzeugte Geheimnisse bleiben erhalten.
+**Schritte** (`/etc/jf-manager/install.state`): Pakete und Restic, Konfiguration (Geheimnisse werden erzeugt), Release, Laufzeit (Images bzw. Python-Umgebung, Web-Push-Schlüssel), Datenbank, Migration und Rollenvorlagen (bzw. Wiederherstellung), Start, Backup-Repository, Wartungs-Timer, Administrationskonto, erste Sicherung, Abschlussprüfung. Ein abgebrochener Lauf setzt beim nächsten `jfctl install` am ersten offenen Schritt fort; erzeugte Geheimnisse bleiben erhalten.
 
 Die fachliche Einrichtung (Organisation, Abteilungen, Rollen, E-Mail-Vorlagen, SSO) folgt in der Weboberfläche. Administratoren richten bei der ersten Anmeldung MFA ein.
+
+## Restic
+
+Sicherungen schreibt [Restic](https://restic.net). Mit `JF_RESTIC=bundled` (Standard) kümmert sich `jfctl` selbst darum, auch auf NAS-Systemen und VMs ohne passende Paketquelle:
+
+- Im Schritt **Pakete** lädt `jfctl` die neueste Version von `github.com/restic/restic`, prüft sie gegen die `SHA256SUMS` derselben Version und legt sie unter `/opt/jf-manager/tools/bin/restic` ab. Unterstützt sind amd64, arm64, arm und 386. Zum Entpacken genügt `bzip2`, BusyBox oder Python 3.
+- `jfctl update` und die geplante Sicherung (höchstens einmal pro Woche) holen neuere Restic-Versionen nach. Scheitert der Download, läuft die Sicherung mit der vorhandenen Version weiter und `jfctl` gibt eine Warnung aus.
+- Ein bereits installiertes System-Restic bleibt unangetastet. `jfctl` verwendet aber die eigene Version.
+- Sicherungen bleiben kompatibel: Das Repository-Format hängt nicht davon ab, welches Restic schreibt. Bestehende Installationen stellen beim nächsten `jfctl update` ohne weiteres Zutun um.
+
+Wer Restic selbst pflegen will, setzt `jfctl config set JF_RESTIC system`. Dann nutzt `jfctl` das Restic im `PATH` und lädt nichts herunter. `jfctl doctor` zeigt Version und Herkunft des verwendeten Restic.
 
 ## Automatisierung mit Antwortdatei
 
@@ -67,6 +80,8 @@ JF_ACME_EMAIL=it@example.org
 JF_ADMIN_USER=admin
 JF_ADMIN_EMAIL=it@example.org
 JF_BACKUP_REPO=sftp:backup@nas.example.org:/srv/restic/jf
+# Optional: bundled (Standard) oder system
+JF_RESTIC=bundled
 # Optional; ohne Angabe erzeugt
 JF_BACKUP_PASSWORD='…'
 EMAIL_HOST=smtp.example.org

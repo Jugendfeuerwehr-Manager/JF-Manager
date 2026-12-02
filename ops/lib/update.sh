@@ -112,6 +112,7 @@ cmd_update() {
     ok "Release $target bereit"
     confirm_yes "Update auf $target jetzt durchführen? Die Anwendung ist währenddessen nicht erreichbar." ||
         die "$EX_ABORTED" "Abgebrochen – nichts geändert."
+    restic_ensure
     backup_repo_ready
 
     step "3/6 Wartungsmodus und vollständige Sicherung"
