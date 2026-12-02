@@ -302,6 +302,67 @@ const router = createRouter({
           component: () => import('@/components/inventory/InventoryView.vue'),
           props: { initialTab: 'orders' }
         },
+        // Stocktaking (Inventur): counting is its own right, separate from the inventory module
+        {
+          path: 'inventur',
+          name: 'stocktaking-list',
+          component: () => import('@/views/stocktaking/StockCountsView.vue'),
+          meta: { requiresPerm: 'stocktaking.view_stockcount' }
+        },
+        {
+          path: 'inventur/:id(\\d+)',
+          name: 'stocktaking-overview',
+          component: () => import('@/views/stocktaking/StockCountOverviewView.vue'),
+          meta: { requiresPerm: 'stocktaking.view_stockcount', fullWidth: true }
+        },
+        {
+          path: 'inventur/:id(\\d+)/ort/:areaId(\\d+)',
+          name: 'stocktaking-area',
+          component: () => import('@/views/stocktaking/StockCountAreaView.vue'),
+          meta: { requiresPerm: 'stocktaking.count_stockcount', fullWidth: true }
+        },
+        {
+          path: 'inventur/:id(\\d+)/ort/:areaId(\\d+)/abgleich',
+          name: 'stocktaking-finish-area',
+          component: () => import('@/views/stocktaking/StockCountFinishView.vue'),
+          meta: { requiresPerm: 'stocktaking.count_stockcount', fullWidth: true }
+        },
+        {
+          path: 'inventur/:id(\\d+)/artikel/:itemId(\\d+)',
+          name: 'stocktaking-article',
+          component: () => import('@/views/stocktaking/StockCountArticleView.vue'),
+          meta: { requiresPerm: 'stocktaking.count_stockcount', fullWidth: true }
+        },
+        {
+          path: 'inventur/:id(\\d+)/artikel/:itemId(\\d+)/abgleich',
+          name: 'stocktaking-finish-article',
+          component: () => import('@/views/stocktaking/StockCountFinishView.vue'),
+          meta: { requiresPerm: 'stocktaking.count_stockcount', fullWidth: true }
+        },
+        {
+          path: 'inventur/:id(\\d+)/scan',
+          name: 'stocktaking-scan',
+          component: () => import('@/views/stocktaking/StockCountScanView.vue'),
+          meta: { requiresPerm: 'stocktaking.count_stockcount', fullWidth: true }
+        },
+        {
+          path: 'inventur/:id(\\d+)/zaehlplatz',
+          name: 'stocktaking-desk',
+          component: () => import('@/views/stocktaking/StockCountDeskView.vue'),
+          meta: { requiresPerm: 'stocktaking.count_stockcount' }
+        },
+        {
+          path: 'inventur/:id(\\d+)/pruefung',
+          name: 'stocktaking-review',
+          component: () => import('@/views/stocktaking/StockCountReviewView.vue'),
+          meta: { requiresPerm: 'stocktaking.book_stockcount' }
+        },
+        {
+          path: 'inventur/:id(\\d+)/drucken',
+          name: 'stocktaking-print',
+          component: () => import('@/views/stocktaking/StockCountPrintView.vue'),
+          meta: { requiresPerm: 'stocktaking.count_stockcount' }
+        },
         // Orders - integrated into the Inventory module as a tab
         {
           path: 'orders',

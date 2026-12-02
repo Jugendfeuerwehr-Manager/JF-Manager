@@ -1,6 +1,6 @@
 # Rollen und Berechtigungen
 
-Stand: 06.10.2026. Die folgende Übersicht erklärt die 16 ausgelieferten Vorlagen. Rollen addieren sich innerhalb des zugewiesenen Bereichs. Systemadministration verwaltet Konten, Integrationen und Konfiguration; fachlichen Zugriff erhält sie durch zusätzliche Rollen. Staff allein ist kein Fachrecht.
+Stand: 02.12.2026. Die folgende Übersicht erklärt die 17 ausgelieferten Vorlagen. Rollen addieren sich innerhalb des zugewiesenen Bereichs. Systemadministration verwaltet Konten, Integrationen und Konfiguration; fachlichen Zugriff erhält sie durch zusätzliche Rollen. Staff allein ist kein Fachrecht.
 
 ## Einer Person eine Rolle geben
 
@@ -52,6 +52,7 @@ Archivieren verhindert neue Zuweisungen und erhält bestehende Rechte. Für eine
 | Anwesenheit erfassen | Betreuer; Dienste und veröffentlichte Übungen der eigenen Abteilung lesen, keine Stammdatenbearbeitung. |
 | Material ausgeben/rücknehmen | Inventarverwaltung; minimale Personenauswahl, Lagerbewegungen und nachvollziehbare Gegenbuchungen im eigenen Bereich. |
 | Bestellung und Wareneingang | Bestellverwaltung; Bestellung, Artikel und Eingangslager werden auf den tatsächlichen Bereich geprüft. Das Eingangsrecht erlaubt keine beliebigen Inventarbuchungen. |
+| Inventur zählen | Inventurhelfer; zählt bei einer laufenden Inventur der Abteilung, sieht dabei nur die Zählpositionen und bucht nichts. Anlegen, Prüfen und Buchen bleibt bei der Inventarverwaltung. |
 | Zentrale Kleiderkammer | Organisationsvariante Inventarverwaltung; kann Mitglieder aller Abteilungen auswählen. Organisationssicht allein genügt nicht. |
 | Übungen planen | Ausbildungsplanung; Entwürfe und Planung im eigenen Bereich. Bibliotheksredaktion und Jugendwart verwalten die gemeinsame Bausteinbibliothek; Abteilungsjugendwarte (und jede Abteilungsrolle mit „Gemeinsame Bibliothek pflegen“) legen Bausteine an und bearbeiten ihre eigenen. |
 | E-Mail senden | Separate E-Mail-Kommunikation; keine SMTP-/SSO-Konfiguration. |
@@ -60,7 +61,7 @@ Archivieren verhindert neue Zuweisungen und erhält bestehende Rechte. Für eine
 Beispiel: Jugendleiter in Abteilung A plus Inventarverwaltung in B erlaubt Mitgliederdaten in A und Inventaränderungen in B. Eine zusätzliche Organisationssicht erweitert das Inventarschreibrecht aus B nicht. Zentrale Artikelkataloge sind fachlich lesbar, Änderungen verlangen ein globales Fachrecht.
 
 
-## Die 16 Standardrollen
+## Die 17 Standardrollen
 
 | Vorlage | Bereich | Für welche Aufgaben? |
 | --- | --- | --- |
@@ -68,7 +69,8 @@ Beispiel: Jugendleiter in Abteilung A plus Inventarverwaltung in B erlaubt Mitgl
 | Abteilungsjugendwart | Abteilung | Fachliche Leitung im eigenen Bereich, einschließlich Export und Delegation |
 | Jugendleiter | Abteilung | Mitglieder/Eltern lesen, Listen und Dienste bearbeiten, Übungen planen |
 | Betreuer | Abteilung | Stammdaten und veröffentlichte Dienste/Übungen lesen, Anwesenheit erfassen |
-| Inventarverwaltung | Abteilung | Ausstattung, Lager und Ausleihen im Bereich verwalten |
+| Inventarverwaltung | Abteilung | Ausstattung, Lager und Ausleihen im Bereich verwalten, Inventuren anlegen, prüfen und buchen |
+| Inventurhelfer | Abteilung | Bei einer Inventur der Abteilung zählen |
 | Inventarverwaltung (Organisation) | Organisation | Zentrale Ausstattung einschließlich Personenauswahl über Abteilungen |
 | Bestellverwaltung | Abteilung | Beschaffung und Wareneingang im Bereich |
 | Bestellverwaltung (Organisation) | Organisation | Beschaffung und Wareneingang über Abteilungen |
@@ -83,4 +85,4 @@ Beispiel: Jugendleiter in Abteilung A plus Inventarverwaltung in B erlaubt Mitgl
 
 Beispiel für zwei getrennte Aufgaben: Eine Jugendleiterin, die zusätzlich Eltern anschreibt, erhält Jugendleiter und E-Mail-Kommunikation für dieselbe Abteilung. Für eine Person in der zentralen Kleiderkammer genügt je nach Auftrag die Organisationsvariante Inventarverwaltung; sie braucht nicht pauschal Systemadministration.
 
-Bestehende Gruppen werden bei einem Update nicht automatisch zu Standardrollen erweitert. Katalogänderungen ausdrücklich vergleichen und übernehmen. [Technische Upgrade- und Abgleichanleitung](../../domains/roles-and-permissions.md#installation-und-bestehende-gruppen) enthält die Verfahren für Altbestände.
+Bestehende Gruppen werden bei einem Update nicht automatisch zu Standardrollen erweitert. Beispiel: Mit der Inventur haben die Vorlagen der Inventarverwaltung Version 3; erst nach **Übernehmen** der neuen Version in den Rollenvorlagen dürfen bestehende Inventarverwaltungen Inventuren anlegen und buchen. Katalogänderungen ausdrücklich vergleichen und übernehmen. [Technische Upgrade- und Abgleichanleitung](../../domains/roles-and-permissions.md#installation-und-bestehende-gruppen) enthält die Verfahren für Altbestände.

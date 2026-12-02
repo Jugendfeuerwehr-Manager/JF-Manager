@@ -119,6 +119,7 @@ INSTALLED_APPS = [
     "privacy.apps.PrivacyConfig",
     "membership.apps.MembershipConfig",
     "admissions.apps.AdmissionsConfig",
+    "stocktaking.apps.StocktakingConfig",
     "django_rq",
     "health",
     "notifications.apps.NotificationsConfig",

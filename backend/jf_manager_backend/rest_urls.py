@@ -48,6 +48,7 @@ from settings_manager.api import (
     OIDCGroupMappingViewSet,
     SettingsViewSet,
 )
+from stocktaking.api.viewsets import StockCountViewSet
 from training.api.viewsets import (
     LibraryBlockCategoryViewSet,
     LibraryBlockTagViewSet,
@@ -103,6 +104,7 @@ api.register(r"inventory/variants", ItemVariantViewSet)
 api.register(r"inventory/locations", StorageLocationViewSet)
 api.register(r"inventory/stocks", StockViewSet)
 api.register(r"inventory/transactions", TransactionViewSet)
+api.register(r"inventory/stock-counts", StockCountViewSet, basename="stock-count")
 
 
 api.register(r"servicebook/services", ServiceViewSet)
