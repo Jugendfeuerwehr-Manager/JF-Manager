@@ -4,15 +4,25 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+## [3.5.0] – 2026-12-02
+
 ### Hinweise zum Update
 
-- Datenbankmigration (neue App „Inventur“, Buchungsart „Inventurkorrektur“).
-- `jfctl update` lädt einmalig Restic nach `/opt/jf-manager/tools/bin/restic` (Internetzugang zu `github.com` nötig). Vorhandene Sicherungen bleiben lesbar; ein System-Restic wird nicht entfernt.
+Mit Datenbankmigration (neue App „Inventur“, Buchungsart „Inventurkorrektur“). Als root:
+
+```bash
+jfctl backup list
+jfctl update --version 3.5.0
+jfctl backup create
+jfctl doctor
+```
+
+- `jfctl backup create` lädt nach dem Update Restic in der neuesten Version nach `/opt/jf-manager/tools/bin/restic` (Internetzugang zu `github.com` nötig). Ohne diesen Schritt passiert das bei der nächsten nächtlichen Sicherung. Vorhandene Sicherungen bleiben lesbar; ein System-Restic wird nicht entfernt. `jfctl doctor` zeigt „Restic … (von jfctl verwaltet)“.
 - Die Rollenvorlagen **Inventarverwaltung (Abteilung/Organisation)** haben Version 3 (Inventur anlegen, prüfen und buchen). Unter **Rollenvorlagen** die neue Version übernehmen. Neue Vorlage **Inventurhelfer** für Personen, die nur zählen.
 
 ### Neu
 
-- **Restic ohne Vorinstallation:** `jfctl` lädt das Sicherungsprogramm Restic selbst in der neuesten offiziellen Version (Prüfsumme der Release-Datei wird geprüft) und hält es bei `jfctl update` und wöchentlich bei der geplanten Sicherung aktuell. Damit klappt die Installation auch auf NAS-Systemen und VMs ohne passende Paketquelle. Mit `JF_RESTIC=system` bleibt ein selbst installiertes Restic im Einsatz.
+- **Restic ohne Vorinstallation:** `jfctl` lädt das Sicherungsprogramm Restic selbst in der neuesten offiziellen Version (Prüfsumme der Release-Datei wird geprüft) und hält es bei `jfctl update` und `jfctl backup create` (geplante Sicherung höchstens wöchentlich) aktuell. Damit klappt die Installation auch auf NAS-Systemen und VMs ohne passende Paketquelle. Mit `JF_RESTIC=system` bleibt ein selbst installiertes Restic im Einsatz.
 - **Inventur:** Bestand zählen und Abweichungen buchen. Gezählt wird auf dem Smartphone nach Lagerort oder nach Artikel (Tippen auf die Größe = +1, Zahlenblock für Stapel, Scan von Regal-Etiketten und Artikelcodes), auch ohne Verbindung. Blindzählung zeigt das Soll erst nach dem Zählen; Abweichungen werden direkt nachgezählt. Im Browser gibt es einen Zählplatz mit Tastaturbedienung, die Prüfung mit Gründen (Aussortieren, nachgeholte Ausgabe, Umlagerung, Inventurdifferenz) und das Buchen. Persönliche Lagerorte von Mitgliedern werden nicht gezählt.
 
 ### Dokumentation

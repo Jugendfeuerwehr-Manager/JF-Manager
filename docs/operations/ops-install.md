@@ -56,9 +56,9 @@ Die fachliche Einrichtung (Organisation, Abteilungen, Rollen, E-Mail-Vorlagen, S
 Sicherungen schreibt [Restic](https://restic.net). Mit `JF_RESTIC=bundled` (Standard) kümmert sich `jfctl` selbst darum, auch auf NAS-Systemen und VMs ohne passende Paketquelle:
 
 - Im Schritt **Pakete** lädt `jfctl` die neueste Version von `github.com/restic/restic`, prüft sie gegen die `SHA256SUMS` derselben Version und legt sie unter `/opt/jf-manager/tools/bin/restic` ab. Unterstützt sind amd64, arm64, arm und 386. Zum Entpacken genügt `bzip2`, BusyBox oder Python 3.
-- `jfctl update` und die geplante Sicherung (höchstens einmal pro Woche) holen neuere Restic-Versionen nach. Scheitert der Download, läuft die Sicherung mit der vorhandenen Version weiter und `jfctl` gibt eine Warnung aus.
+- `jfctl update` und `jfctl backup create` (auch die geplante Sicherung, höchstens einmal pro Woche) holen neuere Restic-Versionen nach. Scheitert der Download, läuft die Sicherung mit der vorhandenen Version weiter und `jfctl` gibt eine Warnung aus.
 - Ein bereits installiertes System-Restic bleibt unangetastet. `jfctl` verwendet aber die eigene Version.
-- Sicherungen bleiben kompatibel: Das Repository-Format hängt nicht davon ab, welches Restic schreibt. Bestehende Installationen stellen beim nächsten `jfctl update` ohne weiteres Zutun um.
+- Sicherungen bleiben kompatibel: Das Repository-Format hängt nicht davon ab, welches Restic schreibt. Bestehende Installationen stellen nach dem Update auf 3.5.0 mit der nächsten Sicherung um, also spätestens mit der nächtlichen. Sofort geht es mit `jfctl backup create`.
 
 Wer Restic selbst pflegen will, setzt `jfctl config set JF_RESTIC system`. Dann nutzt `jfctl` das Restic im `PATH` und lädt nichts herunter. `jfctl doctor` zeigt Version und Herkunft des verwendeten Restic.
 

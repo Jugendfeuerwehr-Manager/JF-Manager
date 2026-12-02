@@ -272,10 +272,10 @@ cmd_backup() {
             if [ "$kind" = scheduled ]; then
                 exec 9>"$JF_LOCK_FILE"
                 flock -n 9 || { log "Geplante Sicherung übersprungen: anderer jfctl-Vorgang läuft"; return 0; }
-                restic_refresh_if_due
             else
                 acquire_lock "backup create"
             fi
+            restic_refresh_if_due
             backup_create "$kind" "jfctl backup create" ;;
         list) backup_list ;;
         init)
