@@ -18,6 +18,9 @@ per WSS mit dem JF Manager. Die Merge-Entscheidung trifft der Connector; der Ser
 | `*_ARCHIV_DAT` | `Member.left_at` | MPF → JFM |
 | `JUG/KIN_EB_1/2_*` | `Parent` (+ Kind) | ↔ |
 | `*_AUSWEIS_NR`, `*_BEMERKUNG_1` | `identityCardNumber`, `notes` | aus (sensibel) |
+| `*_FUNKTIONEN` (Mehrfachwerte) | aktive `SpecialTask` des Mitglieds (Typ per Name, beginnt/endet am Tag der Änderung) | ↔ |
+| `PER_EIN/ASU_TAUGLICH`, `*_UEB_TAUGLICH` | `Member.fit_for_duty/fit_for_respiratory/fit_for_exercise` (nur mit Gesundheitsrecht sichtbar) | MPF → JFM |
+| `PAR_LEHRG`, `PER_LEHRG` (+ Dokumente) | `QualificationType` / `Qualification` (Datum = Lehrgangsende, `passed` aus `PER_LEHRG_OK`) | MPF → JFM |
 | `PAR_PRUEF` (Modul `PER`) | `QualificationType` (Gültigkeit aus Intervall, `is_medical` per Muster) | MPF → JFM |
 | `PER_PRUEF` | `Qualification` (`passed` aus `PER_PRUEF_OK`, Ablauf aus `PER_GUELTIG_BD` oder Intervall) | MPF → JFM |
 | `PER_DOKU` an `PER_PRUEF` + DMS-Datei | `Attachment` an der Qualification (`sha1`, `external_ref`) | MPF → JFM |
@@ -143,5 +146,9 @@ werden.
   `JUG/KIN_DOKU`) und die Rückrichtung (Upload im JF Manager → ZDA) folgen in Phase C.
 - DMS-Ablage: 1210 Revisionen verweisen auf nur 220 verschiedene Dateien (153,5 MB); die Plan-Angabe ~826 MB ist
   die Summe aller Revisionen.
-- Erstabgleich-Assistent (Name + Geburtsdatum), Werte-Mappings (`PAR_VORGABE`), Betreuer-Mapping,
-  Übungen und Inventar folgen nach dem PoC-Review.
+- MP-FEUER führt zu Funktionen kein Beginndatum: übernommene Sonderaufgaben beginnen am Tag der ersten Übernahme.
+- Bilder über 25 Megapixel lehnt `upload_safety` ab (Schutz vor Dekompressionsbomben); der Connector meldet sie.
+- Betreuer-Zuordnung: Personen aus MP-FEUER sind Mitglieder; die Verknüpfung mit dem Benutzerkonto eines Betreuers
+  ist die vorhandene Konto-Verknüpfung (`portal.AccountLink`) im JF Manager – keine eigene Config-UI-Seite.
+- Übungen (`UPE/UJU/UKI_*`) sind im Bestand leer; Umfang offen. `JUG/KIN_STAMM` sind ebenfalls leer.
+- Erstabgleich-Assistent (Name + Geburtsdatum), Werte-Mappings (`PAR_VORGABE`) und Inventar folgen.

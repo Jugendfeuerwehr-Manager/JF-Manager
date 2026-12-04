@@ -29,6 +29,7 @@ class QualificationType(models.Model):
     description = models.TextField(blank=True, verbose_name="Beschreibung")
     is_medical = models.BooleanField(
         default=False,
+        db_default=False,
         verbose_name="Medizinisch",
         help_text="Gesundheitsdaten (z. B. G26): Nachweise und Anhänge nur mit dem Gesundheitsrecht sichtbar",
     )

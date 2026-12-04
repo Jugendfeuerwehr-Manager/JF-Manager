@@ -11,7 +11,7 @@ FIELD_RIGHTS = {
     "members.view_member_contact": CONTACT_FIELDS,
     "members.view_member_sensitive": SENSITIVE_FIELDS,
     # Only whether health notes exist; the text has its own endpoint.
-    "members.view_member_health": ("has_health_notes",),
+    "members.view_member_health": ("has_health_notes", "fit_for_duty", "fit_for_respiratory", "fit_for_exercise"),
 }
 
 

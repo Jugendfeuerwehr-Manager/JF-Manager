@@ -22,6 +22,9 @@ MEMBER_FIELDS = (
     "identityCardNumber",
     "member_number",
     "rank",
+    "fit_for_duty",
+    "fit_for_respiratory",
+    "fit_for_exercise",
     "notes",
 )
 PARENT_FIELDS = ("name", "lastname", "email", "street", "zip_code", "city", "phone", "mobile")
@@ -52,11 +55,28 @@ def canonical(value):
     return value
 
 
+def member_functions(member, today=None):
+    """Aktive Sonderaufgaben (MP-FEUER: Funktionen) als sortierte, eindeutige Namensliste."""
+    from django.db.models import Q
+    from django.utils import timezone
+
+    from qualifications.models import SpecialTask
+
+    today = today or timezone.localdate()
+    names = (
+        SpecialTask.objects.filter(member=member, start_date__lte=today)
+        .filter(Q(end_date__isnull=True) | Q(end_date__gt=today))
+        .values_list("task__name", flat=True)
+    )
+    return sorted({name.strip() for name in names if name and name.strip()}, key=str.casefold)
+
+
 def serialize(object_type, obj):
     fields = {name: canonical(getattr(obj, name)) for name in FIELDS_BY_TYPE[object_type]}
     if object_type == SyncBinding.ObjectType.MEMBER:
         fields["group"] = obj.group.name if obj.group_id else ""
         fields["departments"] = sorted(obj.departments.values_list("id", flat=True))
+        fields["functions"] = member_functions(obj)
     elif object_type == SyncBinding.ObjectType.PARENT:
         fields["children"] = sorted(obj.children.values_list("id", flat=True))
     elif object_type == SyncBinding.ObjectType.GROUP:

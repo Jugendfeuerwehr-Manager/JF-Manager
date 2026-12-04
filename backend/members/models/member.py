@@ -50,9 +50,15 @@ class Member(models.Model):
     left_at = models.DateField("Ausgetreten", null=True, blank=True)
     anonymized_at = models.DateTimeField("Anonymisiert am", null=True, blank=True, editable=False)
     identityCardNumber = models.CharField(max_length=50, blank=True, default="", verbose_name="Ausweis Nr.")
-    member_number = models.CharField(max_length=30, blank=True, default="", verbose_name="Mitgliedsnummer")
+    member_number = models.CharField(
+        max_length=30, blank=True, default="", db_default="", verbose_name="Mitgliedsnummer"
+    )
     # Dienstgrad (Einsatzabteilung); frei, weil die Dienstgrade je Bundesland verschieden sind.
-    rank = models.CharField(max_length=60, blank=True, default="", verbose_name="Dienstgrad")
+    rank = models.CharField(max_length=60, blank=True, default="", db_default="", verbose_name="Dienstgrad")
+    # Tauglichkeit (Einsatzabteilung, z. B. aus MP-FEUER); Gesundheitsdaten → nur mit members.view_member_health.
+    fit_for_duty = models.BooleanField(null=True, blank=True, verbose_name="Einsatztauglich")
+    fit_for_respiratory = models.BooleanField(null=True, blank=True, verbose_name="Atemschutztauglich")
+    fit_for_exercise = models.BooleanField(null=True, blank=True, verbose_name="Übungstauglich")
     canSwimm = models.BooleanField(default=False, verbose_name="Kann schwimmen")
     # Values of MemberFieldDefinition, keyed by its ``key``.
     extra_fields = models.JSONField(default=dict, blank=True, verbose_name="Zusatzangaben")

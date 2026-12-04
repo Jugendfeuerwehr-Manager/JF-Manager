@@ -22,7 +22,10 @@ class Department(models.Model):
         SONSTIGE = "sonstige", "Sonstige"
 
     name = models.CharField(max_length=200, verbose_name="Name")
-    kind = models.CharField(max_length=20, choices=Kind.choices, default=Kind.JUGEND, verbose_name="Art")
+    # db_default: auch Zeilen aus historischen Migrationsständen (ohne dieses Feld) bekommen einen Wert.
+    kind = models.CharField(
+        max_length=20, choices=Kind.choices, default=Kind.JUGEND, db_default=Kind.JUGEND, verbose_name="Art"
+    )
     code = models.SlugField(
         max_length=50,
         unique=True,

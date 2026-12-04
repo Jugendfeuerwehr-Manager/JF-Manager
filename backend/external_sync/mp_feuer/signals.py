@@ -144,6 +144,23 @@ def _member_departments_changed(sender, instance, action, reverse, pk_set, **kwa
     _queue(ObjectType.MEMBER, instance.pk)
 
 
+def _special_task_changed(sender, instance, raw=False, **kwargs):
+    """Sonderaufgaben sind in MP-FEUER die Funktionen der Person: als Änderung des Mitglieds melden."""
+    if raw or not instance.member_id:
+        return
+    _queue(ObjectType.MEMBER, instance.member_id)
+
+
+def _connect_special_tasks():
+    from qualifications.models import SpecialTask
+
+    post_save.connect(_special_task_changed, sender=SpecialTask, dispatch_uid="mp_feuer_special_task_save")
+    post_delete.connect(_special_task_changed, sender=SpecialTask, dispatch_uid="mp_feuer_special_task_delete")
+
+
+_connect_special_tasks()
+
+
 @receiver(m2m_changed, sender=Parent.children.through, dispatch_uid="mp_feuer_parent_children")
 def _parent_children_changed(sender, instance, action, reverse, pk_set, **kwargs):
     if action not in {"post_add", "post_remove", "post_clear"}:

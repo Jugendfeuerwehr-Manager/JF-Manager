@@ -124,6 +124,37 @@ def _set_member_group(member, group_name, department_id):
     member.group = group
 
 
+def _set_member_functions(member, names):
+    """MP-FEUER-Funktionen ↔ aktive Sonderaufgaben: fehlende ab heute beginnen, entfallene heute beenden."""
+    from qualifications.models import SpecialTask, SpecialTaskType
+
+    from .serialize import member_functions
+
+    if isinstance(names, str):
+        names = names.splitlines()
+    wanted = {str(n).strip()[:200]: None for n in names or () if str(n).strip()}
+    today = timezone.localdate()
+    current = set(member_functions(member, today))
+    wanted_folded = {n.casefold() for n in wanted}
+    for name in wanted:
+        if name.casefold() in {c.casefold() for c in current}:
+            continue
+        task_type = SpecialTaskType.objects.filter(name__iexact=name).first() or SpecialTaskType.objects.create(
+            name=name
+        )
+        SpecialTask.objects.create(task=task_type, member=member, start_date=today)
+    for task in SpecialTask.objects.filter(member=member, start_date__lte=today).select_related("task"):
+        if task.end_date is not None and task.end_date <= today:
+            continue
+        if task.task.name.strip().casefold() not in wanted_folded:
+            # Am selben Tag begonnen: ganz entfernen statt eines leeren Zeitraums.
+            if task.start_date >= today:
+                task.delete()
+            else:
+                task.end_date = today
+                task.save(update_fields=["end_date"])
+
+
 def apply_upsert(job, object_type, external_id, fields, *, department_id=None, allow_create=True):
     if object_type not in (ObjectType.MEMBER, ObjectType.PARENT):
         raise ApplyError(f"Objekttyp '{object_type}' wird nicht direkt angewendet.")
@@ -148,6 +179,8 @@ def apply_upsert(job, object_type, external_id, fields, *, department_id=None, a
             if "group" in fields:
                 _set_member_group(obj, fields.get("group") or "", department_id)
                 obj.save(update_fields=["group", "updated_at"])
+            if "functions" in fields:
+                _set_member_functions(obj, fields.get("functions"))
         else:
             _apply_parent_children(job, obj, fields.get("children_external_ids"))
         if created:
