@@ -20,6 +20,10 @@ per WSS mit dem JF Manager. Die Merge-Entscheidung trifft der Connector; der Ser
 | `*_AUSWEIS_NR`, `*_BEMERKUNG_1` | `identityCardNumber`, `notes` | aus (sensibel) |
 | `*_FUNKTIONEN` (Mehrfachwerte) | aktive `SpecialTask` des Mitglieds (Typ per Name, beginnt/endet am Tag der Änderung) | ↔ |
 | `PER_EIN/ASU_TAUGLICH`, `*_UEB_TAUGLICH` | `Member.fit_for_duty/fit_for_respiratory/fit_for_exercise` (nur mit Gesundheitsrecht sichtbar) | MPF → JFM |
+| `UPE/UJU/UKI_STAMM` (Zeit, Thema, Ort, Bericht) | `servicebook.Service` in der zugeordneten Abteilung (ab `Exercises.Since`) | ↔ |
+| `UPE_PERS`/`UJU_JUG`/`UKI_KIN` | `Attendance`: Zeile ohne Merkmal = „A“, mit `EN/DA/KR/UR/LE` = „E“; „F“ hat in MP-FEUER keine Zeile | ↔ |
+| `UJU/UKI_AUSB` (`PER_STAMM`) | `StaffAttendance` über die bestätigte Konto-Verknüpfung Benutzer ↔ Mitglied | ↔ |
+| `*_LEITUNG` (Freitext, 30) | Namen der `operations_manager` | JFM → MPF (leer = keine Angabe) |
 | `PAR_LEHRG`, `PER_LEHRG` (+ Dokumente) | `QualificationType` / `Qualification` (Datum = Lehrgangsende, `passed` aus `PER_LEHRG_OK`) | MPF → JFM |
 | `PAR_PRUEF` (Modul `PER`) | `QualificationType` (Gültigkeit aus Intervall, `is_medical` per Muster) | MPF → JFM |
 | `PER_PRUEF` | `Qualification` (`passed` aus `PER_PRUEF_OK`, Ablauf aus `PER_GUELTIG_BD` oder Intervall) | MPF → JFM |
@@ -150,5 +154,11 @@ werden.
 - Bilder über 25 Megapixel lehnt `upload_safety` ab (Schutz vor Dekompressionsbomben); der Connector meldet sie.
 - Betreuer-Zuordnung: Personen aus MP-FEUER sind Mitglieder; die Verknüpfung mit dem Benutzerkonto eines Betreuers
   ist die vorhandene Konto-Verknüpfung (`portal.AccountLink`) im JF Manager – keine eigene Config-UI-Seite.
-- Übungen (`UPE/UJU/UKI_*`) sind im Bestand leer; Umfang offen. `JUG/KIN_STAMM` sind ebenfalls leer.
+- Übungen (`UPE/UJU/UKI_*`) sind im Bestand leer, werden aber beidseitig abgeglichen (Entscheidung Review):
+  Anwesenheit und Betreuer je Person als eigenes Feld im 3-Wege-Abgleich. Archivieren in MP-FEUER bzw. Löschen
+  im JF Manager behält die Gegenseite (Dienst/Übung wird nicht gelöscht, nur entkoppelt bzw. archiviert).
+  Personenzeiten übernimmt der Connector beim Eintragen aus der Übung; spätere Zeitänderungen der Übung ändern
+  vorhandene Personenzeiten nicht. Fahrzeuge (`*_FAHRZ`) und Vergütung werden nicht abgebildet.
+- Die MP-FEUER-Datenbank läuft mit Kompatibilitätsgrad 110 (kein `STRING_SPLIT`); der Connector ändert daran nichts.
+- `JUG/KIN_STAMM` sind im Bestand leer.
 - Erstabgleich-Assistent (Name + Geburtsdatum), Werte-Mappings (`PAR_VORGABE`) und Inventar folgen.

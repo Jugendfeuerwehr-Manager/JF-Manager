@@ -39,7 +39,7 @@ def _touch(device_id, **fields):
 def _handle_request(device, action, payload):
     job = device.job
     if action == "snapshot":
-        return {"items": snapshot(job, payload.get("object_type", ""))}
+        return {"items": snapshot(job, payload.get("object_type", ""), payload.get("since"))}
     if not device.accepts_writes:
         raise ApplyError("Schema inkompatibel oder pausiert: keine Schreibvorgänge.")
     if action == "ensure_department":

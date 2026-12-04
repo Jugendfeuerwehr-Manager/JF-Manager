@@ -32,6 +32,8 @@ class Service(models.Model):
         related_name="servicebook_entry",
         verbose_name="Verknüpfte Ausbildungseinheit",
     )
+    # Letzte Änderung (inkl. Anwesenheit, s. external_sync): Grundlage für „neuester gewinnt“ beim MP-FEUER-Abgleich.
+    updated_at = models.DateTimeField(auto_now=True, null=True, verbose_name="Aktualisiert am")
 
     def has_events(self):
         return bool(self.events and len(self.events) > 0)

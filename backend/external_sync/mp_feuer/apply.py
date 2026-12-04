@@ -156,6 +156,10 @@ def _set_member_functions(member, names):
 
 
 def apply_upsert(job, object_type, external_id, fields, *, department_id=None, allow_create=True):
+    if object_type == ObjectType.SERVICE:
+        from .exercises import apply_service
+
+        return apply_service(job, external_id, fields, department_id=department_id, allow_create=allow_create)
     if object_type not in (ObjectType.MEMBER, ObjectType.PARENT):
         raise ApplyError(f"Objekttyp '{object_type}' wird nicht direkt angewendet.")
     if department_id and department_id not in job_department_ids(job):
@@ -216,6 +220,7 @@ def apply_delete(job, object_type, external_id, mode=DeleteMode.ARCHIVE):
             obj.delete()
             binding.delete()
             return {"status": "deleted"}
+        # Archivieren: Mitglied erhält ein Austrittsdatum; Dienste bleiben mit ihrer Anwesenheit erhalten.
         if isinstance(obj, Member) and obj.left_at is None:
             obj.left_at = timezone.localdate()
             obj.save(update_fields=["left_at", "updated_at"])
@@ -244,8 +249,14 @@ def bind_existing(job, object_type, jfm_id, external_id):
         return {"status": "bound", "jfm_id": obj.pk}
 
 
-def snapshot(job, object_type):
+def snapshot(job, object_type, since=None):
     """Aktueller JF-Manager-Stand aller Objekte im Geltungsbereich des Jobs (Cache-Aufbau im Connector)."""
+    if object_type == ObjectType.SERVICE:
+        from datetime import date
+
+        from .exercises import services_snapshot
+
+        return services_snapshot(job, date.fromisoformat(since) if since else None)
     if object_type == ObjectType.MEMBER:
         department_ids = job_department_ids(job)
         queryset = Member.objects.filter(departments__in=department_ids).distinct()

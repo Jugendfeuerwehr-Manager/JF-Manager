@@ -161,6 +161,7 @@ class SyncBinding(models.Model):
         QUALIFICATION_TYPE = "qualification_type", "Qualifikationstyp"
         QUALIFICATION = "qualification", "Qualifikation"
         ATTACHMENT = "attachment", "Anhang"
+        SERVICE = "service", "Dienst/Übung"
 
     job = models.ForeignKey(SyncJob, on_delete=models.CASCADE, related_name="bindings", verbose_name="Job")
     object_type = models.CharField(max_length=20, choices=ObjectType.choices, verbose_name="Objekttyp")

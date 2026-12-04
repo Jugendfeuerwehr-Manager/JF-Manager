@@ -51,7 +51,7 @@ def _in_scope(job, object_type, obj, external_id):
         return obj.departments.filter(id__in=departments).exists()
     if object_type == ObjectType.PARENT:
         return obj.children.filter(departments__in=departments).exists()
-    if object_type == ObjectType.GROUP:
+    if object_type in (ObjectType.GROUP, ObjectType.SERVICE):
         return obj.department_id in departments
     return obj.pk in departments
 
@@ -84,7 +84,7 @@ def _emit(job, object_type, obj_id, obj, deleted_external):
     external_id = _external_id(job, object_type, obj_id)
     if not _in_scope(job, object_type, obj, external_id):
         return
-    payload = serialize(object_type, obj)
+    payload = serialize(object_type, obj, job)
     last_pending = (
         SyncOutboxEvent.objects.filter(job=job, object_type=object_type, object_id=obj_id, acked_at__isnull=True)
         .order_by("-id")
@@ -159,6 +159,39 @@ def _connect_special_tasks():
 
 
 _connect_special_tasks()
+
+
+def _service_part_changed(sender, instance, raw=False, **kwargs):
+    """Anwesenheit (Mitglieder/Betreuer) gehört zur Übung: Dienst als geändert melden."""
+    if raw or not instance.service_id or current_sync_origin() is not None:
+        return
+    from django.utils import timezone
+
+    from servicebook.models import Service
+
+    Service.objects.filter(pk=instance.service_id).update(updated_at=timezone.now())
+    _queue(ObjectType.SERVICE, instance.service_id)
+
+
+def _service_leaders_changed(sender, instance, action, reverse, pk_set, **kwargs):
+    if action in {"post_add", "post_remove", "post_clear"} and not reverse:
+        _queue(ObjectType.SERVICE, instance.pk)
+
+
+def _connect_services():
+    from servicebook.models import Attendance, Service, StaffAttendance
+
+    post_save.connect(_model_saved, sender=Service, dispatch_uid="mp_feuer_save_Service")
+    post_delete.connect(_model_deleted, sender=Service, dispatch_uid="mp_feuer_delete_Service")
+    for model in (Attendance, StaffAttendance):
+        post_save.connect(_service_part_changed, sender=model, dispatch_uid=f"mp_feuer_save_{model.__name__}")
+        post_delete.connect(_service_part_changed, sender=model, dispatch_uid=f"mp_feuer_delete_{model.__name__}")
+    m2m_changed.connect(
+        _service_leaders_changed, sender=Service.operations_manager.through, dispatch_uid="mp_feuer_service_leaders"
+    )
+
+
+_connect_services()
 
 
 @receiver(m2m_changed, sender=Parent.children.through, dispatch_uid="mp_feuer_parent_children")

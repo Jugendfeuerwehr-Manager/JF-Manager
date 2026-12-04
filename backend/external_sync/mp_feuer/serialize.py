@@ -5,6 +5,7 @@ from datetime import date, datetime
 from departments.models import Department
 from external_sync.models import SyncBinding
 from members.models import Group, Member, Parent
+from servicebook.models import Service
 
 MEMBER_FIELDS = (
     "name",
@@ -36,12 +37,14 @@ MODEL_BY_TYPE = {
     SyncBinding.ObjectType.PARENT: Parent,
     SyncBinding.ObjectType.GROUP: Group,
     SyncBinding.ObjectType.DEPARTMENT: Department,
+    SyncBinding.ObjectType.SERVICE: Service,
 }
 FIELDS_BY_TYPE = {
     SyncBinding.ObjectType.MEMBER: MEMBER_FIELDS,
     SyncBinding.ObjectType.PARENT: PARENT_FIELDS,
     SyncBinding.ObjectType.GROUP: GROUP_FIELDS,
     SyncBinding.ObjectType.DEPARTMENT: DEPARTMENT_FIELDS,
+    SyncBinding.ObjectType.SERVICE: ("place", "topic", "description"),
 }
 
 
@@ -71,7 +74,11 @@ def member_functions(member, today=None):
     return sorted({name.strip() for name in names if name and name.strip()}, key=str.casefold)
 
 
-def serialize(object_type, obj):
+def serialize(object_type, obj, job=None):
+    if object_type == SyncBinding.ObjectType.SERVICE:
+        from .exercises import serialize_service
+
+        return serialize_service(obj, job)
     fields = {name: canonical(getattr(obj, name)) for name in FIELDS_BY_TYPE[object_type]}
     if object_type == SyncBinding.ObjectType.MEMBER:
         fields["group"] = obj.group.name if obj.group_id else ""
