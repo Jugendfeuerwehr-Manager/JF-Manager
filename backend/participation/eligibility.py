@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 
 from django.db.models import Q
 
@@ -258,12 +258,30 @@ def load_facts(member_ids):
     def owner(member_id, user_id):
         return member_id if member_id is not None else user_to_member.get(user_id)
 
-    for type_id, member_id, user_id, start, end in Qualification.objects.filter(scope).values_list(
-        "type_id", "member_id", "user_id", "date_acquired", "date_expires"
+    failed = defaultdict(list)
+    for type_id, member_id, user_id, start, end, passed in Qualification.objects.filter(scope).values_list(
+        "type_id", "member_id", "user_id", "date_acquired", "date_expires", "passed"
     ):
         person = facts.get(owner(member_id, user_id))
-        if person:
+        if not person:
+            continue
+        if passed is False:
+            failed[(person.member_id, type_id)].append(start)
+        else:
             person.qualifications.setdefault(type_id, []).append((start, end))
+    # A failed examination (e.g. G26) ends every earlier record of that type from its date on.
+    for (pk, type_id), dates in failed.items():
+        entries = facts[pk].qualifications.get(type_id)
+        if not entries:
+            continue
+        capped = []
+        for start, end in entries:
+            cut = min((d for d in dates if d >= start), default=None)
+            if cut is not None:
+                end = min(end, cut - timedelta(days=1)) if end else cut - timedelta(days=1)
+            if end is None or end >= start:
+                capped.append((start, end))
+        facts[pk].qualifications[type_id] = capped
     for type_id, member_id, user_id, start, end in SpecialTask.objects.filter(scope).values_list(
         "task_id", "member_id", "user_id", "start_date", "end_date"
     ):

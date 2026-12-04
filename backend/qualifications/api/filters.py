@@ -17,11 +17,11 @@ EXPIRY_WINDOWS = (30, 60, 90)
 def current_qualifications(queryset):
     """Drop qualifications superseded by a later one of the same type for the same person (renewals).
 
-    Failed examinations (``passed=False``) are history only: they neither count as valid nor supersede.
+    A failed examination (``passed=False``, e.g. G26) never counts as valid but does supersede: once the latest
+    record of a type is failed, the person has no current qualification of that type.
     """
     newer = (
         Qualification.objects.filter(type=OuterRef("type"))
-        .exclude(passed=False)
         .filter(Q(member_id=OuterRef("member_id")) | Q(user_id=OuterRef("user_id")))
         .filter(
             Q(date_acquired__gt=OuterRef("date_acquired"))

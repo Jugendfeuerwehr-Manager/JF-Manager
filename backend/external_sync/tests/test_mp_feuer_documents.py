@@ -102,11 +102,19 @@ class DocumentSyncTests(TestCase):
         self.assertEqual(qualification.date_expires, date(2028, 3, 30))
         self.assertEqual(Qualification.objects.count(), 1)
 
-    def test_failed_examination_never_counts_as_current(self):
-        self._qualification("PRUEF:old", date_acquired="2023-01-10")
+    def test_failed_examination_blocks_immediately(self):
+        self._qualification("PRUEF:old", date_acquired="2024-01-10")
         self._qualification("PRUEF:new", date_acquired="2025-01-10", passed=False)
+        self.assertFalse(current_qualifications(Qualification.objects.all()).exists())
+        # Teilnahme-Regeln: gültig bis zum Vortag der nicht bestandenen Prüfung, danach nicht mehr.
+        from participation.eligibility import load_facts
+
+        entries = load_facts([self.member_id])[self.member_id].qualifications[self.g26["jfm_id"]]
+        self.assertEqual(entries, [(date(2024, 1, 10), date(2025, 1, 9))])
+        # Eine spätere bestandene Prüfung macht wieder gültig.
+        self._qualification("PRUEF:retry", date_acquired="2025-03-01")
         current = current_qualifications(Qualification.objects.all())
-        self.assertEqual([q.date_acquired for q in current], [date(2023, 1, 10)])
+        self.assertEqual([q.date_acquired for q in current], [date(2025, 3, 1)])
 
     def test_qualification_needs_bound_member_and_type(self):
         with self.assertRaises(ApplyError):

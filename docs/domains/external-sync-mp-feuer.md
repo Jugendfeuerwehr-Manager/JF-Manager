@@ -76,8 +76,10 @@ ein zweiter, zertifikatsgeschützter HTTP-Endpunkt entfällt.
 `QualificationType.is_medical` (G26, Belastungsübung; der Connector setzt es bei Neuanlage per Muster, danach
 entscheidet der JF Manager): solche Qualifikationen – und damit ihre Anhänge, deren Sichtbarkeit aus dem
 Qualifications-Queryset folgt – sieht nur, wer `members.view_member_health` in einer Abteilung des Mitglieds hat
-(Liste, Detail, Statistik, Dashboard, Anhang/Download). Nicht bestandene Prüfungen (`passed=False`) zählen nie als
-gültig und verlängern nichts.
+(Liste, Detail, Statistik, Dashboard, Anhang/Download). Eine nicht bestandene Prüfung (`passed=False`) sperrt sofort:
+sie zählt nie als gültig und beendet ab ihrem Datum jeden älteren Nachweis desselben Typs (aktuelle Nachweise,
+Fälligkeiten, Teilnahme-Regeln). Eine spätere bestandene Prüfung macht wieder gültig. Geplant: Betroffene rechtzeitig
+per E-Mail benachrichtigen; die Einstufung „Gesundheitsdaten“ setzt künftig der (Atemschutz-)Gerätewart.
 
 Bei `incompatible` oder `paused` lehnt der Server schreibende Requests ab und hält Ausgangsereignisse zurück
 („Outbox puffert“); nach Freigabe wird alles Unbestätigte erneut gesendet.
