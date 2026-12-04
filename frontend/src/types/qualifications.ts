@@ -11,6 +11,8 @@ export interface QualificationType {
   expires: boolean
   validity_period: number | null
   description: string
+  /** Health data (e.g. G26): records and files only visible with the health right */
+  is_medical?: boolean
   /** E18: ids of the types a holder of this type also satisfies */
   includes?: number[]
   includes_detail?: { id: number; name: string }[]
@@ -28,6 +30,8 @@ export interface Qualification {
   person_name: string
   date_acquired: string
   date_expires: string | null
+  /** Examination result; null = unknown. Failed ones never count as valid. */
+  passed?: boolean | null
   issued_by: string
   note: string
   // Computed fields
@@ -137,6 +141,7 @@ export interface QualificationTypeCreate {
   expires: boolean
   validity_period?: number | null
   description?: string
+  is_medical?: boolean
   includes?: number[]
 }
 
@@ -145,6 +150,7 @@ export interface QualificationTypeUpdate {
   expires?: boolean
   validity_period?: number | null
   description?: string
+  is_medical?: boolean
   includes?: number[]
 }
 

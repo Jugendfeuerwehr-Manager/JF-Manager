@@ -185,12 +185,37 @@ class QualificationViewSet(PersonDepartmentScopeMixin, viewsets.ModelViewSet):
         base_qs = Qualification.objects.select_related("member", "user", "type", "created_by").prefetch_related(
             "attachments__uploaded_by"
         )
-        return self._scope_person_queryset(
-            base_qs,
-            "qualifications.view_qualification",
-            filter_permission=self.action not in ("retrieve", "update", "partial_update", "destroy")
-            and not (self.action in ("attachments", "delete_attachment") and self.request.method != "GET"),
+        return self._hide_medical(
+            self._scope_person_queryset(
+                base_qs,
+                "qualifications.view_qualification",
+                filter_permission=self.action not in ("retrieve", "update", "partial_update", "destroy")
+                and not (self.action in ("attachments", "delete_attachment") and self.request.method != "GET"),
+            )
         )
+
+    def _hide_medical(self, queryset):
+        """Medizinische Nachweise (z. B. G26, Art. 9 DSGVO) nur mit dem Gesundheitsrecht in einer Abteilung des
+        Mitglieds. Anhänge erben das, weil ihre Sichtbarkeit aus diesem Queryset abgeleitet wird."""
+        user = self.request.user
+        permission = "members.view_member_health"
+        if user.is_superuser or (self._user_is_org_wide(user) and user.has_perm(permission)):
+            return queryset
+        if user.has_perm(permission):
+            department_ids = set(self._user_department_ids(user))
+        else:
+            department_ids = set(
+                user.department_roles.filter(
+                    groups__permissions__content_type__app_label="members",
+                    groups__permissions__codename="view_member_health",
+                ).values_list("department_id", flat=True)
+            )
+        visible = (
+            Q(type__is_medical=False)
+            | Q(member__departments__id__in=department_ids)
+            | Q(member__isnull=True, user=user)
+        )
+        return queryset.filter(visible).distinct()
 
     def get_serializer_class(self):
         if self.action == "list":
@@ -208,8 +233,8 @@ class QualificationViewSet(PersonDepartmentScopeMixin, viewsets.ModelViewSet):
 
         Returns dashboard statistics
         """
-        qualifications_qs = self._scope_person_queryset(
-            Qualification.objects.all(), "qualifications.view_qualification"
+        qualifications_qs = self._hide_medical(
+            self._scope_person_queryset(Qualification.objects.all(), "qualifications.view_qualification")
         )
         special_tasks_qs = self._scope_person_queryset(SpecialTask.objects.all(), "qualifications.view_specialtask")
 

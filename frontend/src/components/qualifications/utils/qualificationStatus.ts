@@ -18,6 +18,7 @@ export function daysUntilExpiry(qualification: Pick<Qualification, 'date_expires
 
 /** One wording for validity across table, cards and detail views. */
 export function qualificationStatus(qualification: Qualification, today = new Date()): QualificationStatus {
+  if (qualification.passed === false) return { label: 'Nicht bestanden', severity: 'danger' }
   const days = daysUntilExpiry(qualification, today)
   if (qualification.is_expired || (days !== null && days < 0)) return { label: 'Abgelaufen', severity: 'danger' }
   if (days === null) return { label: 'Unbefristet gültig', severity: 'success' }

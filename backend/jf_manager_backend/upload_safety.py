@@ -29,7 +29,9 @@ def validate_upload(upload, *, image_only=False):
                     expected = {".jpg": "JPEG", ".jpeg": "JPEG", ".png": "PNG", ".gif": "GIF", ".webp": "WEBP"}[
                         extension
                     ]
-                    if image.format != expected or image.width * image.height > 25_000_000:
+                    # Smartphone-Fotos sind oft MPO (JPEG mit Zusatzbildern); das erste Bild ist ein normales JPEG.
+                    actual = "JPEG" if image.format == "MPO" else image.format
+                    if actual != expected or image.width * image.height > 25_000_000:
                         raise ValueError("Bildformat oder Bildabmessungen ungültig")
                     image.verify()
             return "image/jpeg" if extension in {".jpg", ".jpeg"} else f"image/{extension[1:]}"

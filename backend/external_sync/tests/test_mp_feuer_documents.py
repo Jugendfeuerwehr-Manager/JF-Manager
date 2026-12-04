@@ -1,0 +1,262 @@
+"""MP-FEUER-Prüfungen und -Dokumente (PoC-Schritt 9) und die Sichtbarkeit medizinischer Nachweise."""
+
+import base64
+import hashlib
+import shutil
+import tempfile
+from datetime import date
+
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group as AuthGroup
+from django.contrib.auth.models import Permission
+from django.test import TestCase, override_settings
+from rest_framework.test import APIClient
+
+from departments.models import UserDepartmentRole
+from external_sync.models import SyncBinding, SyncJob, SyncOutboxEvent
+from external_sync.mp_feuer.apply import ApplyError, apply_upsert, ensure_department
+from external_sync.mp_feuer.documents import (
+    apply_attachment,
+    apply_qualification,
+    apply_qualification_type,
+    delete_mirror,
+)
+from members.models import Attachment
+from qualifications.api.filters import current_qualifications
+from qualifications.models import Qualification, QualificationType
+
+User = get_user_model()
+PDF = b"%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n"
+_MEDIA = tempfile.mkdtemp(prefix="jfm-mpf-docs-")
+
+
+def _sha(data):
+    return hashlib.sha1(data).hexdigest()
+
+
+@override_settings(MEDIA_ROOT=_MEDIA, PRIVATE_MEDIA_ROOT=_MEDIA)
+class DocumentSyncTests(TestCase):
+    @classmethod
+    def tearDownClass(cls):
+        super().tearDownClass()
+        shutil.rmtree(_MEDIA, ignore_errors=True)
+
+    def setUp(self):
+        self.job = SyncJob.objects.create(name="MPF", provider=SyncJob.Provider.MP_FEUER)
+        self.department_id = ensure_department(self.job, source_key="PER:a", name="Einsatz", kind="einsatz")[
+            "department_id"
+        ]
+        result = apply_upsert(
+            self.job,
+            "member",
+            "PER:p1",
+            {"name": "Nico", "lastname": "Klein", "birthday": "1990-01-01", "gender": "male", "joined": "2010-01-01"},
+            department_id=self.department_id,
+        )
+        self.member_id = result["jfm_id"]
+        self.g26 = apply_qualification_type(
+            self.job, "PAR:g26", {"name": "G26.3", "validity_period": 36, "is_medical": True}
+        )
+
+    def _qualification(self, external_id="PRUEF:1", **fields):
+        data = {
+            "member_external_id": "PER:p1",
+            "type_external_id": "PAR:g26",
+            "date_acquired": "2025-03-30",
+            "passed": True,
+            "issued_by": "Heidelberg",
+        }
+        data.update(fields)
+        return apply_qualification(self.job, external_id, data)
+
+    def test_type_is_created_once_and_keeps_local_medical_flag(self):
+        qualification_type = QualificationType.objects.get(pk=self.g26["jfm_id"])
+        self.assertTrue(qualification_type.is_medical)
+        self.assertEqual(qualification_type.validity_period, 36)
+        qualification_type.is_medical = False  # Admin entscheidet im JF Manager
+        qualification_type.save()
+        again = apply_qualification_type(
+            self.job, "PAR:g26", {"name": "G26.3", "validity_period": 36, "is_medical": True}
+        )
+        self.assertEqual(again["status"], "updated")
+        self.assertFalse(QualificationType.objects.get(pk=self.g26["jfm_id"]).is_medical)
+        self.assertEqual(QualificationType.objects.filter(name="G26.3").count(), 1)
+
+    def test_existing_type_with_same_name_is_reused(self):
+        existing = QualificationType.objects.create(name="Belastungsübung")
+        result = apply_qualification_type(self.job, "PAR:bela", {"name": "belastungsübung", "validity_period": 12})
+        self.assertEqual(result["jfm_id"], existing.pk)
+
+    def test_qualification_expiry_is_derived_from_interval_when_missing(self):
+        result = self._qualification()
+        qualification = Qualification.objects.get(pk=result["jfm_id"])
+        self.assertEqual(qualification.member_id, self.member_id)
+        self.assertEqual(qualification.date_expires, date(2028, 3, 30))
+        self.assertTrue(qualification.passed)
+        # Explizites Gültig-bis aus MP-FEUER gewinnt; Entfernen rechnet neu.
+        self._qualification(date_expires="2027-01-31")
+        qualification.refresh_from_db()
+        self.assertEqual(qualification.date_expires, date(2027, 1, 31))
+        self._qualification(date_expires=None)
+        qualification.refresh_from_db()
+        self.assertEqual(qualification.date_expires, date(2028, 3, 30))
+        self.assertEqual(Qualification.objects.count(), 1)
+
+    def test_failed_examination_never_counts_as_current(self):
+        self._qualification("PRUEF:old", date_acquired="2023-01-10")
+        self._qualification("PRUEF:new", date_acquired="2025-01-10", passed=False)
+        current = current_qualifications(Qualification.objects.all())
+        self.assertEqual([q.date_acquired for q in current], [date(2023, 1, 10)])
+
+    def test_qualification_needs_bound_member_and_type(self):
+        with self.assertRaises(ApplyError):
+            self._qualification(member_external_id="PER:unknown")
+        with self.assertRaises(ApplyError):
+            self._qualification(type_external_id="PAR:unknown")
+
+    def test_no_outbox_echo_for_mirrored_objects(self):
+        SyncOutboxEvent.objects.all().delete()
+        self._qualification()
+        self.assertFalse(SyncOutboxEvent.objects.exists())
+
+    def test_attachment_two_step_upload_with_dedup_and_revision(self):
+        qualification_id = self._qualification()["jfm_id"]
+        payload = {
+            "owner_type": "qualification",
+            "owner_external_id": "PRUEF:1",
+            "name": "G26 Klein.pdf",
+            "sha1": _sha(PDF),
+            "external_ref": "MPFEUERDOC://rev-1/G26 Klein.pdf",
+        }
+        self.assertEqual(apply_attachment(self.job, "DOKU:1", payload)["status"], "need_content")
+        created = apply_attachment(self.job, "DOKU:1", {**payload, "content": base64.b64encode(PDF).decode()})
+        self.assertEqual(created["status"], "created")
+        attachment = Attachment.objects.get(pk=created["jfm_id"])
+        self.assertEqual(attachment.content_object, Qualification.objects.get(pk=qualification_id))
+        self.assertEqual(attachment.sha1, _sha(PDF))
+        self.assertEqual(attachment.mime_type, "application/pdf")
+        # Gleicher Inhalt: keine Übertragung nötig.
+        self.assertEqual(apply_attachment(self.job, "DOKU:1", payload)["status"], "unchanged")
+        # Neue Revision ersetzt die alte Datei.
+        newer = PDF + b"% rev 2\n"
+        revision = {**payload, "sha1": _sha(newer), "content": base64.b64encode(newer).decode()}
+        self.assertEqual(apply_attachment(self.job, "DOKU:1", revision)["status"], "replaced")
+        self.assertEqual(Attachment.objects.count(), 1)
+
+    def test_attachment_rejects_wrong_hash_and_disallowed_content(self):
+        self._qualification()
+        base = {"owner_type": "qualification", "owner_external_id": "PRUEF:1", "name": "x.pdf"}
+        with self.assertRaises(ApplyError):
+            apply_attachment(self.job, "DOKU:2", {**base, "sha1": "0" * 40, "content": base64.b64encode(PDF).decode()})
+        exe = b"MZ\x90\x00binary"
+        with self.assertRaises(ApplyError):
+            apply_attachment(
+                self.job,
+                "DOKU:3",
+                {**base, "name": "tool.exe", "sha1": _sha(exe), "content": base64.b64encode(exe).decode()},
+            )
+        self.assertFalse(Attachment.objects.exists())
+
+    def test_smartphone_mpo_photo_is_accepted_as_jpeg(self):
+        import io
+
+        from PIL import Image
+
+        self._qualification()
+        buffer = io.BytesIO()
+        frames = [Image.new("RGB", (8, 8), "red"), Image.new("RGB", (8, 8), "blue")]
+        frames[0].save(buffer, format="MPO", save_all=True, append_images=frames[1:])
+        data = buffer.getvalue()
+        self.assertEqual(Image.open(io.BytesIO(data)).format, "MPO")
+        result = apply_attachment(
+            self.job,
+            "DOKU:mpo",
+            {
+                "owner_type": "qualification",
+                "owner_external_id": "PRUEF:1",
+                "name": "G26 Foto.jpeg",
+                "sha1": _sha(data),
+                "content": base64.b64encode(data).decode(),
+            },
+        )
+        self.assertEqual(result["status"], "created")
+        self.assertEqual(Attachment.objects.get(pk=result["jfm_id"]).mime_type, "image/jpeg")
+
+    def test_existing_identical_file_is_bound_instead_of_duplicated(self):
+        qualification = Qualification.objects.get(pk=self._qualification()["jfm_id"])
+        from django.core.files.base import ContentFile
+
+        manual = Attachment(content_object=qualification, name="manuell.pdf", sha1=_sha(PDF))
+        manual.file = ContentFile(PDF, name="manuell.pdf")
+        manual.save()
+        result = apply_attachment(
+            self.job,
+            "DOKU:1",
+            {"owner_type": "qualification", "owner_external_id": "PRUEF:1", "name": "G26.pdf", "sha1": _sha(PDF)},
+        )
+        self.assertEqual(result, {"status": "bound", "jfm_id": manual.pk})
+
+    def test_delete_in_source_removes_mirror_but_keeps_type(self):
+        self._qualification()
+        self.assertEqual(delete_mirror(self.job, "qualification", "PRUEF:1")["status"], "deleted")
+        self.assertFalse(Qualification.objects.exists())
+        self.assertEqual(delete_mirror(self.job, "qualification_type", "PAR:g26")["status"], "ignored")
+        self.assertTrue(QualificationType.objects.filter(pk=self.g26["jfm_id"]).exists())
+        self.assertTrue(SyncBinding.objects.get(job=self.job, object_type="qualification_type").is_deleted_in_source)
+
+
+@override_settings(MEDIA_ROOT=_MEDIA, PRIVATE_MEDIA_ROOT=_MEDIA)
+class MedicalVisibilityTests(TestCase):
+    """G26 & Co.: Nachweise und Anhänge nur mit members.view_member_health in der Abteilung des Mitglieds."""
+
+    def setUp(self):
+        job = SyncJob.objects.create(name="MPF", provider=SyncJob.Provider.MP_FEUER)
+        self.department_id = ensure_department(job, source_key="PER:a", name="Einsatz", kind="einsatz")["department_id"]
+        member_id = apply_upsert(
+            job,
+            "member",
+            "PER:p1",
+            {"name": "Nico", "lastname": "Klein", "birthday": "1990-01-01", "gender": "male", "joined": "2010-01-01"},
+            department_id=self.department_id,
+        )["jfm_id"]
+        medical = QualificationType.objects.create(name="G26.3", is_medical=True)
+        normal = QualificationType.objects.create(name="Sprechfunk")
+        self.g26 = Qualification.objects.create(type=medical, member_id=member_id, date_acquired=date(2025, 1, 1))
+        self.radio = Qualification.objects.create(type=normal, member_id=member_id, date_acquired=date(2025, 1, 1))
+        attachment = Attachment(content_object=self.g26, name="g26.pdf")
+        from django.core.files.base import ContentFile
+
+        attachment.file = ContentFile(PDF, name="g26.pdf")
+        attachment.save()
+        self.attachment = attachment
+
+    def _user(self, username, *codenames):
+        user = User.objects.create_user(username=username, password="x")
+        group = AuthGroup.objects.create(name=f"g-{username}")
+        group.permissions.add(*Permission.objects.filter(codename__in=codenames))
+        role = UserDepartmentRole.objects.create(user=user, department_id=self.department_id)
+        role.groups.add(group)
+        client = APIClient()
+        client.force_authenticate(user)
+        return client
+
+    def _ids(self, client):
+        response = client.get("/api/v1/qualifications/")
+        self.assertEqual(response.status_code, 200)
+        rows = response.data["results"] if isinstance(response.data, dict) else response.data
+        return {row["id"] for row in rows}
+
+    def test_without_health_right_medical_records_and_files_are_hidden(self):
+        client = self._user("leser", "view_qualification", "view_all_qualifications", "view_member")
+        self.assertEqual(self._ids(client), {self.radio.pk})
+        self.assertEqual(client.get(f"/api/v1/qualifications/{self.g26.pk}/").status_code, 404)
+        self.assertEqual(client.get(f"/api/v1/attachments/{self.attachment.pk}/").status_code, 404)
+        stats = client.get("/api/v1/qualifications/statistics/").data
+        self.assertEqual(stats["total_qualifications"], 1)
+
+    def test_with_health_right_medical_records_and_files_are_visible(self):
+        client = self._user(
+            "arzt", "view_qualification", "view_all_qualifications", "view_member", "view_member_health"
+        )
+        self.assertEqual(self._ids(client), {self.radio.pk, self.g26.pk})
+        self.assertEqual(client.get(f"/api/v1/attachments/{self.attachment.pk}/").status_code, 200)

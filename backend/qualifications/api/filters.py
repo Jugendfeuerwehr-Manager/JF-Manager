@@ -15,16 +15,20 @@ EXPIRY_WINDOWS = (30, 60, 90)
 
 
 def current_qualifications(queryset):
-    """Drop qualifications superseded by a later one of the same type for the same person (renewals)."""
+    """Drop qualifications superseded by a later one of the same type for the same person (renewals).
+
+    Failed examinations (``passed=False``) are history only: they neither count as valid nor supersede.
+    """
     newer = (
         Qualification.objects.filter(type=OuterRef("type"))
+        .exclude(passed=False)
         .filter(Q(member_id=OuterRef("member_id")) | Q(user_id=OuterRef("user_id")))
         .filter(
             Q(date_acquired__gt=OuterRef("date_acquired"))
             | Q(date_acquired=OuterRef("date_acquired"), id__gt=OuterRef("id"))
         )
     )
-    return queryset.filter(~Exists(newer))
+    return queryset.exclude(passed=False).filter(~Exists(newer))
 
 
 def expiring_within(queryset, days, today=None):

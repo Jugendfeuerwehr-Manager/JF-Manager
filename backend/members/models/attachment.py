@@ -40,6 +40,9 @@ class Attachment(models.Model):
     )
     file_size = models.PositiveIntegerField(null=True, blank=True, verbose_name="Dateigröße (Bytes)")
     mime_type = models.CharField(max_length=100, blank=True, verbose_name="MIME-Typ")
+    # Sync mit externen Systemen (MP-FEUER-DMS): Inhalts-Hash für Dedup, Referenz der Quelle.
+    sha1 = models.CharField(max_length=40, blank=True, db_index=True, verbose_name="SHA-1")
+    external_ref = models.CharField(max_length=255, blank=True, verbose_name="Externe Referenz")
 
     def __str__(self):
         return self.name

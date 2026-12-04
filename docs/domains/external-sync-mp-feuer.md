@@ -18,6 +18,9 @@ per WSS mit dem JF Manager. Die Merge-Entscheidung trifft der Connector; der Ser
 | `*_ARCHIV_DAT` | `Member.left_at` | MPF → JFM |
 | `JUG/KIN_EB_1/2_*` | `Parent` (+ Kind) | ↔ |
 | `*_AUSWEIS_NR`, `*_BEMERKUNG_1` | `identityCardNumber`, `notes` | aus (sensibel) |
+| `PAR_PRUEF` (Modul `PER`) | `QualificationType` (Gültigkeit aus Intervall, `is_medical` per Muster) | MPF → JFM |
+| `PER_PRUEF` | `Qualification` (`passed` aus `PER_PRUEF_OK`, Ablauf aus `PER_GUELTIG_BD` oder Intervall) | MPF → JFM |
+| `PER_DOKU` an `PER_PRUEF` + DMS-Datei | `Attachment` an der Qualification (`sha1`, `external_ref`) | MPF → JFM |
 
 Richtung je Feld (`→`, `←`, `↔`, `aus`), Neuanlage je Richtung, Löschmodus (archivieren/löschen/ignorieren) und
 Konfliktpolicy (neuester gewinnt, MPF gewinnt, JFM gewinnt, zur Prüfung) stellt die Config-UI des Connectors ein.
@@ -31,6 +34,7 @@ Konfliktpolicy (neuester gewinnt, MPF gewinnt, JFM gewinnt, zur Prüfung) stellt
 | `mp_feuer/signals.py` | Change-Capture (`post_save`/`post_delete`/`m2m_changed` → `on_commit` → Outbox) |
 | `mp_feuer/origin.py` | `sync_origin`: was der Connector anwendet, erzeugt kein Echo |
 | `mp_feuer/apply.py` | `ensure_department` (Auto-Modus), `apply_upsert`, `apply_delete`, `bind_existing`, `snapshot` |
+| `mp_feuer/documents.py` | Prüfarten, Prüfungen, Anhänge (Spiegel aus MP-FEUER; Datei zweistufig, Dedup über SHA-1) |
 | `mp_feuer/consumer.py` | WSS-Protokoll, Idempotenz über `ConnectorInbox`, Outbox-Pumpe mit ACK |
 | `mp_feuer/gateway_auth.py`, `uvicorn_tls.py` | Geräteidentität aus dem Client-Zertifikat (ASGI-TLS-Extension oder Proxy-Header) |
 | `jf_manager_backend/asgi.py` | ASGI nur für `/ws/connector/`; die Anwendung bleibt auf uwsgi |
@@ -56,11 +60,24 @@ AGENTS.md verbietet API-Keys und Token-Anmeldung. Der Connector meldet sich desh
 | C → S | `hello` | `protocol`, `connector_version` |
 | S → C | `welcome` | `device_id`, `job_id` |
 | C → S | `status` | `schema_state` (`ok`/`warning`/`write_stopped`/`incompatible`/`paused`), `schema_version`, `details` |
-| C → S | `request` | `msg_id`, `action` (`ensure_department`, `apply`, `delete`, `bind`, `snapshot`), `payload` |
+| C → S | `request` | `msg_id`, `action` (`ensure_department`, `apply`, `delete`, `bind`, `snapshot`, `qualification_type`, `qualification`, `attachment`), `payload` |
 | S → C | `response` | `msg_id`, `ok`, `data` / `error` (Wiederholung derselben `msg_id` liefert die gespeicherte Antwort) |
 | S → C | `change` | `seq`, `object_type`, `operation`, `jfm_id`, `external_id`, `payload` |
 | C → S | `ack` | `seq` (der Connector hat das Ereignis dauerhaft im lokalen Eingang abgelegt) |
 | C ↔ S | `ping`/`pong` | Herzschlag |
+
+Dateien (`attachment`): erst ohne Inhalt – der Server antwortet `unchanged`/`bound` (gleicher SHA-1 schon vorhanden)
+oder `need_content`; dann mit Base64-Inhalt (max. 10 MB, Prüfung durch `upload_safety` wie bei jedem Upload,
+SHA-1-Gegenprüfung). Der Inhalt läuft damit über dieselbe mTLS-Verbindung statt über einen eigenen HTTPS-Upload –
+ein zweiter, zertifikatsgeschützter HTTP-Endpunkt entfällt.
+
+### Gesundheitsdaten (Art. 9 DSGVO)
+
+`QualificationType.is_medical` (G26, Belastungsübung; der Connector setzt es bei Neuanlage per Muster, danach
+entscheidet der JF Manager): solche Qualifikationen – und damit ihre Anhänge, deren Sichtbarkeit aus dem
+Qualifications-Queryset folgt – sieht nur, wer `members.view_member_health` in einer Abteilung des Mitglieds hat
+(Liste, Detail, Statistik, Dashboard, Anhang/Download). Nicht bestandene Prüfungen (`passed=False`) zählen nie als
+gültig und verlängern nichts.
 
 Bei `incompatible` oder `paused` lehnt der Server schreibende Requests ab und hält Ausgangsereignisse zurück
 („Outbox puffert“); nach Freigabe wird alles Unbestätigte erneut gesendet.
@@ -98,6 +115,11 @@ die Datenbank ab (1 s); ein Channel-Layer ist nicht nötig.
 - `PER_GESCHLECHT` ist im Bestand unzuverlässig (alle 106/„M“); das Geschlecht wird aus `*_ANREDE` abgeleitet.
 - Mehrfachwerte (`*_EINHEITEN`, `*_FUNKTIONEN`) sind CRLF-getrennt.
 - Pflichtspalten ohne Default in `PER_STAMM` außer Schlüsseln: keine (`*_ABT_INDEX` setzt der Connector).
+- `PER_PRUEF.PER_INDEX` → Person, Prüfart nur über `PER_PRUEF_KURZ` ↔ `PAR_PRUEF_KURZ`; `PER_GUELTIG_BD` ist meist
+  leer (Ablauf = Datum + Intervall, Einheit 103 = Monate, 104 = Jahre).
+- Dokumente: `PER_DOKU_DATEI` = `MPFEUERDOC://<SYS_DMS.SYS_ID>/<Name>` → `SYS_AKTIV_REV` = `SYS_DMS_REV.SYS_ID` →
+  SHA-1 → `ZDA\<sha[0:3]>\<sha[3:6]>\<sha[6:9]>\<sha>.objdata`. Smartphone-Fotos sind oft MPO (JPEG mit
+  Zusatzbildern); `upload_safety` akzeptiert MPO jetzt als JPEG (betraf auch normale Uploads).
 
 ## Schema-Prüfung
 
@@ -114,5 +136,10 @@ werden.
 - Ein Mitglied in mehreren verknüpften Abteilungen wird der ersten zugeordneten Quelle zugeschlagen.
 - Elternteile werden nur aus MP-FEUER angelegt; ein im JF Manager neu angelegter Elternteil wird nicht nach MP-FEUER
   geschrieben.
-- Erstabgleich-Assistent (Name + Geburtsdatum), Werte-Mappings (`PAR_VORGABE`), Betreuer-Mapping, Dokumente (G26),
+- Prüfungen und Dokumente sind ein Spiegel: Änderungen im JF Manager laufen nicht zurück und werden bei der
+  nächsten Änderung in MP-FEUER überschrieben. Dokumente außerhalb von Prüfungen (`PER_DOKU` an Lehrgängen,
+  `JUG/KIN_DOKU`) und die Rückrichtung (Upload im JF Manager → ZDA) folgen in Phase C.
+- DMS-Ablage: 1210 Revisionen verweisen auf nur 220 verschiedene Dateien (153,5 MB); die Plan-Angabe ~826 MB ist
+  die Summe aller Revisionen.
+- Erstabgleich-Assistent (Name + Geburtsdatum), Werte-Mappings (`PAR_VORGABE`), Betreuer-Mapping,
   Übungen und Inventar folgen nach dem PoC-Review.

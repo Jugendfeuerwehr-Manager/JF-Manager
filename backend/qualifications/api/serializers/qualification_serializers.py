@@ -31,6 +31,7 @@ class QualificationListSerializer(serializers.ModelSerializer):
             "person_name",
             "date_acquired",
             "date_expires",
+            "passed",
             "is_expired",
             "expires_soon",
             "status_class",
@@ -79,6 +80,7 @@ class QualificationDetailSerializer(serializers.ModelSerializer):
             "person_name",
             "date_acquired",
             "date_expires",
+            "passed",
             "issued_by",
             "note",
             "is_expired",
@@ -107,7 +109,7 @@ class QualificationCreateSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Qualification
-        fields = ["id", "type", "user", "member", "date_acquired", "date_expires", "issued_by", "note"]
+        fields = ["id", "type", "user", "member", "date_acquired", "date_expires", "passed", "issued_by", "note"]
 
     def validate(self, data):
         user = data.get("user")
@@ -124,7 +126,7 @@ class QualificationUpdateSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Qualification
-        fields = ["id", "type", "user", "member", "date_acquired", "date_expires", "issued_by", "note"]
+        fields = ["id", "type", "user", "member", "date_acquired", "date_expires", "passed", "issued_by", "note"]
         read_only_fields = ["id"]
 
     def validate(self, data):

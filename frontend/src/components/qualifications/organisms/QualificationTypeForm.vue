@@ -31,6 +31,7 @@ const formData = ref<QualificationTypeCreate>({
   expires: false,
   validity_period: null,
   description: '',
+  is_medical: false,
   includes: []
 })
 
@@ -47,6 +48,7 @@ onMounted(async () => {
       expires: props.initialData.expires,
       validity_period: props.initialData.validity_period,
       description: props.initialData.description || '',
+      is_medical: props.initialData.is_medical ?? false,
       includes: [...(props.initialData.includes ?? [])]
     }
   } else if (props.typeId) {
@@ -58,6 +60,7 @@ onMounted(async () => {
         expires: type.expires,
         validity_period: type.validity_period,
         description: type.description || '',
+        is_medical: type.is_medical ?? false,
         includes: [...(type.includes ?? [])]
       }
     }
@@ -156,6 +159,23 @@ const handleCancel = () => {
           />
           <small class="text-gray-600">
             Standardgültigkeitsdauer für diese Qualifikation
+          </small>
+        </div>
+
+        <!-- Medical (Art. 9 DSGVO) -->
+        <div class="flex flex-column gap-2">
+          <div class="flex items-center gap-3">
+            <InputSwitch
+              id="is_medical"
+              v-model="formData.is_medical"
+              :disabled="loading"
+            />
+            <label for="is_medical" class="font-semibold cursor-pointer">
+              Gesundheitsdaten
+            </label>
+          </div>
+          <small class="text-gray-600">
+            Z. B. G26 oder Belastungsübung: Nachweise und Anhänge sieht nur, wer das Gesundheitsrecht hat
           </small>
         </div>
 

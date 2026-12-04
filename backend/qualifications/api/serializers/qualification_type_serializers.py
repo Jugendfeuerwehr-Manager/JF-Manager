@@ -20,7 +20,16 @@ class QualificationTypeSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = QualificationType
-        fields = ["id", "name", "expires", "validity_period", "description", "includes", "includes_detail"]
+        fields = [
+            "id",
+            "name",
+            "expires",
+            "validity_period",
+            "description",
+            "is_medical",
+            "includes",
+            "includes_detail",
+        ]
 
     def get_includes_detail(self, obj) -> list[dict]:
         return [{"id": t.pk, "name": t.name} for t in sorted(obj.includes.all(), key=lambda t: t.name)]
@@ -41,4 +50,4 @@ class QualificationTypeListSerializer(QualificationTypeSerializer):
 
     class Meta:
         model = QualificationType
-        fields = ["id", "name", "expires", "includes", "includes_detail"]
+        fields = ["id", "name", "expires", "is_medical", "includes", "includes_detail"]

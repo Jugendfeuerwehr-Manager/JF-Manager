@@ -27,6 +27,11 @@ class QualificationType(models.Model):
         help_text="Standarddauer in Monaten (nur wenn 'Läuft ab' aktiviert ist)",
     )
     description = models.TextField(blank=True, verbose_name="Beschreibung")
+    is_medical = models.BooleanField(
+        default=False,
+        verbose_name="Medizinisch",
+        help_text="Gesundheitsdaten (z. B. G26): Nachweise und Anhänge nur mit dem Gesundheitsrecht sichtbar",
+    )
     includes = models.ManyToManyField(
         "self",
         symmetrical=False,
@@ -95,6 +100,12 @@ class Qualification(models.Model):
         help_text="Organisation oder Person, die die Qualifikation ausgestellt hat",
     )
     note = models.TextField(blank=True, verbose_name="Notiz")
+    passed = models.BooleanField(
+        null=True,
+        blank=True,
+        verbose_name="Bestanden",
+        help_text="Ergebnis einer Prüfung/Untersuchung; leer = unbekannt. Nicht bestandene zählen nicht als gültig.",
+    )
 
     created_by = models.ForeignKey(
         "users.CustomUser",

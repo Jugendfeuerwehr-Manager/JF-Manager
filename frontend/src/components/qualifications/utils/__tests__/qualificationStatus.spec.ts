@@ -18,4 +18,9 @@ describe('qualification status wording', () => {
     expect(qualificationStatus(q('2026-10-01', true), today)).toEqual({ label: 'Abgelaufen', severity: 'danger' })
     expect(qualificationStatus(q(null), today)).toEqual({ label: 'Unbefristet gültig', severity: 'success' })
   })
+
+  it('never shows a failed examination as valid', () => {
+    const failed = { ...q('2027-06-01'), passed: false } as Qualification
+    expect(qualificationStatus(failed, today)).toEqual({ label: 'Nicht bestanden', severity: 'danger' })
+  })
 })
