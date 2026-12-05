@@ -38,8 +38,15 @@
 
     <!-- Qualifications TreeTable -->
     <div v-else class="qualifications-treetable">
+      <SegmentedControl
+        v-if="categoryOptions.length > 2"
+        v-model="category"
+        :options="categoryOptions"
+        label="Art der Nachweise"
+        class="category-switch"
+      />
       <DataTable
-        :value="memberQualifications"
+        :value="visibleQualifications"
         :expandedRows="expandedRows"
         @rowExpand="onRowExpand"
         @rowCollapse="onRowCollapse"
@@ -166,7 +173,8 @@ import { ref, computed, onMounted } from 'vue'
 import { useToast } from 'primevue/usetoast'
 import { useConfirm } from 'primevue/useconfirm'
 import { useQualificationsStore } from '@/stores/qualifications'
-import type { Qualification } from '@/types/qualifications'
+import { QUALIFICATION_CATEGORY_LABELS, type Qualification, type QualificationCategory } from '@/types/qualifications'
+import SegmentedControl, { type SegmentedOption } from '@/components/common/SegmentedControl.vue'
 import Button from 'primevue/button'
 import EntryAuthor from '@/components/common/EntryAuthor.vue'
 import { useAuthStore } from '@/stores/auth'
@@ -199,6 +207,25 @@ const expandedRows = ref<Record<number, boolean>>({})
 const memberQualifications = computed(() => qualificationsStore.qualifications)
 
 const hasQualifications = computed(() => memberQualifications.value.length > 0)
+
+// Courses, exams/medical checks and badges live in one model; the switch keeps the list readable.
+type CategoryFilter = QualificationCategory | 'all'
+const category = ref<CategoryFilter>('all')
+const categoryOf = (q: Qualification): QualificationCategory => q.type_category ?? 'other'
+const categoryOptions = computed<SegmentedOption<CategoryFilter>[]>(() => {
+  const counts = new Map<QualificationCategory, number>()
+  for (const q of memberQualifications.value) counts.set(categoryOf(q), (counts.get(categoryOf(q)) ?? 0) + 1)
+  const order: QualificationCategory[] = ['course', 'exam', 'award', 'other']
+  return [
+    { value: 'all', label: 'Alle', count: memberQualifications.value.length },
+    ...order
+      .filter((c) => counts.has(c))
+      .map((c) => ({ value: c, label: QUALIFICATION_CATEGORY_LABELS[c], count: counts.get(c) ?? 0 })),
+  ]
+})
+const visibleQualifications = computed(() =>
+  category.value === 'all' ? memberQualifications.value : memberQualifications.value.filter((q) => categoryOf(q) === category.value)
+)
 
 onMounted(async () => {
   await loadQualifications()
@@ -310,6 +337,11 @@ const formatDate = (dateString: string | null): string => {
 </script>
 
 <style scoped>
+.category-switch {
+  margin-bottom: var(--jf-space-2);
+  overflow-x: auto;
+}
+
 .own-lock {
   display: flex;
   align-items: center;

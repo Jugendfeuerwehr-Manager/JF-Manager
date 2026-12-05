@@ -152,11 +152,11 @@
 
             <EntryAuthor v-if="!event.synced_from" :name="event.created_by_name" :at="event.created_at" />
 
-            <div v-if="event.synced_from" class="event-synced">
-              <i class="pi pi-sync" aria-hidden="true"></i>
-              <span>Aus {{ event.synced_from }} übernommen – Änderungen bitte dort vornehmen.</span>
-            </div>
-            <div v-else class="event-actions">
+            <div class="event-actions">
+              <span v-if="event.synced_from" class="event-synced" v-tooltip.top="`Änderungen hier werden auch in ${event.synced_from} eingetragen`">
+                <i class="pi pi-sync" aria-hidden="true"></i>
+                Abgeglichen mit {{ event.synced_from }}
+              </span>
               <Button 
                 icon="pi pi-pencil" 
                 text
@@ -604,11 +604,10 @@ const formatEventTypeLabel =(eventType: EventType | null): string => {
 }
 
 .event-synced {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  padding-top: 0.5rem;
-  border-top: 1px solid var(--surface-border);
+  gap: 0.375rem;
+  margin-right: auto;
   color: var(--jf-color-text-muted);
   font-size: var(--jf-text-sm);
 }

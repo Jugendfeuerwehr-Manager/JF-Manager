@@ -5,7 +5,8 @@ from datetime import date, datetime
 from departments.models import Department
 from equipment.models import Asset
 from external_sync.models import SyncBinding
-from members.models import Attachment, Group, Member, Parent
+from members.models import Attachment, Event, Group, Member, Parent
+from qualifications.models import Qualification
 from servicebook.models import Service
 
 MEMBER_FIELDS = (
@@ -41,6 +42,8 @@ MODEL_BY_TYPE = {
     SyncBinding.ObjectType.SERVICE: Service,
     SyncBinding.ObjectType.ATTACHMENT: Attachment,
     SyncBinding.ObjectType.ASSET: Asset,
+    SyncBinding.ObjectType.QUALIFICATION: Qualification,
+    SyncBinding.ObjectType.MEMBER_EVENT: Event,
 }
 FIELDS_BY_TYPE = {
     SyncBinding.ObjectType.MEMBER: MEMBER_FIELDS,
@@ -90,6 +93,14 @@ def serialize(object_type, obj, job=None):
         from .equipment import serialize_asset
 
         return serialize_asset(obj, job)
+    if object_type == SyncBinding.ObjectType.QUALIFICATION:
+        from .records import serialize_qualification
+
+        return serialize_qualification(obj, job)
+    if object_type == SyncBinding.ObjectType.MEMBER_EVENT:
+        from .records import serialize_event
+
+        return serialize_event(obj, job)
     fields = {name: canonical(getattr(obj, name)) for name in FIELDS_BY_TYPE[object_type]}
     if object_type == SyncBinding.ObjectType.MEMBER:
         fields["group"] = obj.group.name if obj.group_id else ""

@@ -50,6 +50,14 @@ def _in_scope(job, object_type, obj, external_id):
         return attachment_owner(job, obj) is not None
     if object_type == ObjectType.ASSET:  # nur aus MP-FEUER stammende (verknüpfte) Stücke
         return False
+    if object_type == ObjectType.QUALIFICATION:
+        from .records import qualification_in_scope
+
+        return qualification_in_scope(job, obj)
+    if object_type == ObjectType.MEMBER_EVENT:
+        from .records import event_in_scope
+
+        return event_in_scope(job, obj)
     departments = _department_ids(job)
     if not departments:
         return False
@@ -235,6 +243,41 @@ def _connect_equipment():
 
 
 _connect_equipment()
+
+
+def _record_deleted(sender, instance, **kwargs):
+    """Nachweis/Werdegang gezielt gelöscht → Zeile in MP-FEUER löschen. Wird das Mitglied selbst gelöscht
+    (Kaskade), bleibt MP-FEUER unverändert; dort wird die Person archiviert, nicht ihre Historie gelöscht."""
+    if current_sync_origin() is not None:
+        return
+    object_type = TYPE_BY_MODEL[sender]
+    external = {}
+    for job in _active_jobs():
+        external_id = _external_id(job, object_type, instance.pk)
+        if external_id:
+            external[job.pk] = external_id
+    if not external:
+        return
+    member_id, record_id = instance.member_id, instance.pk
+
+    def flush():
+        if member_id and Member.objects.filter(pk=member_id).exists():
+            _flush(object_type, record_id, external)
+
+    transaction.on_commit(flush)
+
+
+def _connect_records():
+    """Lehrgänge, Leistungsabzeichen, Prüfungen und Werdegang im JF Manager pflegen → MP-FEUER."""
+    from members.models import Event
+    from qualifications.models import Qualification
+
+    for model in (Qualification, Event):
+        post_save.connect(_model_saved, sender=model, dispatch_uid=f"mp_feuer_save_{model.__name__}")
+        post_delete.connect(_record_deleted, sender=model, dispatch_uid=f"mp_feuer_delete_{model.__name__}")
+
+
+_connect_records()
 
 
 @receiver(m2m_changed, sender=Parent.children.through, dispatch_uid="mp_feuer_parent_children")

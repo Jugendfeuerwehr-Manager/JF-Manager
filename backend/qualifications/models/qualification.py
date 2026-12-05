@@ -16,7 +16,21 @@ class QualificationType(models.Model):
         verbose_name_plural = "Qualifikationstypen"
         ordering = ["name"]
 
+    class Category(models.TextChoices):
+        COURSE = "course", "Lehrgang"
+        EXAM = "exam", "Prüfung/Untersuchung"
+        AWARD = "award", "Abzeichen/Wettkampf"
+        OTHER = "other", "Sonstige"
+
     name = models.CharField(max_length=200, verbose_name="Name", help_text="z.B. 'Grundlehrgang', 'Sprechfunk'")
+    category = models.CharField(
+        max_length=10,
+        choices=Category.choices,
+        default=Category.OTHER,
+        db_default=Category.OTHER,
+        verbose_name="Art",
+        help_text="Gruppiert die Nachweise im Profil; bei MP-FEUER bestimmt sie die Zieltabelle (Lehrgang/Prüfung/Wettkampf)",
+    )
     expires = models.BooleanField(
         default=False, verbose_name="Läuft ab", help_text="Wenn aktiviert, ist ein Ablaufdatum erforderlich"
     )

@@ -5,9 +5,20 @@
 
 // ==================== Base Models ====================
 
+/** Kind of record: course, exam/medical check, badge/competition, other. Groups the profile list. */
+export type QualificationCategory = 'course' | 'exam' | 'award' | 'other'
+
+export const QUALIFICATION_CATEGORY_LABELS: Record<QualificationCategory, string> = {
+  course: 'Lehrgänge',
+  exam: 'Prüfungen & Untersuchungen',
+  award: 'Abzeichen & Wettkämpfe',
+  other: 'Sonstige',
+}
+
 export interface QualificationType {
   id: number
   name: string
+  category?: QualificationCategory
   expires: boolean
   validity_period: number | null
   description: string
@@ -22,6 +33,7 @@ export interface Qualification {
   id: number
   type: number
   type_name: string
+  type_category?: QualificationCategory
   type_details?: QualificationType
   user: number | null
   user_name: string | null

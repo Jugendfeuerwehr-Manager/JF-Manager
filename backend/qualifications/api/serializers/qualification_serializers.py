@@ -14,6 +14,7 @@ class QualificationListSerializer(serializers.ModelSerializer):
     """Minimal serializer for list views."""
 
     type_name = serializers.CharField(source="type.name", read_only=True)
+    type_category = serializers.CharField(source="type.category", read_only=True)
     person_name = serializers.CharField(source="get_person_name", read_only=True)
     is_expired = serializers.SerializerMethodField()
     expires_soon = serializers.SerializerMethodField()
@@ -27,6 +28,7 @@ class QualificationListSerializer(serializers.ModelSerializer):
             "id",
             "type",
             "type_name",
+            "type_category",
             "member",
             "person_name",
             "date_acquired",

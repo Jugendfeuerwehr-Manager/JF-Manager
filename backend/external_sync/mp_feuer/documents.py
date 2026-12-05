@@ -66,6 +66,8 @@ def apply_qualification_type(job, external_id, fields):
         obj.validity_period = validity
         if "description" in fields:
             obj.description = str(fields.get("description") or "")
+        if fields.get("category") in QualificationType.Category.values:
+            obj.category = fields["category"]
         obj.save()
         if binding is None:
             _bind(job, ObjectType.QUALIFICATION_TYPE, external_id, obj, name)

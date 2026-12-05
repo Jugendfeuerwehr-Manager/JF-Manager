@@ -138,3 +138,146 @@ class EventApiTests(TestCase):
         self.assertEqual(rows[0]["title"], "Gerätewart")
         self.assertEqual(rows[0]["end_date"], "2020-12-31")
         self.assertEqual(rows[0]["synced_from"], "MP-FEUER")
+
+
+class RecordOutboxTests(TestCase):
+    """Lehrgänge/Abzeichen/Prüfungen und Werdegang im JF Manager pflegen → Ausgangsereignisse für MP-FEUER."""
+
+    def setUp(self):
+        from external_sync.mp_feuer.documents import apply_qualification_type
+
+        self.job = SyncJob.objects.create(name="MPF", provider=SyncJob.Provider.MP_FEUER)
+        department_id = ensure_department(self.job, source_key="PER:a", name="Einsatz", kind="einsatz")["department_id"]
+        self.member_id = apply_upsert(
+            self.job,
+            "member",
+            "PER:p1",
+            {"name": "Nico", "lastname": "Klein", "birthday": "1990-01-01", "gender": "male", "joined": "2010-01-01"},
+            department_id=department_id,
+        )["jfm_id"]
+        self.award = apply_qualification_type(
+            self.job, "PAR_WETTK:w1", {"name": "Leistungsabzeichen Gold", "category": "award"}
+        )
+        from qualifications.models import QualificationType
+
+        self.local_type = QualificationType.objects.create(name="Nur im JF Manager")
+
+    def _events(self, object_type):
+        return list(SyncOutboxEvent.objects.filter(object_type=object_type).order_by("id"))
+
+    def test_category_is_set_from_sync(self):
+        from qualifications.models import QualificationType
+
+        self.assertEqual(QualificationType.objects.get(pk=self.award["jfm_id"]).category, "award")
+
+    def test_new_award_is_emitted_with_type_origin(self):
+        from qualifications.models import Qualification
+
+        with self.captureOnCommitCallbacks(execute=True):
+            q = Qualification.objects.create(
+                member_id=self.member_id,
+                type_id=self.award["jfm_id"],
+                date_acquired=date(2024, 9, 14),
+                issued_by="Mauer",
+            )
+        [event] = self._events("qualification")
+        self.assertEqual(event.object_id, q.pk)
+        self.assertEqual(event.external_id, "")
+        fields = event.payload["fields"]
+        self.assertEqual(fields["member_external_id"], "PER:p1")
+        self.assertEqual(fields["type_external_id"], "PAR_WETTK:w1")
+        self.assertEqual(fields["issued_by"], "Mauer")
+
+    def test_types_without_mpf_catalog_stay_local(self):
+        from qualifications.models import Qualification
+
+        with self.captureOnCommitCallbacks(execute=True):
+            Qualification.objects.create(member_id=self.member_id, type=self.local_type, date_acquired=date(2024, 1, 1))
+        self.assertEqual(self._events("qualification"), [])
+
+    def test_history_event_is_emitted_but_other_events_are_not(self):
+        rank = EventType.objects.create(name="Dienstgrad")
+        talk = EventType.objects.create(name="Elterngespräch")
+        with self.captureOnCommitCallbacks(execute=True):
+            Event.objects.create(member_id=self.member_id, type=rank, title="Löschmeister", datetime=date(2025, 1, 1))
+            Event.objects.create(member_id=self.member_id, type=talk, datetime=date(2025, 2, 1))
+        [event] = self._events("member_event")
+        self.assertEqual(event.payload["fields"]["kind"], "Dienstgrad")
+        self.assertEqual(event.payload["fields"]["title"], "Löschmeister")
+
+    def test_mirrored_entries_do_not_echo_but_edits_are_emitted(self):
+        apply_member_events(
+            self.job,
+            [
+                {
+                    "external_id": "PER_HIST:h1",
+                    "fields": {
+                        "member_external_id": "PER:p1",
+                        "kind": "Funktion",
+                        "title": "Gerätewart",
+                        "date": "2015-03-01",
+                    },
+                }
+            ],
+        )
+        self.assertEqual(self._events("member_event"), [])
+        entry = Event.objects.get()
+        with self.captureOnCommitCallbacks(execute=True):
+            entry.end_date = date(2020, 12, 31)
+            entry.save()
+        [event] = self._events("member_event")
+        self.assertEqual(event.external_id, "PER_HIST:h1")
+        self.assertEqual(event.payload["fields"]["end_date"], "2020-12-31")
+
+    def test_targeted_delete_is_emitted_member_cascade_is_not(self):
+        apply_member_events(
+            self.job,
+            [
+                {
+                    "external_id": "PER_HIST:h1",
+                    "fields": {
+                        "member_external_id": "PER:p1",
+                        "kind": "Ehrung",
+                        "title": "Ehrenzeichen",
+                        "date": "2021-03-24",
+                    },
+                }
+            ],
+        )
+        with self.captureOnCommitCallbacks(execute=True):
+            Event.objects.get().delete()
+        [event] = self._events("member_event")
+        self.assertEqual((event.operation, event.external_id), ("delete", "PER_HIST:h1"))
+
+        SyncOutboxEvent.objects.all().delete()
+        apply_member_events(
+            self.job,
+            [
+                {
+                    "external_id": "PER_HIST:h2",
+                    "fields": {
+                        "member_external_id": "PER:p1",
+                        "kind": "Ehrung",
+                        "title": "Ehrenzeichen",
+                        "date": "2021-03-24",
+                    },
+                }
+            ],
+        )
+        from members.models import Member
+
+        with self.captureOnCommitCallbacks(execute=True):
+            Member.objects.filter(pk=self.member_id).delete()
+        self.assertEqual(self._events("member_event"), [])
+
+    def test_bind_links_created_record(self):
+        from qualifications.models import Qualification
+
+        q = Qualification.objects.create(
+            member_id=self.member_id, type_id=self.award["jfm_id"], date_acquired=date(2024, 9, 14)
+        )
+        device = type("Device", (), {"job": self.job, "accepts_writes": True})()
+        result = _handle_request(
+            device, "bind", {"object_type": "qualification", "jfm_id": q.pk, "external_id": "PER_WETTK:new"}
+        )
+        self.assertEqual(result["status"], "bound")

@@ -169,9 +169,20 @@ erklären sich gegenseitig (`EquipmentExplainer`), am Mitglied stehen sie im Rei
   in der Bemerkung, Bestanden-Flag aus `PER_WETTK_OK`. Nur lesend.
 - `<P>_HIST` (Dienstgrad, Dienststellung, Funktion, Ehrung, Sonstiges, je mit Zeitraum) → `members.Event` mit den neuen
   Feldern `title` und `end_date`; der Ereignistyp heißt wie die MP-FEUER-Kategorie (`_KATEGORIE_OW`, sonst Code
-  120–123) und gilt organisationsweit. Aktion `member_events` (gebündelt), Löschung über `SYS_DELETED`. Nur lesend:
-  gespiegelte Einträge sind im Profil (Reiter „Einträge“) als „aus MP-FEUER übernommen“ markiert und dort nicht
-  bearbeitbar (`synced_from` im Event-API).
+  120–123) und gilt organisationsweit. Aktion `member_events` (gebündelt), Löschung über `SYS_DELETED`.
+- **Pflege im JF Manager (beidseitig):** Qualifikationen und Werdegang-Einträge gehen als Ausgangsereignis
+  (`qualification`, `member_event`) an den Connector (`RecordWriter`):
+  - Qualifikation → Zieltabelle aus der Herkunft des Typs: `PAR_LEHRG` → `PER_LEHRG`, `PAR_WETTK` → `PER_WETTK`,
+    `PAR_PRUEF` → `PER_PRUEF`. Typen ohne MP-FEUER-Katalog bleiben lokal. Nur Personen aus `PER_STAMM`.
+  - Werdegang → `<P>_HIST`, wenn der Ereignistyp ein Werdegang-Typ ist (Dienstgrad, Dienststellung, Funktion, Ehrung,
+    Sonstiges oder ein Typ, der schon aus MP-FEUER kam). Andere Ereignisse (z. B. Elterngespräch) bleiben lokal.
+  - Neue Einträge: neue GUID, Kurz-/Langname aus dem Katalog, Handzeichen `JFM`, danach `bind`. Bemerkungszeilen
+    „Ebene: …“ (Wettkampf) bzw. „Ort: …“ (Werdegang) landen in den eigenen MP-FEUER-Spalten.
+  - Löschen löscht die Zeile in MP-FEUER, aber nur bei gezieltem Löschen – nicht, wenn das Mitglied mitgelöscht wird.
+  - `QualificationType.category` (Lehrgang, Prüfung/Untersuchung, Abzeichen/Wettkampf, Sonstige) wird aus der Herkunft
+    gesetzt und gruppiert die Nachweise im Profil.
+- **Geplante Folgetermine:** `PER_PRUEF` mit `OK = 0` ohne Handzeichen ist (wie bei Geräten) der nächste Termin, kein
+  Nichtbestehen. Solche Zeilen werden nicht als Qualifikation übernommen (früher fälschlich als „nicht bestanden“).
 - Anzeige: Dienstgrade lösen sich ab – ein offener Dienstgrad endet in der Anzeige mit dem Beginn des nächsten, der
   jüngste ist als „aktueller Dienstgrad“ markiert (MP-FEUER schließt alte Dienstgrade meist nicht ab).
 - `UJU_AUSB`/`UKI_AUSB` sind Ausbilder je Übung (seit Phase B als Betreuer-Anwesenheit abgeglichen), keine
