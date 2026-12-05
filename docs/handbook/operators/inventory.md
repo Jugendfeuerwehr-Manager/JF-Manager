@@ -17,6 +17,17 @@ Bei einer Rückgabe öffne **Rücknahme**: Wähle das Mitglied, trage je Artikel
 
 **Artikel** beschreiben eure Ausstattung, **Kategorien** strukturieren sie und **Lagerorte** geben an, wo sie liegt. Prüfe den Tab Verlauf, wenn eine Bestandsänderung nachvollzogen werden soll. Weicht der Bestand von der Wirklichkeit ab, zählt ihr ihn mit einer [Inventur](stocktaking.md) nach; Korrekturen erscheinen im Verlauf als **Inventurkorrektur**.
 
+### Lagerorte teilen
+
+Jeder Lagerort gehört entweder **einer Abteilung** oder ist **zentral**. Beides legst du unter **Inventar → Lagerorte** im Feld **Abteilung** fest. Teilen sich mehrere Abteilungen einen Raum, etwa das Gerätehaus, gibt es zwei Wege:
+
+- **Zentral:** Der Lagerort steht allen Abteilungen offen. Zentral anlegen oder einen Lagerort zentral machen kann nur, wer organisationsweit arbeitet.
+- **Freigegeben für:** Der Lagerort gehört einer Abteilung. Unter **Freigegeben für** wählst du weitere Abteilungen aus.
+
+Freigegebene Abteilungen dürfen dort ihr eigenes Material einlagern, umlagern, ausgeben und in der [Inventur](stocktaking.md) zählen. Den Lagerort selbst (Name, Struktur, Freigabe) ändert nur die besitzende Abteilung. In der Lagerortliste steht unter dem Namen, für wen ein Lagerort freigegeben ist.
+
+Unterlagerorte gehören immer zur Abteilung ihres übergeordneten Lagerorts. Änderst du Abteilung oder Freigabe eines Lagerorts, übernehmen seine Unterlagerorte die Änderung. Ein neuer Unterlagerort startet mit der Freigabe des übergeordneten Lagerorts. Einen Lagerort an eine andere Abteilung abgeben kann nur, wer in beiden Abteilungen Lagerorte bearbeiten darf.
+
 ## Bestellungen verfolgen
 
 Bestellungen sind in das Inventarmodul integriert über **Inventar → Bestellungen** erreichbar (auch über das Dashboard oder einen Direktlink). Je nach Aufgabe stehen eine reguläre Bestellung und eine Schnellbestellung zur Verfügung.

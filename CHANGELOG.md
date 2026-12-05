@@ -4,15 +4,17 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
-## [3.5.0] – 2026-12-02
+## [3.5.1] – 2026-12-05
+
+3.5.0 wurde nicht veröffentlicht: Der Release-Build ist an der Sicherheitsprüfung gescheitert. 3.5.1 enthält alles, was für 3.5.0 vorgesehen war, und die Korrekturen dazu.
 
 ### Hinweise zum Update
 
-Mit Datenbankmigration (neue App „Inventur“, Buchungsart „Inventurkorrektur“). Als root:
+Mit Datenbankmigration (neue App „Inventur“, Buchungsart „Inventurkorrektur“, Freigabe von Lagerorten). Als root:
 
 ```bash
 jfctl backup list
-jfctl update --version 3.5.0
+jfctl update --version 3.5.1
 jfctl backup create
 jfctl doctor
 ```
@@ -24,6 +26,7 @@ jfctl doctor
 
 - **Restic ohne Vorinstallation:** `jfctl` lädt das Sicherungsprogramm Restic selbst in der neuesten offiziellen Version (Prüfsumme der Release-Datei wird geprüft) und hält es bei `jfctl update` und `jfctl backup create` (geplante Sicherung höchstens wöchentlich) aktuell. Damit klappt die Installation auch auf NAS-Systemen und VMs ohne passende Paketquelle. Mit `JF_RESTIC=system` bleibt ein selbst installiertes Restic im Einsatz.
 - **Inventur:** Bestand zählen und Abweichungen buchen. Gezählt wird auf dem Smartphone nach Lagerort oder nach Artikel (Tippen auf die Größe = +1, Zahlenblock für Stapel, Scan von Regal-Etiketten und Artikelcodes), auch ohne Verbindung. Blindzählung zeigt das Soll erst nach dem Zählen; Abweichungen werden direkt nachgezählt. Im Browser gibt es einen Zählplatz mit Tastaturbedienung, die Prüfung mit Gründen (Aussortieren, nachgeholte Ausgabe, Umlagerung, Inventurdifferenz) und das Buchen. Persönliche Lagerorte von Mitgliedern werden nicht gezählt.
+- **Lagerorte teilen:** Im Lagerort-Dialog gibt es die Felder **Abteilung** (eine Abteilung oder zentral) und **Freigegeben für**. Freigegebene Abteilungen lagern und zählen dort ihr eigenes Material; ändern darf den Lagerort nur die besitzende Abteilung. Unterlagerorte übernehmen Abteilung und Freigabe. Abteilungen dürfen ihr Material jetzt auch auf zentrale Lagerorte buchen. Die Inventur zählt eigene, zentrale und freigegebene Lagerorte und dort jeweils nur das Material der eigenen Abteilung.
 
 ### Behoben
 

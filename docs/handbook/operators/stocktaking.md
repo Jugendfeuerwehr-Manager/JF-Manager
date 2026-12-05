@@ -13,13 +13,21 @@ Inventurhelfer sehen bei einer Blindzählung das Soll erst, wenn ein Lagerort od
 
 Im JF-Manager liegt Bestand immer an einem **Lagerort**, zum Beispiel „Kleiderkammer“ oder „Schrank 2, Fach 3“. Gezählt wird deshalb immer pro Lagerort. Habt ihr nur einen Lagerort, wählt die Anwendung ihn automatisch und es gibt keine Ortsauswahl. Fächer müssen nicht beschriftet sein.
 
+Eine Abteilung zählt ihr Material an diesen Lagerorten:
+
+- an **eigenen Lagerorten**,
+- an **zentralen Lagerorten** (ohne Abteilung, in der Liste mit „G“ markiert),
+- an Lagerorten, die eine andere Abteilung für sie **freigegeben** hat, zum Beispiel ein gemeinsames Gerätehaus. Wie das geht, steht unter [Lagerorte teilen](inventory.md#lagerorte-teilen).
+
+An zentralen und freigegebenen Lagerorten zählt jede Abteilung nur ihr eigenes Material. Material anderer Abteilungen erscheint in der Zählung nicht und bleibt beim Buchen unverändert. Zwei Abteilungen können denselben Lagerort also gleichzeitig zählen.
+
 **Persönliche Lagerorte** von Mitgliedern (ausgegebene Kleidung) werden nie gezählt. Was ein Mitglied hat, steht unter **Inventar → Ausgegeben** und im Mitgliederprofil.
 
 ## Inventur starten
 
 1. Öffne **Inventur** im Bereich Material und wähle **Inventur starten**.
 2. Gib einen Titel ein, z. B. „Herbstinventur Kleiderkammer“, und wähle die Abteilung.
-3. Zähle **alle Lagerorte** der Abteilung oder wähle einzelne aus. Untergeordnete Lagerorte zählen mit.
+3. Zähle **alle Lagerorte** der Abteilung (eigene, zentrale und freigegebene) oder wähle einzelne aus. Untergeordnete Lagerorte zählen mit.
 4. Lass **Blindzählung** eingeschaltet. Dann sieht beim Zählen niemand, wie viel laut System da sein müsste. Das verhindert, dass Zahlen unbewusst übernommen werden.
 5. **Starten**. Je Abteilung kann immer nur eine Inventur offen sein.
 
