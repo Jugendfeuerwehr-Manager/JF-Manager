@@ -48,6 +48,8 @@ def _in_scope(job, object_type, obj, external_id):
         from .documents import attachment_owner
 
         return attachment_owner(job, obj) is not None
+    if object_type == ObjectType.ASSET:  # nur aus MP-FEUER stammende (verknüpfte) Stücke
+        return False
     departments = _department_ids(job)
     if not departments:
         return False
@@ -222,6 +224,16 @@ def _attachment_deleted(sender, instance, **kwargs):
 # Dokumente: Upload/Änderung/Löschen im JF Manager → MP-FEUER-DMS (Phase C)
 post_save.connect(_model_saved, sender=Attachment, dispatch_uid="mp_feuer_save_Attachment")
 post_delete.connect(_attachment_deleted, sender=Attachment, dispatch_uid="mp_feuer_delete_Attachment")
+
+
+def _connect_equipment():
+    """Geräte & PSA: Ausgabe/Rücknahme und Pflege im JF Manager → MP-FEUER (Phase D)."""
+    from equipment.models import Asset
+
+    post_save.connect(_model_saved, sender=Asset, dispatch_uid="mp_feuer_save_Asset")
+
+
+_connect_equipment()
 
 
 @receiver(m2m_changed, sender=Parent.children.through, dispatch_uid="mp_feuer_parent_children")

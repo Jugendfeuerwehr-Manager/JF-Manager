@@ -70,6 +70,7 @@ class StandardRoleMatrixTests(APITestCase):
             "training/sessions/": training,
             "inventory/items/": inventory,
             "orders/": {"order_manager", "order_manager_organization"},
+            "equipment/due/": {"equipment_keeper", "equipment_keeper_organization"},
             "emails/": {"email_communicator", "email_communicator_organization"},
             "qualifications/": leadership | {"qualification_manager", "qualification_manager_organization"},
             "admin/users/": {"system_administrator"},

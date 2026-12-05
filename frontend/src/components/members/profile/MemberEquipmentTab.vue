@@ -1,12 +1,20 @@
 <template>
   <div class="member-equipment-tab">
+    <!-- Geräte & PSA: Einzelstücke mit Prüffrist (eigener Bereich, getrennt von der Kleiderkammer) -->
+    <MemberAssetsSection v-if="showAssets" :member-id="memberId" class="psa-section" />
+
+    <header v-if="showAssets && showClothing" class="clothing-header">
+      <h2>Aus der Kleiderkammer</h2>
+      <p>Mengen nach Artikel und Größe, ohne Nummer und Prüffrist – Ausgabe und Rücknahme wie bisher.</p>
+    </header>
+
     <!-- Loading State -->
-    <div v-if="loading" class="loading-container">
+    <div v-if="showClothing && loading" class="loading-container">
       <ProgressSpinner />
     </div>
 
     <!-- Content -->
-    <div v-else>
+    <div v-else-if="showClothing">
       <!-- Header Actions -->
       <div class="equipment-header">
         <div class="equipment-stats">
@@ -173,6 +181,8 @@ import ProgressSpinner from 'primevue/progressspinner'
 import QuickLoanDialog from '@/components/inventory/molecules/QuickLoanDialogV2.vue'
 import QuickReturnDialog from '@/components/inventory/molecules/QuickReturnDialog.vue'
 import TransactionDialog from '@/components/inventory/molecules/TransactionDialog.vue'
+import MemberAssetsSection from '@/components/members/profile/MemberAssetsSection.vue'
+import { useAuthStore } from '@/stores/auth'
 
 interface Props {
   memberId: number
@@ -181,6 +191,10 @@ interface Props {
 const props = defineProps<Props>()
 const toast = useToast()
 const inventoryStore = useInventoryStore()
+const auth = useAuthStore()
+const showAssets = auth.hasPerm('equipment.view_asset')
+/** Kleiderkammer nur mit deren Recht; wer nur Geräte & PSA betreut, sieht keinen Ladefehler. */
+const showClothing = !showAssets || auth.hasPerm('view_item')
 
 // State
 const loading = ref(true)
@@ -281,13 +295,34 @@ const getTransactionTypeSeverity = (type: string) => {
 }
 
 onMounted(() => {
-  loadEquipment()
+  if (showClothing) loadEquipment()
 })
 </script>
 
 <style scoped>
 .member-equipment-tab {
   padding: 1rem 0;
+}
+
+.psa-section {
+  padding-bottom: var(--jf-space-3);
+  margin-bottom: var(--jf-space-3);
+  border-bottom: 1px solid var(--jf-color-border);
+}
+
+.clothing-header {
+  margin-bottom: var(--jf-space-2);
+}
+
+.clothing-header h2 {
+  margin: 0;
+  font-size: var(--jf-text-md);
+}
+
+.clothing-header p {
+  margin: var(--jf-space-0-5) 0 0;
+  font-size: var(--jf-text-sm);
+  color: var(--jf-color-text-muted);
 }
 
 .loading-container {

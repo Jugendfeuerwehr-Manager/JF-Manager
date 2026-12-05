@@ -1,7 +1,8 @@
 """WSS-Consumer für den MP-FEUER-Connector (Protokoll siehe docs/domains/external-sync-mp-feuer.md).
 
 Connector → Server: hello, status, request (ensure_department | apply | delete | bind | snapshot |
-                   qualification_type | qualification | attachment | attachment_content), ack, ping
+                   qualification_type | qualification | attachment | attachment_content |
+                   equipment_types | assets | asset_inspections), ack, ping
 Server → Connector: welcome, response, change, pong, error
 """
 
@@ -25,6 +26,7 @@ from .documents import (
     attachment_content,
     delete_mirror,
 )
+from .equipment import EQUIPMENT_TYPES, apply_assets, apply_inspection_types, apply_inspections, delete_equipment
 
 logger = logging.getLogger(__name__)
 
@@ -77,7 +79,15 @@ def _handle_request(device, action, payload):
         return apply_qualification(job, payload["external_id"], payload.get("fields") or {})
     if action == "attachment":
         return apply_attachment(job, payload["external_id"], payload)
+    if action == "equipment_types":
+        return apply_inspection_types(job, payload.get("items") or [])
+    if action == "assets":
+        return apply_assets(job, payload.get("items") or [])
+    if action == "asset_inspections":
+        return apply_inspections(job, payload.get("items") or [])
     if action == "delete":
+        if payload["object_type"] in EQUIPMENT_TYPES:
+            return delete_equipment(job, payload["object_type"], payload["external_id"])
         if payload["object_type"] in MIRROR_TYPES:
             return delete_mirror(job, payload["object_type"], payload["external_id"])
         return apply_delete(job, payload["object_type"], payload["external_id"], payload.get("mode", "archive"))

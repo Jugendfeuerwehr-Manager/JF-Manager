@@ -130,6 +130,34 @@ die Datenbank ab (1 s); ein Channel-Layer ist nicht nötig.
   SHA-1 → `ZDA\<sha[0:3]>\<sha[3:6]>\<sha[6:9]>\<sha>.objdata`. Smartphone-Fotos sind oft MPO (JPEG mit
   Zusatzbildern); `upload_safety` akzeptiert MPO jetzt als JPEG (betraf auch normale Uploads).
 
+## Geräte & PSA (Phase D)
+
+Eigene App `equipment` („Geräte & PSA“), bewusst getrennt von der Kleiderkammer (`inventory`): dort Mengen je
+Artikel/Größe/Lagerort samt Inventur, hier nummerierte Einzelstücke mit Zuteilung und Prüfpflicht. Beide Bereiche
+erklären sich gegenseitig (`EquipmentExplainer`), am Mitglied stehen sie im Reiter „Ausrüstung“ untereinander.
+
+- Modelle: `EquipmentGroup` (MP-FEUER-Modul KLD/GAS/GSO/GSL/GEL/GFU/FZG), `InspectionType` (`PAR_PRUEF`),
+  `Asset` (Stück; Fahrzeuge sind selbst Stücke und zugleich Standort mit Laderaum), `AssetInspection`
+  (`*_PRUEF`, `KLD_REIN`, `KLD_REPA`), materialisiert `InspectionSchedule` (eine Fälligkeit je Stück × Prüfart).
+- Fälligkeitsregel wie MP-FEUER: Beim Abschluss legt MP-FEUER den Folgetermin als offenen Eintrag an
+  (`*_PRUEF_OK = 0` **ohne** Handzeichen = geplant; mit Handzeichen = nicht bestanden). Je Stück und Prüfart
+  (Kurzname ohne Groß-/Kleinschreibung) zählt der jüngste Eintrag: offen/nicht bestanden → dessen Datum, bestanden
+  mit „gültig bis“ → dieses, sonst Intervall der Prüfart, sonst keine Fälligkeit. Ausgesonderte Stücke
+  (`*_ARCHIV_DAT`) haben keine. Gegen eine unabhängige SQL-Auswertung der Kopie geprüft: Zähler je Gruppe
+  (überfällig/7/30/90 Tage) stimmen exakt.
+- Abgleich: MP-FEUER → JF Manager gebündelt (`equipment_types`, `assets`, `asset_inspections`, je bis zu 200
+  Zeilen), billiger Änderungsanzeiger über Anzahl/Zeitstempel. JF Manager → MP-FEUER nur für Schreibgruppen
+  (Standard `KLD`): Ausgabe/Rücknahme schreibt `KLD_ZUTEIL_*` im MP-FEUER-Format (Personalnummer, „Nachname
+  Vorname“, Abteilung, Datum) und legt beim Wechsel/Rücknahme eine Zeile in `KLD_HIST` an; außerdem Größe, Barcode,
+  Inventarnummer, Standort, Status (defekt/Werkstatt), Bemerkung. Aussonderung bleibt in MP-FEUER.
+- Rechte: `equipment.view_asset`, `equipment.change_asset`, `equipment.view_assetinspection`; Rollen
+  „Gerätewart (Abteilung)“ und „Gerätewart (Organisation)“. Sichtbarkeit je Abteilung des Stücks wie in der
+  Kleiderkammer.
+- Oberfläche: `/geraete/pruefungen` (Kennzahlen als Filter, Suche, Gruppen-Chips, Prüfart-Filter, Gruppierung nach
+  Fälligkeit/Standort/Person/Gerätegruppe/Prüfart, Detailspalte bzw. Drawer am Handy, Auswahl → Laufzettel
+  `/geraete/laufzettel` sortiert als Laufweg, CSV), `/geraete/finden` (Kamera-Scan über `BarcodeDetector`, sonst
+  Eingabe/Handscanner; Standort und Person groß), Profil › Ausrüstung (PSA mit Fälligkeit, „Stück ausgeben“).
+
 ## Schema-Prüfung
 
 Manifest `schema/mpfeuer-<SYS_DB_VERSION>.json` im Connector-Repo (Spalten, PK, Trigger- und Funktions-Hashes,

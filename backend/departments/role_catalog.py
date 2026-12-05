@@ -167,6 +167,14 @@ PERMISSION_BLOCKS = {
     ),
     # Helpers count a stocktaking without seeing the material list or booking anything.
     "inventory_counter": ("stocktaking.view_stockcount", "stocktaking.count_stockcount"),
+    # Geräte & PSA: Einzelstücke, Zuteilung und Prüffristen (getrennt von der Kleiderkammer).
+    "equipment_keeper": (
+        "equipment.view_asset",
+        "equipment.change_asset",
+        "equipment.view_assetinspection",
+        "equipment.add_assetinspection",
+        "equipment.change_assetinspection",
+    ),
     "order_editor": (
         "orders.view_order",
         "orders.add_order",
@@ -336,6 +344,22 @@ ROLE_SPECS = (
         "department",
         True,
         _permissions("inventory_counter"),
+    ),
+    RoleSpec(
+        "equipment_keeper",
+        "Gerätewart (Abteilung)",
+        "Geräte und PSA der Abteilung verwalten: Stücke ausgeben und zurücknehmen, Prüffristen im Blick behalten.",
+        "department",
+        True,
+        _permissions("equipment_keeper"),
+    ),
+    RoleSpec(
+        "equipment_keeper_organization",
+        "Gerätewart (Organisation)",
+        "Geräte und PSA aller Abteilungen verwalten, inklusive zentral geführter Stücke und Fahrzeuge.",
+        "organization",
+        True,
+        _permissions("equipment_keeper", "organization_scope"),
     ),
     RoleSpec(
         "order_manager",

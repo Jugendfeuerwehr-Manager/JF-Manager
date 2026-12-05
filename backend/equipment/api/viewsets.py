@@ -1,0 +1,417 @@
+"""Geräte & PSA: Stücke, Finden per Code, Zuteilung und die Fälligkeitsliste für Gerätewarte."""
+
+import csv
+from collections import Counter
+from datetime import date
+
+from django.db.models import Case, Count, IntegerField, Prefetch, Q, Value, When
+from django.db.models.functions import Lower
+from django.http import HttpResponse
+from django.shortcuts import get_object_or_404
+from rest_framework import mixins, viewsets
+from rest_framework.decorators import action
+from rest_framework.exceptions import NotFound, PermissionDenied
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+
+from equipment.api import permissions as rights
+from equipment.api.serializers import (
+    AssetDetailSerializer,
+    AssetSerializer,
+    AssetUpdateSerializer,
+    AssignSerializer,
+    DueRowSerializer,
+    EquipmentGroupSerializer,
+)
+from equipment.models import Asset, EquipmentGroup, InspectionSchedule
+from equipment.services import BUCKETS, bucket_for, bucket_range
+from members.models import Member
+
+GROUP_BY = ("due", "location", "member", "group", "type")
+
+
+def _csv_values(raw):
+    return [value for value in (raw or "").split(",") if value]
+
+
+def _search(qs, text, prefix=""):
+    condition = Q()
+    for field in (
+        "name",
+        "number",
+        "barcode",
+        "barcode2",
+        "inventory_number",
+        "serial_number",
+        "model",
+        "category",
+        "member__name",
+        "member__lastname",
+        "vehicle__name",
+        "location",
+    ):
+        condition |= Q(**{f"{prefix}{field}__icontains": text})
+    return qs.filter(condition)
+
+
+class EquipmentGroupViewSet(viewsets.ReadOnlyModelViewSet):
+    permission_classes = [IsAuthenticated]
+    serializer_class = EquipmentGroupSerializer
+    pagination_class = None
+
+    def get_queryset(self):
+        if not rights.may_view(self.request.user):
+            return EquipmentGroup.objects.none()
+        assets = rights.filter_visible(Asset.objects.exclude(status=Asset.Status.RETIRED), self.request.user)
+        counts = dict(assets.values_list("group_id").annotate(n=Count("pk")))
+        groups = list(EquipmentGroup.objects.all())
+        for group in groups:
+            group.asset_count = counts.get(group.pk, 0)
+        return groups
+
+
+class AssetViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
+    """Einzelstücke. Rechte je Abteilung des Stücks (``rights``), daher hier nur Anmeldung als Klassenprüfung."""
+
+    permission_classes = [IsAuthenticated]
+    filter_backends = []
+
+    def get_serializer_class(self):
+        if self.action in {"update", "partial_update"}:
+            return AssetUpdateSerializer
+        return AssetDetailSerializer if self.action in {"retrieve", "lookup"} else AssetSerializer
+
+    def get_serializer_context(self):
+        context = super().get_serializer_context()
+        context["today"] = date.today()
+        context["show_inspections"] = rights.may_view(self.request.user, rights.VIEW_INSPECTIONS)
+        return context
+
+    def get_queryset(self):
+        qs = rights.filter_visible(Asset.objects.all(), self.request.user).select_related(
+            "group", "member", "vehicle", "department"
+        )
+        if self.action != "list":
+            return qs
+        params = self.request.query_params
+        if params.get("member"):
+            qs = qs.filter(member_id=params["member"])
+        if params.get("vehicle"):
+            qs = qs.filter(vehicle_id=params["vehicle"])
+        if params.get("group"):
+            qs = qs.filter(group__code__in=_csv_values(params["group"]))
+        if params.get("kind"):
+            qs = qs.filter(group__kind__in=_csv_values(params["kind"]))
+        if params.get("status"):
+            qs = qs.filter(status__in=_csv_values(params["status"]))
+        elif params.get("include_retired") != "1":
+            qs = qs.exclude(status=Asset.Status.RETIRED)
+        if params.get("assignable") == "1":
+            qs = qs.filter(member__isnull=True, vehicle__isnull=True, status=Asset.Status.READY)
+        if params.get("q"):
+            qs = _search(qs, params["q"].strip())
+        return qs.prefetch_related(Prefetch("schedules", to_attr="prefetched_schedules"))
+
+    def update(self, request, *args, **kwargs):
+        asset = self.get_object()
+        if not rights.may_change(request.user, asset):
+            raise PermissionDenied("Keine Berechtigung, dieses Stück zu ändern.")
+        serializer = AssetUpdateSerializer(asset, data=request.data, partial=kwargs.get("partial", False))
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        if "status" in serializer.validated_data:
+            from equipment.services import recompute
+
+            recompute([asset.pk])
+        return Response(AssetDetailSerializer(asset, context=self.get_serializer_context()).data)
+
+    @action(detail=False, methods=["get"])
+    def lookup(self, request):
+        """Finden-Modus: Barcode, Inventar-, Serien- oder Stücknummer → genau ein Stück."""
+        code = (request.query_params.get("code") or "").strip()
+        if not code:
+            raise NotFound("Kein Code angegeben.")
+        qs = self.get_queryset()
+        for field in ("barcode", "barcode2", "inventory_number", "number", "serial_number"):
+            matches = list(qs.filter(**{f"{field}__iexact": code})[:2])
+            if len(matches) == 1:
+                return Response(AssetDetailSerializer(matches[0], context=self.get_serializer_context()).data)
+        raise NotFound(f"Kein Stück mit „{code}“ gefunden.")
+
+    @action(detail=True, methods=["post"])
+    def assign(self, request, pk=None):
+        """Stück einer Person zuteilen (Ausgabe). Fahrzeugzuordnung wird dabei gelöst."""
+        asset = self.get_object()
+        if not rights.may_change(request.user, asset):
+            raise PermissionDenied("Keine Berechtigung, dieses Stück auszugeben.")
+        data = AssignSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        member = get_object_or_404(Member, pk=data.validated_data["member"])
+        asset.member = member
+        asset.assigned_since = data.validated_data.get("date") or date.today()
+        asset.vehicle = None
+        asset.compartment = ""
+        asset.save(update_fields=["member", "assigned_since", "vehicle", "compartment", "updated_at"])
+        return Response(AssetDetailSerializer(asset, context=self.get_serializer_context()).data)
+
+    @action(detail=True, methods=["post"])
+    def release(self, request, pk=None):
+        """Rücknahme: Zuteilung an die Person beenden."""
+        asset = self.get_object()
+        if not rights.may_change(request.user, asset):
+            raise PermissionDenied("Keine Berechtigung, dieses Stück zurückzunehmen.")
+        asset.member = None
+        asset.assigned_since = None
+        asset.save(update_fields=["member", "assigned_since", "updated_at"])
+        return Response(AssetDetailSerializer(asset, context=self.get_serializer_context()).data)
+
+
+class DueViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
+    """Fälligkeitsliste: eine Zeile je Stück x Prüfart, filter- und gruppierbar, mit Kennzahlen und Facetten."""
+
+    permission_classes = [IsAuthenticated]
+    serializer_class = DueRowSerializer
+    filter_backends = []
+
+    def _today(self):
+        raw = self.request.query_params.get("today")
+        try:
+            return date.fromisoformat(raw) if raw else date.today()
+        except ValueError:
+            return date.today()
+
+    def get_serializer_context(self):
+        context = super().get_serializer_context()
+        context["today"] = self._today()
+        return context
+
+    def _base(self, *, skip=()):
+        user = self.request.user
+        if not rights.may_view(user, rights.VIEW_INSPECTIONS):
+            raise PermissionDenied("Keine Berechtigung für Prüffristen.")
+        qs = rights.filter_visible(InspectionSchedule.objects.all(), user, prefix="asset__").exclude(
+            asset__status=Asset.Status.RETIRED
+        )
+        params = self.request.query_params
+        if "group" not in skip and params.get("group"):
+            qs = qs.filter(asset__group__code__in=_csv_values(params["group"]))
+        if "type" not in skip and params.get("type"):
+            qs = qs.filter(title__in=params.getlist("type"))
+        if "status" not in skip and params.get("status"):
+            qs = qs.filter(asset__status__in=_csv_values(params["status"]))
+        if params.get("member"):
+            qs = qs.filter(asset__member_id=params["member"])
+        if params.get("vehicle"):
+            qs = qs.filter(asset__vehicle_id=params["vehicle"])
+        if params.get("department"):
+            qs = qs.filter(asset__department_id=params["department"])
+        if params.get("q"):
+            qs = _search(qs, params["q"].strip(), prefix="asset__")
+        if params.get("ids"):
+            qs = qs.filter(pk__in=[int(i) for i in _csv_values(params["ids"]) if i.isdigit()])
+        return qs
+
+    def _ordering(self, group_by):
+        """Zeilen in derselben Reihenfolge wie die Abschnitte (``section_of``), unabhängig davon, wie die
+        Datenbank leere Werte sortiert - sonst landen Zeilen eines Abschnitts erst auf späteren Seiten."""
+        return {
+            "due": ["due_date", "asset__name", "asset__number"],
+            "location": [
+                "location_rank",
+                Lower("asset__vehicle__name"),
+                Lower("asset__vehicle__plate"),
+                Lower("asset__compartment"),
+                Lower("asset__location"),
+                "asset__member__lastname",
+                "asset__member__name",
+                "due_date",
+            ],
+            "member": [
+                "member_rank",
+                Lower("asset__member__name"),
+                Lower("asset__member__lastname"),
+                "asset__member_id",
+                "due_date",
+            ],
+            "group": ["asset__group__sort_order", "asset__group__name", "due_date"],
+            "type": ["title", "due_date"],
+        }[group_by]
+
+    def _group_by(self):
+        value = self.request.query_params.get("group_by", "due")
+        return value if value in GROUP_BY else "due"
+
+    def get_queryset(self):
+        qs = self._base()
+        bucket = self.request.query_params.get("bucket")
+        if bucket:
+            qs = qs.filter(**bucket_range(bucket, self._today()))
+        return (
+            _ranked(qs)
+            .select_related("asset__group", "asset__member", "asset__vehicle", "type")
+            .order_by(*self._ordering(self._group_by()), "pk")
+        )
+
+    def list(self, request, *args, **kwargs):
+        response = super().list(request, *args, **kwargs)
+        group_by = self._group_by()
+        for row in response.data["results"]:
+            row["section"] = section_of(row, group_by)
+        return response
+
+    @action(detail=False, methods=["get"])
+    def summary(self, request):
+        """Kennzahlen (ohne Fälligkeitsfilter), Abschnittszähler für die gewählte Gruppierung und Facetten."""
+        today = self._today()
+        group_by = self._group_by()
+        bucket = request.query_params.get("bucket")
+        kpis = Counter(bucket_for(due, today) for due in self._base().values_list("due_date", flat=True))
+        cumulative = {
+            "overdue": kpis["overdue"],
+            "7": kpis["7"],
+            "30": kpis["7"] + kpis["30"],
+            "90": kpis["7"] + kpis["30"] + kpis["90"],
+            "later": kpis["later"],
+        }
+
+        rows = self._base()
+        if bucket:
+            rows = rows.filter(**bucket_range(bucket, today))
+        sections = Counter()
+        labels = {}
+        for row in DueRowSerializer(
+            rows.select_related("asset__group", "asset__member", "asset__vehicle"), many=True, context={"today": today}
+        ).data:
+            section = section_of(row, group_by)
+            sections[section["key"]] += 1
+            labels[section["key"]] = section
+        ordered = [
+            {**labels[key], "count": count}
+            for key, count in sorted(sections.items(), key=lambda item: labels[item[0]]["order"])
+        ]
+
+        def facet(skip, field):
+            qs = self._base(skip={skip})
+            if bucket:
+                qs = qs.filter(**bucket_range(bucket, today))
+            return list(qs.values(field).annotate(count=Count("pk")).order_by("-count"))
+
+        groups = {g.code: g.name for g in EquipmentGroup.objects.all()}
+        status_labels = dict(Asset.Status.choices)
+        return Response(
+            {
+                "today": today,
+                "total": sum(kpis.values()),
+                "kpis": [
+                    {"key": key, "label": label, "count": cumulative[key]} for key, label in BUCKETS if key != "later"
+                ],
+                "sections": ordered,
+                "facets": {
+                    "group": [
+                        {
+                            "value": f["asset__group__code"],
+                            "label": groups.get(f["asset__group__code"], f["asset__group__code"]),
+                            "count": f["count"],
+                        }
+                        for f in facet("group", "asset__group__code")
+                    ],
+                    "type": [
+                        {"value": f["title"], "label": f["title"], "count": f["count"]} for f in facet("type", "title")
+                    ][:40],
+                    "status": [
+                        {
+                            "value": f["asset__status"],
+                            "label": status_labels.get(f["asset__status"], f["asset__status"]),
+                            "count": f["count"],
+                        }
+                        for f in facet("status", "asset__status")
+                    ],
+                },
+            }
+        )
+
+    @action(detail=False, methods=["get"])
+    def export(self, request):
+        """CSV der aktuellen Auswahl, sortiert als Laufweg (Fahrzeug → Laderaum → Standort → Person)."""
+        qs = self.get_queryset().order_by(*self._ordering("location"), "pk")  # get_queryset liefert die Ränge mit
+        ids = _csv_values(request.query_params.get("ids"))
+        if ids:
+            qs = qs.filter(pk__in=ids)
+        response = HttpResponse(content_type="text/csv; charset=utf-8")
+        response["Content-Disposition"] = 'attachment; filename="pruefliste.csv"'
+        response.write("﻿")
+        writer = csv.writer(response, delimiter=";")
+        writer.writerow(
+            ["Fällig", "Prüfung", "Gruppe", "Bezeichnung", "Nr.", "Größe", "Barcode", "Ort", "Laderaum", "Person"]
+        )
+        for row in qs:
+            asset = row.asset
+            writer.writerow(
+                [
+                    row.due_date.strftime("%d.%m.%Y"),
+                    row.title,
+                    asset.group.name,
+                    asset.name,
+                    asset.number,
+                    asset.size,
+                    asset.barcode,
+                    asset.vehicle.name if asset.vehicle else asset.location,
+                    asset.compartment,
+                    asset.member.get_full_name() if asset.member else "",
+                ]
+            )
+        return response
+
+
+def _ranked(qs):
+    """Abschnittsrang für „Standort“ (Fahrzeug → Standort → bei Personen → ohne) und „Person“ (zugeteilt → keine)."""
+    return qs.annotate(
+        location_rank=Case(
+            When(asset__vehicle__isnull=False, then=Value(0)),
+            When(~Q(asset__location=""), then=Value(1)),
+            When(asset__member__isnull=False, then=Value(2)),
+            default=Value(3),
+            output_field=IntegerField(),
+        ),
+        member_rank=Case(
+            When(asset__member__isnull=False, then=Value(0)), default=Value(1), output_field=IntegerField()
+        ),
+    )
+
+
+BUCKET_ORDER = {key: index for index, (key, _label) in enumerate(BUCKETS)}
+BUCKET_LABELS = dict(BUCKETS)
+
+
+def section_of(row, group_by):
+    """Abschnitt einer Zeile für die gewählte Gruppierung: ``key``, ``label``, ``order`` (Sortierung der Abschnitte)."""
+    asset = row["asset"]
+    if group_by == "location":
+        if asset["vehicle"]:
+            vehicle = asset["vehicle"]
+            label = " · ".join(filter(None, [vehicle["name"], vehicle.get("plate"), asset["compartment"]]))
+            return {"key": f"v:{vehicle['id']}:{asset['compartment']}", "label": label, "order": (0, label.lower())}
+        if asset["location"]:
+            return {
+                "key": f"l:{asset['location']}",
+                "label": asset["location"],
+                "order": (1, asset["location"].lower()),
+            }
+        if asset["member"]:
+            return {"key": "persons", "label": "Bei Personen", "order": (2, "")}
+        return {"key": "none", "label": "Ohne Standort", "order": (3, "")}
+    if group_by == "member":
+        if asset["member"]:
+            name = asset["member"]["name"]
+            return {"key": f"m:{asset['member']['id']}", "label": name, "order": (0, name.lower())}
+        return {"key": "none", "label": "Keiner Person zugeteilt", "order": (1, "")}
+    if group_by == "group":
+        return {
+            "key": f"g:{asset['group']['code']}",
+            "label": asset["group"]["name"],
+            "order": (0, asset["group"]["name"].lower()),
+        }
+    if group_by == "type":
+        return {"key": f"t:{row['title']}", "label": row["title"], "order": (0, row["title"].lower())}
+    bucket = row["bucket"]
+    return {"key": bucket, "label": BUCKET_LABELS[bucket], "order": (BUCKET_ORDER[bucket], "")}

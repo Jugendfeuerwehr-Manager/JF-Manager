@@ -60,6 +60,8 @@ const sections: { label: string; items: NavItem[] }[] = [
   { label: 'Material', items: [
     { label: 'Inventar', icon: 'pi pi-box', to: '/inventory', permission: 'view_item' },
     { label: 'Inventur', icon: 'pi pi-clipboard', to: '/inventur', permission: 'stocktaking.view_stockcount' },
+    { label: 'Geräte & PSA', icon: 'pi pi-shield', to: '/geraete/pruefungen', permission: 'equipment.view_assetinspection' },
+    { label: 'Stück finden', icon: 'pi pi-qrcode', to: '/geraete/finden', permission: 'equipment.view_asset' },
   ] },
   { label: 'Kommunikation', items: [
     { label: 'E-Mails schreiben', icon: 'pi pi-envelope', to: '/emails/compose', permission: 'view_emailmessage' },

@@ -1,0 +1,204 @@
+from datetime import date
+
+from rest_framework import serializers
+
+from equipment.models import Asset, AssetInspection, EquipmentGroup, InspectionSchedule
+from equipment.services import bucket_for
+
+
+class EquipmentGroupSerializer(serializers.ModelSerializer):
+    kind_display = serializers.CharField(source="get_kind_display", read_only=True)
+    asset_count = serializers.IntegerField(read_only=True, default=None)
+
+    class Meta:
+        model = EquipmentGroup
+        fields = ["id", "code", "name", "kind", "kind_display", "asset_count"]
+
+
+def _member(member):
+    if member is None:
+        return None
+    return {"id": member.pk, "name": member.get_full_name()}
+
+
+def _vehicle(vehicle):
+    if vehicle is None:
+        return None
+    return {"id": vehicle.pk, "name": vehicle.name, "number": vehicle.number, "plate": vehicle.plate}
+
+
+class AssetSerializer(serializers.ModelSerializer):
+    """Listenansicht: alles, was man zum Finden und Einordnen braucht."""
+
+    group = EquipmentGroupSerializer(read_only=True)
+    status_display = serializers.CharField(source="get_status_display", read_only=True)
+    member = serializers.SerializerMethodField()
+    vehicle = serializers.SerializerMethodField()
+    place_label = serializers.CharField(read_only=True)
+    next_due = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Asset
+        fields = [
+            "id",
+            "group",
+            "department",
+            "number",
+            "name",
+            "model",
+            "category",
+            "manufacturer",
+            "serial_number",
+            "size",
+            "barcode",
+            "inventory_number",
+            "plate",
+            "status",
+            "status_display",
+            "status_note",
+            "condition",
+            "location",
+            "vehicle",
+            "compartment",
+            "member",
+            "assigned_since",
+            "retire_by",
+            "retired_at",
+            "wash_count",
+            "max_washes",
+            "notes",
+            "place_label",
+            "next_due",
+        ]
+        read_only_fields = fields
+
+    def get_member(self, obj):
+        return _member(obj.member)
+
+    def get_vehicle(self, obj):
+        return _vehicle(obj.vehicle)
+
+    def get_next_due(self, obj):
+        schedules = getattr(obj, "prefetched_schedules", None)
+        if schedules is None:
+            schedules = list(obj.schedules.all())
+        if not schedules:
+            return None
+        first = min(schedules, key=lambda s: s.due_date)
+        today = self.context.get("today") or date.today()
+        return {"date": first.due_date, "title": first.title, "bucket": bucket_for(first.due_date, today)}
+
+
+class InspectionSerializer(serializers.ModelSerializer):
+    result_display = serializers.CharField(source="get_result_display", read_only=True)
+    kind_display = serializers.CharField(source="get_kind_display", read_only=True)
+
+    class Meta:
+        model = AssetInspection
+        fields = [
+            "id",
+            "kind",
+            "kind_display",
+            "code",
+            "title",
+            "date",
+            "result",
+            "result_display",
+            "valid_until",
+            "performed_by",
+            "place",
+            "notes",
+        ]
+
+
+class ScheduleSerializer(serializers.ModelSerializer):
+    bucket = serializers.SerializerMethodField()
+    interval = serializers.SerializerMethodField()
+
+    class Meta:
+        model = InspectionSchedule
+        fields = ["id", "code", "title", "due_date", "bucket", "last_date", "last_result", "interval"]
+
+    def get_bucket(self, obj):
+        return bucket_for(obj.due_date, self.context.get("today") or date.today())
+
+    def get_interval(self, obj):
+        return obj.type.interval_label if obj.type else ""
+
+
+class AssetDetailSerializer(AssetSerializer):
+    schedules = serializers.SerializerMethodField()
+    inspections = serializers.SerializerMethodField()
+    loaded_count = serializers.SerializerMethodField()
+
+    class Meta(AssetSerializer.Meta):
+        fields = [
+            *AssetSerializer.Meta.fields,
+            "built_year",
+            "purchase_date",
+            "in_service_since",
+            "barcode2",
+            "schedules",
+            "inspections",
+            "loaded_count",
+            "updated_at",
+        ]
+        read_only_fields = fields
+
+    def get_schedules(self, obj):
+        return ScheduleSerializer(
+            obj.schedules.select_related("type").order_by("due_date"), many=True, context=self.context
+        ).data
+
+    def get_inspections(self, obj):
+        if not self.context.get("show_inspections", True):
+            return []
+        return InspectionSerializer(obj.inspections.order_by("-date", "-pk")[:200], many=True).data
+
+    def get_loaded_count(self, obj):
+        return obj.loaded_assets.exclude(status=Asset.Status.RETIRED).count() if obj.is_vehicle else 0
+
+
+class AssetUpdateSerializer(serializers.ModelSerializer):
+    """Was der Gerätewart im JF Manager direkt pflegen darf; Stammdaten aus MP-FEUER bleiben dort führend."""
+
+    class Meta:
+        model = Asset
+        fields = ["status", "location", "compartment", "size", "barcode", "inventory_number", "notes"]
+
+
+class AssignSerializer(serializers.Serializer):
+    member = serializers.IntegerField()
+    date = serializers.DateField(required=False)
+
+
+class DueRowSerializer(serializers.ModelSerializer):
+    """Eine Zeile der Fälligkeitsliste: Fälligkeit + das Stück, kompakt."""
+
+    bucket = serializers.SerializerMethodField()
+    asset = serializers.SerializerMethodField()
+
+    class Meta:
+        model = InspectionSchedule
+        fields = ["id", "code", "title", "due_date", "bucket", "last_date", "last_result", "asset"]
+
+    def get_bucket(self, obj):
+        return bucket_for(obj.due_date, self.context["today"])
+
+    def get_asset(self, obj):
+        asset = obj.asset
+        return {
+            "id": asset.pk,
+            "name": asset.name,
+            "number": asset.number,
+            "size": asset.size,
+            "barcode": asset.barcode,
+            "group": {"code": asset.group.code, "name": asset.group.name},
+            "status": asset.status,
+            "status_display": asset.get_status_display(),
+            "member": _member(asset.member),
+            "vehicle": _vehicle(asset.vehicle),
+            "compartment": asset.compartment,
+            "location": asset.location,
+            "place_label": asset.place_label,
+        }

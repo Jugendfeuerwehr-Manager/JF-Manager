@@ -184,7 +184,7 @@ def apply_attachment(job, external_id, payload):
 
 
 def attachment_owner(job, attachment):
-    """(Objekttyp, externe ID) des verknüpften Besitzers – None, wenn der Anhang nicht im Abgleich liegt."""
+    """(Objekttyp, externe ID) des verknüpften Besitzers - None, wenn der Anhang nicht im Abgleich liegt."""
     owner_types = {Qualification: ObjectType.QUALIFICATION, Member: ObjectType.MEMBER}
     object_type = owner_types.get(attachment.content_type.model_class())
     if object_type is None:
@@ -222,7 +222,7 @@ def serialize_attachment(attachment, job):
 
 
 def attachment_content(job, jfm_id):
-    """Dateiinhalt für den Connector – nur für Anhänge an Objekten, die dieser Job abgleicht."""
+    """Dateiinhalt für den Connector - nur für Anhänge an Objekten, die dieser Job abgleicht."""
     attachment = Attachment.objects.filter(pk=jfm_id).first()
     if attachment is None or not attachment.file:
         raise ApplyError(f"Anhang {jfm_id} existiert nicht oder hat keine Datei.")
@@ -230,7 +230,7 @@ def attachment_content(job, jfm_id):
         raise ApplyError(f"Anhang {jfm_id} gehört zu keinem abgeglichenen Objekt.")
     with attachment.file.open("rb") as stream:
         data = stream.read()
-    sha1 = hashlib.sha1(data).hexdigest()  # noqa: S324 – Inhaltskennung wie in MP-FEUER
+    sha1 = hashlib.sha1(data).hexdigest()
     if attachment.sha1 != sha1:  # Altbestand ohne Hash oder Datei außerhalb des Modells ersetzt
         Attachment.objects.filter(pk=attachment.pk).update(sha1=sha1)
     return {

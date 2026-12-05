@@ -48,6 +48,7 @@ from settings_manager.api import (
     OIDCGroupMappingViewSet,
     SettingsViewSet,
 )
+from equipment.api.viewsets import AssetViewSet, DueViewSet, EquipmentGroupViewSet
 from stocktaking.api.viewsets import StockCountViewSet
 from training.api.viewsets import (
     LibraryBlockCategoryViewSet,
@@ -105,6 +106,10 @@ api.register(r"inventory/locations", StorageLocationViewSet)
 api.register(r"inventory/stocks", StockViewSet)
 api.register(r"inventory/transactions", TransactionViewSet)
 api.register(r"inventory/stock-counts", StockCountViewSet, basename="stock-count")
+# Geräte & PSA (Einzelstücke mit Prüfpflicht; getrennt von der Kleiderkammer)
+api.register(r"equipment/groups", EquipmentGroupViewSet, basename="equipment-group")
+api.register(r"equipment/assets", AssetViewSet, basename="equipment-asset")
+api.register(r"equipment/due", DueViewSet, basename="equipment-due")
 
 
 api.register(r"servicebook/services", ServiceViewSet)

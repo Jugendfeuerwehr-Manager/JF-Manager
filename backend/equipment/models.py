@@ -1,0 +1,232 @@
+"""Geräte & PSA - Einzelstücke mit Prüfpflicht.
+
+Abgrenzung zur Kleiderkammer (``inventory``):
+
+* Kleiderkammer: Mengen je Artikel, Größe und Lagerort (z. B. 12 Jugend-T-Shirts in M). Ausgabe und Rücknahme
+  buchen Mengen, die Inventur zählt sie.
+* Geräte & PSA: jedes Stück einzeln, mit Nummer/Barcode, Zuteilung (Person oder Fahrzeug/Laderaum) und Prüfhistorie
+  (z. B. Einsatzjacke Nr. 0175, Atemschutzmaske, Sprungpolster). Daraus entsteht die Fälligkeitsliste.
+"""
+
+from django.conf import settings
+from django.db import models
+
+
+class EquipmentGroup(models.Model):
+    """Gerätegruppe (in MP-FEUER ein Modul: KLD, GAS, GSO, …)."""
+
+    class Kind(models.TextChoices):
+        PSA = "psa", "Persönliche Schutzausrüstung"
+        DEVICE = "device", "Gerät"
+        VEHICLE = "vehicle", "Fahrzeug"
+
+    code = models.CharField(max_length=10, unique=True, verbose_name="Kürzel")
+    name = models.CharField(max_length=100, verbose_name="Name")
+    kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.DEVICE, verbose_name="Art")
+    sort_order = models.PositiveSmallIntegerField(default=100, verbose_name="Reihenfolge")
+
+    class Meta:
+        verbose_name = "Gerätegruppe"
+        verbose_name_plural = "Gerätegruppen"
+        ordering = ["sort_order", "name"]
+
+    def __str__(self):
+        return self.name
+
+
+class InspectionType(models.Model):
+    """Prüfart einer Gerätegruppe (MP-FEUER ``PAR_PRUEF``) mit optionalem Intervall."""
+
+    class Unit(models.TextChoices):
+        DAY = "day", "Tag(e)"
+        WEEK = "week", "Woche(n)"
+        MONTH = "month", "Monat(e)"
+        YEAR = "year", "Jahr(e)"
+
+    class Kind(models.TextChoices):
+        INSPECTION = "inspection", "Prüfung"
+        CLEANING = "cleaning", "Reinigung"
+        REPAIR = "repair", "Reparatur"
+
+    group = models.ForeignKey(
+        EquipmentGroup, on_delete=models.CASCADE, related_name="inspection_types", verbose_name="Gerätegruppe"
+    )
+    code = models.CharField(max_length=20, verbose_name="Kurzname")
+    name = models.CharField(max_length=100, verbose_name="Bezeichnung")
+    kind = models.CharField(max_length=12, choices=Kind.choices, default=Kind.INSPECTION, verbose_name="Art")
+    interval_value = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name="Intervall")
+    interval_unit = models.CharField(
+        max_length=5, choices=Unit.choices, blank=True, default="", verbose_name="Intervall-Einheit"
+    )
+
+    class Meta:
+        verbose_name = "Prüfart"
+        verbose_name_plural = "Prüfarten"
+        ordering = ["group__sort_order", "name"]
+        constraints = [models.UniqueConstraint(fields=["group", "code"], name="inspectiontype_unique_code")]
+
+    def __str__(self):
+        return self.name
+
+    @property
+    def interval_label(self):
+        if not self.interval_value or not self.interval_unit:
+            return ""
+        return f"{self.interval_value} {self.get_interval_unit_display()}"
+
+
+class Asset(models.Model):
+    """Ein Einzelstück: Einsatzjacke, Atemschutzmaske, Leiter, Fahrzeug …"""
+
+    class Status(models.TextChoices):
+        READY = "ready", "Einsatzbereit"
+        DEFECT = "defect", "Defekt"
+        WORKSHOP = "workshop", "In der Werkstatt"
+        RETIRED = "retired", "Ausgesondert"
+
+    group = models.ForeignKey(
+        EquipmentGroup, on_delete=models.PROTECT, related_name="assets", verbose_name="Gerätegruppe"
+    )
+    department = models.ForeignKey(
+        "departments.Department",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="assets",
+        verbose_name="Abteilung",
+    )
+    number = models.CharField(max_length=30, blank=True, default="", db_index=True, verbose_name="Nummer")
+    name = models.CharField(max_length=100, verbose_name="Bezeichnung")
+    model = models.CharField(max_length=100, blank=True, default="", verbose_name="Typ/Modell")
+    category = models.CharField(max_length=100, blank=True, default="", verbose_name="Kategorie")
+    manufacturer = models.CharField(max_length=100, blank=True, default="", verbose_name="Hersteller")
+    serial_number = models.CharField(max_length=60, blank=True, default="", verbose_name="Seriennummer")
+    size = models.CharField(max_length=30, blank=True, default="", verbose_name="Größe")
+    barcode = models.CharField(max_length=60, blank=True, default="", db_index=True, verbose_name="Barcode")
+    barcode2 = models.CharField(max_length=60, blank=True, default="", verbose_name="Barcode 2")
+    inventory_number = models.CharField(
+        max_length=60, blank=True, default="", db_index=True, verbose_name="Inventarnummer"
+    )
+    plate = models.CharField(max_length=20, blank=True, default="", verbose_name="Kennzeichen")
+    status = models.CharField(
+        max_length=10, choices=Status.choices, default=Status.READY, db_index=True, verbose_name="Status"
+    )
+    status_note = models.CharField(max_length=60, blank=True, default="", verbose_name="Statustext")
+    condition = models.CharField(max_length=60, blank=True, default="", verbose_name="Zustand")
+    location = models.CharField(max_length=100, blank=True, default="", verbose_name="Standort")
+    vehicle = models.ForeignKey(
+        "self",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="loaded_assets",
+        limit_choices_to={"group__kind": EquipmentGroup.Kind.VEHICLE},
+        verbose_name="Fahrzeug",
+    )
+    compartment = models.CharField(max_length=30, blank=True, default="", verbose_name="Laderaum")
+    member = models.ForeignKey(
+        "members.Member",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="assets",
+        verbose_name="Zugeteilt an",
+    )
+    assigned_since = models.DateField(null=True, blank=True, verbose_name="Zugeteilt seit")
+    built_year = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name="Baujahr")
+    purchase_date = models.DateField(null=True, blank=True, verbose_name="Kaufdatum")
+    in_service_since = models.DateField(null=True, blank=True, verbose_name="In Dienst seit")
+    retire_by = models.DateField(null=True, blank=True, verbose_name="Aussonderung spätestens")
+    retired_at = models.DateField(null=True, blank=True, verbose_name="Ausgesondert am")
+    wash_count = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name="Wäschen")
+    max_washes = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name="Aussonderung nach Wäschen")
+    notes = models.TextField(blank=True, default="", verbose_name="Bemerkung")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Gerät/PSA-Stück"
+        verbose_name_plural = "Geräte & PSA"
+        ordering = ["group__sort_order", "name", "number"]
+        indexes = [models.Index(fields=["group", "status"])]
+
+    def __str__(self):
+        return f"{self.name} {self.number}".strip()
+
+    @property
+    def is_vehicle(self):
+        return self.group.kind == EquipmentGroup.Kind.VEHICLE
+
+    @property
+    def place_label(self):
+        """Wo das Stück ist - so, wie man es sucht: Person, Fahrzeug/Laderaum oder Standort."""
+        if self.member_id:
+            return f"bei {self.member.get_full_name()}"
+        if self.vehicle_id:
+            return " · ".join(filter(None, [self.vehicle.name, self.compartment]))
+        return self.location or ""
+
+
+class AssetInspection(models.Model):
+    """Ein Prüf-, Reinigungs- oder Reparatureintrag. ``planned`` = offener Prüftermin (Fälligkeit)."""
+
+    class Result(models.TextChoices):
+        PLANNED = "planned", "Geplant"
+        PASSED = "passed", "Bestanden"
+        FAILED = "failed", "Nicht bestanden"
+
+    asset = models.ForeignKey(Asset, on_delete=models.CASCADE, related_name="inspections", verbose_name="Stück")
+    type = models.ForeignKey(
+        InspectionType,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="inspections",
+        verbose_name="Prüfart",
+    )
+    kind = models.CharField(
+        max_length=12, choices=InspectionType.Kind.choices, default=InspectionType.Kind.INSPECTION, verbose_name="Art"
+    )
+    code = models.CharField(max_length=20, blank=True, default="", verbose_name="Kurzname")
+    title = models.CharField(max_length=100, blank=True, default="", verbose_name="Bezeichnung")
+    date = models.DateField(db_index=True, verbose_name="Datum")
+    result = models.CharField(max_length=8, choices=Result.choices, default=Result.PASSED, verbose_name="Ergebnis")
+    valid_until = models.DateField(null=True, blank=True, verbose_name="Gültig bis")
+    performed_by = models.CharField(max_length=60, blank=True, default="", verbose_name="Geprüft von")
+    place = models.CharField(max_length=100, blank=True, default="", verbose_name="Prüfstelle")
+    notes = models.TextField(blank=True, default="", verbose_name="Bemerkung")
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Prüfeintrag"
+        verbose_name_plural = "Prüfeinträge"
+        ordering = ["-date", "-pk"]
+
+    def __str__(self):
+        return f"{self.title or self.code} {self.date:%d.%m.%Y}"
+
+
+class InspectionSchedule(models.Model):
+    """Materialisierte Fälligkeit je Stück und Prüfart; neu berechnet, sobald sich Stück oder Prüfungen ändern."""
+
+    asset = models.ForeignKey(Asset, on_delete=models.CASCADE, related_name="schedules")
+    type = models.ForeignKey(InspectionType, on_delete=models.SET_NULL, null=True, blank=True, related_name="schedules")
+    code = models.CharField(max_length=20, blank=True, default="")
+    title = models.CharField(max_length=100, blank=True, default="")
+    due_date = models.DateField(db_index=True)
+    last_date = models.DateField(null=True, blank=True)
+    last_result = models.CharField(max_length=8, blank=True, default="")
+    source = models.ForeignKey(AssetInspection, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+
+    class Meta:
+        verbose_name = "Fälligkeit"
+        verbose_name_plural = "Fälligkeiten"
+        ordering = ["due_date"]
+        constraints = [models.UniqueConstraint(fields=["asset", "code"], name="inspectionschedule_unique_code")]
+
+    def __str__(self):
+        return f"{self.asset} - {self.title or self.code} {self.due_date:%d.%m.%Y}"

@@ -10,6 +10,8 @@
       </template>
     </OverviewHeader>
 
+    <EquipmentExplainer v-if="showEquipmentHint" current="clothing" class="inventory-explainer" />
+
     <div class="inventory-tabs" role="tablist" aria-label="Inventarbereiche" @keydown.left.prevent="moveTab(-1)" @keydown.right.prevent="moveTab(1)">
       <button
         v-for="(tab, index) in tabs"
@@ -59,6 +61,8 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import OverviewHeader from '@/components/layout/OverviewHeader.vue'
+import EquipmentExplainer from '@/components/equipment/EquipmentExplainer.vue'
+import { useAuthStore } from '@/stores/auth'
 
 // Organisms
 import MemberLoansList from '@/components/inventory/organisms/MemberLoansList.vue'
@@ -78,6 +82,8 @@ import { useToast } from 'primevue/usetoast'
 
 const route = useRoute()
 const router = useRouter()
+/** Wer auch Geräte & PSA sieht, bekommt den Hinweis, was in welchen Bereich gehört. */
+const showEquipmentHint = useAuthStore().hasPerm('equipment.view_asset')
 const toast = useToast()
 const inventoryStore = useInventoryStore()
 

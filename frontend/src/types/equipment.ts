@@ -1,0 +1,141 @@
+/** Geräte & PSA: Einzelstücke mit Prüfpflicht (getrennt von der Kleiderkammer). */
+
+export type EquipmentKind = 'psa' | 'device' | 'vehicle'
+export type AssetStatus = 'ready' | 'defect' | 'workshop' | 'retired'
+export type DueBucket = 'overdue' | '7' | '30' | '90' | 'later'
+export type InspectionResult = 'planned' | 'passed' | 'failed'
+export type DueGroupBy = 'due' | 'location' | 'member' | 'group' | 'type'
+
+export interface EquipmentGroup {
+  id: number
+  code: string
+  name: string
+  kind: EquipmentKind
+  kind_display: string
+  asset_count: number | null
+}
+
+export interface PersonRef { id: number; name: string }
+export interface VehicleRef { id: number; name: string; number: string; plate: string }
+
+export interface NextDue { date: string; title: string; bucket: DueBucket }
+
+export interface Asset {
+  id: number
+  group: EquipmentGroup
+  department: number | null
+  number: string
+  name: string
+  model: string
+  category: string
+  manufacturer: string
+  serial_number: string
+  size: string
+  barcode: string
+  inventory_number: string
+  plate: string
+  status: AssetStatus
+  status_display: string
+  status_note: string
+  condition: string
+  location: string
+  vehicle: VehicleRef | null
+  compartment: string
+  member: PersonRef | null
+  assigned_since: string | null
+  retire_by: string | null
+  retired_at: string | null
+  wash_count: number | null
+  max_washes: number | null
+  notes: string
+  place_label: string
+  next_due: NextDue | null
+}
+
+export interface Schedule {
+  id: number
+  code: string
+  title: string
+  due_date: string
+  bucket: DueBucket
+  last_date: string | null
+  last_result: InspectionResult | ''
+  interval: string
+}
+
+export interface Inspection {
+  id: number
+  kind: 'inspection' | 'cleaning' | 'repair'
+  kind_display: string
+  code: string
+  title: string
+  date: string
+  result: InspectionResult
+  result_display: string
+  valid_until: string | null
+  performed_by: string
+  place: string
+  notes: string
+}
+
+export interface AssetDetail extends Asset {
+  built_year: number | null
+  purchase_date: string | null
+  in_service_since: string | null
+  barcode2: string
+  schedules: Schedule[]
+  inspections: Inspection[]
+  loaded_count: number
+  updated_at: string
+}
+
+export interface DueSection { key: string; label: string; count: number }
+
+export interface DueRow {
+  id: number
+  code: string
+  title: string
+  due_date: string
+  bucket: DueBucket
+  last_date: string | null
+  last_result: InspectionResult | ''
+  section: DueSection
+  asset: {
+    id: number
+    name: string
+    number: string
+    size: string
+    barcode: string
+    group: { code: string; name: string }
+    status: AssetStatus
+    status_display: string
+    member: PersonRef | null
+    vehicle: VehicleRef | null
+    compartment: string
+    location: string
+    place_label: string
+  }
+}
+
+export interface FacetOption { value: string; label: string; count: number }
+
+export interface DueSummary {
+  today: string
+  total: number
+  kpis: { key: DueBucket; label: string; count: number }[]
+  sections: DueSection[]
+  facets: { group: FacetOption[]; type: FacetOption[]; status: FacetOption[] }
+}
+
+export interface DueFilters {
+  bucket?: DueBucket | ''
+  group?: string
+  type?: string[]
+  status?: string
+  q?: string
+  group_by?: DueGroupBy
+  member?: number
+  ids?: string
+}
+
+export interface Paginated<T> { count: number; next: string | null; previous: string | null; results: T[] }

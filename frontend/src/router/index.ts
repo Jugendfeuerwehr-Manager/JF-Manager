@@ -363,6 +363,29 @@ const router = createRouter({
           component: () => import('@/views/stocktaking/StockCountPrintView.vue'),
           meta: { requiresPerm: 'stocktaking.count_stockcount' }
         },
+        // Geräte & PSA: Einzelstücke mit Prüfpflicht (getrennt von der Kleiderkammer)
+        {
+          path: 'geraete',
+          redirect: { name: 'equipment-due' }
+        },
+        {
+          path: 'geraete/pruefungen',
+          name: 'equipment-due',
+          component: () => import('@/views/equipment/DueListView.vue'),
+          meta: { requiresPerm: 'equipment.view_assetinspection' }
+        },
+        {
+          path: 'geraete/finden',
+          name: 'equipment-find',
+          component: () => import('@/views/equipment/FindView.vue'),
+          meta: { requiresPerm: 'equipment.view_asset' }
+        },
+        {
+          path: 'geraete/laufzettel',
+          name: 'equipment-route-sheet',
+          component: () => import('@/views/equipment/RouteSheetView.vue'),
+          meta: { requiresPerm: 'equipment.view_assetinspection' }
+        },
         // Orders - integrated into the Inventory module as a tab
         {
           path: 'orders',
