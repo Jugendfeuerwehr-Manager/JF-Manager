@@ -13,7 +13,14 @@
         @update:model-value="changeStatus"
       />
     </template>
-    <Button label="Prüfung erfassen" icon="pi pi-check-square" severity="secondary" outlined disabled v-tooltip.top="'Kommt mit dem Prüf-Workflow (Phase F). Bis dahin in MP-FEUER erfassen.'" />
+    <Button
+      v-if="asset.may?.inspect && asset.status !== 'retired'"
+      label="Prüfung erfassen"
+      icon="pi pi-check-square"
+      :severity="asset.next_due && ['overdue', '7'].includes(asset.next_due.bucket) ? undefined : 'secondary'"
+      @click="inspectOpen = true"
+    />
+    <InspectDialog v-if="inspectOpen" v-model:visible="inspectOpen" :asset="asset" @recorded="emit('changed', $event)" />
     <p v-if="readOnlyHint" class="hint"><i class="pi pi-info-circle" aria-hidden="true"></i>{{ readOnlyHint }}</p>
 
     <Dialog v-model:visible="assignOpen" modal header="Stück ausgeben" :style="{ width: 'min(30rem, 96vw)' }">
@@ -53,6 +60,7 @@ import InputText from 'primevue/inputtext'
 import Select from 'primevue/select'
 import { useToast } from 'primevue/usetoast'
 import { equipmentApi } from '@/api/equipment'
+import InspectDialog from '@/components/equipment/InspectDialog.vue'
 import { membersApi } from '@/api/members'
 import { useAuthStore } from '@/stores/auth'
 import type { AssetDetail, AssetStatus } from '@/types/equipment'
@@ -67,6 +75,7 @@ const canChange = computed(() => props.asset.may?.change ?? auth.hasPerm('equipm
 const canPickMember = computed(() => Boolean(props.presetMember) || auth.hasPerm('members.view_member'))
 const busy = ref(false)
 const assignOpen = ref(false)
+const inspectOpen = ref(false)
 const person = ref<{ id: number; full_name: string } | null>(props.presetMember ?? null)
 const suggestions = ref<{ id: number; full_name: string }[]>([])
 const date = ref(new Date().toISOString().slice(0, 10))

@@ -309,7 +309,7 @@ h2 { margin: 0 0 var(--jf-space-1); font-size: var(--jf-text-md); }
 .mono { font-family: ui-monospace, Consolas, monospace; }
 .accounts__list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--jf-space-1-5); }
 .card { border: 1px solid var(--jf-color-border); border-radius: var(--jf-radius-lg); background: var(--jf-color-card); overflow: hidden; }
-.card--open { box-shadow: var(--jf-shadow-sm, none); }
+.card--open { box-shadow: var(--jf-shadow-sm); }
 .card__head { width: 100%; display: flex; align-items: center; gap: var(--jf-space-1-5); padding: var(--jf-space-1-5) var(--jf-space-2); border: 0; background: transparent; color: var(--jf-color-text); font: inherit; text-align: left; cursor: pointer; flex-wrap: wrap; }
 .card__head:focus-visible { outline: var(--jf-focus-ring); outline-offset: -2px; }
 .avatar { flex: 0 0 auto; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: var(--surface-hover); font-weight: var(--jf-weight-semibold); }
@@ -320,7 +320,7 @@ h2 { margin: 0 0 var(--jf-space-1); font-size: var(--jf-text-md); }
 .rights { width: 100%; border-collapse: collapse; font-size: var(--jf-text-sm); }
 .rights th, .rights td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--jf-color-border); }
 .rights th { font-weight: var(--jf-weight-medium); width: 55%; }
-.new { margin-left: var(--jf-space-1); padding: 1px 6px; border-radius: 999px; background: var(--jf-color-warning-soft, var(--surface-hover)); color: var(--jf-color-text); font-size: var(--jf-text-xs); }
+.new { margin-left: var(--jf-space-1); padding: 1px 6px; border-radius: 999px; background: var(--jf-color-warning-surface); color: var(--jf-color-text); font-size: var(--jf-text-xs); }
 .equipment { display: flex; flex-wrap: wrap; gap: var(--jf-space-1); align-items: center; }
 .label { font-size: var(--jf-text-sm); color: var(--jf-color-text-muted); margin-right: var(--jf-space-1); }
 .chip { padding: 2px 10px; border-radius: 999px; border: 1px solid var(--jf-color-border); font-size: var(--jf-text-sm); }

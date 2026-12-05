@@ -117,9 +117,30 @@
 
       <div v-if="picked.length" class="selection-bar" role="region" aria-label="Auswahl">
         <span><strong>{{ picked.length }}</strong> ausgewählt</span>
-        <Button label="Laufzettel drucken" icon="pi pi-print" @click="openRouteSheet" />
+        <Button label="Laufzettel drucken" icon="pi pi-print" severity="secondary" @click="openRouteSheet" />
+        <Button v-if="canInspect" label="Als bestanden erfassen" icon="pi pi-check-square" @click="bulkOpen = true" />
         <Button label="Auswahl leeren" text severity="secondary" @click="picked = []" />
       </div>
+
+      <Dialog v-model:visible="bulkOpen" modal header="Serienprüfung erfassen" :style="{ width: 'min(30rem, 96vw)' }">
+        <form class="bulk" @submit.prevent="recordBulk">
+          <p class="muted">Alle ausgewählten Prüfungen werden als <strong>bestanden</strong> erfasst. Mängel bitte einzeln am Stück erfassen.</p>
+          <ul class="bulk__list">
+            <li v-for="[code, entries] in pickedByCode" :key="code"><strong>{{ entries[0]?.title || code }}</strong> · {{ entries.length }} Stück</li>
+          </ul>
+          <div class="bulk__row">
+            <label class="field"><span>Datum</span><InputText v-model="bulkDate" type="date" required /></label>
+            <label class="field"><span>Prüfstelle</span><InputText v-model="bulkPlace" placeholder="optional" /></label>
+          </div>
+          <Message v-if="bulkErrors.length" severity="warn" :closable="false">
+            {{ bulkErrors.length }} nicht erfasst: {{ bulkErrors.slice(0, 3).join('; ') }}<template v-if="bulkErrors.length > 3"> …</template>
+          </Message>
+          <div class="bulk__buttons">
+            <Button label="Abbrechen" text severity="secondary" type="button" @click="bulkOpen = false" />
+            <Button :label="`${pickedRows.length} als bestanden speichern`" type="submit" :loading="bulkBusy" />
+          </div>
+        </form>
+      </Dialog>
     </template>
 
     <Drawer v-if="!wide" v-model:visible="drawerOpen" position="right" class="detail-drawer" header="Stück" @hide="closeAsset">
@@ -136,8 +157,12 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import Checkbox from 'primevue/checkbox'
+import Dialog from 'primevue/dialog'
 import Drawer from 'primevue/drawer'
+import InputText from 'primevue/inputtext'
+import Message from 'primevue/message'
 import MultiSelect from 'primevue/multiselect'
+import { useAuthStore } from '@/stores/auth'
 import { useToast } from 'primevue/usetoast'
 import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 import SegmentedControl from '@/components/common/SegmentedControl.vue'
@@ -154,6 +179,7 @@ const PAGE = 300
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()
+const auth = useAuthStore()
 
 const groupOptions: { value: DueGroupBy; label: string }[] = [
   { value: 'due', label: 'Fälligkeit' },
@@ -298,6 +324,52 @@ function onAssetChanged(updated: AssetDetail) {
   void reload()
 }
 
+// Serienprüfung: ausgewählte Fälligkeiten (je Prüfart ein Aufruf) als bestanden erfassen.
+const canInspect = computed(() => auth.hasPerm('equipment.add_assetinspection'))
+const bulkOpen = ref(false)
+const bulkBusy = ref(false)
+const bulkDate = ref(new Date().toISOString().slice(0, 10))
+const bulkPlace = ref('')
+const bulkErrors = ref<string[]>([])
+const pickedRows = computed(() => rows.value.filter((row) => picked.value.includes(row.id)))
+const pickedByCode = computed(() => {
+  const groups = new Map<string, DueRow[]>()
+  for (const row of pickedRows.value) groups.set(row.code.toUpperCase(), [...(groups.get(row.code.toUpperCase()) ?? []), row])
+  return [...groups.entries()]
+})
+
+async function recordBulk() {
+  bulkBusy.value = true
+  bulkErrors.value = []
+  let recorded = 0
+  try {
+    for (const [code, entries] of pickedByCode.value) {
+      const response = await equipmentApi.inspectBulk({
+        assets: entries.map((row) => row.asset.id),
+        code,
+        date: bulkDate.value,
+        result: 'passed',
+        place: bulkPlace.value,
+      })
+      recorded += response.data.recorded
+      for (const result of response.data.results.filter((r) => r.status === 'error')) {
+        const row = entries.find((e) => e.asset.id === result.asset)
+        bulkErrors.value.push(`${row?.asset.name ?? result.asset} ${row?.asset.number ?? ''}: ${result.error}`)
+      }
+    }
+    toast.add({ severity: 'success', summary: `${recorded} Prüfung${recorded === 1 ? '' : 'en'} erfasst`, life: 3000 })
+    if (!bulkErrors.value.length) {
+      bulkOpen.value = false
+      picked.value = []
+    }
+    await reload()
+  } catch {
+    toast.add({ severity: 'error', summary: 'Serienprüfung fehlgeschlagen', detail: 'Bitte erneut versuchen.', life: 4000 })
+  } finally {
+    bulkBusy.value = false
+  }
+}
+
 function openRouteSheet() {
   const target = router.resolve({ name: 'equipment-route-sheet', query: { ids: picked.value.join(',') } })
   window.open(target.href, '_blank', 'noopener')
@@ -371,6 +443,12 @@ onMounted(reload)
 .row__status { color: var(--jf-color-danger); font-weight: var(--jf-weight-semibold); }
 .detail { position: sticky; top: var(--jf-space-2); max-height: calc(100vh - 2 * var(--jf-space-2)); overflow: auto; padding: var(--jf-space-2); border: 1px solid var(--jf-color-border); border-radius: var(--jf-radius-lg); background: var(--jf-color-card); }
 .detail__bar { display: flex; align-items: center; justify-content: space-between; margin: calc(-1 * var(--jf-space-1)) 0 var(--jf-space-1); }
+.bulk { display: grid; gap: var(--jf-space-1-5); }
+.bulk__list { margin: 0; padding-left: 1.2rem; font-size: var(--jf-text-sm); }
+.bulk__row { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: var(--jf-space-1-5); }
+.bulk .field { display: grid; gap: 4px; font-size: var(--jf-text-sm); font-weight: var(--jf-weight-semibold); }
+.bulk .field :deep(input) { width: 100%; }
+.bulk__buttons { display: flex; justify-content: flex-end; gap: var(--jf-space-1); flex-wrap: wrap; }
 .selection-bar { position: fixed; left: 50%; bottom: var(--jf-space-2); transform: translateX(-50%); display: flex; align-items: center; gap: var(--jf-space-1-5); padding: var(--jf-space-1) var(--jf-space-2); border-radius: 999px; background: var(--jf-color-card); border: 1px solid var(--jf-color-border); box-shadow: var(--jf-shadow-lg); z-index: 5; max-width: calc(100vw - 2rem); flex-wrap: wrap; }
 :deep(.detail-drawer) { width: min(32rem, 100vw); }
 

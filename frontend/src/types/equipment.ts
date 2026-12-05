@@ -76,6 +76,44 @@ export interface Inspection {
   performed_by: string
   place: string
   notes: string
+  measurements?: Measurement[]
+}
+
+/** One check point of an inspection template (MP-FEUER PAR_PRUEF_WERTE_L2). */
+export interface ChecklistPoint {
+  position: number
+  label: string
+  kind: 'numeric' | 'boolean' | 'text'
+  unit?: string | null
+  min?: string | null
+  max?: string | null
+  decimals?: number | null
+}
+
+export interface Measurement extends ChecklistPoint {
+  value: string | boolean | null
+  /** true = in range / yes, false = out of range / no, null = not judged */
+  ok: boolean | null
+}
+
+export interface InspectionTypeOption {
+  id: number
+  code: string
+  name: string
+  kind: 'inspection' | 'cleaning' | 'repair'
+  interval: string
+  checklist: ChecklistPoint[]
+  due_date: string | null
+}
+
+export interface InspectPayload {
+  type: number
+  date: string
+  result: 'passed' | 'failed'
+  place?: string
+  notes?: string
+  values?: Record<string, string | boolean>
+  mark_defect?: boolean
 }
 
 export interface AssetDetail extends Asset {

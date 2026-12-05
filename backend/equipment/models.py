@@ -88,6 +88,9 @@ class InspectionType(models.Model):
     interval_unit = models.CharField(
         max_length=5, choices=Unit.choices, blank=True, default="", verbose_name="Intervall-Einheit"
     )
+    # Prüfvorlage (MP-FEUER PAR_PRUEF_WERTE_L2): [{"position", "label", "kind": numeric|boolean|text, "unit",
+    # "min", "max", "decimals"}]
+    checklist = models.JSONField(default=list, blank=True, verbose_name="Prüfpunkte")
 
     class Meta:
         verbose_name = "Prüfart"
@@ -225,6 +228,8 @@ class AssetInspection(models.Model):
     performed_by = models.CharField(max_length=60, blank=True, default="", verbose_name="Geprüft von")
     place = models.CharField(max_length=100, blank=True, default="", verbose_name="Prüfstelle")
     notes = models.TextField(blank=True, default="", verbose_name="Bemerkung")
+    # Messwerte (MP-FEUER *_PRUEF_WERTE_L2): [{"position", "label", "kind", "unit", "min", "max", "value", "ok"}]
+    measurements = models.JSONField(default=list, blank=True, verbose_name="Messwerte")
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
     )

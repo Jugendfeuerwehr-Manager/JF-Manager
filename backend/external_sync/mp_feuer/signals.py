@@ -50,6 +50,10 @@ def _in_scope(job, object_type, obj, external_id):
         return attachment_owner(job, obj) is not None
     if object_type == ObjectType.ASSET:  # nur aus MP-FEUER stammende (verknüpfte) Stücke
         return False
+    if object_type == ObjectType.ASSET_INSPECTION:
+        from .equipment import inspection_in_scope
+
+        return inspection_in_scope(job, obj)
     if object_type == ObjectType.QUALIFICATION:
         from .records import qualification_in_scope
 
@@ -237,9 +241,11 @@ post_delete.connect(_attachment_deleted, sender=Attachment, dispatch_uid="mp_feu
 
 def _connect_equipment():
     """Geräte & PSA: Ausgabe/Rücknahme und Pflege im JF Manager → MP-FEUER (Phase D)."""
-    from equipment.models import Asset
+    from equipment.models import Asset, AssetInspection
 
     post_save.connect(_model_saved, sender=Asset, dispatch_uid="mp_feuer_save_Asset")
+    # Prüfung erfassen (Phase F): Ergebnis und Messwerte → <G>_PRUEF
+    post_save.connect(_model_saved, sender=AssetInspection, dispatch_uid="mp_feuer_save_AssetInspection")
 
 
 _connect_equipment()

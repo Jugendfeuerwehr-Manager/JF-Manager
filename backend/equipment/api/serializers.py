@@ -2,7 +2,7 @@ from datetime import date
 
 from rest_framework import serializers
 
-from equipment.models import Asset, AssetInspection, EquipmentGroup, InspectionSchedule
+from equipment.models import Asset, AssetInspection, EquipmentGroup, InspectionSchedule, InspectionType
 from equipment.services import bucket_for
 
 
@@ -108,7 +108,35 @@ class InspectionSerializer(serializers.ModelSerializer):
             "performed_by",
             "place",
             "notes",
+            "measurements",
         ]
+
+
+class InspectionTypeSerializer(serializers.ModelSerializer):
+    interval = serializers.CharField(source="interval_label", read_only=True)
+
+    class Meta:
+        model = InspectionType
+        fields = ["id", "code", "name", "kind", "interval", "checklist"]
+
+
+class InspectRequestSerializer(serializers.Serializer):
+    type = serializers.PrimaryKeyRelatedField(queryset=InspectionType.objects.all())
+    date = serializers.DateField()
+    result = serializers.ChoiceField(choices=["passed", "failed"])
+    place = serializers.CharField(required=False, allow_blank=True, default="")
+    notes = serializers.CharField(required=False, allow_blank=True, default="")
+    values = serializers.DictField(required=False, default=dict)
+    mark_defect = serializers.BooleanField(required=False, default=False)
+
+
+class BulkInspectRequestSerializer(serializers.Serializer):
+    assets = serializers.ListField(child=serializers.IntegerField(), min_length=1, max_length=500)
+    code = serializers.CharField()
+    date = serializers.DateField()
+    result = serializers.ChoiceField(choices=["passed", "failed"])
+    place = serializers.CharField(required=False, allow_blank=True, default="")
+    notes = serializers.CharField(required=False, allow_blank=True, default="")
 
 
 class ScheduleSerializer(serializers.ModelSerializer):

@@ -10,7 +10,7 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from rest_framework import mixins, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import NotFound, PermissionDenied
+from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
@@ -20,10 +20,15 @@ from equipment.api.serializers import (
     AssetSerializer,
     AssetUpdateSerializer,
     AssignSerializer,
+    BulkInspectRequestSerializer,
     DueRowSerializer,
     EquipmentGroupSerializer,
+    InspectionSerializer,
+    InspectionTypeSerializer,
+    InspectRequestSerializer,
 )
-from equipment.models import Asset, EquipmentGroup, InspectionSchedule
+from equipment.inspections import InspectionError, record, types_for
+from equipment.models import Asset, EquipmentGroup, InspectionSchedule, InspectionType
 from equipment.services import BUCKETS, bucket_for, bucket_range
 from members.models import Member
 
@@ -164,6 +169,90 @@ class AssetViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Upda
         asset.assigned_since = None
         asset.save(update_fields=["member", "assigned_since", "updated_at"])
         return Response(AssetDetailSerializer(asset, context=self.get_serializer_context()).data)
+
+    @action(detail=True, methods=["get"], url_path="inspection-types")
+    def inspection_types(self, request, pk=None):
+        """Prüfarten der Gerätegruppe mit Prüfvorlage; die fälligste zuerst."""
+        asset = self.get_object()
+        due = {s.code.upper(): s.due_date for s in asset.schedules.all()}
+        types = sorted(types_for(asset), key=lambda t: (due.get(t.code.upper()) or date.max, t.name))
+        data = InspectionTypeSerializer(types, many=True).data
+        for row in data:
+            due_date = due.get(row["code"].upper())
+            row["due_date"] = due_date.isoformat() if due_date else None
+        return Response(data)
+
+    @action(detail=True, methods=["post"])
+    def inspect(self, request, pk=None):
+        """Prüfung erfassen: offener Termin wird zum Ergebnis, sonst neuer Eintrag."""
+        asset = self.get_object()
+        if not rights.may_inspect(request.user, asset):
+            raise PermissionDenied("Keine Berechtigung, dieses Stück zu prüfen.")
+        data = InspectRequestSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        values = data.validated_data
+        try:
+            inspection = record(
+                asset,
+                request.user,
+                inspection_type=values["type"],
+                date=values["date"],
+                result=values["result"],
+                place=values["place"],
+                notes=values["notes"],
+                values=values["values"],
+                mark_defect=values["mark_defect"],
+            )
+        except InspectionError as exc:
+            raise ValidationError({"detail": str(exc)}) from exc
+        asset.refresh_from_db()
+        payload = AssetDetailSerializer(asset, context=self.get_serializer_context()).data
+        payload["recorded"] = InspectionSerializer(inspection).data
+        return Response(payload, status=201)
+
+    @action(detail=False, methods=["post"], url_path="inspect-bulk")
+    def inspect_bulk(self, request):
+        """Serienprüfung: dieselbe Prüfart für viele Stücke (ohne Messwerte). Ergebnis je Stück."""
+        data = BulkInspectRequestSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        values = data.validated_data
+        assets = {a.pk: a for a in self.get_queryset().filter(pk__in=values["assets"])}
+        results = []
+        for asset_id in values["assets"]:
+            asset = assets.get(asset_id)
+            if asset is None:
+                results.append({"asset": asset_id, "status": "error", "error": "Stück nicht gefunden."})
+                continue
+            if not rights.may_inspect(request.user, asset):
+                results.append({"asset": asset_id, "status": "error", "error": "Keine Berechtigung."})
+                continue
+            inspection_type = InspectionType.objects.filter(
+                group_id=asset.group_id, code__iexact=values["code"]
+            ).first()
+            if inspection_type is None:
+                results.append(
+                    {
+                        "asset": asset_id,
+                        "status": "error",
+                        "error": f"Prüfart {values['code']} gibt es für diese Gerätegruppe nicht.",
+                    }
+                )
+                continue
+            try:
+                inspection = record(
+                    asset,
+                    request.user,
+                    inspection_type=inspection_type,
+                    date=values["date"],
+                    result=values["result"],
+                    place=values["place"],
+                    notes=values["notes"],
+                )
+            except InspectionError as exc:
+                results.append({"asset": asset_id, "status": "error", "error": str(exc)})
+                continue
+            results.append({"asset": asset_id, "status": "recorded", "inspection": inspection.pk})
+        return Response({"results": results, "recorded": sum(1 for r in results if r["status"] == "recorded")})
 
 
 class DueViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):

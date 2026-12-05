@@ -3,7 +3,7 @@
 from datetime import date, datetime
 
 from departments.models import Department
-from equipment.models import Asset
+from equipment.models import Asset, AssetInspection
 from external_sync.models import SyncBinding
 from members.models import Attachment, Event, Group, Member, Parent
 from qualifications.models import Qualification
@@ -42,6 +42,7 @@ MODEL_BY_TYPE = {
     SyncBinding.ObjectType.SERVICE: Service,
     SyncBinding.ObjectType.ATTACHMENT: Attachment,
     SyncBinding.ObjectType.ASSET: Asset,
+    SyncBinding.ObjectType.ASSET_INSPECTION: AssetInspection,
     SyncBinding.ObjectType.QUALIFICATION: Qualification,
     SyncBinding.ObjectType.MEMBER_EVENT: Event,
 }
@@ -93,6 +94,10 @@ def serialize(object_type, obj, job=None):
         from .equipment import serialize_asset
 
         return serialize_asset(obj, job)
+    if object_type == SyncBinding.ObjectType.ASSET_INSPECTION:
+        from .equipment import serialize_inspection
+
+        return serialize_inspection(obj, job)
     if object_type == SyncBinding.ObjectType.QUALIFICATION:
         from .records import serialize_qualification
 

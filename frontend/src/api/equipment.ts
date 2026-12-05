@@ -1,5 +1,16 @@
 import apiClient from './index'
-import type { Asset, AssetDetail, DueFilters, DueRow, DueSummary, EquipmentGroup, Paginated } from '@/types/equipment'
+import type {
+  Asset,
+  AssetDetail,
+  DueFilters,
+  DueRow,
+  DueSummary,
+  EquipmentGroup,
+  Inspection,
+  InspectionTypeOption,
+  InspectPayload,
+  Paginated,
+} from '@/types/equipment'
 
 /** Query parameters: empty values are left out; arrays repeat the key (``type=a&type=b``). */
 function params(filters: DueFilters & Record<string, unknown>) {
@@ -28,4 +39,12 @@ export const equipmentApi = {
   dueSummary: (filters: DueFilters) => apiClient.get<DueSummary>('/equipment/due/summary/', { params: params({ ...filters }) }),
   exportCsv: (filters: DueFilters) =>
     apiClient.get<Blob>('/equipment/due/export/', { params: params({ ...filters }), responseType: 'blob' }),
+  inspectionTypes: (id: number) => apiClient.get<InspectionTypeOption[]>(`/equipment/assets/${id}/inspection-types/`),
+  inspect: (id: number, payload: InspectPayload) =>
+    apiClient.post<AssetDetail & { recorded: Inspection }>(`/equipment/assets/${id}/inspect/`, payload),
+  inspectBulk: (payload: { assets: number[]; code: string; date: string; result: 'passed' | 'failed'; place?: string; notes?: string }) =>
+    apiClient.post<{ results: { asset: number; status: 'recorded' | 'error'; error?: string }[]; recorded: number }>(
+      '/equipment/assets/inspect-bulk/',
+      payload
+    ),
 }

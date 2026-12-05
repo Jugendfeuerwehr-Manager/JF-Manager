@@ -53,7 +53,18 @@ ASSET_FIELDS = (
     "max_washes",
     "notes",
 )
-INSPECTION_FIELDS = ("kind", "code", "title", "date", "result", "valid_until", "performed_by", "place", "notes")
+INSPECTION_FIELDS = (
+    "kind",
+    "code",
+    "title",
+    "date",
+    "result",
+    "valid_until",
+    "performed_by",
+    "place",
+    "notes",
+    "measurements",
+)
 DEFAULT_GROUP_NAMES = {
     "KLD": ("Schutzkleidung", EquipmentGroup.Kind.PSA),
     "FZG": ("Fahrzeuge", EquipmentGroup.Kind.VEHICLE),
@@ -141,6 +152,8 @@ def apply_inspection_types(job, items):
             unit = item.get("interval_unit") or ""
             obj.interval_value = int(value) if value and unit in InspectionType.Unit.values else None
             obj.interval_unit = unit if obj.interval_value else ""
+            if isinstance(item.get("checklist"), list):
+                obj.checklist = item["checklist"]
             obj.save()
             if binding is None:
                 new_bindings.append(_bind(job, ObjectType.INSPECTION_TYPE, external_id, obj, obj.name, content_type))
@@ -304,6 +317,57 @@ def serialize_asset(asset, job):
         }
     )
     return {"jfm_id": asset.pk, "updated_at": canonical(asset.updated_at), "fields": fields}
+
+
+def serialize_inspection(inspection, job):
+    """Prüfeintrag aus dem JF Manager → MP-FEUER (``<G>_PRUEF`` + Messwerte); Handzeichen der prüfenden Person."""
+    from equipment.inspections import inspector_sign
+
+    def external(model, object_type, obj_id):
+        if not obj_id or job is None:
+            return ""
+        return (
+            job.bindings.filter(
+                object_type=object_type, content_type=ContentType.objects.get_for_model(model), object_id=obj_id
+            )
+            .values_list("external_id", flat=True)
+            .first()
+            or ""
+        )
+
+    # Handzeichen nur aus einem verknüpften MP-FEUER-Konto (Phase G), sonst das des Sync-Benutzers.
+    account = getattr(inspection.created_by, "external_account", None) if inspection.created_by_id else None
+    sign = inspector_sign(inspection.created_by) if account is not None and account.short_sign else ""
+    return {
+        "jfm_id": inspection.pk,
+        "updated_at": canonical(inspection.updated_at),
+        "fields": {
+            "asset_external_id": external(Asset, ObjectType.ASSET, inspection.asset_id),
+            "type_external_id": external(InspectionType, ObjectType.INSPECTION_TYPE, inspection.type_id),
+            "group": inspection.asset.group.code,
+            "kind": inspection.kind,
+            "code": inspection.code,
+            "title": inspection.title,
+            "date": canonical(inspection.date),
+            "result": inspection.result,
+            "valid_until": canonical(inspection.valid_until),
+            "sign": (sign if len(sign) <= 5 else "JFM") or "JFM",
+            "place": inspection.place,
+            "notes": inspection.notes,
+            "measurements": inspection.measurements or [],
+        },
+    }
+
+
+def inspection_in_scope(job, inspection):
+    """Nur Einträge an Stücken aus MP-FEUER; geplante Termine legt MP-FEUER selbst an."""
+    if inspection.result == AssetInspection.Result.PLANNED:
+        return False
+    return job.bindings.filter(
+        object_type=ObjectType.ASSET,
+        content_type=ContentType.objects.get_for_model(Asset),
+        object_id=inspection.asset_id,
+    ).exists()
 
 
 EQUIPMENT_TYPES = (ObjectType.ASSET, ObjectType.ASSET_INSPECTION, ObjectType.INSPECTION_TYPE)

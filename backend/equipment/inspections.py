@@ -1,0 +1,102 @@
+"""Prüfung erfassen (Phase F) - Ablauf wie in MP-FEUER.
+
+* Gibt es für Stück und Prüfart einen geplanten Termin (offener Eintrag), wird **dieser** zum Ergebnis; sonst entsteht
+  ein neuer Eintrag. Den nächsten Termin legt MP-FEUER bzw. der Connector als neuen offenen Eintrag an; ohne
+  Synchronisation ergibt er sich aus dem Intervall (``services.next_due``).
+* Messwerte folgen der Prüfvorlage der Prüfart (Prüfpunkte mit Soll-Bereich); Abweichungen werden markiert.
+* Handzeichen: das MP-FEUER-Kürzel der prüfenden Person, wenn ihr Konto verknüpft ist (Phase G), sonst ihr Name.
+"""
+
+from decimal import Decimal, InvalidOperation
+
+from django.db import transaction
+
+from .models import Asset, AssetInspection, InspectionType
+from .services import recompute
+
+
+class InspectionError(ValueError):
+    pass
+
+
+def _number(value):
+    if value in (None, ""):
+        return None
+    try:
+        return Decimal(str(value).replace(",", "."))
+    except InvalidOperation as exc:
+        raise InspectionError(f"„{value}“ ist keine Zahl.") from exc
+
+
+def evaluate(checklist, values):
+    """Messwerte gegen die Prüfpunkte prüfen. ``values``: ``{position: wert}`` → Liste mit ``ok`` je Punkt."""
+    by_position = {str(k): v for k, v in (values or {}).items()}
+    result = []
+    for point in checklist or []:
+        position = str(point.get("position"))
+        raw = by_position.get(position)
+        entry = {key: point.get(key) for key in ("position", "label", "kind", "unit", "min", "max")}
+        kind = point.get("kind") or "text"
+        if raw in (None, ""):
+            entry.update(value=None, ok=None)
+        elif kind == "numeric":
+            number = _number(raw)
+            low, high = _number(point.get("min")), _number(point.get("max"))
+            entry["value"] = str(number)
+            entry["ok"] = (low is None or number >= low) and (high is None or number <= high)
+        elif kind == "boolean":
+            truthy = raw is True or str(raw).strip().lower() in {"1", "true", "ja", "yes", "ok"}
+            entry.update(value=truthy, ok=truthy)
+        else:
+            entry.update(value=str(raw), ok=None)
+        result.append(entry)
+    return result
+
+
+def inspector_sign(user):
+    """Handzeichen für MP-FEUER (max. 5 Zeichen) bzw. Anzeigename im JF Manager."""
+    account = getattr(user, "external_account", None) if user else None
+    if account is not None and account.short_sign:
+        return account.short_sign[:5]
+    return (user.get_full_name() or user.username)[:60] if user else ""
+
+
+@transaction.atomic
+def record(asset, user, *, inspection_type, date, result, place="", notes="", values=None, mark_defect=False):
+    if result not in (AssetInspection.Result.PASSED, AssetInspection.Result.FAILED):
+        raise InspectionError("Ergebnis muss „bestanden“ oder „nicht bestanden“ sein.")
+    if inspection_type.group_id != asset.group_id:
+        raise InspectionError("Die Prüfart gehört nicht zur Gerätegruppe des Stücks.")
+    if asset.status == Asset.Status.RETIRED:
+        raise InspectionError("Ausgesonderte Stücke werden nicht mehr geprüft.")
+    measurements = evaluate(inspection_type.checklist, values)
+    code = inspection_type.code
+    inspection = (
+        asset.inspections.select_for_update()
+        .filter(result=AssetInspection.Result.PLANNED, code__iexact=code)
+        .order_by("date", "pk")
+        .first()
+    )
+    if inspection is None:
+        inspection = AssetInspection(asset=asset, created_by=user)
+    inspection.type = inspection_type
+    inspection.kind = inspection_type.kind
+    inspection.code = code
+    inspection.title = inspection_type.name
+    inspection.date = date
+    inspection.result = result
+    inspection.valid_until = None
+    inspection.performed_by = inspector_sign(user)
+    inspection.place = (place or "")[:100]
+    inspection.notes = notes or ""
+    inspection.measurements = measurements
+    inspection.save()
+    if mark_defect and result == AssetInspection.Result.FAILED and asset.status != Asset.Status.DEFECT:
+        asset.status = Asset.Status.DEFECT
+        asset.save(update_fields=["status", "updated_at"])
+    recompute([asset.pk])
+    return inspection
+
+
+def types_for(asset):
+    return InspectionType.objects.filter(group_id=asset.group_id).order_by("name")

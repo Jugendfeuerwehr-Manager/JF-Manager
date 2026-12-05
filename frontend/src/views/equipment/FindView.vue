@@ -2,8 +2,32 @@
   <div class="find">
     <header class="find__head">
       <Button icon="pi pi-arrow-left" text rounded severity="secondary" aria-label="Zurück zu den Prüffristen" @click="router.push({ name: 'equipment-due' })" />
-      <h1>Stück finden</h1>
+      <h1>{{ serial ? 'Serienprüfung' : 'Stück finden' }}</h1>
+      <Button
+        v-if="canInspect"
+        class="find__mode"
+        :label="serial ? 'Beenden' : 'Serienprüfung'"
+        :icon="serial ? 'pi pi-times' : 'pi pi-list-check'"
+        :severity="serial ? 'secondary' : undefined"
+        :outlined="!serial"
+        @click="toggleSerial"
+      />
     </header>
+
+    <section v-if="serial" class="serial" aria-live="polite">
+      <p v-if="!serialType" class="muted">Erstes Stück scannen und die Prüfart wählen – danach genügt je Stück ein Scan und ein Tipp.</p>
+      <p v-else>
+        <strong>{{ serialType.name }}</strong>
+        <span class="muted"> · {{ serialDone.length }} erfasst</span>
+        <Button label="Prüfart wechseln" text size="small" @click="serialType = null" />
+      </p>
+      <ul v-if="serialDone.length" class="serial__done">
+        <li v-for="item in serialDone.slice(0, 5)" :key="item.key">
+          <i class="pi" :class="item.passed ? 'pi-check-circle ok' : 'pi-exclamation-triangle bad'" aria-hidden="true"></i>
+          {{ item.label }}
+        </li>
+      </ul>
+    </section>
 
     <form class="find__form" @submit.prevent="lookup(code)">
       <label class="code">
@@ -33,7 +57,29 @@
       </li>
     </ul>
 
-    <section v-if="asset" class="card">
+    <section v-if="asset && serial" class="card serial__card">
+      <p class="serial__title"><strong>{{ asset.name }}</strong> <span class="mono">{{ asset.number }}</span><span class="muted"> · {{ asset.place_label || asset.group.name }}</span></p>
+      <template v-if="!asset.may?.inspect">
+        <Message severity="warn" :closable="false">Für dieses Stück fehlt das Recht „Prüfen“ (Gerätegruppe {{ asset.group.name }}).</Message>
+      </template>
+      <template v-else-if="!serialType">
+        <label class="field">
+          <span>Prüfart für die Serie</span>
+          <Select v-model="serialTypeId" :options="serialTypes" option-value="id" option-label="name" placeholder="Prüfart wählen" />
+        </label>
+        <Button label="Prüfart übernehmen" :disabled="!serialTypeId" @click="serialType = serialTypes.find((t) => t.id === serialTypeId) ?? null" />
+      </template>
+      <template v-else-if="!serialTypeFits">
+        <Message severity="warn" :closable="false">„{{ serialType.name }}“ gibt es für {{ asset.group.name }} nicht.</Message>
+      </template>
+      <div v-else class="serial__buttons">
+        <Button label="Bestanden" icon="pi pi-check" size="large" :loading="busy" @click="recordPassed" />
+        <Button label="Mängel …" icon="pi pi-exclamation-triangle" size="large" severity="danger" outlined @click="defectOpen = true" />
+      </div>
+      <InspectDialog v-if="defectOpen" v-model:visible="defectOpen" :asset="asset" :preset-code="serialType?.code" @recorded="onSerialDefect" />
+    </section>
+
+    <section v-else-if="asset" class="card">
       <AssetDetailPanel :asset="asset">
         <template #actions><AssetActions :asset="asset" @changed="asset = $event" /></template>
       </AssetDetailPanel>
@@ -42,16 +88,21 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import Message from 'primevue/message'
+import Select from 'primevue/select'
+import { useToast } from 'primevue/usetoast'
+import InspectDialog from '@/components/equipment/InspectDialog.vue'
+import { useAuthStore } from '@/stores/auth'
+import { getApiErrorMessage } from '@/utils/apiError'
 import StateView, { type StateKind } from '@/components/common/StateView.vue'
 import AssetActions from '@/components/equipment/AssetActions.vue'
 import AssetDetailPanel from '@/components/equipment/AssetDetailPanel.vue'
 import { equipmentApi } from '@/api/equipment'
 import { useBarcodeScanner } from '@/composables/useBarcodeScanner'
-import type { Asset, AssetDetail } from '@/types/equipment'
+import type { Asset, AssetDetail, InspectionTypeOption } from '@/types/equipment'
 
 const route = useRoute()
 const router = useRouter()
@@ -113,6 +164,63 @@ async function open(id: number) {
   asset.value = (await equipmentApi.asset(id)).data
 }
 
+// --- Serienprüfung: Prüfart einmal wählen, dann je Stück scannen + ein Tipp -------------------------
+const auth = useAuthStore()
+const toast = useToast()
+const canInspect = computed(() => auth.hasPerm('equipment.add_assetinspection'))
+const serial = ref(false)
+const serialType = ref<InspectionTypeOption | null>(null)
+const serialTypes = ref<InspectionTypeOption[]>([])
+const serialTypeId = ref<number | null>(null)
+const serialDone = ref<{ key: string; label: string; passed: boolean }[]>([])
+const defectOpen = ref(false)
+const currentTypes = ref<InspectionTypeOption[]>([])
+const serialTypeFits = computed(() => !!serialType.value && currentTypes.value.some((t) => t.code.toUpperCase() === serialType.value!.code.toUpperCase()))
+
+function toggleSerial() {
+  serial.value = !serial.value
+  serialType.value = null
+  serialDone.value = []
+  if (!serial.value) scanner.stop()
+}
+
+watch(asset, async (value) => {
+  currentTypes.value = []
+  if (!serial.value || !value) return
+  currentTypes.value = (await equipmentApi.inspectionTypes(value.id)).data
+  if (!serialType.value) {
+    serialTypes.value = currentTypes.value
+    serialTypeId.value = currentTypes.value[0]?.id ?? null
+  }
+})
+
+function next(label: string, passed: boolean) {
+  serialDone.value = [{ key: `${Date.now()}`, label, passed }, ...serialDone.value]
+  asset.value = null
+  code.value = ''
+  if (scanner.supported.value) void scanner.start()
+  else input.value?.focus()
+}
+
+async function recordPassed() {
+  if (!asset.value || !serialType.value) return
+  const type = currentTypes.value.find((t) => t.code.toUpperCase() === serialType.value!.code.toUpperCase())
+  if (!type) return
+  busy.value = true
+  try {
+    await equipmentApi.inspect(asset.value.id, { type: type.id, date: new Date().toISOString().slice(0, 10), result: 'passed' })
+    next(`${asset.value.name} ${asset.value.number}`, true)
+  } catch (error) {
+    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
+  } finally {
+    busy.value = false
+  }
+}
+
+function onSerialDefect(updated: AssetDetail) {
+  next(`${updated.name} ${updated.number} (Mängel)`, false)
+}
+
 onMounted(() => {
   if (code.value) void lookup(code.value)
   else input.value?.focus()
@@ -141,4 +249,16 @@ onMounted(() => {
 .match__title { font-weight: var(--jf-weight-semibold); }
 .card { padding: var(--jf-space-2); border: 1px solid var(--jf-color-border); border-radius: var(--jf-radius-lg); background: var(--jf-color-card); }
 .card :deep(.asset__actions .p-button) { min-height: 3rem; }
+.find__mode { margin-left: auto; }
+.serial { display: grid; gap: var(--jf-space-1); padding: var(--jf-space-1-5) var(--jf-space-2); border: 1px solid var(--jf-color-primary); border-radius: var(--jf-radius-lg); background: var(--jf-color-selected); }
+.serial p { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--jf-space-1); }
+.serial__done { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: var(--jf-text-sm); }
+.serial__card { display: grid; gap: var(--jf-space-1-5); }
+.serial__title { margin: 0; font-size: var(--jf-text-lg); }
+.serial__buttons { display: grid; grid-template-columns: 1fr 1fr; gap: var(--jf-space-1); }
+.serial__buttons :deep(.p-button) { min-height: 3.5rem; }
+.field { display: grid; gap: 4px; font-size: var(--jf-text-sm); font-weight: var(--jf-weight-semibold); }
+.field :deep(.p-select) { width: 100%; }
+.ok { color: var(--jf-color-success); }
+.bad { color: var(--jf-color-danger); }
 </style>

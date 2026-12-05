@@ -188,6 +188,24 @@ erklären sich gegenseitig (`EquipmentExplainer`), am Mitglied stehen sie im Rei
 - `UJU_AUSB`/`UKI_AUSB` sind Ausbilder je Übung (seit Phase B als Betreuer-Anwesenheit abgeglichen), keine
   Ausbildungsinhalte; für TrainingBlocks gibt es in MP-FEUER keine Quelle.
 
+## Prüfung erfassen (Phase F)
+
+- **Ablauf wie in MP-FEUER:** Gibt es für Stück und Prüfart (Kurzname ohne Groß-/Kleinschreibung) einen offenen
+  Termin, wird dieser zum Ergebnis; sonst entsteht ein neuer Eintrag (`equipment/inspections.py::record`). Bei
+  „bestanden“ legt der Connector in `<G>_PRUEF` den nächsten Termin als offenen Eintrag an (OK = 0 ohne Handzeichen;
+  Datum = „gültig bis“ bzw. Prüfdatum + Intervall aus `PAR_PRUEF`), sofern noch keiner offen ist; der kommt beim
+  nächsten Abgleich als geplanter Termin in den JF Manager.
+- **Prüfvorlagen und Messwerte:** `PAR_PRUEF_WERTE_L2` → `InspectionType.checklist` (Zahl mit Soll-Bereich/Einheit,
+  Ja/Nein, Text); Messwerte je Prüfung ↔ `<G>_PRUEF_WERTE_L2` (Text mit Dezimalkomma, Ja/Nein als 1/0) →
+  `AssetInspection.measurements` mit `ok` je Punkt. Abweichungen werden live angezeigt.
+- **Handzeichen:** das MP-FEUER-Kürzel der prüfenden Person, wenn ihr Konto verknüpft ist (Phase G), sonst `JFM`.
+- **Rechte:** Stufe „Prüfen“ für die Gerätegruppe (`may_inspect`); Detail liefert `may.inspect`.
+- **Oberfläche:** „Prüfung erfassen“ am Stück (Dialog mit Prüfpunkten, „Stück als defekt markieren“ bei Mängeln),
+  Serienprüfung in der Fälligkeitsliste (Auswahl → als bestanden erfassen, je Prüfart) und im Modus
+  „Serienprüfung“ von „Stück finden“ (Prüfart einmal wählen, dann je Stück scannen + „Bestanden“/„Mängel …“).
+- Connector-Einstellung `Equipment.InspectionWriteGroups` (Standard: alle Gruppen). Reinigung/Reparatur
+  (`KLD_REIN`/`KLD_REPA`) werden noch nicht zurückgeschrieben.
+
 ## Benutzer und Rechte (Phase G)
 
 - Connector (`AccountSync`) meldet `BEN_STAMM` (feste Spaltenliste **ohne** `BEN_PASSWORT*`/`BEN_KONTO`, Test im

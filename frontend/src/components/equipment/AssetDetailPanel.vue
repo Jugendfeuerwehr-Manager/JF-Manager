@@ -63,6 +63,12 @@
               {{ formatDay(entry.date) }} · {{ entry.result === 'planned' ? 'geplant' : entry.result_display }}<template v-if="entry.performed_by"> · {{ entry.performed_by }}</template><template v-if="entry.place"> · {{ entry.place }}</template>
             </span>
             <span v-if="entry.notes" class="rows__meta">{{ entry.notes }}</span>
+            <span v-if="entry.measurements?.length" class="measures">
+              <span v-for="m in entry.measurements" :key="m.position" class="measure" :class="{ 'measure--bad': m.ok === false }">
+                <i v-if="m.ok === false" class="pi pi-exclamation-triangle" aria-label="außerhalb des Solls"></i>
+                {{ m.label }}: {{ measureValue(m) }}
+              </span>
+            </span>
           </span>
         </li>
       </ol>
@@ -86,7 +92,7 @@ import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import StatusBadge from '@/components/common/StatusBadge.vue'
 import DueBadge from '@/components/equipment/DueBadge.vue'
-import type { AssetDetail, InspectionResult } from '@/types/equipment'
+import type { AssetDetail, InspectionResult, Measurement } from '@/types/equipment'
 import { formatDay, statusSeverity } from '@/utils/equipmentDue'
 
 const props = defineProps<{ asset: AssetDetail }>()
@@ -107,6 +113,11 @@ const placeNote = computed(() => {
   return a.vehicle === null && a.location && a.compartment ? `Laderaum ${a.compartment}` : ''
 })
 const visibleHistory = computed(() => props.asset.inspections.slice(0, historyLimit.value))
+function measureValue(m: Measurement) {
+  if (m.value === null || m.value === '') return '–'
+  if (m.kind === 'boolean') return m.value === true || m.value === 'true' ? 'ja' : 'nein'
+  return `${String(m.value).replace('.', ',')}${m.unit ? ` ${m.unit}` : ''}`
+}
 const resultIcon: Record<InspectionResult, string> = {
   passed: 'pi pi-check',
   failed: 'pi pi-times',
@@ -160,6 +171,9 @@ const facts = computed(() => {
 .timeline__item--failed .timeline__dot { background: var(--jf-color-danger-surface); color: var(--jf-color-danger); }
 .timeline__item--planned .timeline__dot { background: var(--jf-color-info-surface); color: var(--jf-color-info); }
 .timeline__text { display: grid; gap: 2px; padding-top: 2px; min-width: 0; }
+.measures { display: flex; flex-wrap: wrap; gap: 4px; }
+.measure { padding: 1px 8px; border-radius: 999px; background: var(--surface-hover); font-size: var(--jf-text-xs); }
+.measure--bad { background: var(--jf-color-danger-surface); color: var(--jf-color-danger); }
 .text-link { justify-self: start; border: 0; background: none; padding: var(--jf-space-0-5) 0; color: var(--jf-color-primary); font: inherit; font-size: var(--jf-text-sm); cursor: pointer; text-decoration: underline; }
 .asset__facts { display: grid; grid-template-columns: max-content 1fr; gap: var(--jf-space-0-5) var(--jf-space-2); margin: 0; font-size: var(--jf-text-sm); }
 .asset__facts dt { color: var(--jf-color-text-muted); }
