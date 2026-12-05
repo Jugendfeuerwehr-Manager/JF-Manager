@@ -28,6 +28,7 @@ jfctl doctor
 ### Behoben
 
 - **Backend-Image:** enthält jetzt alle aktuellen Debian-Sicherheitsupdates (u. a. `libpam`, `libzstd`), auch wenn das Basis-Image noch nicht nachgezogen ist.
+- **Sicherheitsupdates Frontend:** `dompurify` 3.5.1 (auch im Code-Editor für E-Mail-Vorlagen), dazu aktualisierte Build-Werkzeuge (`cross-spawn`, `ws`, `typescript-eslint`).
 
 ### Dokumentation
 
