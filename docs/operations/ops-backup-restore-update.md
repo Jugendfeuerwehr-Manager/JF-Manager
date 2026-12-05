@@ -9,7 +9,7 @@ Gilt ab OPS-04. Ersetzt `scripts/backup.sh`, `scripts/restore.sh`, `deploy.sh` u
 1. Kurzes Wartungsfenster: Oberfläche, Backend und Worker anhalten, damit Datenbank und Uploads zusammenpassen. Die Datenbank läuft weiter.
 2. `pg_dump` im Custom-Format; ein fehlgeschlagener oder leerer Dump bricht ab.
 3. `app.env` (enthält `DJANGO_SECRET_KEY`, `FIELD_ENCRYPTION_KEY` und frühere Schlüssel), `jfctl.conf` und ein Manifest (Version, Modus, PostgreSQL-Version, Prüfsumme und Größe des Dumps, Anzahl/Größe der Uploads).
-4. Restic schreibt Dump, Konfiguration, Manifest und `/var/lib/jf-manager/uploads` verschlüsselt ins Repository. Nur wenn Restic einen Snapshot meldet, gilt die Sicherung als erfolgreich.
+4. Restic (von `jfctl` verwaltet, siehe [Installation › Restic](ops-install.md#restic)) schreibt Dump, Konfiguration, Manifest und `/var/lib/jf-manager/uploads` verschlüsselt ins Repository. Nur wenn Restic einen Snapshot meldet, gilt die Sicherung als erfolgreich.
 5. Wartungsfenster endet – auch bei Fehlern.
 6. Aufbewahrung: reguläre Sicherungen 7 täglich, 4 wöchentlich, 6 monatlich (`JF_BACKUP_KEEP_*`; Restic behält je Zeitraum die jüngste) und zusätzlich die letzten drei. Sicherheitskopien `pre-update`/`pre-restore` bleiben unabhängig davon 30 Tage erhalten (mindestens die letzten zwei), damit eine spätere Sicherung am selben Tag sie nicht verdrängt.
 

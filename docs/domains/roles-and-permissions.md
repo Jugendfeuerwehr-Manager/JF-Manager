@@ -66,6 +66,7 @@ Gesundheitsangaben werden nie mit dem Mitglied ausgeliefert. Sie kommen nur übe
 | Anwesenheit erfassen | Betreuer; Dienste und veröffentlichte Übungen der eigenen Abteilung lesen, Gesundheitsangaben für Notfälle, keine Kontaktdaten der Kinder und keine Stammdatenbearbeitung. |
 | Material ausgeben/rücknehmen | Inventarverwaltung; minimale Personenauswahl, Lagerbewegungen und nachvollziehbare Gegenbuchungen im eigenen Bereich. |
 | Bestellung und Wareneingang | Bestellverwaltung; Bestellung, Artikel und Eingangslager werden auf den tatsächlichen Bereich geprüft. Das Eingangsrecht erlaubt keine beliebigen Inventarbuchungen. |
+| Inventur zählen | Inventurhelfer; zählt bei einer laufenden Inventur der Abteilung, sieht dabei nur die Zählpositionen und bucht nichts. Anlegen, Prüfen und Buchen bleibt bei der Inventarverwaltung. |
 | Zentrale Kleiderkammer | Organisationsvariante Inventarverwaltung; kann Mitglieder aller Abteilungen auswählen. Organisationssicht allein genügt nicht. |
 | Übungen planen | Ausbildungsplanung; Entwürfe und Planung im eigenen Bereich. Bibliotheksredaktion und Jugendwart verwalten die gemeinsame Bausteinbibliothek; Abteilungsjugendwarte (und jede Abteilungsrolle mit „Gemeinsame Bibliothek pflegen“) legen Bausteine an und bearbeiten ihre eigenen. |
 | E-Mail senden | Separate E-Mail-Kommunikation; keine SMTP-/SSO-Konfiguration. |

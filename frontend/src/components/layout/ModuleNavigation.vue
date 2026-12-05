@@ -59,6 +59,7 @@ const sections: { label: string; items: NavItem[] }[] = [
   ] },
   { label: 'Material', items: [
     { label: 'Inventar', icon: 'pi pi-box', to: '/inventory', permission: 'view_item' },
+    { label: 'Inventur', icon: 'pi pi-clipboard', to: '/inventur', permission: 'stocktaking.view_stockcount' },
   ] },
   { label: 'Kommunikation', items: [
     { label: 'E-Mails schreiben', icon: 'pi pi-envelope', to: '/emails/compose', permission: 'view_emailmessage' },

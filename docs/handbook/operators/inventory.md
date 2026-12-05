@@ -15,7 +15,7 @@ Statt zu scannen, kannst du im Ausgabedialog einen **Code** eingeben (Größe, N
 
 Bei einer Rückgabe öffne **Rücknahme**: Wähle das Mitglied, trage je Artikel die zurückgegebene Menge ein (auch Teilmengen, **Alles** übernimmt die ganze Menge) und den Lagerort. Alle Positionen werden in einer Buchung zurückgenommen; ist zu viel angegeben, wird nichts gebucht und der Grund genannt. Bestandsbewegungen wie Eingang, Ausgabe, Umlagerung und Aussonderung werden als Buchungen dokumentiert. Eine Aussonderung benötigt einen Grund und entsprechende Rechte.
 
-**Artikel** beschreiben eure Ausstattung, **Kategorien** strukturieren sie und **Lagerorte** geben an, wo sie liegt. Prüfe den Tab Verlauf, wenn eine Bestandsänderung nachvollzogen werden soll.
+**Artikel** beschreiben eure Ausstattung, **Kategorien** strukturieren sie und **Lagerorte** geben an, wo sie liegt. Prüfe den Tab Verlauf, wenn eine Bestandsänderung nachvollzogen werden soll. Weicht der Bestand von der Wirklichkeit ab, zählt ihr ihn mit einer [Inventur](stocktaking.md) nach; Korrekturen erscheinen im Verlauf als **Inventurkorrektur**.
 
 ## Bestellungen verfolgen
 

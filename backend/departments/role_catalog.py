@@ -161,7 +161,12 @@ PERMISSION_BLOCKS = {
         "inventory.add_transaction",
         "inventory.change_transaction",
         "inventory.can_rent",
+        "stocktaking.view_stockcount",
+        "stocktaking.count_stockcount",
+        "stocktaking.book_stockcount",
     ),
+    # Helpers count a stocktaking without seeing the material list or booking anything.
+    "inventory_counter": ("stocktaking.view_stockcount", "stocktaking.count_stockcount"),
     "order_editor": (
         "orders.view_order",
         "orders.add_order",
@@ -313,7 +318,7 @@ ROLE_SPECS = (
         "department",
         True,
         _permissions("inventory_editor"),
-        version=2,
+        version=3,
     ),
     RoleSpec(
         "inventory_manager_organization",
@@ -322,7 +327,15 @@ ROLE_SPECS = (
         "organization",
         True,
         _permissions("inventory_editor", "organization_scope"),
-        version=2,
+        version=3,
+    ),
+    RoleSpec(
+        "inventory_counter",
+        "Inventurhelfer (Abteilung)",
+        "Bei einer Inventur der Abteilung zählen, ohne Material zu buchen.",
+        "department",
+        True,
+        _permissions("inventory_counter"),
     ),
     RoleSpec(
         "order_manager",

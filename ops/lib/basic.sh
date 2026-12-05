@@ -87,7 +87,8 @@ cmd_doctor() {
     if [ -n "$v" ] && [ "$v" != "${JF_VERSION#v}" ]; then
         _bad "jfctl.conf nennt Version ${JF_VERSION#v}, es läuft $v (wird beim nächsten jfctl update korrigiert)"
     fi
-    if have restic; then
+    if restic_available; then
+        ok "Restic $(restic_version) ($(restic_source))"
         restic_env
         case $(backup_repo_state) in
             ok) ok "Backup-Repository lesbar ($JF_BACKUP_REPO)" ;;
@@ -96,7 +97,7 @@ cmd_doctor() {
             *) _bad "Backup-Repository $JF_BACKUP_REPO nicht erreichbar" ;;
         esac
     else
-        _bad "restic ist nicht installiert"
+        _bad "restic ist nicht installiert (nachinstallieren: jfctl update oder JF_RESTIC prüfen)"
     fi
 
     step "Plattform"
@@ -183,6 +184,7 @@ config_validate() {
             { err "JF_COMPOSE_PROJECT muss aus Kleinbuchstaben, Zahlen, Bindestrichen oder Unterstrichen bestehen und mit einem Buchstaben oder einer Zahl beginnen"; return 1; }
     fi
     case "$JF_TLS" in caddy|proxy) ;; *) err "JF_TLS muss caddy oder proxy sein"; return 1 ;; esac
+    case "${JF_RESTIC:-bundled}" in bundled|system) ;; *) err "JF_RESTIC muss bundled oder system sein"; return 1 ;; esac
     if [ "$JF_TLS" = caddy ]; then
         [[ $JF_DOMAIN =~ ^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)+$ ]] ||
             { err "Integriertes HTTPS braucht einen öffentlichen Domainnamen (gefunden: '${JF_DOMAIN}')"; return 1; }

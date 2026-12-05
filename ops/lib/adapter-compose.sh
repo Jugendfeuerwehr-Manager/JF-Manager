@@ -20,17 +20,18 @@ dc() {
 }
 
 ad_install_packages() {
-    have docker && docker compose version >/dev/null 2>&1 && have restic && return 0
+    # Restic comes from restic_ensure (lib/restic.sh), not from the package manager.
+    have docker && docker compose version >/dev/null 2>&1 && return 0
     if have apt-get; then
-        step "Pakete installieren (Docker Engine mit Compose V2, Restic)"
+        step "Pakete installieren (Docker Engine mit Compose V2)"
         DEBIAN_FRONTEND=noninteractive apt-get update -q
         if ! have docker; then
             DEBIAN_FRONTEND=noninteractive apt-get install -y -q docker.io docker-compose-v2 ||
                 DEBIAN_FRONTEND=noninteractive apt-get install -y -q docker.io docker-compose-plugin
         fi
-        DEBIAN_FRONTEND=noninteractive apt-get install -y -q restic curl openssl jq ca-certificates
+        DEBIAN_FRONTEND=noninteractive apt-get install -y -q curl openssl jq bzip2 ca-certificates
     else
-        die "$EX_PRECHECK" "Docker mit Compose V2 und Restic bitte zuerst installieren."
+        die "$EX_PRECHECK" "Docker mit Compose V2 bitte zuerst installieren."
     fi
 }
 

@@ -55,7 +55,7 @@ Der JF-Manager kann als Web-App vom Startbildschirm geöffnet werden. Die produk
 
 Öffne die Seite in Safari, wähle **Teilen → Zum Home-Bildschirm** und bestätige das Hinzufügen. Starte die Anwendung anschließend über das neue Symbol. Für Push-Mitteilungen auf unterstützten iPhones und iPads verwende diese installierte Web-App.
 
-Die Installation ersetzt keine Internetverbindung: Daten laden und Änderungen speichern erfordern eine Verbindung. Die App speichert keine Offline-Änderungen zum späteren Übertragen.
+Die Installation ersetzt keine Internetverbindung: Daten laden und Änderungen speichern erfordern eine Verbindung. Die App speichert keine Offline-Änderungen zum späteren Übertragen. Ausnahme sind Zählschritte bei einer [Inventur](stocktaking.md).
 
 ## Push-Mitteilungen pro Gerät einstellen
 

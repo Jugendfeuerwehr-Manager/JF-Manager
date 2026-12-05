@@ -304,6 +304,11 @@ class TransactionSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 {"discard_reason": "Aussortierungsgrund kann nur bei DISCARD-Transaktionen angegeben werden."}
             )
+        if transaction_type == "ADJUST":
+            # Corrections come only from a booked stocktaking, never from a free booking.
+            raise serializers.ValidationError(
+                {"transaction_type": "Inventurkorrekturen entstehen nur beim Buchen einer Inventur."}
+            )
 
         item = attrs.get("item", getattr(self.instance, "item", None))
         item_variant = attrs.get("item_variant", getattr(self.instance, "item_variant", None))

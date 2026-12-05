@@ -4,6 +4,12 @@
 
 Öffne **Dienstbuch** und erstelle einen Dienst mit Beginn, Ende, Ort und Thema. Ergänze Übungsleitung, Beschreibung und besondere Vorkommnisse, soweit erforderlich. Nach dem ersten Speichern steht die Anwesenheitserfassung für diesen Dienst zur Verfügung. Vorhandene Dienste kannst du über die Übersicht wieder öffnen und bearbeiten.
 
+Mit dem Recht für die Übungsplanung bietet ein neuer Dienst unten **Auch im Ausbildungskalender anlegen** an. Dann entsteht gleichzeitig ein veröffentlichter Termin in der [Übungsplanung](training.md), der im Portal angekündigt wird; Stationen und Blöcke planst du dort. Dafür braucht der Dienst ein Thema, eine Abteilung und muss am selben Tag enden.
+
+![Abschluss des Dienstformulars mit der Option, auch einen Termin im Ausbildungskalender anzulegen](../images/service-training.png)
+
+*Die Option erscheint nur beim Anlegen eines Dienstes für eine Abteilung.*
+
 Die **Übungsleitung** beschreibt die verantwortlichen Personen. Die Anwesenheit von Jugendleitern und Ausbildern wird zusätzlich erfasst: Eine Zuordnung zur Übungsleitung setzt niemanden automatisch auf „anwesend“.
 
 ![Teilnehmende und Team im Anwesenheitsbereich eines Dienstes](../images/attendance.png)
