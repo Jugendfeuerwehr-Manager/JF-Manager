@@ -199,6 +199,7 @@ def _connect_services():
 
 _connect_services()
 
+
 def _attachment_deleted(sender, instance, **kwargs):
     """Nur gezielt gelöschte Anhänge melden: verschwindet der Besitzer mit (z. B. Prüfung gelöscht), bleibt das
     Dokument in MP-FEUER an seiner Prüfung/Person hängen."""

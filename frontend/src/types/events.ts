@@ -22,7 +22,12 @@ export interface Event {
   type: number | null
   event_type: EventType | null
   datetime: string
+  /** End of a period entry (rank, position, function); null = still current or a one-off event. */
+  end_date?: string | null
+  title?: string
   notes: string
+  /** Name of the external system this entry is mirrored from (edit it there), else null. */
+  synced_from?: string | null
   /** Who created the entry; null for entries created before this was recorded. */
   created_by_name: string | null
   created_at: string | null
@@ -32,5 +37,7 @@ export interface EventCreate {
   member: number
   type: number
   datetime: string
+  end_date?: string | null
+  title?: string
   notes?: string
 }

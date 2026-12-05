@@ -157,6 +157,25 @@ erklären sich gegenseitig (`EquipmentExplainer`), am Mitglied stehen sie im Rei
   Fälligkeit/Standort/Person/Gerätegruppe/Prüfart, Detailspalte bzw. Drawer am Handy, Auswahl → Laufzettel
   `/geraete/laufzettel` sortiert als Laufweg, CSV), `/geraete/finden` (Kamera-Scan über `BarcodeDetector`, sonst
   Eingabe/Handscanner; Standort und Person groß), Profil › Ausrüstung (PSA mit Fälligkeit, „Stück ausgeben“).
+- Persönliche Ausrüstungsliste: Der MPF-Client führt zu jeder Zuteilung eine Zeile in `<P>_AUSR` (Verknüpfung über
+  `<P>_VERK_TABELLE`/`<P>_VERK_KEY`; in Laudenbach 143 KLD + 123 GSO = alle 266 Zeilen). Ausgabe/Rücknahme aus dem
+  JF Manager löscht bzw. legt diese Zeile in derselben Transaktion wie `KLD_STAMM`/`KLD_HIST` an (Werte aus dem Stück,
+  Handzeichen `JFM`). `PER_AUSR` wird deshalb nicht eigenständig synchronisiert.
+
+## Werdegang und Leistungsabzeichen (Phase E)
+
+- `PAR_WETTK`/`PER_WETTK` (Jugendflamme, Leistungsabzeichen, Leistungsspange, Bundeswettkampf …) → Qualifikationstyp
+  bzw. Qualifikation wie Lehrgänge: Datum = Wettkampftag, Ort = „ausgestellt von“, Ebene (Kreis/Land) und Freitext
+  in der Bemerkung, Bestanden-Flag aus `PER_WETTK_OK`. Nur lesend.
+- `<P>_HIST` (Dienstgrad, Dienststellung, Funktion, Ehrung, Sonstiges, je mit Zeitraum) → `members.Event` mit den neuen
+  Feldern `title` und `end_date`; der Ereignistyp heißt wie die MP-FEUER-Kategorie (`_KATEGORIE_OW`, sonst Code
+  120–123) und gilt organisationsweit. Aktion `member_events` (gebündelt), Löschung über `SYS_DELETED`. Nur lesend:
+  gespiegelte Einträge sind im Profil (Reiter „Einträge“) als „aus MP-FEUER übernommen“ markiert und dort nicht
+  bearbeitbar (`synced_from` im Event-API).
+- Anzeige: Dienstgrade lösen sich ab – ein offener Dienstgrad endet in der Anzeige mit dem Beginn des nächsten, der
+  jüngste ist als „aktueller Dienstgrad“ markiert (MP-FEUER schließt alte Dienstgrade meist nicht ab).
+- `UJU_AUSB`/`UKI_AUSB` sind Ausbilder je Übung (seit Phase B als Betreuer-Anwesenheit abgeglichen), keine
+  Ausbildungsinhalte; für TrainingBlocks gibt es in MP-FEUER keine Quelle.
 
 ## Schema-Prüfung
 

@@ -48,6 +48,32 @@
         </div>
 
         <div class="field">
+          <label for="event-title">Bezeichnung</label>
+          <InputText
+            id="event-title"
+            v-model="eventForm.title"
+            maxlength="200"
+            placeholder="z. B. Oberfeuerwehrmann, Gerätewart"
+          />
+        </div>
+
+        <div class="field">
+          <label for="event-end-date">Bis</label>
+          <Calendar
+            id="event-end-date"
+            v-model="eventForm.end_date"
+            date-format="yy-mm-dd"
+            :show-icon="true"
+            :show-button-bar="true"
+            :min-date="eventForm.datetime ?? undefined"
+            :invalid="!!errors.end_date"
+            update-model-type="replace"
+          />
+          <small class="field-hint">Nur für Zeiträume wie Dienstgrad oder Funktion; leer lassen, wenn es noch gilt.</small>
+          <small v-if="errors.end_date" class="p-error">{{ errors.end_date }}</small>
+        </div>
+
+        <div class="field">
           <label for="event-notes">Bemerkungen</label>
           <Textarea 
             id="event-notes"
@@ -103,25 +129,34 @@
             <div class="event-header">
               <div class="event-date-badge">
                 <i class="pi pi-calendar"></i>
-                <span>{{ formatDate(event.datetime) }}</span>
+                <span>{{ formatPeriod(event) }}</span>
               </div>
               <Tag 
                 :value="formatEventTypeLabel(event.event_type)" 
                 class="event-type-tag"
               />
             </div>
+
+            <p v-if="event.title" class="event-title">
+              {{ event.title }}
+              <Tag v-if="rankPeriods.current === event.id" value="aktueller Dienstgrad" severity="success" class="event-current" />
+            </p>
             
             <div v-if="event.notes" class="event-notes">
               <p>{{ event.notes }}</p>
             </div>
-            <div v-else class="event-notes-empty">
+            <div v-else-if="!event.title" class="event-notes-empty">
               <i class="pi pi-info-circle"></i>
               <span>Keine Bemerkungen</span>
             </div>
 
-            <EntryAuthor :name="event.created_by_name" :at="event.created_at" />
+            <EntryAuthor v-if="!event.synced_from" :name="event.created_by_name" :at="event.created_at" />
 
-            <div class="event-actions">
+            <div v-if="event.synced_from" class="event-synced">
+              <i class="pi pi-sync" aria-hidden="true"></i>
+              <span>Aus {{ event.synced_from }} übernommen – Änderungen bitte dort vornehmen.</span>
+            </div>
+            <div v-else class="event-actions">
               <Button 
                 icon="pi pi-pencil" 
                 text
@@ -160,6 +195,7 @@ import Dialog from 'primevue/dialog'
 import Calendar from 'primevue/calendar'
 import Select from 'primevue/select'
 import Textarea from 'primevue/textarea'
+import InputText from 'primevue/inputtext'
 import DataView from 'primevue/dataview'
 import Tag from 'primevue/tag'
 import ProgressSpinner from 'primevue/progressspinner'
@@ -183,12 +219,15 @@ const editingEvent = ref<Event | null>(null)
 const eventForm = ref({
   type: null as number | null,
   datetime: null as Date | null,
+  end_date: null as Date | null,
+  title: '',
   notes: ''
 })
 
 const errors = ref({
   type: '',
-  datetime: ''
+  datetime: '',
+  end_date: ''
 })
 
 const sortedEvents = computed(() => eventsStore.getEventsByMember(props.memberId))
@@ -229,9 +268,11 @@ const openCreateDialog = () => {
   eventForm.value = {
     type: null,
     datetime: new Date(),
+    end_date: null,
+    title: '',
     notes: ''
   }
-  errors.value = { type: '', datetime: '' }
+  errors.value = { type: '', datetime: '', end_date: '' }
   showDialog.value = true
 }
 
@@ -240,21 +281,23 @@ const openEditDialog = (event: Event) => {
   eventForm.value = {
     type: event.type,
     datetime: new Date(event.datetime),
+    end_date: event.end_date ? new Date(event.end_date) : null,
+    title: event.title || '',
     notes: event.notes || ''
   }
-  errors.value = { type: '', datetime: '' }
+  errors.value = { type: '', datetime: '', end_date: '' }
   showDialog.value = true
 }
 
 const closeDialog = () => {
   showDialog.value = false
   editingEvent.value = null
-  eventForm.value = { type: null, datetime: null, notes: '' }
-  errors.value = { type: '', datetime: '' }
+  eventForm.value = { type: null, datetime: null, end_date: null, title: '', notes: '' }
+  errors.value = { type: '', datetime: '', end_date: '' }
 }
 
 const validateForm = (): boolean => {
-  errors.value = { type: '', datetime: '' }
+  errors.value = { type: '', datetime: '', end_date: '' }
   let isValid = true
 
   if (!eventForm.value.type) {
@@ -264,6 +307,12 @@ const validateForm = (): boolean => {
 
   if (!eventForm.value.datetime) {
     errors.value.datetime = 'Datum ist erforderlich'
+    isValid = false
+  }
+
+  const { datetime, end_date } = eventForm.value
+  if (datetime && end_date && end_date < datetime) {
+    errors.value.end_date = '„Bis“ darf nicht vor dem Beginn liegen'
     isValid = false
   }
 
@@ -287,6 +336,8 @@ const saveEvent = async () => {
       member: props.memberId,
       type: eventForm.value.type!,
       datetime: datetimeStr,
+      end_date: eventForm.value.end_date ? toIsoDateLocal(eventForm.value.end_date) : null,
+      title: eventForm.value.title.trim(),
       notes: eventForm.value.notes
     }
 
@@ -360,7 +411,32 @@ const formatDate = (dateString: string): string => {
   })
 }
 
-const formatEventTypeLabel = (eventType: EventType | null): string => {
+/**
+ * Ranks replace each other, but MP-FEUER rarely closes the old one: an open rank ends when the next rank starts.
+ * Map of event id → derived end date (ISO), and the id of the current rank.
+ */
+const rankPeriods = computed(() => {
+  const ranks = sortedEvents.value
+    .filter((e) => e.event_type?.name === 'Dienstgrad')
+    .sort((a, b) => a.datetime.localeCompare(b.datetime))
+  const ends = new Map<number, string>()
+  ranks.forEach((rank, i) => {
+    const next = ranks[i + 1]
+    if (!rank.end_date && next) ends.set(rank.id, next.datetime)
+  })
+  const last = ranks[ranks.length - 1]
+  return { ends, current: last && !last.end_date ? last.id : null }
+})
+
+/** Single date, or a period such as „05.01.2007 – 05.01.2010“ / „seit 22.04.2022“ for titled entries. */
+const formatPeriod = (event: Event): string => {
+  const start = formatDate(event.datetime)
+  const end = event.end_date ?? rankPeriods.value.ends.get(event.id)
+  if (end) return `${start} – ${formatDate(end)}`
+  return event.title ? `seit ${start}` : start
+}
+
+const formatEventTypeLabel =(eventType: EventType | null): string => {
   if (!eventType) return 'Unbekannt'
   return eventType.department === null ? `${eventType.name} (Global)` : eventType.name
 }
@@ -512,6 +588,33 @@ const formatEventTypeLabel = (eventType: EventType | null): string => {
   color: var(--text-color-secondary);
   font-style: italic;
   font-size: 0.875rem;
+}
+
+.event-title {
+  margin: 0;
+  font-size: var(--jf-text-md);
+  font-weight: var(--jf-weight-semibold);
+  color: var(--jf-color-text);
+}
+
+.event-current {
+  margin-left: 0.5rem;
+  font-size: var(--jf-text-xs);
+  vertical-align: middle;
+}
+
+.event-synced {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--surface-border);
+  color: var(--jf-color-text-muted);
+  font-size: var(--jf-text-sm);
+}
+
+.field-hint {
+  color: var(--jf-color-text-muted);
 }
 
 .event-actions {

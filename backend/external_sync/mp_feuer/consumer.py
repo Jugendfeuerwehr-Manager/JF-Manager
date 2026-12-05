@@ -2,7 +2,7 @@
 
 Connector → Server: hello, status, request (ensure_department | apply | delete | bind | snapshot |
                    qualification_type | qualification | attachment | attachment_content |
-                   equipment_types | assets | asset_inspections), ack, ping
+                   equipment_types | assets | asset_inspections | member_events), ack, ping
 Server → Connector: welcome, response, change, pong, error
 """
 
@@ -27,6 +27,7 @@ from .documents import (
     delete_mirror,
 )
 from .equipment import EQUIPMENT_TYPES, apply_assets, apply_inspection_types, apply_inspections, delete_equipment
+from .history import HISTORY_TYPES, apply_member_events, delete_history
 
 logger = logging.getLogger(__name__)
 
@@ -85,7 +86,11 @@ def _handle_request(device, action, payload):
         return apply_assets(job, payload.get("items") or [])
     if action == "asset_inspections":
         return apply_inspections(job, payload.get("items") or [])
+    if action == "member_events":
+        return apply_member_events(job, payload.get("items") or [])
     if action == "delete":
+        if payload["object_type"] in HISTORY_TYPES:
+            return delete_history(job, payload["external_id"])
         if payload["object_type"] in EQUIPMENT_TYPES:
             return delete_equipment(job, payload["object_type"], payload["external_id"])
         if payload["object_type"] in MIRROR_TYPES:
@@ -100,7 +105,9 @@ def _process_request(device_id, msg_id, action, payload):
     device = _load_device(device_id)
     if device is None or device.status != ConnectorDevice.Status.ACTIVE:
         return {"ok": False, "error": "Gerät gesperrt."}
-    cached = ConnectorInbox.objects.filter(job=device.job, msg_id=msg_id).first() if action not in READ_ACTIONS else None
+    cached = (
+        ConnectorInbox.objects.filter(job=device.job, msg_id=msg_id).first() if action not in READ_ACTIONS else None
+    )
     if cached:
         return cached.response
     try:

@@ -127,7 +127,7 @@
                       <li v-for="event in events.slice(0, 3)" :key="event.id" class="row-list__item row-list__item--dated">
                         <span class="row-list__date">{{ formatDate(event.datetime) }}</span>
                         <span class="row-list__text">
-                          <span class="row-list__title">{{ event.event_type?.name ?? 'Eintrag' }}</span>
+                          <span class="row-list__title">{{ event.title ? `${event.event_type?.name ?? 'Eintrag'}: ${event.title}` : (event.event_type?.name ?? 'Eintrag') }}</span>
                           <span v-if="event.notes" class="row-list__meta">{{ event.notes }}</span>
                         </span>
                       </li>

@@ -21,6 +21,9 @@ class EventType(models.Model):
 class Event(models.Model):
     type = models.ForeignKey(EventType, on_delete=models.CASCADE, null=True)
     datetime = models.DateField(verbose_name="Datum", null=False, blank=False)
+    # Zeitraum-Einträge (Dienstgrad, Dienststellung, Funktion …): bis wann es galt; leer = gilt noch bzw. Einzelereignis.
+    end_date = models.DateField(null=True, blank=True, verbose_name="Bis")
+    title = models.CharField(max_length=200, blank=True, default="", verbose_name="Bezeichnung")
     notes = models.TextField(blank=True, default="", verbose_name="Bemerkungen")
     member = models.ForeignKey(Member, blank=False, null=True, on_delete=models.CASCADE)
 

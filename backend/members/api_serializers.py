@@ -336,6 +336,7 @@ class EventSerializer(serializers.ModelSerializer):
     )
     member_name = serializers.CharField(source="member.get_full_name", read_only=True)
     created_by_name = serializers.StringRelatedField(source="created_by", read_only=True)
+    synced_from = serializers.SerializerMethodField()
 
     class Meta:
         model = Event
@@ -347,14 +348,39 @@ class EventSerializer(serializers.ModelSerializer):
             "event_type",
             "type_id",
             "datetime",
+            "end_date",
+            "title",
             "notes",
+            "synced_from",
             "created_by_name",
             "created_at",
         ]
         read_only_fields = ["id", "created_at"]
 
+    def get_synced_from(self, obj):
+        """Name des Fremdsystems, wenn der Eintrag von dort gespiegelt wird (dann dort pflegen)."""
+        cache = self.context.setdefault("_synced_event_ids", None)
+        if cache is None:
+            from django.contrib.contenttypes.models import ContentType
+
+            from external_sync.models import SyncBinding
+
+            cache = {
+                int(object_id)
+                for object_id in SyncBinding.objects.filter(
+                    object_type=SyncBinding.ObjectType.MEMBER_EVENT,
+                    content_type=ContentType.objects.get_for_model(Event),
+                ).values_list("object_id", flat=True)
+            }
+            self.context["_synced_event_ids"] = cache
+        return "MP-FEUER" if obj.pk in cache else None
+
     def validate(self, attrs):
         attrs = super().validate(attrs)
+        start = attrs.get("datetime", self.instance.datetime if self.instance else None)
+        end = attrs.get("end_date", self.instance.end_date if self.instance else None)
+        if start and end and end < start:
+            raise serializers.ValidationError({"end_date": "„Bis“ darf nicht vor dem Beginn liegen."})
 
         member = attrs.get("member", self.instance.member if self.instance else None)
         event_type = attrs.get("type", self.instance.type if self.instance else None)

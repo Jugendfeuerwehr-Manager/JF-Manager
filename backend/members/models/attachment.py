@@ -61,7 +61,7 @@ class Attachment(models.Model):
             validate_upload(self.file)
             validate_owner_capacity(self.content_object, self.file, exclude_attachment=self.pk)
             # Inhalts-Hash für Dedup und Abgleich mit Dokumentablagen (MP-FEUER-DMS).
-            digest = hashlib.sha1()  # noqa: S324 – Inhaltskennung wie in MP-FEUER, keine Sicherheitsfunktion
+            digest = hashlib.sha1()  # Inhaltskennung wie in MP-FEUER, keine Sicherheitsfunktion
             self.file.seek(0)
             for chunk in self.file.chunks():
                 digest.update(chunk)
