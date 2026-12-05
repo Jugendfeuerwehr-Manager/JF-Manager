@@ -571,6 +571,12 @@ const router = createRouter({
           path: 'roles', name: 'roles', component: () => import('@/views/RoleAssignmentsView.vue'),
         },
         {
+          path: 'roles/mp-feuer',
+          name: 'mpf-accounts',
+          component: () => import('@/views/MpfAccountsView.vue'),
+          meta: { requiresPerm: 'departments.can_assign_roles' }
+        },
+        {
           path: 'role-templates',
           name: 'role-templates',
           component: () => import('@/views/RoleTemplatesAdminView.vue'),

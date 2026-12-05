@@ -17,6 +17,7 @@ from django.utils import timezone
 from external_sync.models import ConnectorDevice, ConnectorInbox, SyncOutboxEvent
 
 from . import PROTOCOL_VERSION
+from .accounts import apply_accounts, delete_account
 from .apply import ApplyError, apply_delete, apply_upsert, bind_existing, ensure_department, snapshot
 from .documents import (
     MIRROR_TYPES,
@@ -88,7 +89,11 @@ def _handle_request(device, action, payload):
         return apply_inspections(job, payload.get("items") or [])
     if action == "member_events":
         return apply_member_events(job, payload.get("items") or [])
+    if action == "accounts":
+        return apply_accounts(job, payload.get("items") or [])
     if action == "delete":
+        if payload["object_type"] == "account":
+            return delete_account(job, payload["external_id"])
         if payload["object_type"] in HISTORY_TYPES:
             return delete_history(job, payload["external_id"])
         if payload["object_type"] in EQUIPMENT_TYPES:

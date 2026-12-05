@@ -130,6 +130,7 @@ class AssetDetailSerializer(AssetSerializer):
     schedules = serializers.SerializerMethodField()
     inspections = serializers.SerializerMethodField()
     loaded_count = serializers.SerializerMethodField()
+    may = serializers.SerializerMethodField()
 
     class Meta(AssetSerializer.Meta):
         fields = [
@@ -141,6 +142,7 @@ class AssetDetailSerializer(AssetSerializer):
             "schedules",
             "inspections",
             "loaded_count",
+            "may",
             "updated_at",
         ]
         read_only_fields = fields
@@ -154,6 +156,16 @@ class AssetDetailSerializer(AssetSerializer):
         if not self.context.get("show_inspections", True):
             return []
         return InspectionSerializer(obj.inspections.order_by("-date", "-pk")[:200], many=True).data
+
+    def get_may(self, obj):
+        """Was die angemeldete Person an diesem Stück darf (Abteilung und Gerätegruppe) - steuert die Knöpfe."""
+        from equipment.api import permissions as rights
+
+        request = self.context.get("request")
+        user = getattr(request, "user", None)
+        if user is None:
+            return {"change": False, "inspect": False}
+        return {"change": rights.may_change(user, obj), "inspect": rights.may_inspect(user, obj)}
 
     def get_loaded_count(self, obj):
         return obj.loaded_assets.exclude(status=Asset.Status.RETIRED).count() if obj.is_vehicle else 0

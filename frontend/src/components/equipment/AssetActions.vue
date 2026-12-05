@@ -62,7 +62,8 @@ const emit = defineEmits<{ changed: [asset: AssetDetail] }>()
 const auth = useAuthStore()
 const toast = useToast()
 
-const canChange = computed(() => auth.hasPerm('equipment.change_asset'))
+// Per piece from the server (department + equipment-group restriction); global right as fallback for list rows.
+const canChange = computed(() => props.asset.may?.change ?? auth.hasPerm('equipment.change_asset'))
 const canPickMember = computed(() => Boolean(props.presetMember) || auth.hasPerm('members.view_member'))
 const busy = ref(false)
 const assignOpen = ref(false)

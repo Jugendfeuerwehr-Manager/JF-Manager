@@ -34,6 +34,36 @@ class EquipmentGroup(models.Model):
         return self.name
 
 
+class GroupAccess(models.Model):
+    """Beschränkt eine Rolle (Django-Gruppe) auf einzelne Gerätegruppen - wie die Modulrechte in MP-FEUER.
+
+    Hat eine Rolle keinen Eintrag, gelten ihre Geräterechte für alle Gerätegruppen. Hat sie Einträge, gelten sie nur
+    für die gelisteten Gruppen, jeweils bis zur angegebenen Stufe (ansehen < prüfen < verwalten). Rechte mehrerer
+    Rollen addieren sich.
+    """
+
+    class Level(models.IntegerChoices):
+        VIEW = 1, "Ansehen"
+        INSPECT = 2, "Prüfen"
+        MANAGE = 3, "Verwalten"
+
+    role = models.ForeignKey(
+        "auth.Group", on_delete=models.CASCADE, related_name="equipment_access", verbose_name="Rolle"
+    )
+    group = models.ForeignKey(
+        EquipmentGroup, on_delete=models.CASCADE, related_name="access", verbose_name="Gerätegruppe"
+    )
+    level = models.PositiveSmallIntegerField(choices=Level.choices, default=Level.VIEW, verbose_name="Stufe")
+
+    class Meta:
+        verbose_name = "Geräterecht je Gruppe"
+        verbose_name_plural = "Geräterechte je Gruppe"
+        constraints = [models.UniqueConstraint(fields=["role", "group"], name="unique_equipment_group_access")]
+
+    def __str__(self):
+        return f"{self.role} → {self.group.code}: {self.get_level_display()}"
+
+
 class InspectionType(models.Model):
     """Prüfart einer Gerätegruppe (MP-FEUER ``PAR_PRUEF``) mit optionalem Intervall."""
 

@@ -8,7 +8,9 @@ class RoleGrant(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="role_grants")
     group = models.ForeignKey("auth.Group", on_delete=models.CASCADE, related_name="role_grants")
     department = models.ForeignKey("departments.Department", null=True, blank=True, on_delete=models.CASCADE)
-    source = models.CharField(max_length=10, choices=[("local", "Lokal"), ("ldap", "LDAP"), ("oidc", "OIDC")])
+    source = models.CharField(
+        max_length=10, choices=[("local", "Lokal"), ("ldap", "LDAP"), ("oidc", "OIDC"), ("mpf", "MP-FEUER")]
+    )
     source_key = models.CharField(max_length=100, default="", blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -25,6 +27,6 @@ class RoleGrant(models.Model):
                 name="unique_organization_role_grant",
             ),
             models.CheckConstraint(
-                condition=models.Q(source__in=["local", "ldap", "oidc"]), name="valid_role_grant_source"
+                condition=models.Q(source__in=["local", "ldap", "oidc", "mpf"]), name="valid_role_grant_source"
             ),
         ]

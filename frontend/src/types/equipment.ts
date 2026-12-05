@@ -86,6 +86,8 @@ export interface AssetDetail extends Asset {
   schedules: Schedule[]
   inspections: Inspection[]
   loaded_count: number
+  /** What the signed-in person may do with this piece (department and equipment-group rights). */
+  may?: { change: boolean; inspect: boolean }
   updated_at: string
 }
 

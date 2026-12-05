@@ -10,6 +10,7 @@ from departments.api.viewsets.role_assignments import RoleAssignmentViewSet
 from departments.api.viewsets.role_templates import RoleTemplateViewSet
 from departments.api.viewsets.user_department_roles import UserDepartmentRoleViewSet
 from external_sync.api import SyncJobViewSet, SyncRunViewSet
+from external_sync.api.accounts import ExternalAccountViewSet
 from inventory.api import (
     CategoryViewSet,
     ItemVariantViewSet,
@@ -78,6 +79,7 @@ api.register(r"role-assignments", RoleAssignmentViewSet, basename="role-assignme
 api.register(r"role-member-options", RoleMemberOptionsViewSet, basename="role-member-options")
 api.register(r"sync-jobs", SyncJobViewSet, basename="sync-jobs")
 api.register(r"sync-runs", SyncRunViewSet, basename="sync-runs")
+api.register(r"sync-accounts", ExternalAccountViewSet, basename="sync-accounts")
 api.register(r"members", MemberViewSet)
 api.register(r"parents", ParentViewSet)
 api.register(r"statuses", StatusViewSet)

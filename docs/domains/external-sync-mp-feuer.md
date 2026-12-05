@@ -188,6 +188,24 @@ erklären sich gegenseitig (`EquipmentExplainer`), am Mitglied stehen sie im Rei
 - `UJU_AUSB`/`UKI_AUSB` sind Ausbilder je Übung (seit Phase B als Betreuer-Anwesenheit abgeglichen), keine
   Ausbildungsinhalte; für TrainingBlocks gibt es in MP-FEUER keine Quelle.
 
+## Benutzer und Rechte (Phase G)
+
+- Connector (`AccountSync`) meldet `BEN_STAMM` (feste Spaltenliste **ohne** `BEN_PASSWORT*`/`BEN_KONTO`, Test im
+  Connector), `BEN_RECHT` (Modul × Bereich × Abteilung → 0/1/2), `BEN_ABT` (freigeschaltete Module) und Profile
+  (Aktion `accounts`). Der eigene Sync-Benutzer wird ausgelassen; in MP-FEUER gelöschte Konten → `delete account`.
+- Server: `ExternalAccount` + `mp_feuer/accounts.py`. Übersetzung über die versionierte Tabelle `rights_map.py`
+  (Personal, Übungen, Gerätegruppen, Kataloge, Export; Prüfungen/Bank/Rollenvergabe als **sensibel**).
+- **Vorschlag → Freigabe**: Rechte entstehen erst, wenn eine Person mit `departments.can_assign_roles` freigibt
+  (Seite „Rollen › Benutzer aus MP-FEUER“). Sensible Rechte nur bei ausdrücklichem Haken. Keine Selbstfreigabe,
+  nie Superuser. Neues Konto: inaktiv, ohne Passwort; „Einladen“ aktiviert und sendet den Link zum Passwort-Setzen.
+- **Wirksam = Freigabe ∩ aktueller MP-FEUER-Stand**: Entzug/Sperre in MP-FEUER wirkt beim nächsten Abgleich (Sekunden)
+  und schrumpft auch die Freigabe; Erweiterungen erscheinen als „Freigabe nötig“.
+- Rollen: je Konto und Abteilung eine Gruppe `mpf_rights__<konto>__<abteilung>` (mit `RoleTemplate`), Herkunft
+  `RoleGrant(source="mpf")`; lokal vergebene Rollen bleiben unberührt (`capture_untracked_local`/`project_sources`).
+- **Rechte je Gerätegruppe** (`equipment.GroupAccess`): Rolle ohne Einträge = alle Gruppen, mit Einträgen nur diese
+  bis zur Stufe ansehen/prüfen/verwalten; mehrere Rollen addieren sich. Gilt für Liste, Fälligkeiten, Ändern und
+  (Phase F) Prüfen; die Detailansicht liefert `may.change`/`may.inspect` für die Knöpfe.
+
 ## Schema-Prüfung
 
 Manifest `schema/mpfeuer-<SYS_DB_VERSION>.json` im Connector-Repo (Spalten, PK, Trigger- und Funktions-Hashes,

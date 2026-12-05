@@ -309,3 +309,63 @@ class ConnectorInbox(models.Model):
         verbose_name = "Connector-Eingang"
         verbose_name_plural = "Connector-Eingang"
         constraints = [models.UniqueConstraint(fields=["job", "msg_id"], name="uniq_connector_inbox_msg")]
+
+
+class ExternalAccount(models.Model):
+    """Benutzerkonto aus dem Fremdsystem (MP-FEUER ``BEN_STAMM``) mit seinen Rechten - Grundlage für den Vorschlag
+    „Konto und Rollen im JF Manager“. Passwörter werden nie übertragen.
+
+    Erweiterungen von Rechten werden erst nach Freigabe (``approved_*``) wirksam; Einschränkungen und Sperren wirken
+    sofort auf die Rollen, die aus diesem Konto stammen (``RoleGrant.source = mpf``).
+    """
+
+    job = models.ForeignKey(SyncJob, on_delete=models.CASCADE, related_name="accounts", verbose_name="Job")
+    external_id = models.CharField(max_length=100, verbose_name="Externe ID")
+    username = models.CharField(max_length=150, blank=True, verbose_name="Benutzername (Quelle)")
+    number = models.CharField(max_length=30, blank=True, verbose_name="Benutzer-Nr.")
+    short_sign = models.CharField(max_length=10, blank=True, verbose_name="Handzeichen")
+    first_name = models.CharField(max_length=100, blank=True, verbose_name="Vorname")
+    last_name = models.CharField(max_length=100, blank=True, verbose_name="Nachname")
+    email = models.EmailField(blank=True, verbose_name="E-Mail (Quelle)")
+    is_admin = models.BooleanField(default=False, verbose_name="Administrator in der Quelle")
+    is_active_source = models.BooleanField(default=True, verbose_name="In der Quelle aktiv")
+    uses_directory = models.BooleanField(default=False, verbose_name="Anmeldung über Verzeichnisdienst")
+    rights = models.JSONField(default=list, blank=True, verbose_name="Rechte (Quelle)")
+    modules = models.JSONField(default=dict, blank=True, verbose_name="Freigeschaltete Module je Abteilung")
+    profiles = models.JSONField(default=list, blank=True, verbose_name="Rechteprofile")
+    source_hash = models.CharField(max_length=64, blank=True, verbose_name="Prüfsumme Quelle")
+    user = models.OneToOneField(
+        "users.CustomUser",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="external_account",
+        verbose_name="Benutzer im JF Manager",
+    )
+    member = models.ForeignKey(
+        "members.Member", null=True, blank=True, on_delete=models.SET_NULL, related_name="+", verbose_name="Person"
+    )
+    user_created = models.BooleanField(default=False, verbose_name="Benutzer aus dieser Quelle angelegt")
+    approved_rights = models.JSONField(default=dict, blank=True, verbose_name="Freigegebene Rechte")
+    approved_at = models.DateTimeField(null=True, blank=True, verbose_name="Freigegeben am")
+    approved_by = models.ForeignKey(
+        "users.CustomUser",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+        verbose_name="Freigegeben von",
+    )
+    last_seen_at = models.DateTimeField(default=timezone.now, verbose_name="Zuletzt gesehen")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Fremdkonto"
+        verbose_name_plural = "Fremdkonten"
+        ordering = ["last_name", "first_name", "username"]
+        constraints = [models.UniqueConstraint(fields=["job", "external_id"], name="unique_external_account")]
+
+    def __str__(self):
+        name = f"{self.first_name} {self.last_name}".strip()
+        return name or self.username or self.external_id
