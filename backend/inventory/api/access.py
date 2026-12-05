@@ -65,13 +65,39 @@ def can_manage_department(user, department_id: int | None, permission: str) -> b
 
 def is_location_allowed_for_item_department(location, item_department_id: int | None) -> bool:
     """
-    Non-org-wide users may transact only within their owning item department,
-    except member personal locations, which can stay department-less.
+    Whether material of ``item_department_id`` may lie at ``location`` for non-org-wide users.
+
+    Allowed are the department's own locations, central storage locations
+    (``department=NULL``) and locations another department shared with it.
+    Personal locations of members stay limited to their own or no department.
+    Central items stay on central locations.
     """
     location_department_id = getattr(location, "department_id", None)
     if location_department_id == item_department_id:
         return True
-    return location_department_id is None and getattr(location, "is_member", False)
+    if getattr(location, "is_member", False):
+        return location_department_id is None
+    if item_department_id is None:
+        return False
+    if location_department_id is None:
+        return True
+    return location.shared_with.filter(pk=item_department_id).exists()
+
+
+def usable_locations_q(department_id: int, prefix: str = "") -> Q:
+    """Storage locations (not personal ones) where a department keeps its own material."""
+    return Q(**{f"{prefix}is_member": False}) & (
+        Q(**{f"{prefix}department_id": department_id})
+        | Q(**{f"{prefix}department__isnull": True})
+        | Q(**{f"{prefix}shared_with": department_id})
+    )
+
+
+def department_material_q(department_id: int, prefix: str = "") -> Q:
+    """Stock or transaction rows whose article belongs to the department."""
+    return Q(**{f"{prefix}item__department_id": department_id}) | Q(
+        **{f"{prefix}item_variant__parent_item__department_id": department_id}
+    )
 
 
 def filter_item_department_queryset_for_user(qs, user, permission):

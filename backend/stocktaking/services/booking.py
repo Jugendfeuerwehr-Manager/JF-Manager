@@ -9,6 +9,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 
+from inventory.api.access import department_material_q
 from inventory.models import Stock, StorageLocation, Transaction
 from members.models import Member
 from stocktaking.models import StockCount, StockCountBooking, StockCountLine
@@ -159,7 +160,9 @@ def book(count: StockCount, *, by):
         # Whatever is still off becomes one correction per position.
         stock_now = {
             (row.location_id, row.item_id, row.item_variant_id): row.quantity
-            for row in Stock.objects.filter(location_id__in=scope_location_ids(count))
+            for row in Stock.objects.filter(
+                department_material_q(count.department_id), location_id__in=scope_location_ids(count)
+            )
         }
         for position in positions:
             correction = targets[position.key] - stock_now.get(position.key, 0)

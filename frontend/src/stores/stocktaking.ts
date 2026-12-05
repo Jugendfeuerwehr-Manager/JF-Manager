@@ -41,6 +41,12 @@ function isNetworkProblem(error: unknown): boolean {
   return status === undefined || status >= 500
 }
 
+function isCountableFor(location: StorageLocation, departmentId: number | null): boolean {
+  if (departmentId === null) return false
+  if (location.department === null || location.department === departmentId) return true
+  return (location.shared_with ?? []).includes(departmentId)
+}
+
 export const useStocktakingStore = defineStore('stocktaking', () => {
   const counts = ref<StockCount[]>([])
   const current = ref<StockCountDetail | null>(null)
@@ -324,11 +330,15 @@ export const useStocktakingStore = defineStore('stocktaking', () => {
     }
   }
 
-  /** Countable storage locations of a department (never personal locations of members). */
+  /**
+   * Countable storage locations of a department: its own, central and shared ones,
+   * never personal locations of members. The server decides again when starting.
+   */
   async function loadLocations(departmentId: number | null) {
     try {
-      const rows = (await locationsApi.list({ is_member: false, limit: 500 })).data.results
-      locations.value = rows.filter(row => row.department === departmentId && !row.is_member)
+      const params = { is_member: false, limit: 500, ...(departmentId !== null ? { department: departmentId } : {}) }
+      const rows = (await locationsApi.list(params)).data.results
+      locations.value = rows.filter(row => !row.is_member && isCountableFor(row, departmentId))
     } catch (e) {
       error.value = getApiErrorMessage(e, 'Lagerorte konnten nicht geladen werden.')
     }

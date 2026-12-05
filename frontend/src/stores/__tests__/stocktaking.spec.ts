@@ -3,6 +3,9 @@ import { createPinia, setActivePinia } from 'pinia'
 import type { AxiosResponse, InternalAxiosRequestConfig } from 'axios'
 import { positionKey, useStocktakingStore } from '../stocktaking'
 import { stocktakingApi } from '@/api/stocktaking'
+import { locationsApi } from '@/api/inventory'
+import type { PaginatedResponse } from '@/types/api'
+import type { StorageLocation } from '@/types/inventory'
 import type { RecordedLine, StockCountDetail } from '@/types/stocktaking'
 
 vi.mock('@/api/stocktaking')
@@ -99,5 +102,27 @@ describe('stocktaking store', () => {
 
     expect(await store.completeArea(4)).toBe(false)
     expect(stocktakingApi.completeArea).not.toHaveBeenCalled()
+  })
+
+  it('offers own, central and shared locations for a count, never foreign or personal ones', async () => {
+    const location = (id: number, department: number | null, extra: Partial<StorageLocation> = {}): StorageLocation => ({
+      id, name: `Ort ${id}`, parent: null, parent_name: null, is_member: false, member: null,
+      department, shared_with: [], shared_with_names: [], full_path: `Ort ${id}`, ...extra,
+    })
+    const rows = [
+      location(1, 1),
+      location(2, null),
+      location(3, 2, { shared_with: [1] }),
+      location(4, 2),
+      location(5, 1, { is_member: true, member: 8 }),
+    ]
+    const page: PaginatedResponse<StorageLocation> = { count: rows.length, next: null, previous: null, results: rows }
+    vi.mocked(locationsApi.list).mockResolvedValue(response(page))
+    const store = useStocktakingStore()
+
+    await store.loadLocations(1)
+
+    expect(store.locations.map(l => l.id)).toEqual([1, 2, 3])
+    expect(vi.mocked(locationsApi.list).mock.calls.at(-1)?.[0]).toMatchObject({ department: 1, is_member: false })
   })
 })

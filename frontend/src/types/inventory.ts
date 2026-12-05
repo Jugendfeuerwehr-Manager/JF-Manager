@@ -128,6 +128,9 @@ export interface StorageLocation {
   is_member: boolean
   member: number | null
   department: number | null
+  /** Further departments that keep and count their own material here. */
+  shared_with: number[]
+  shared_with_names: string[]
   full_path: string
 }
 
@@ -136,6 +139,8 @@ export interface StorageLocationCreate {
   parent?: number | null
   is_member?: boolean
   member?: number | null
+  department?: number | null
+  shared_with?: number[]
 }
 
 export interface StorageLocationUpdate {
@@ -143,6 +148,16 @@ export interface StorageLocationUpdate {
   parent?: number | null
   is_member?: boolean
   member?: number | null
+  department?: number | null
+  shared_with?: number[]
+}
+
+/** Department a storage location can be shared with. */
+export interface ShareDepartment {
+  id: number
+  name: string
+  code: string
+  color: string
 }
 
 /**
@@ -317,6 +332,7 @@ export interface StorageLocationListParams {
   parent?: number
   is_member?: boolean
   member?: number
+  department?: number
   limit?: number
   offset?: number
 }

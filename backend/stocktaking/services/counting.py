@@ -5,6 +5,7 @@ from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.utils import timezone
 
+from inventory.api.access import usable_locations_q
 from inventory.models import Item, ItemVariant, StorageLocation
 from stocktaking.models import (
     StockCount,
@@ -18,8 +19,11 @@ from .positions import build_positions
 
 
 def countable_locations(department_id):
-    """Storage locations of a department. Personal locations of members are never counted."""
-    return StorageLocation.objects.filter(department_id=department_id, is_member=False)
+    """Where a department keeps its material: own, central and shared storage locations.
+
+    Personal locations of members are never counted.
+    """
+    return StorageLocation.objects.filter(usable_locations_q(department_id)).distinct()
 
 
 def countable_items(count: StockCount):
@@ -33,11 +37,14 @@ def start_count(*, department_id, title, by, blind=True, location_ids=None, note
     if location_ids:
         chosen = list(locations.filter(pk__in=location_ids))
         if len(chosen) != len(set(location_ids)):
-            raise ValidationError("Nur eigene Lagerorte ohne persönliche Lagerorte von Mitgliedern sind zählbar.")
+            raise ValidationError(
+                "Zählbar sind eigene, zentrale und freigegebene Lagerorte, keine persönlichen Lagerorte von Mitgliedern."
+            )
         scope = {location.pk: location for location in chosen}
+        usable = set(locations.values_list("pk", flat=True))
         for location in chosen:
             for child in location.get_children_recursive():
-                if not child.is_member and child.department_id == department_id:
+                if child.pk in usable:
                     scope[child.pk] = child
         locations = list(scope.values())
     else:

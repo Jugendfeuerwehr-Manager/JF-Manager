@@ -152,6 +152,7 @@ class ItemSerializer(serializers.ModelSerializer):
 class StorageLocationSerializer(serializers.ModelSerializer):
     parent_name = serializers.CharField(source="parent.name", read_only=True)
     full_path = serializers.SerializerMethodField()
+    shared_with_names = serializers.SerializerMethodField()
 
     class Meta:
         model = StorageLocation
@@ -163,11 +164,17 @@ class StorageLocationSerializer(serializers.ModelSerializer):
             "is_member",
             "member",
             "department",
+            "shared_with",
+            "shared_with_names",
             "full_path",
         ]
+        extra_kwargs = {"shared_with": {"required": False}}
 
     def get_full_path(self, obj):  # pragma: no cover - simple helper
         return obj.get_full_path()
+
+    def get_shared_with_names(self, obj) -> list[str]:
+        return sorted(department.name for department in obj.shared_with.all())
 
     def validate(self, attrs):
         attrs = super().validate(attrs)
@@ -185,6 +192,17 @@ class StorageLocationSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 {"department": "Lagerorte dürfen nur in der eigenen Abteilung verwaltet werden."}
             )
+        # Handing a location to another owner needs the right in the old owner as well.
+        if (
+            self.instance is not None
+            and self.instance.department_id != department_id
+            and not can_manage_department(user, self.instance.department_id, permission)
+        ):
+            raise serializers.ValidationError(
+                {"department": "Diesen Lagerort darf nur seine bisherige Abteilung abgeben."}
+            )
+
+        self._validate_shared_with(attrs, department_id)
 
         parent = attrs.get("parent", getattr(self.instance, "parent", None))
         if parent is not None and parent.department_id != department_id:
@@ -197,6 +215,24 @@ class StorageLocationSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError({"member": "Das Mitglied gehört nicht zur Lagerortabteilung."})
 
         return attrs
+
+    def _validate_shared_with(self, attrs, department_id):
+        shared = attrs.get("shared_with")
+        if not shared:
+            if department_id is None and "shared_with" not in attrs and self.instance is not None:
+                # Becoming central: a central location is open to every department anyway.
+                attrs["shared_with"] = []
+            return
+        if department_id is None:
+            raise serializers.ValidationError(
+                {"shared_with": "Zentrale Lagerorte stehen allen Abteilungen offen; eine Freigabe ist nicht nötig."}
+            )
+        is_member = attrs.get("is_member", getattr(self.instance, "is_member", False))
+        if is_member:
+            raise serializers.ValidationError(
+                {"shared_with": "Persönliche Lagerorte von Mitgliedern können nicht freigegeben werden."}
+            )
+        attrs["shared_with"] = [department for department in shared if department.pk != department_id]
 
 
 class StockSerializer(serializers.ModelSerializer):

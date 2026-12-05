@@ -2,6 +2,7 @@
 ViewSets for StorageLocation — including member equipment lookups.
 """
 
+from django.db import transaction as db_transaction
 from django.db.models import Q, Sum
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
@@ -11,6 +12,7 @@ from rest_framework.response import Response
 
 from departments.mixins import DepartmentScopeViewSetMixin
 from inventory.models import Stock, StorageLocation, Transaction
+from inventory.services.locations import inherit_parent_sharing, update_location
 from jf_manager_backend.mixins import BasePermissionedViewSet
 
 from .access import (
@@ -38,14 +40,52 @@ class StorageLocationViewSet(DepartmentScopeViewSetMixin, BasePermissionedViewSe
             if not can_manage_department(request.user, obj.department_id, permission):
                 raise PermissionDenied("Keine Berechtigung für diesen Lagerort.")
 
+    @action(detail=False, methods=["get"], url_path="share-departments")
+    def share_departments(self, request):
+        """Departments a location can be shared with.
+
+        The department list itself only shows a user their own departments; whoever
+        manages locations needs the names of all active departments to share with.
+        """
+        from departments.models import Department
+
+        if visible_item_department_ids(request.user, "inventory.change_storagelocation") == set():
+            raise PermissionDenied("Keine Berechtigung, Lagerorte freizugeben.")
+        departments = Department.objects.filter(is_active=True).order_by("name").values("id", "name", "code", "color")
+        return Response({"results": list(departments)})
+
+    def perform_create(self, serializer):
+        with db_transaction.atomic():
+            super().perform_create(serializer)
+            if "shared_with" not in serializer.validated_data:
+                inherit_parent_sharing(serializer.instance)
+
+    def perform_update(self, serializer):
+        update_location(serializer)
+
     def get_queryset(self):
         queryset = super().get_queryset()
         if self.request.method != "GET":
             return queryset
-        allowed_ids = visible_item_department_ids(self.request.user, "inventory.view_storagelocation")
+        user = self.request.user
+        allowed_ids = visible_item_department_ids(user, "inventory.view_storagelocation")
+        # Locations another department shared are visible to the departments they were shared with.
+        requested = self._resolve_requested_department(user)
+        shared_ids = {requested} if requested is not None else allowed_ids
+        if shared_ids:
+            if allowed_ids is not None:
+                shared_ids = shared_ids & allowed_ids
+            shared = StorageLocation.objects.filter(shared_with__in=shared_ids, is_member=False)
+            queryset = StorageLocation.objects.filter(
+                Q(pk__in=queryset.values("pk")) | Q(pk__in=shared.values("pk"))
+            ).select_related("parent", "member", "department")
         if allowed_ids is None:
-            return queryset
-        return queryset.filter(Q(member__isnull=True) | Q(member__departments__id__in=allowed_ids)).distinct()
+            return queryset.prefetch_related("shared_with")
+        return (
+            queryset.filter(Q(member__isnull=True) | Q(member__departments__id__in=allowed_ids))
+            .distinct()
+            .prefetch_related("shared_with")
+        )
 
     def _assert_member_access(self, member):
         """Assert that the current user has access to the given member. Raises PermissionDenied if not.
