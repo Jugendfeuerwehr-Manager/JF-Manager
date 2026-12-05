@@ -14,11 +14,12 @@ from rest_framework.test import APIClient
 
 from departments.models import UserDepartmentRole
 from external_sync.models import SyncBinding, SyncJob, SyncOutboxEvent
-from external_sync.mp_feuer.apply import ApplyError, apply_upsert, ensure_department
+from external_sync.mp_feuer.apply import ApplyError, apply_upsert, bind_existing, ensure_department
 from external_sync.mp_feuer.documents import (
     apply_attachment,
     apply_qualification,
     apply_qualification_type,
+    attachment_content,
     delete_mirror,
 )
 from members.models import Attachment
@@ -203,6 +204,70 @@ class DocumentSyncTests(TestCase):
             {"owner_type": "qualification", "owner_external_id": "PRUEF:1", "name": "G26.pdf", "sha1": _sha(PDF)},
         )
         self.assertEqual(result, {"status": "bound", "jfm_id": manual.pk})
+
+    def _upload(self, owner, data=PDF, name="Nachweis.pdf"):
+        from django.core.files.base import ContentFile
+
+        attachment = Attachment(content_object=owner, name=name, description="Scan vom Lehrgang")
+        attachment.file = ContentFile(data, name=name)
+        with self.captureOnCommitCallbacks(execute=True):
+            attachment.save()
+        return attachment
+
+    def test_jfm_upload_on_synced_owner_goes_to_mp_feuer(self):
+        qualification = Qualification.objects.get(pk=self._qualification()["jfm_id"])
+        SyncOutboxEvent.objects.all().delete()
+        attachment = self._upload(qualification)
+        self.assertEqual(attachment.sha1, _sha(PDF))  # Hash entsteht beim Upload
+        event = SyncOutboxEvent.objects.get(object_type="attachment")
+        self.assertEqual(event.operation, "upsert")
+        self.assertEqual(event.external_id, "")
+        fields = event.payload["fields"]
+        self.assertEqual((fields["owner_type"], fields["owner_external_id"]), ("qualification", "PRUEF:1"))
+        self.assertEqual((fields["sha1"], fields["mime"], fields["size"]), (_sha(PDF), "application/pdf", len(PDF)))
+        # Connector holt den Inhalt und verknüpft danach den neuen PER_DOKU-Datensatz.
+        content = attachment_content(self.job, attachment.pk)
+        self.assertEqual(base64.b64decode(content["content"]), PDF)
+        bind_existing(self.job, "attachment", attachment.pk, "PER_DOKU:new")
+        # Gleiche Datei kommt beim nächsten Lesen aus MP-FEUER zurück: kein Duplikat.
+        echo = apply_attachment(
+            self.job,
+            "PER_DOKU:new",
+            {"owner_type": "qualification", "owner_external_id": "PRUEF:1", "name": "Nachweis.pdf", "sha1": _sha(PDF)},
+        )
+        self.assertEqual(echo["status"], "unchanged")
+        self.assertEqual(Attachment.objects.count(), 1)
+
+    def test_member_documents_and_targeted_deletes(self):
+        from members.models import Member
+
+        member = Member.objects.get(pk=self.member_id)
+        attachment = self._upload(member, name="Führerschein.pdf")
+        event = SyncOutboxEvent.objects.filter(object_type="attachment").latest("id")
+        self.assertEqual(event.payload["fields"]["owner_external_id"], "PER:p1")
+        bind_existing(self.job, "attachment", attachment.pk, "PER_DOKU:m1")
+        with self.captureOnCommitCallbacks(execute=True):
+            attachment.delete()
+        deleted = SyncOutboxEvent.objects.filter(object_type="attachment").latest("id")
+        self.assertEqual((deleted.operation, deleted.external_id), ("delete", "PER_DOKU:m1"))
+        # Wird die Prüfung selbst gelöscht, bleibt das Dokument in MP-FEUER an seiner Prüfung.
+        qualification = Qualification.objects.get(pk=self._qualification()["jfm_id"])
+        on_exam = self._upload(qualification)
+        bind_existing(self.job, "attachment", on_exam.pk, "PER_DOKU:q1")
+        SyncOutboxEvent.objects.all().delete()
+        with self.captureOnCommitCallbacks(execute=True):
+            qualification.delete()
+        self.assertFalse(SyncOutboxEvent.objects.filter(object_type="attachment").exists())
+
+    def test_attachments_outside_the_sync_are_not_reported_or_served(self):
+        from members.models import Member
+
+        stranger = Member.objects.create(name="Ohne", lastname="Abgleich")
+        SyncOutboxEvent.objects.all().delete()
+        attachment = self._upload(stranger)
+        self.assertFalse(SyncOutboxEvent.objects.exists())
+        with self.assertRaises(ApplyError):
+            attachment_content(self.job, attachment.pk)
 
     def test_delete_in_source_removes_mirror_but_keeps_type(self):
         self._qualification()

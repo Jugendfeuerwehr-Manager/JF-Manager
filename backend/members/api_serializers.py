@@ -404,19 +404,23 @@ class AttachmentSerializer(serializers.ModelSerializer):
             "object_id",
         ]
 
-    def get_file_url(self, obj):
+    def get_file_url(self, obj, width=None):
         if obj.file:
             from members.attachment_links import preview_url
 
             request = self.context.get("request")
             if request:
-                return request.build_absolute_uri(preview_url(obj))
-            return preview_url(obj)
+                return request.build_absolute_uri(preview_url(obj, width))
+            return preview_url(obj, width)
         return None
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)
         representation["file"] = representation["file_url"]
+        # Große Fotos/Scans: der Browser zeigt verkleinerte Fassungen, das Original gibt es per Download.
+        is_image = bool(instance.file) and instance.is_image()
+        representation["preview_url"] = self.get_file_url(instance, 1600) if is_image else None
+        representation["thumbnail_url"] = self.get_file_url(instance, 400) if is_image else None
         return representation
 
     def get_mime_type(self, obj):

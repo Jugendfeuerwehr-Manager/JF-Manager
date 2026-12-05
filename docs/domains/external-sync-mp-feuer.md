@@ -74,7 +74,7 @@ AGENTS.md verbietet API-Keys und Token-Anmeldung. Der Connector meldet sich desh
 | C ↔ S | `ping`/`pong` | Herzschlag |
 
 Dateien (`attachment`): erst ohne Inhalt – der Server antwortet `unchanged`/`bound` (gleicher SHA-1 schon vorhanden)
-oder `need_content`; dann mit Base64-Inhalt (max. 10 MB, Prüfung durch `upload_safety` wie bei jedem Upload,
+oder `need_content`; dann mit Base64-Inhalt (Bilder bis 30 MB/80 MP, sonst 10 MB; Prüfung durch `upload_safety` wie bei jedem Upload,
 SHA-1-Gegenprüfung). Der Inhalt läuft damit über dieselbe mTLS-Verbindung statt über einen eigenen HTTPS-Upload –
 ein zweiter, zertifikatsgeschützter HTTP-Endpunkt entfällt.
 
@@ -101,7 +101,7 @@ python manage.py runserver 127.0.0.1:8000
 uvicorn jf_manager_backend.asgi:application --host 127.0.0.1 --port 8443 `
   --ssl-keyfile C:\PoC\gateway\server.key --ssl-certfile C:\PoC\gateway\server.pem `
   --ssl-ca-certs C:\PoC\gateway\ca.pem --ssl-cert-reqs 2 `
-  --ws external_sync.mp_feuer.uvicorn_tls:ClientCertWSProtocol
+  --ws external_sync.mp_feuer.uvicorn_tls:ClientCertWSProtocol --ws-max-size 52428800  # 30-MB-Bild als Base64
 
 # Connector koppeln und starten
 MpFeuerConnector.exe enroll --token <code> --server http://localhost:8000 --gateway wss://localhost:8443/ws/connector/
@@ -151,7 +151,9 @@ werden.
 - DMS-Ablage: 1210 Revisionen verweisen auf nur 220 verschiedene Dateien (153,5 MB); die Plan-Angabe ~826 MB ist
   die Summe aller Revisionen.
 - MP-FEUER führt zu Funktionen kein Beginndatum: übernommene Sonderaufgaben beginnen am Tag der ersten Übernahme.
-- Bilder über 25 Megapixel lehnt `upload_safety` ab (Schutz vor Dekompressionsbomben); der Connector meldet sie.
+- Bilder dürfen bis 30 MB und 80 Megapixel groß sein (knapp unter Pillows Dekompressionsbomben-Schwelle); der
+  Browser bekommt verkleinerte Fassungen (`preview_url` 1600 px, `thumbnail_url` 400 px, einmal erzeugt und im
+  privaten Speicher zwischengespeichert), das Original gibt es per Download. Größeres meldet der Connector.
 - Betreuer-Zuordnung: Personen aus MP-FEUER sind Mitglieder; die Verknüpfung mit dem Benutzerkonto eines Betreuers
   ist die vorhandene Konto-Verknüpfung (`portal.AccountLink`) im JF Manager – keine eigene Config-UI-Seite.
 - Übungen (`UPE/UJU/UKI_*`) sind im Bestand leer, werden aber beidseitig abgeglichen (Entscheidung Review):

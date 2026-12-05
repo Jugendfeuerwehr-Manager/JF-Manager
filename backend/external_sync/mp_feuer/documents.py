@@ -1,8 +1,9 @@
-"""Prüfungen und Dokumente aus MP-FEUER (PoC: nur lesend MP-FEUER → JF Manager).
+"""Prüfungen und Dokumente zwischen MP-FEUER und JF Manager.
 
-PAR_PRUEF → QualificationType, PER_PRUEF → Qualification (Bestanden-Flag → ``passed``), PER_DOKU + DMS-Datei →
-Attachment an der Qualification bzw. am Mitglied. Diese Objekte sind Spiegel der MP-FEUER-Daten: der Connector
-überschreibt sie bei jeder Änderung in MP-FEUER, Änderungen im JF Manager laufen (noch) nicht zurück.
+PAR_PRUEF → QualificationType, PER_PRUEF → Qualification (Bestanden-Flag → ``passed``): Spiegel der MP-FEUER-Daten.
+Dokumente laufen in beide Richtungen: ``*_DOKU`` + DMS-Datei ↔ Attachment an der Qualification bzw. am Mitglied.
+Ein Upload im JF Manager an einem verknüpften Objekt wird als Ausgangsereignis gemeldet; der Connector holt den
+Inhalt (``attachment_content``) und legt ihn in der DMS-Ablage ab.
 """
 
 import base64
@@ -17,7 +18,7 @@ from django.utils import timezone
 from rest_framework.exceptions import ValidationError as DrfValidationError
 
 from external_sync.models import SyncBinding
-from members.models import Attachment
+from members.models import Attachment, Member
 from qualifications.models import Qualification, QualificationType
 
 from .apply import ApplyError, _bind, find_binding
@@ -180,6 +181,65 @@ def apply_attachment(job, external_id, payload):
             return {"status": "replaced", "jfm_id": attachment.pk}
         _bind(job, ObjectType.ATTACHMENT, external_id, attachment, name)
         return {"status": "created", "jfm_id": attachment.pk}
+
+
+def attachment_owner(job, attachment):
+    """(Objekttyp, externe ID) des verknüpften Besitzers – None, wenn der Anhang nicht im Abgleich liegt."""
+    owner_types = {Qualification: ObjectType.QUALIFICATION, Member: ObjectType.MEMBER}
+    object_type = owner_types.get(attachment.content_type.model_class())
+    if object_type is None:
+        return None
+    external_id = (
+        job.bindings.filter(
+            object_type=object_type,
+            content_type=attachment.content_type,
+            object_id=attachment.object_id,
+        )
+        .values_list("external_id", flat=True)
+        .first()
+    )
+    return (object_type, external_id) if external_id else None
+
+
+def serialize_attachment(attachment, job):
+    owner = attachment_owner(job, attachment) if job else None
+    return {
+        "jfm_id": attachment.pk,
+        "updated_at": attachment.uploaded_at.isoformat() if attachment.uploaded_at else None,
+        "fields": {
+            "owner_type": owner[0] if owner else "",
+            "owner_external_id": owner[1] if owner else "",
+            "name": attachment.name,
+            "description": attachment.description or "",
+            "sha1": attachment.sha1,
+            "size": attachment.file_size or 0,
+            "mime": attachment.mime_type or "application/octet-stream",
+            "uploaded_at": timezone.localtime(attachment.uploaded_at).date().isoformat()
+            if attachment.uploaded_at
+            else None,
+        },
+    }
+
+
+def attachment_content(job, jfm_id):
+    """Dateiinhalt für den Connector – nur für Anhänge an Objekten, die dieser Job abgleicht."""
+    attachment = Attachment.objects.filter(pk=jfm_id).first()
+    if attachment is None or not attachment.file:
+        raise ApplyError(f"Anhang {jfm_id} existiert nicht oder hat keine Datei.")
+    if attachment_owner(job, attachment) is None:
+        raise ApplyError(f"Anhang {jfm_id} gehört zu keinem abgeglichenen Objekt.")
+    with attachment.file.open("rb") as stream:
+        data = stream.read()
+    sha1 = hashlib.sha1(data).hexdigest()  # noqa: S324 – Inhaltskennung wie in MP-FEUER
+    if attachment.sha1 != sha1:  # Altbestand ohne Hash oder Datei außerhalb des Modells ersetzt
+        Attachment.objects.filter(pk=attachment.pk).update(sha1=sha1)
+    return {
+        "jfm_id": attachment.pk,
+        "name": attachment.name,
+        "mime": attachment.mime_type or "application/octet-stream",
+        "sha1": sha1,
+        "content": base64.b64encode(data).decode("ascii"),
+    }
 
 
 MIRROR_TYPES = (ObjectType.QUALIFICATION_TYPE, ObjectType.QUALIFICATION, ObjectType.ATTACHMENT)

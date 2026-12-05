@@ -10,19 +10,25 @@ from PIL import Image
 from rest_framework.exceptions import ValidationError
 
 MAX_FILE_BYTES = 10 * 1024 * 1024
-MAX_OWNER_BYTES = 50 * 1024 * 1024
+# Fotos und Scans dürfen größer sein; der Browser bekommt eine verkleinerte Vorschau (attachment_links).
+MAX_IMAGE_BYTES = 30 * 1024 * 1024
+MAX_IMAGE_PIXELS = 80_000_000  # knapp unter Pillows Dekompressionsbomben-Warnschwelle (~89 MP)
+MAX_OWNER_BYTES = 100 * 1024 * 1024
 MAX_OWNER_FILES = 20
+MAX_MAIL_BYTES = 50 * 1024 * 1024  # Mailanhänge zusammen; SMTP-Server lehnen mehr meist ab
+IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".gif", ".webp"}
 
 
 def validate_upload(upload, *, image_only=False):
-    if upload.size > MAX_FILE_BYTES or upload.size == 0:
-        raise ValidationError({"file": "Datei ist leer oder zu groß (max. 10 MB)."})
     extension = Path(upload.name).suffix.lower()
+    limit = MAX_IMAGE_BYTES if extension in IMAGE_EXTENSIONS else MAX_FILE_BYTES
+    if upload.size > limit or upload.size == 0:
+        raise ValidationError({"file": f"Datei ist leer oder zu groß (max. {limit // (1024 * 1024)} MB)."})
     try:
         upload.seek(0)
         head = upload.read(16)
         upload.seek(0)
-        if extension in {".jpg", ".jpeg", ".png", ".gif", ".webp"}:
+        if extension in IMAGE_EXTENSIONS:
             with warnings.catch_warnings():
                 warnings.simplefilter("error", Image.DecompressionBombWarning)
                 with Image.open(upload) as image:
@@ -31,7 +37,7 @@ def validate_upload(upload, *, image_only=False):
                     ]
                     # Smartphone-Fotos sind oft MPO (JPEG mit Zusatzbildern); das erste Bild ist ein normales JPEG.
                     actual = "JPEG" if image.format == "MPO" else image.format
-                    if actual != expected or image.width * image.height > 25_000_000:
+                    if actual != expected or image.width * image.height > MAX_IMAGE_PIXELS:
                         raise ValueError("Bildformat oder Bildabmessungen ungültig")
                     image.verify()
             return "image/jpeg" if extension in {".jpg", ".jpeg"} else f"image/{extension[1:]}"
@@ -91,7 +97,7 @@ def clean_avatar(upload):
 
 
 def validate_batch(files):
-    if len(files) > MAX_OWNER_FILES or sum(file.size for file in files) > MAX_OWNER_BYTES:
+    if len(files) > MAX_OWNER_FILES or sum(file.size for file in files) > MAX_MAIL_BYTES:
         raise ValidationError({"file": "Maximal 20 Dateien mit zusammen 50 MB erlaubt."})
     return [validate_upload(file) for file in files]
 
@@ -111,4 +117,4 @@ def validate_owner_capacity(owner, incoming, *, exclude_attachment=None, exclude
     media = TrainingMedia.objects.filter(content_type=content_type, object_id=owner.pk).exclude(pk=exclude_media)
     files = [row.file for row in attachments if row.file] + [row.file for row in media if row.file]
     if len(files) + 1 > MAX_OWNER_FILES or sum(file.size for file in files) + incoming.size > MAX_OWNER_BYTES:
-        raise ValidationError({"file": "Maximal 20 Dateien mit zusammen 50 MB je Objekt erlaubt."})
+        raise ValidationError({"file": "Maximal 20 Dateien mit zusammen 100 MB je Objekt erlaubt."})

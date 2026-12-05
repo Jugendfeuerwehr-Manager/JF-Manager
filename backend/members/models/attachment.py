@@ -1,6 +1,10 @@
+import hashlib
+
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
 from django.db import models, transaction
+from django.db.models.signals import post_delete
+from django.dispatch import receiver
 
 from .utils import get_attachment_file_path
 
@@ -56,6 +60,13 @@ class Attachment(models.Model):
 
             validate_upload(self.file)
             validate_owner_capacity(self.content_object, self.file, exclude_attachment=self.pk)
+            # Inhalts-Hash für Dedup und Abgleich mit Dokumentablagen (MP-FEUER-DMS).
+            digest = hashlib.sha1()  # noqa: S324 – Inhaltskennung wie in MP-FEUER, keine Sicherheitsfunktion
+            self.file.seek(0)
+            for chunk in self.file.chunks():
+                digest.update(chunk)
+            self.file.seek(0)
+            self.sha1 = digest.hexdigest()
         # Set file metadata
         if self.file:
             self.file_size = self.file.size
@@ -69,6 +80,7 @@ class Attachment(models.Model):
                 "jpeg": "image/jpeg",
                 "png": "image/png",
                 "gif": "image/gif",
+                "webp": "image/webp",
                 "txt": "text/plain",
             }
             self.mime_type = mime_types.get(file_extension, "application/octet-stream")
@@ -108,3 +120,11 @@ class Attachment(models.Model):
                 return f"{self.file_size:.1f} {unit}"
             self.file_size /= 1024.0
         return f"{self.file_size:.1f} TB"
+
+
+@receiver(post_delete, sender=Attachment)
+def _drop_attachment_previews(sender, instance, **kwargs):
+    if instance.file and instance.mime_type.startswith("image/"):
+        from members.attachment_links import delete_previews
+
+        transaction.on_commit(lambda: delete_previews(instance))

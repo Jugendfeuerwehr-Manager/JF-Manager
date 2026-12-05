@@ -13,7 +13,7 @@ from django.dispatch import receiver
 
 from departments.models import Department
 from external_sync.models import SyncBinding, SyncJob, SyncOutboxEvent
-from members.models import Group, Member, Parent
+from members.models import Attachment, Group, Member, Parent
 
 from .origin import current_sync_origin
 from .serialize import MODEL_BY_TYPE, serialize
@@ -44,6 +44,10 @@ def _external_id(job, object_type, obj_id):
 def _in_scope(job, object_type, obj, external_id):
     if external_id:
         return True
+    if object_type == ObjectType.ATTACHMENT:  # nur Anhänge an verknüpften Prüfungen/Mitgliedern
+        from .documents import attachment_owner
+
+        return attachment_owner(job, obj) is not None
     departments = _department_ids(job)
     if not departments:
         return False
@@ -192,6 +196,32 @@ def _connect_services():
 
 
 _connect_services()
+
+def _attachment_deleted(sender, instance, **kwargs):
+    """Nur gezielt gelöschte Anhänge melden: verschwindet der Besitzer mit (z. B. Prüfung gelöscht), bleibt das
+    Dokument in MP-FEUER an seiner Prüfung/Person hängen."""
+    if current_sync_origin() is not None:
+        return
+    external = {}
+    for job in _active_jobs():
+        external_id = _external_id(job, ObjectType.ATTACHMENT, instance.pk)
+        if external_id:
+            external[job.pk] = external_id
+    if not external:
+        return
+    owner_model = instance.content_type.model_class()
+    owner_id, attachment_id = instance.object_id, instance.pk  # pk ist nach dem Löschen None
+
+    def flush():
+        if owner_model is not None and owner_model.objects.filter(pk=owner_id).exists():
+            _flush(ObjectType.ATTACHMENT, attachment_id, external)
+
+    transaction.on_commit(flush)
+
+
+# Dokumente: Upload/Änderung/Löschen im JF Manager → MP-FEUER-DMS (Phase C)
+post_save.connect(_model_saved, sender=Attachment, dispatch_uid="mp_feuer_save_Attachment")
+post_delete.connect(_attachment_deleted, sender=Attachment, dispatch_uid="mp_feuer_delete_Attachment")
 
 
 @receiver(m2m_changed, sender=Parent.children.through, dispatch_uid="mp_feuer_parent_children")

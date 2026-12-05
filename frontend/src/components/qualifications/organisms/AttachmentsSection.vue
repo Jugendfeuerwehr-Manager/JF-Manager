@@ -236,12 +236,14 @@ function handleDelete(attachment: Attachment) {
 }
 
 function isImage(attachment: Attachment): boolean {
+  if (attachment.mime_type?.startsWith('image/')) return true
   const filename = (attachment.file_url || attachment.file || '').toLowerCase()
   return filename.endsWith('.jpg') || filename.endsWith('.jpeg') || 
          filename.endsWith('.png') || filename.endsWith('.gif') || filename.endsWith('.webp')
 }
 
 function isPDF(attachment: Attachment): boolean {
+  if (attachment.mime_type === 'application/pdf') return true
   const filename = (attachment.file_url || attachment.file || '').toLowerCase()
   return filename.endsWith('.pdf')
 }
@@ -291,7 +293,7 @@ function formatDate(dateString: string): string {
         >
           <i class="pi pi-cloud-upload"></i>
           <p>Dateien hierher ziehen oder klicken zum Hochladen</p>
-          <small>Max. 10 MB. PDF, Bilder, DOC, DOCX</small>
+          <small>Bilder bis 30 MB, sonst max. 10 MB. PDF, Bilder, DOC, DOCX</small>
         </div>
 
         <!-- Attachments Grid -->
@@ -457,7 +459,7 @@ function formatDate(dateString: string): string {
     <div class="preview-content">
       <Image 
         v-if="previewAttachment && isImage(previewAttachment)"
-        :src="previewAttachment.file_url || previewAttachment.file" 
+        :src="previewAttachment.preview_url || previewAttachment.file_url || previewAttachment.file"
         alt="Preview"
         width="100%"
         preview

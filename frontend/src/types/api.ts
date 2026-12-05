@@ -29,6 +29,10 @@ export interface Attachment {
   id: number
   file: string | null
   file_url: string | null
+  /** Verkleinerte Bildfassung (1600 px) für die Ansicht; null bei Nicht-Bildern. */
+  preview_url?: string | null
+  /** Kleine Bildfassung (400 px) für Listen; null bei Nicht-Bildern. */
+  thumbnail_url?: string | null
   name: string
   description: string
   uploaded_at: string

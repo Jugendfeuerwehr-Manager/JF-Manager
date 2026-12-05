@@ -45,13 +45,13 @@
             mode="basic"
             :auto="false"
             accept="image/*,.pdf,.doc,.docx,.txt"
-            :maxFileSize="10000000"
+            :maxFileSize="31457280"
             chooseLabel="Datei auswählen"
             @select="onFileSelect"
             :disabled="uploading"
             class="file-upload-btn"
           />
-          <small class="help-text">Max. 10 MB. Erlaubt: Bilder, PDF, DOC, DOCX, TXT</small>
+          <small class="help-text">Bilder bis 30 MB, sonst max. 10 MB. Erlaubt: Bilder, PDF, DOC, DOCX, TXT</small>
           <small v-if="errors.file" class="p-error">{{ errors.file }}</small>
           
           <div v-if="selectedFile" class="selected-file">
@@ -90,7 +90,7 @@
     >
       <i class="pi pi-cloud-upload"></i>
       <p>Dateien hierher ziehen oder auf "Hochladen" klicken</p>
-      <small>Max. 10 MB pro Datei</small>
+      <small>Bilder bis 30 MB, andere Dateien bis 10 MB</small>
     </div>
 
     <!-- Attachments List -->
@@ -187,7 +187,7 @@
       <div class="preview-content">
         <Image 
           v-if="previewAttachment && isImage(previewAttachment)"
-          :src="previewAttachment.file_url || ''" 
+          :src="previewAttachment.preview_url || previewAttachment.file_url || ''"
           alt="Preview"
           width="100%"
           preview

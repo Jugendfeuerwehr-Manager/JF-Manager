@@ -1,7 +1,7 @@
 """WSS-Consumer für den MP-FEUER-Connector (Protokoll siehe docs/domains/external-sync-mp-feuer.md).
 
 Connector → Server: hello, status, request (ensure_department | apply | delete | bind | snapshot |
-                   qualification_type | qualification | attachment), ack, ping
+                   qualification_type | qualification | attachment | attachment_content), ack, ping
 Server → Connector: welcome, response, change, pong, error
 """
 
@@ -17,12 +17,21 @@ from external_sync.models import ConnectorDevice, ConnectorInbox, SyncOutboxEven
 
 from . import PROTOCOL_VERSION
 from .apply import ApplyError, apply_delete, apply_upsert, bind_existing, ensure_department, snapshot
-from .documents import MIRROR_TYPES, apply_attachment, apply_qualification, apply_qualification_type, delete_mirror
+from .documents import (
+    MIRROR_TYPES,
+    apply_attachment,
+    apply_qualification,
+    apply_qualification_type,
+    attachment_content,
+    delete_mirror,
+)
 
 logger = logging.getLogger(__name__)
 
 PUMP_INTERVAL_SECONDS = 1.0
 PUMP_BATCH = 100
+# Nur lesend: weder Schreibsperre noch Idempotenz-Cache (Dateiinhalte gehören nicht in ConnectorInbox).
+READ_ACTIONS = {"snapshot", "attachment_content"}
 CLOSE_UNAUTHORIZED = 4401
 CLOSE_PROTOCOL = 4400
 
@@ -40,6 +49,8 @@ def _handle_request(device, action, payload):
     job = device.job
     if action == "snapshot":
         return {"items": snapshot(job, payload.get("object_type", ""), payload.get("since"))}
+    if action == "attachment_content":
+        return attachment_content(job, int(payload["jfm_id"]))
     if not device.accepts_writes:
         raise ApplyError("Schema inkompatibel oder pausiert: keine Schreibvorgänge.")
     if action == "ensure_department":
@@ -79,14 +90,14 @@ def _process_request(device_id, msg_id, action, payload):
     device = _load_device(device_id)
     if device is None or device.status != ConnectorDevice.Status.ACTIVE:
         return {"ok": False, "error": "Gerät gesperrt."}
-    cached = ConnectorInbox.objects.filter(job=device.job, msg_id=msg_id).first() if action != "snapshot" else None
+    cached = ConnectorInbox.objects.filter(job=device.job, msg_id=msg_id).first() if action not in READ_ACTIONS else None
     if cached:
         return cached.response
     try:
         response = {"ok": True, "data": _handle_request(device, action, payload)}
     except (ApplyError, KeyError, ValueError, TypeError) as exc:
         response = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
-    if action != "snapshot":
+    if action not in READ_ACTIONS:
         try:
             with transaction.atomic():
                 ConnectorInbox.objects.create(job=device.job, msg_id=msg_id, response=response)

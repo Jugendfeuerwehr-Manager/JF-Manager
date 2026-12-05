@@ -82,6 +82,10 @@ export interface Attachment {
   file?: string  // REST API field
   file_url?: string  // Legacy view field
   file_size?: string  // Legacy view field (human readable)
+  mime_type?: string
+  /** Verkleinerte Bildfassung (1600 px); null bei Nicht-Bildern. */
+  preview_url?: string | null
+  thumbnail_url?: string | null
   uploaded_at: string
   uploaded_by?: number
   uploaded_by_name?: string | null
