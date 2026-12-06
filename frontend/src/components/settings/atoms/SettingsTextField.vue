@@ -1,8 +1,8 @@
 <template>
-  <div class="field">
-    <label :for="fieldId" class="block mb-2">
+  <div class="settings-field">
+    <label :for="fieldId">
       {{ label }}
-      <span v-if="required" class="text-red-500">*</span>
+      <span v-if="required" class="settings-field__required" aria-hidden="true">*</span>
     </label>
     <InputText
       :id="fieldId"
@@ -12,8 +12,8 @@
       class="w-full"
       @blur="handleBlur"
     />
-    <small v-if="helpText" class="text-color-secondary">{{ helpText }}</small>
-    <small v-if="errorMessage" class="text-red-500 block mt-1">{{ errorMessage }}</small>
+    <small v-if="helpText" class="settings-field__help">{{ helpText }}</small>
+    <small v-if="errorMessage" class="settings-field__error" role="alert">{{ errorMessage }}</small>
   </div>
 </template>
 
@@ -49,3 +49,34 @@ function handleBlur() {
   emit('blur')
 }
 </script>
+
+<style scoped>
+/* Same field look as the member, parent and service forms. */
+.settings-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  margin-bottom: var(--jf-space-2);
+}
+
+.settings-field label {
+  font-size: var(--jf-text-sm);
+  font-weight: var(--jf-weight-semibold);
+  color: var(--jf-color-text);
+}
+
+.settings-field__required {
+  color: var(--jf-color-danger);
+}
+
+.settings-field__help {
+  font-size: var(--jf-text-xs);
+  color: var(--jf-color-text-muted);
+}
+
+.settings-field__error {
+  font-size: var(--jf-text-xs);
+  color: var(--jf-color-danger);
+}
+</style>

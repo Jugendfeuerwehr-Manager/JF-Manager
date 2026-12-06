@@ -1,5 +1,5 @@
 <template>
-  <div class="counts">
+  <AppPage class="counts">
     <OverviewHeader title="Inventur" subtitle="Bestand zählen und Abweichungen buchen">
       <template #actions>
         <Button v-if="canStart" label="Inventur starten" icon="pi pi-plus" @click="openCreate" />
@@ -69,10 +69,11 @@
         </div>
       </form>
     </Dialog>
-  </div>
+  </AppPage>
 </template>
 
 <script setup lang="ts">
+import AppPage from '@/components/layout/AppPage.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import Button from 'primevue/button'
@@ -136,7 +137,6 @@ onMounted(() => void store.fetchCounts())
 </script>
 
 <style scoped>
-.counts { display: flex; flex-direction: column; gap: var(--jf-space-2); max-width: 56rem; }
 .empty { color: var(--jf-color-text-muted); }
 .count-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--jf-space-1); }
 .count-list__link {

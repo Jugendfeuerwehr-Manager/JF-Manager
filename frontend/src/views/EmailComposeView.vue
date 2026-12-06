@@ -1,5 +1,5 @@
 <template>
-  <div class="email-compose-view">
+  <AppPage class="email-compose-view">
     <OverviewHeader
       title="E-Mail senden"
       subtitle="E-Mail an Mitglieder und deren Eltern verschicken"
@@ -238,10 +238,11 @@
       @retry-preview="loadPreview"
       @send="sendEmail"
     />
-  </div>
+  </AppPage>
 </template>
 
 <script setup lang="ts">
+import AppPage from '@/components/layout/AppPage.vue'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useToast } from 'primevue/usetoast'
@@ -643,10 +644,6 @@ const navigateToHistory = () => {
 watch(() => form.value.recipient_type, updateRecipientCount)
 </script>
 <style scoped>
-.email-compose-view {
-  padding: 1rem;
-}
-
 /* Two-column grid: body left, sidebar right */
 .composer-layout {
   display: grid;

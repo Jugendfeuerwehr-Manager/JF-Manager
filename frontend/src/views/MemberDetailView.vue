@@ -1,13 +1,9 @@
 <template>
-  <div class="member-detail">
+  <AppPage class="member-detail">
     <StateView v-if="loading" kind="loading" title="Mitglied wird geladen …" />
 
     <template v-else-if="member">
-      <nav aria-label="Brotkrumen" class="breadcrumb">
-        <router-link to="/members">Mitglieder</router-link>
-        <i class="pi pi-angle-right" aria-hidden="true"></i>
-        <span aria-current="page">{{ member.full_name }}</span>
-      </nav>
+      <PageBackLink to="/members" label="Mitglieder" class="page-back" />
 
       <section class="detail-card profile-head" aria-labelledby="member-name">
         <PrivateAvatar
@@ -282,10 +278,12 @@
       :loading="membersStore.loading"
       @confirm="handleLeave"
     />
-  </div>
+  </AppPage>
 </template>
 
 <script setup lang="ts">
+import AppPage from '@/components/layout/AppPage.vue'
+import PageBackLink from '@/components/layout/PageBackLink.vue'
 import { telHref } from '@/utils/contactHref'
 import ContactLink from '@/components/common/ContactLink.vue'
 import { ref, computed, onMounted, reactive } from 'vue'
@@ -729,30 +727,10 @@ async function handleDeletionStrategy(strategy: MemberDeletionStrategy) {
 </script>
 
 <style scoped>
-.member-detail {
-  display: flex;
-  flex-direction: column;
-  gap: var(--jf-space-2);
-  max-width: 1400px;
-  margin: 0 auto;
-}
-
-.breadcrumb {
-  display: flex;
-  align-items: center;
-  gap: var(--jf-space-1);
-  font-size: var(--jf-text-sm);
-  color: var(--jf-color-text-muted);
-}
-
-.breadcrumb a {
-  color: var(--jf-color-primary);
-  font-weight: var(--jf-weight-semibold);
-  text-decoration: none;
-}
-
-.breadcrumb i {
-  font-size: 0.75rem;
+/* The back link belongs to the profile card below it, like the eyebrow of a page header. */
+.page-back {
+  align-self: flex-start;
+  margin-bottom: calc(-1 * var(--jf-space-2));
 }
 
 .detail-card {
@@ -1221,13 +1199,6 @@ async function handleDeletionStrategy(strategy: MemberDeletionStrategy) {
 }
 
 @media (max-width: 767px) {
-  .member-detail {
-    gap: var(--jf-space-1-5);
-  }
-
-  .breadcrumb {
-    display: none;
-  }
 
   .profile-head {
     align-items: flex-start;

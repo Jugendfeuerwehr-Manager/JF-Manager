@@ -1,15 +1,17 @@
 <template>
-  <div class="service-attendance">
-    <header class="attendance-head">
-      <router-link :to="{ name: 'servicebook' }" class="back-link"><i class="pi pi-arrow-left" aria-hidden="true"></i>Dienstbuch</router-link>
-      <StateView v-if="state" :kind="state" title="Dienst konnte nicht geladen werden" @retry="load" />
-      <template v-else-if="service">
-        <p class="attendance-head__eyebrow">{{ dateLine }}</p>
-        <h1>{{ service.topic || 'Dienst ohne Thema' }}</h1>
-        <p v-if="service.place" class="attendance-head__meta">{{ service.place }}</p>
+  <AppPage class="service-attendance">
+    <OverviewHeader
+      :title="service && !state ? service.topic || 'Dienst ohne Thema' : 'Dienst'"
+      :eyebrow="service && !state ? dateLine : undefined"
+      :subtitle="service && !state ? service.place || undefined : undefined"
+      :back-to="{ name: 'servicebook' }"
+      back-label="Dienstbuch"
+    >
+      <template v-if="service && !state" #actions>
         <DeleteServiceButton :service="service" :disabled="saving" />
       </template>
-    </header>
+    </OverviewHeader>
+    <StateView v-if="state" :kind="state" title="Dienst konnte nicht geladen werden" @retry="load" />
 
     <template v-if="!state">
       <div class="tabs" role="tablist" aria-label="Dienstbereiche" @keydown="onTabKey">
@@ -71,11 +73,13 @@
       @close="sheetOpen = false"
       @applied="onApplied"
     />
-  </div>
+  </AppPage>
 </template>
 
 <script setup lang="ts">
 import DeleteServiceButton from '@/components/servicebook/molecules/DeleteServiceButton.vue'
+import AppPage from '@/components/layout/AppPage.vue'
+import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { servicesApi } from '@/api/servicebook'
@@ -208,56 +212,6 @@ watch(serviceId, () => { store.reset(); void load(); void loadRegistrations(fals
 </script>
 
 <style scoped>
-.service-attendance {
-  display: flex;
-  flex-direction: column;
-  gap: var(--jf-space-2);
-  max-width: 880px;
-  margin: 0 auto;
-  min-width: 0;
-}
-
-.attendance-head {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-}
-
-.back-link,
-.secondary-link {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--jf-space-1);
-  min-height: var(--jf-touch-target);
-  color: var(--jf-color-primary);
-  font-size: var(--jf-text-sm);
-  font-weight: var(--jf-weight-semibold);
-  text-decoration: none;
-}
-
-.attendance-head__eyebrow {
-  margin: 0;
-  font-size: var(--jf-text-xs);
-  font-weight: var(--jf-weight-bold);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--jf-color-text-muted);
-}
-
-.attendance-head h1 {
-  margin: 0;
-  font-size: var(--jf-text-2xl);
-  line-height: var(--jf-leading-tight);
-  letter-spacing: -0.015em;
-  overflow-wrap: anywhere;
-}
-
-.attendance-head__meta {
-  margin: 0;
-  color: var(--jf-color-text-muted);
-}
-
 .service-facts { display: grid; gap: var(--jf-space-1-5); margin: 0; }
 .service-facts div { display: grid; gap: 2px; }
 .service-facts dt { color: var(--jf-color-text-muted); font-size: var(--jf-text-sm); font-weight: var(--jf-weight-semibold); }
@@ -296,9 +250,6 @@ watch(serviceId, () => { store.reset(); void load(); void loadRegistrations(fals
 .panel:focus-visible { outline: var(--jf-focus-ring); outline-offset: 2px; }
 
 @media (max-width: 767px) {
-  .attendance-head h1 {
-    font-size: var(--jf-text-xl);
-  }
   .tab { font-size: var(--jf-text-xs); }
 }
 </style>

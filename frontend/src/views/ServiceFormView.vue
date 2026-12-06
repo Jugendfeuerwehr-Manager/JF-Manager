@@ -1,22 +1,21 @@
 <template>
-  <div class="service-edit">
-    <nav aria-label="Brotkrumen" class="breadcrumb">
-      <router-link :to="{ name: 'servicebook' }">Dienstbuch</router-link>
-      <i class="pi pi-angle-right" aria-hidden="true"></i>
-      <span aria-current="page">{{ isEdit ? 'Dienst bearbeiten' : 'Neuer Dienst' }}</span>
-    </nav>
+  <AppPage class="service-edit">
+    <OverviewHeader
+      :title="isEdit ? (service?.topic || 'Dienst ohne Thema') : 'Neuer Dienst'"
+      :eyebrow="dateLine || undefined"
+      :subtitle="isEdit && service?.place ? service.place : undefined"
+      :back-to="{ name: 'servicebook' }"
+      back-label="Dienstbuch"
+    >
+      <template v-if="service && !loading && !error" #actions>
+        <DeleteServiceButton :service="service" :disabled="saving" />
+      </template>
+    </OverviewHeader>
 
     <StateView v-if="loading" kind="loading" title="Dienst wird geladen …" />
     <StateView v-else-if="error" kind="error" title="Dienst konnte nicht geladen werden" :message="error" :retry="false" />
 
     <template v-else>
-      <header class="edit-head">
-        <p v-if="dateLine" class="edit-head__eyebrow">{{ dateLine }}</p>
-        <h1>{{ isEdit ? (service?.topic || 'Dienst ohne Thema') : 'Neuer Dienst' }}</h1>
-        <p v-if="isEdit && service?.place" class="edit-head__meta">{{ service.place }}</p>
-      </header>
-
-      <DeleteServiceButton v-if="service" :service="service" :disabled="saving" />
 
       <div v-if="isEdit" class="segmented" role="tablist" aria-label="Bereich" @keydown.left.prevent="switchByKey" @keydown.right.prevent="switchByKey">
         <button
@@ -71,11 +70,13 @@
       @close="sheetOpen = false"
       @applied="onTakeoverApplied"
     />
-  </div>
+  </AppPage>
 </template>
 
 <script setup lang="ts">
 import DeleteServiceButton from '@/components/servicebook/molecules/DeleteServiceButton.vue'
+import AppPage from '@/components/layout/AppPage.vue'
+import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 import { ref, onMounted, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useToast } from 'primevue/usetoast'
@@ -194,60 +195,6 @@ const handleBack = () => {
 </script>
 
 <style scoped>
-.service-edit {
-  display: flex;
-  flex-direction: column;
-  gap: var(--jf-space-2);
-  max-width: 960px;
-  margin: 0 auto;
-}
-
-.breadcrumb {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--jf-space-1);
-  font-size: var(--jf-text-sm);
-  color: var(--jf-color-text-muted);
-}
-
-.breadcrumb a {
-  color: var(--jf-color-primary);
-  font-weight: var(--jf-weight-semibold);
-  text-decoration: none;
-}
-
-.breadcrumb i {
-  font-size: 0.75rem;
-}
-
-.edit-head {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.edit-head__eyebrow {
-  margin: 0;
-  font-size: var(--jf-text-xs);
-  font-weight: var(--jf-weight-bold);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--jf-color-text-muted);
-}
-
-.edit-head h1 {
-  margin: 0;
-  font-size: var(--jf-text-2xl);
-  line-height: var(--jf-leading-tight);
-  letter-spacing: -0.015em;
-}
-
-.edit-head__meta {
-  margin: 0;
-  color: var(--jf-color-text-muted);
-}
-
 .segmented {
   display: flex;
   gap: 4px;
@@ -277,10 +224,6 @@ const handleBack = () => {
 }
 
 @media (max-width: 767px) {
-  .edit-head h1 {
-    font-size: var(--jf-text-xl);
-  }
-
   .segmented {
     max-width: none;
   }

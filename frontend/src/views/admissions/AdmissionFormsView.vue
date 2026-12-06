@@ -1,15 +1,13 @@
 <template>
-  <div class="forms">
-    <header class="forms__head">
-      <div>
-        <h1>Aufnahmeformulare</h1>
-        <p class="forms__lead">
-          Digitale Aufnahmeanträge gestalten. Antragstellende erreichen ein Formular über einen Voucher-Code oder einen
-          öffentlichen Link.
-        </p>
-      </div>
-      <AdmButton v-if="canCreate" variant="primary" icon="pi pi-plus" @click="createDialog?.showModal()">Neues Formular</AdmButton>
-    </header>
+  <AppPage class="forms">
+    <OverviewHeader
+      title="Aufnahmeformulare"
+      subtitle="Digitale Aufnahmeanträge gestalten. Antragstellende erreichen ein Formular über einen Voucher-Code oder einen öffentlichen Link."
+    >
+      <template v-if="canCreate" #actions>
+        <AdmButton variant="primary" icon="pi pi-plus" @click="createDialog?.showModal()">Neues Formular</AdmButton>
+      </template>
+    </OverviewHeader>
 
     <p v-if="store.error" class="forms__error" role="alert">{{ store.error }}</p>
     <p v-if="store.loading" class="forms__state">Lade Formulare …</p>
@@ -61,10 +59,12 @@
         </div>
       </form>
     </dialog>
-  </div>
+  </AppPage>
 </template>
 
 <script setup lang="ts">
+import AppPage from '@/components/layout/AppPage.vue'
+import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import AdmButton from '@/components/admissions/atoms/AdmButton.vue'
@@ -113,27 +113,10 @@ onMounted(() => {
 
 <style scoped>
 .forms {
-  display: flex;
-  flex-direction: column;
-  gap: var(--jf-space-2);
   font-family: var(--jf-font-sans);
   color: var(--jf-color-text);
 }
 
-.forms__head {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: var(--jf-space-2);
-}
-
-.forms__head h1 {
-  margin: 0;
-  font-size: var(--jf-text-2xl);
-}
-
-.forms__lead,
 .forms__state,
 .forms__meta {
   margin: 0;

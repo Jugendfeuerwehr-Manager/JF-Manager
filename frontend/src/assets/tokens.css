@@ -17,6 +17,9 @@
   --jf-space-5: 2.5rem;
   --jf-space-6: 3rem;
 
+  /* Page frame: every page inside the app shell shares this content width (AppLayout) */
+  --jf-page-max-width: 80rem;
+
   /* Typography: system fonts only, no external downloads */
   --jf-font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif;
   --jf-font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace;

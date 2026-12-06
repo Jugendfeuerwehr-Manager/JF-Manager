@@ -1,26 +1,22 @@
 <template>
-  <div class="adm-page report">
-    <header class="adm-page__head">
-      <div>
-        <h1>Jahresmeldung</h1>
-        <p class="adm-page__lead">
-          Zahlen für das Statistikportal der Deutschen Jugendfeuerwehr, Stichtag 31.12. Werte in derselben Reihenfolge
-          wie im Portal; mit <i class="pi pi-copy" aria-hidden="true"></i> übernehmen.
-        </p>
-      </div>
-      <div class="report__controls">
-        <AdmField input-id="r-department" label="Abteilung">
-          <select id="r-department" v-model.number="departmentId" class="adm-input">
-            <option v-for="department in departments.departments" :key="department.id" :value="department.id">{{ department.name }}</option>
-          </select>
-        </AdmField>
-        <AdmField input-id="r-year" label="Berichtsjahr">
-          <select id="r-year" v-model.number="year" class="adm-input">
-            <option v-for="option in years" :key="option" :value="option">{{ option }}</option>
-          </select>
-        </AdmField>
-      </div>
-    </header>
+  <AppPage class="adm-page report">
+    <OverviewHeader title="Jahresmeldung">
+      <template #subtitle>Zahlen für das Statistikportal der Deutschen Jugendfeuerwehr, Stichtag 31.12. Werte in derselben Reihenfolge wie im Portal; mit <i class="pi pi-copy" aria-hidden="true"></i> übernehmen.</template>
+      <template #actions>
+        <div class="report__controls">
+          <AdmField input-id="r-department" label="Abteilung">
+            <select id="r-department" v-model.number="departmentId" class="adm-input">
+              <option v-for="department in departments.departments" :key="department.id" :value="department.id">{{ department.name }}</option>
+            </select>
+          </AdmField>
+          <AdmField input-id="r-year" label="Berichtsjahr">
+            <select id="r-year" v-model.number="year" class="adm-input">
+              <option v-for="option in years" :key="option" :value="option">{{ option }}</option>
+            </select>
+          </AdmField>
+        </div>
+      </template>
+    </OverviewHeader>
 
     <p v-if="store.error" class="adm-page__error" role="alert">{{ store.error }}</p>
     <p v-if="store.loading && !data" class="adm-page__lead">Berechne …</p>
@@ -162,10 +158,12 @@
         </form>
       </section>
     </template>
-  </div>
+  </AppPage>
 </template>
 
 <script setup lang="ts">
+import AppPage from '@/components/layout/AppPage.vue'
+import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 import { computed, defineComponent, h, onMounted, reactive, ref, watch, type PropType } from 'vue'
 import AdmButton from '@/components/admissions/atoms/AdmButton.vue'
 import AdmField from '@/components/admissions/atoms/AdmField.vue'

@@ -1,8 +1,6 @@
 <template>
-  <section class="operations-section">
-    <router-link to="/settings">← Einstellungen</router-link>
-    <h2>Betriebsstatus</h2>
-    <p>
+  <section class="operations-section settings-section">
+    <p class="section-intro">
       Version, letzte Sicherung und Hintergrundaufgaben dieser Installation. Die Anzeige ist nur
       lesend; Änderungen erfolgen auf dem Server mit <code>jfctl</code>.
     </p>
@@ -116,21 +114,25 @@ onMounted(load)
 
 <style scoped>
 .operations-section {
-  max-width: 850px;
-  padding: 1.5rem;
+  gap: var(--jf-space-2);
 }
 p {
-  line-height: 1.65;
+  margin: 0;
+  line-height: var(--jf-leading-normal);
+}
+.section-intro {
+  color: var(--jf-color-text-muted);
 }
 .operations-facts {
   display: grid;
   grid-template-columns: minmax(10rem, max-content) 1fr;
-  gap: 0.75rem 1.5rem;
-  margin: 1.5rem 0;
-  padding: 1.25rem;
-  background: var(--p-content-background);
-  border: 1px solid var(--p-content-border-color);
-  border-radius: 12px;
+  gap: var(--jf-space-1-5) var(--jf-space-3);
+  margin: 0;
+  padding: var(--jf-space-3);
+  background: var(--jf-color-card);
+  border: 1px solid var(--jf-color-border);
+  border-radius: var(--jf-radius-lg);
+  box-shadow: var(--jf-shadow-sm);
 }
 .operations-facts dt {
   font-weight: 600;

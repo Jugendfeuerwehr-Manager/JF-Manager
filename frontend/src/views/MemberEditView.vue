@@ -1,34 +1,27 @@
 <template>
-  <div class="member-edit">
+  <AppPage class="member-edit">
     <StateView v-if="loading" kind="loading" title="Mitglied wird geladen …" />
 
     <template v-else>
-      <nav aria-label="Brotkrumen" class="breadcrumb">
-        <router-link to="/members">Mitglieder</router-link>
-        <i class="pi pi-angle-right" aria-hidden="true"></i>
-        <template v-if="isEditMode">
-          <router-link :to="`/members/${memberId}`">{{ displayName }}</router-link>
-          <i class="pi pi-angle-right" aria-hidden="true"></i>
-          <span aria-current="page">Bearbeiten</span>
+      <OverviewHeader
+        :title="isEditMode ? 'Mitglied bearbeiten' : 'Mitglied anlegen'"
+        :subtitle="isEditMode ? displayName : undefined"
+        :back-to="isEditMode ? `/members/${memberId}` : '/members'"
+        :back-label="isEditMode ? 'Mitglied' : 'Mitglieder'"
+      >
+        <template #leading>
+          <PrivateAvatar
+            :image="avatarPreview || formData.avatar_url"
+            :label="avatarPreview || formData.avatar_url ? undefined : initials"
+            shape="circle"
+            class="edit-head__avatar"
+          />
         </template>
-        <span v-else aria-current="page">Neu</span>
-      </nav>
-
-      <header class="edit-head">
-        <PrivateAvatar
-          :image="avatarPreview || formData.avatar_url"
-          :label="avatarPreview || formData.avatar_url ? undefined : initials"
-          shape="circle"
-          class="edit-head__avatar"
-        />
-        <div class="edit-head__text">
-          <h1>{{ isEditMode ? 'Mitglied bearbeiten' : 'Mitglied anlegen' }}</h1>
-          <div class="edit-head__badges">
-            <MemberStatusBadge v-if="selectedStatus" :status="selectedStatus" />
-            <StatusBadge v-if="isDirty" severity="warning" icon="pi pi-pencil" label="Ungespeicherte Änderungen" />
-          </div>
-        </div>
-      </header>
+        <template #badge>
+          <MemberStatusBadge v-if="selectedStatus" :status="selectedStatus" />
+          <StatusBadge v-if="isDirty" severity="warning" icon="pi pi-pencil" label="Ungespeicherte Änderungen" />
+        </template>
+      </OverviewHeader>
 
       <div class="edit-layout">
         <nav class="section-nav" aria-label="Abschnitte">
@@ -447,10 +440,12 @@
         </template>
       </div>
     </Dialog>
-  </div>
+  </AppPage>
 </template>
 
 <script setup lang="ts">
+import AppPage from '@/components/layout/AppPage.vue'
+import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 import { ref, reactive, onMounted, onBeforeUnmount, computed, nextTick, toRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useToast } from 'primevue/usetoast'
@@ -961,39 +956,6 @@ onBeforeUnmount(closeCamera)
 .duplicate-notice i { margin-top: 3px; color: var(--jf-color-text-muted); }
 .duplicate-notice p { margin: 2px 0 0; font-size: var(--jf-text-sm); color: var(--jf-color-text-muted); }
 
-.member-edit {
-  display: flex;
-  flex-direction: column;
-  gap: var(--jf-space-2);
-  max-width: 1200px;
-  margin: 0 auto;
-}
-
-.breadcrumb {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--jf-space-1);
-  font-size: var(--jf-text-sm);
-  color: var(--jf-color-text-muted);
-}
-
-.breadcrumb a {
-  color: var(--jf-color-primary);
-  font-weight: var(--jf-weight-semibold);
-  text-decoration: none;
-}
-
-.breadcrumb i {
-  font-size: 0.75rem;
-}
-
-.edit-head {
-  display: flex;
-  align-items: center;
-  gap: var(--jf-space-2);
-}
-
 .edit-head__avatar {
   flex: none;
   width: 56px;
@@ -1006,26 +968,6 @@ onBeforeUnmount(closeCamera)
 
 .app-dark .edit-head__avatar {
   color: var(--p-surface-200);
-}
-
-.edit-head__text {
-  display: flex;
-  flex-direction: column;
-  gap: var(--jf-space-0-5);
-  min-width: 0;
-}
-
-.edit-head h1 {
-  margin: 0;
-  font-size: var(--jf-text-2xl);
-  line-height: var(--jf-leading-tight);
-  letter-spacing: -0.015em;
-}
-
-.edit-head__badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--jf-space-1);
 }
 
 .edit-layout {
@@ -1441,10 +1383,6 @@ onBeforeUnmount(closeCamera)
   .form-card {
     padding: var(--jf-space-2);
     gap: var(--jf-space-2);
-  }
-
-  .edit-head h1 {
-    font-size: var(--jf-text-xl);
   }
 
   .action-bar__status {

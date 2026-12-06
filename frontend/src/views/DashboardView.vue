@@ -1,5 +1,5 @@
 <template>
-  <div class="dashboard">
+  <AppPage class="dashboard">
     <OverviewHeader :eyebrow="eyebrow" :title="greeting" subtitle="Hier siehst du, was in deinem Bereich ansteht." />
 
     <section v-if="kpiTiles.length" class="kpi-grid" aria-label="Kennzahlen">
@@ -128,10 +128,11 @@
       </section>
 
     </div>
-  </div>
+  </AppPage>
 </template>
 
 <script setup lang="ts">
+import AppPage from '@/components/layout/AppPage.vue'
 import { computed, nextTick, onMounted, ref } from 'vue'
 import Button from 'primevue/button'
 import { useAuthStore } from '@/stores/auth'
@@ -358,17 +359,6 @@ onMounted(() => { void inbox.fetchDashboard(); void loadStats() })
 </script>
 
 <style scoped>
-.dashboard {
-  display: flex;
-  flex-direction: column;
-  gap: var(--jf-space-3);
-}
-
-.dashboard :deep(.overview-header) {
-  margin-bottom: 0;
-  padding-bottom: 0;
-}
-
 .kpi-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
