@@ -10,6 +10,8 @@
       </template>
     </OverviewHeader>
 
+    <InventoryContextBar />
+
     <div class="inventory-tabs" role="tablist" aria-label="Inventarbereiche" @keydown.left.prevent="moveTab(-1)" @keydown.right.prevent="moveTab(1)">
       <button
         v-for="(tab, index) in tabs"
@@ -57,6 +59,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import InventoryContextBar from './molecules/InventoryContextBar.vue'
 import Button from 'primevue/button'
 import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 

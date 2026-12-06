@@ -102,7 +102,7 @@ onMounted(async () => {
 .print-page { display: flex; flex-direction: column; gap: var(--jf-space-2); }
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--jf-space-2); }
 .toolbar a { margin-right: auto; }
-.segmented { display: inline-grid; grid-template-columns: repeat(2, auto); background: var(--p-surface-200); border-radius: var(--jf-radius-md); padding: 3px; }
+.segmented { display: inline-grid; grid-template-columns: repeat(2, auto); background: var(--p-content-hover-background); border-radius: var(--jf-radius-md); padding: 3px; }
 .segmented button { font: inherit; border: 0; background: none; padding: 0 var(--jf-space-2); min-height: 2.25rem; border-radius: calc(var(--jf-radius-md) - 2px); cursor: pointer; color: inherit; }
 .segmented .active { background: var(--jf-color-card); font-weight: var(--jf-weight-semibold); }
 .hint { margin: 0; color: var(--jf-color-text-muted); }

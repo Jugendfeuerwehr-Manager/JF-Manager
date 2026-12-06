@@ -254,10 +254,12 @@ X_FRAME_OPTIONS = "DENY"
 # api_tests.test_csp_policy). PrimeVue and Monaco inject <style> elements and
 # sanitized rich text keeps style attributes, hence 'unsafe-inline' for styles
 # only. blob: covers PDF/image previews of private files and Redoc's worker.
+# 'wasm-unsafe-eval' allows compiling WebAssembly only (no JavaScript eval):
+# the bundled barcode reader needs it where the browser has no BarcodeDetector (iOS).
 CSP_REPORT_ONLY = _env_flag("CSP_REPORT_ONLY", False)
 CSP_DIRECTIVES = {
     "default-src": ["'self'"],
-    "script-src": ["'self'"],
+    "script-src": ["'self'", "'wasm-unsafe-eval'"],
     "style-src": ["'self'", "'unsafe-inline'"],
     "img-src": ["'self'", "data:", "blob:"],
     "font-src": ["'self'", "data:"],

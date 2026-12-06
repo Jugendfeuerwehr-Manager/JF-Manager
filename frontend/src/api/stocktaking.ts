@@ -46,6 +46,7 @@ export const stocktakingApi = {
     apiClient.post<RecordedLine>(url(id, `lines/${lineId}/resolve/`), data),
   book: (id: number) => apiClient.post<StockCount>(url(id, 'book/')),
   cancel: (id: number) => apiClient.post<StockCount>(url(id, 'cancel/')),
+  remove: (id: number) => apiClient.delete<void>(url(id)),
   locationLabels: (id: number) =>
     apiClient.get<PaginatedResponse<LocationLabel>>(url(id, 'location-labels/'), { params: { limit: 1000 } }),
 }

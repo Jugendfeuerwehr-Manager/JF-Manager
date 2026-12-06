@@ -1,4 +1,5 @@
 from django.db.models import Q
+from rest_framework.exceptions import PermissionDenied, ValidationError
 
 
 def is_org_wide_user(user) -> bool:
@@ -69,19 +70,35 @@ def is_location_allowed_for_item_department(location, item_department_id: int | 
 
     Allowed are the department's own locations, central storage locations
     (``department=NULL``) and locations another department shared with it.
-    Personal locations of members stay limited to their own or no department.
-    Central items stay on central locations.
+    A member's personal location serves every department the member belongs
+    to, so a member shared with a second department keeps one location for
+    the material of both. Central items stay on central locations.
     """
     location_department_id = getattr(location, "department_id", None)
     if location_department_id == item_department_id:
         return True
     if getattr(location, "is_member", False):
-        return location_department_id is None
+        if location_department_id is None:
+            return True
+        return item_department_id is not None and item_department_id in personal_location_department_ids(location)
     if item_department_id is None:
         return False
     if location_department_id is None:
         return True
     return location.shared_with.filter(pk=item_department_id).exists()
+
+
+def personal_location_department_ids(location) -> set[int]:
+    """Departments a personal location serves: its own and every department of its member."""
+    ids = {location.department_id} if location.department_id is not None else set()
+    if location.member_id is not None:
+        ids |= set(location.member.departments.values_list("id", flat=True))
+    return ids
+
+
+def personal_locations_q(department_ids) -> Q:
+    """Personal locations of members who belong to one of the departments."""
+    return Q(is_member=True) & (Q(department_id__in=department_ids) | Q(member__departments__in=department_ids))
 
 
 def usable_locations_q(department_id: int, prefix: str = "") -> Q:
@@ -129,3 +146,31 @@ def filter_item_department_queryset_for_user(qs, user, permission):
             item_variant__isnull=False, item_variant__parent_item__department__isnull=True
         )
     return qs.filter(visible)
+
+
+def requested_department_id(request) -> int | None:
+    """The active department context (``?department=``) of a read, validated like the scope mixin.
+
+    It only narrows what is shown; it never widens rights.
+    """
+    raw = request.query_params.get("department")
+    if not raw:
+        return None
+    try:
+        department_id = int(raw)
+    except (TypeError, ValueError) as exc:
+        raise ValidationError({"department": "Ungültiger Wert – muss eine Zahl sein."}) from exc
+    if not is_org_wide_user(request.user) and department_id not in get_user_department_ids(request.user):
+        raise PermissionDenied("Sie haben keinen Zugriff auf die angeforderte Abteilung.")
+    return department_id
+
+
+def narrow_to_department_material(qs, request):
+    """Limit stock/transaction rows to the active department's and central material."""
+    department_id = requested_department_id(request)
+    if department_id is None:
+        return qs
+    central = Q(item__isnull=False, item__department__isnull=True) | Q(
+        item_variant__isnull=False, item_variant__parent_item__department__isnull=True
+    )
+    return qs.filter(department_material_q(department_id) | central)

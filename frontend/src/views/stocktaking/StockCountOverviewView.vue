@@ -1,5 +1,5 @@
 <template>
-  <div class="count-page">
+  <div class="count-page" :class="{ 'count-page--desk': isDesk }">
     <CountScreenHeader
       :title="count?.title ?? 'Inventur'"
       :kicker="count?.department_name ? `Inventur · ${count.department_name}` : 'Inventur'"
@@ -36,7 +36,15 @@
       </nav>
 
       <template v-if="mode === 'ort'">
-        <RouterLink v-if="nextArea && count.status === 'open'" class="cta" :to="{ name: 'stocktaking-area', params: { id: count.id, areaId: nextArea.id } }">
+        <RouterLink v-if="isDesk && count.status === 'open'" class="cta" :to="{ name: 'stocktaking-desk', params: { id: count.id } }">
+          <span class="cta__text">
+            <small>Am PC zählen</small>
+            <strong>Zählplatz öffnen</strong>
+            <small>Artikel suchen oder Barcode scannen, Menge per Tastatur</small>
+          </span>
+          <i class="pi pi-chevron-right" aria-hidden="true"></i>
+        </RouterLink>
+        <RouterLink v-else-if="nextArea && count.status === 'open'" class="cta" :to="{ name: 'stocktaking-area', params: { id: count.id, areaId: nextArea.id } }">
           <span class="cta__text">
             <small>{{ nextArea.counted ? 'Weiter zählen' : 'Als Nächstes zählen' }}</small>
             <strong>{{ areaName(nextArea) }}</strong>
@@ -112,11 +120,13 @@
         </template>
       </template>
 
-      <section v-if="count.can_book" class="card lead">
+      <section v-if="count.can_book || count.can_delete" class="card lead">
         <h2>Leitung</h2>
-        <RouterLink :to="{ name: 'stocktaking-review', params: { id: count.id } }"><i class="pi pi-check-square" aria-hidden="true"></i> Prüfen &amp; buchen</RouterLink>
-        <RouterLink :to="{ name: 'stocktaking-desk', params: { id: count.id } }"><i class="pi pi-desktop" aria-hidden="true"></i> Zählplatz am PC (Tastatur)</RouterLink>
-        <RouterLink :to="{ name: 'stocktaking-print', params: { id: count.id } }"><i class="pi pi-print" aria-hidden="true"></i> Etiketten &amp; Zähllisten drucken</RouterLink>
+        <RouterLink v-if="count.can_book" :to="{ name: 'stocktaking-review', params: { id: count.id } }"><i class="pi pi-check-square" aria-hidden="true"></i> Prüfen &amp; buchen</RouterLink>
+        <RouterLink v-if="count.can_book" :to="{ name: 'stocktaking-print', params: { id: count.id } }"><i class="pi pi-print" aria-hidden="true"></i> Etiketten &amp; Zähllisten drucken</RouterLink>
+        <button v-if="count.can_delete" type="button" class="lead__danger" @click="confirmDelete">
+          <i class="pi pi-trash" aria-hidden="true"></i> Inventur löschen
+        </button>
       </section>
     </main>
     <ProgressSpinner v-else-if="store.loading" class="spinner" />
@@ -126,15 +136,20 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import Message from 'primevue/message'
 import ProgressSpinner from 'primevue/progressspinner'
+import { useConfirm } from 'primevue/useconfirm'
 import CountScreenHeader from '@/components/stocktaking/molecules/CountScreenHeader.vue'
+import { useDeskSetup } from '@/composables/useDeskSetup'
 import { useStocktakingStore } from '@/stores/stocktaking'
 import { useAuthStore } from '@/stores/auth'
 import type { StockCountArea, StockCountArticle } from '@/types/stocktaking'
 
 const route = useRoute()
+const router = useRouter()
+const confirm = useConfirm()
+const { isDesk } = useDeskSetup()
 const store = useStocktakingStore()
 const auth = useAuthStore()
 const countId = computed(() => Number(route.params.id))
@@ -199,6 +214,22 @@ function articleAvatarClass(article: StockCountArticle) {
   if (article.assigned_to === myId.value) return 'avatar--me'
   if (article.assigned_to) return 'avatar--other'
   return 'avatar--free'
+}
+
+function confirmDelete() {
+  const current = count.value
+  if (!current) return
+  confirm.require({
+    header: 'Inventur löschen?',
+    message: `„${current.title}“ wird mit allen bisherigen Zählungen gelöscht. Der Bestand ändert sich dadurch nicht.`,
+    icon: 'pi pi-exclamation-triangle',
+    acceptLabel: 'Löschen',
+    rejectLabel: 'Abbrechen',
+    acceptClass: 'p-button-danger',
+    accept: async () => {
+      if (await store.deleteCount(current.id)) await router.push({ name: 'stocktaking-list' })
+    },
+  })
 }
 
 async function refresh(quiet = false) {

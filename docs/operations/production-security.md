@@ -45,13 +45,14 @@ Nginx verwirft geerbte `add_header`-Angaben in jedem Block, der eigene setzt. Ne
 ### Richtlinie
 
 ```text
-default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:;
+default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:;
 font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob:;
 manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';
 report-uri /api/v1/security/csp-report/
 ```
 
 - Skripte nur vom eigenen Ursprung, kein `unsafe-inline`, kein `unsafe-eval`. Monaco-Editor und seine Worker sind mitgebündelt; keine Inhalte von Fremd-CDNs.
+- `'wasm-unsafe-eval'` erlaubt nur das Übersetzen von WebAssembly, kein JavaScript-`eval`. Der Barcode-Leser (zxing-wasm) braucht es auf Geräten ohne eingebauten `BarcodeDetector` (iPhone/iPad); seine `.wasm`-Datei wird vom eigenen Server geladen, nicht von einem CDN.
 - `'unsafe-inline'` nur für Styles: PrimeVue und Monaco erzeugen `<style>`-Elemente zur Laufzeit, bereinigter Rich Text behält `style`-Attribute. Eine Nonce bräuchte eine Nonce je Antwort in der von Nginx ausgelieferten `index.html` und deckte die `style`-Attribute nicht ab.
 - `data:`/`blob:` für eingebettete Bilder und Schriften sowie die Vorschau privater Dateien (PDF, Bilder) und Worker.
 - Die Richtlinie steht zweimal: `CSP_DIRECTIVES` in `backend/jf_manager_backend/settings.py` und `$jf_csp_policy` in `frontend/nginx.conf`. Der Test `api_tests.test_csp_policy` prüft, dass beide gleich sind.

@@ -4,6 +4,25 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+### Neu
+
+- **Scanner auf iPhone und iPad:** Die Kamera-Scanfunktion der Inventur liest Etiketten und Artikelcodes jetzt auch in Safari. Wo der Browser keinen eingebauten Barcode-Leser hat, lädt die Anwendung einen mitgelieferten Leser (WebAssembly) vom eigenen Server. Die Content-Security-Policy erlaubt dafür `'wasm-unsafe-eval'` (nur WebAssembly, kein JavaScript-`eval`).
+- **Inventur löschen:** Administratoren können eine nicht gebuchte Inventur samt Zählungen löschen. Gebuchte Inventuren bleiben erhalten.
+- **Inventar zeigt seinen Kontext:** Über dem Inventar steht, welches Inventar gezeigt wird und wer wofür zuständig ist. In der Lagerortliste sind zentrale, fremde und geteilte Lagerorte markiert.
+- **Inventur am PC:** Die Inventur erkennt einen PC-Arbeitsplatz selbst, öffnet dort den Zählplatz und nutzt die Bildschirmbreite.
+
+### Geändert
+
+- **Rücknahme an den Ausgabeort:** Zurückgegebene Artikel gehen standardmäßig an den Lagerort, aus dem sie ausgegeben wurden, statt an den alphabetisch ersten Lagerort (bisher oft „Ausgeliehen“). Ordner, die nur persönliche Lagerorte gruppieren, stehen nicht mehr als Ziel zur Wahl.
+- **Mitglieder in mehreren Abteilungen:** Ein Mitglied hat einen persönlichen Lagerort für alle seine Abteilungen. Jede dieser Abteilungen kann dort ihr Material ausgeben und zurücknehmen.
+- **Abteilungswechsler:** Bestand und Verlauf zeigen bei gewählter Abteilung nur deren und zentrales Material, wie Artikel und Lagerorte schon bisher.
+
+### Behoben
+
+- **Bestand unvollständig:** Nach dem Wechsel der Abteilung lud die Lagerortansicht nur die ersten 100 Bestandszeilen; Summen wie „Kleiderkammer 69 statt 95“ waren zu niedrig. Listen werden jetzt immer vollständig und in fester Reihenfolge geladen.
+- **Dark Mode der Inventur:** Umschalter, Listen, Rahmen und Links nutzen die Farben des dunklen Designs.
+- **Inventar-Übersicht:** „Letzte Buchungen“ zeigt die letzten Buchungen auch ohne vorherigen Besuch im Verlauf.
+
 ## [3.5.1] – 2026-12-05
 
 3.5.0 wurde nicht veröffentlicht: Der Release-Build ist an der Sicherheitsprüfung gescheitert. 3.5.1 enthält alles, was für 3.5.0 vorgesehen war, und die Korrekturen dazu.
