@@ -6,6 +6,7 @@ from datetime import date
 from io import BytesIO
 
 import openpyxl
+from django.db import transaction
 from django.db.models import ProtectedError, Q
 from django.http import HttpResponse
 from django_filters.rest_framework import DjangoFilterBackend
@@ -181,6 +182,32 @@ class MemberViewSet(ExportAuditMixin, DepartmentScopeViewSetMixin, viewsets.Mode
         if any(not self._has_right_in_department(self.request.user, permission, pk) for pk in new_ids ^ old_ids):
             raise ValidationError({"departments": "Keine Schreibberechtigung für diese Abteilungszuordnung."})
 
+    @staticmethod
+    def _movement_input(serializer):
+        """Take the annual-report choices (and the leave date) out before the member is saved.
+
+        The leave date goes through ``lifecycle.sync_exit`` like the leave dialog, so the form
+        logs the exit with kind and reason instead of a bare date.
+        """
+        data = serializer.validated_data
+        movement = {field: data.pop(field) for field in MemberCreateUpdateSerializer.MOVEMENT_FIELDS if field in data}
+        if "left_at" in data:
+            movement["left_at"] = data.pop("left_at")
+        return movement
+
+    def _record_exit_from_form(self, member, movement):
+        from membership.services import lifecycle
+
+        if "left_at" not in movement:
+            return
+        lifecycle.sync_exit(
+            member,
+            left_at=movement["left_at"],
+            kind=movement.get("exit_kind"),
+            exit_reason=movement.get("exit_reason") or "",
+            by=self.request.user,
+        )
+
     def perform_update(self, serializer):
         from membership.services import lifecycle
         from portal.self_records import log_self_change, snapshot
@@ -188,18 +215,26 @@ class MemberViewSet(ExportAuditMixin, DepartmentScopeViewSetMixin, viewsets.Mode
         self._validate_department_changes(serializer)
         before = snapshot(serializer.instance)
         previous_status = serializer.instance.status
+        previous_joined = serializer.instance.joined
         previous_departments = set(serializer.instance.departments.values_list("id", flat=True))
-        instance = serializer.save()
+        movement = self._movement_input(serializer)
+        # Member and movements belong together: a rejected leave date must not keep the other changes.
+        with transaction.atomic():
+            instance = serializer.save()
+            lifecycle.record_stage_change(instance, from_status=previous_status, by=self.request.user)
+            departments = set(instance.departments.values_list("id", flat=True))
+            lifecycle.record_department_changes(
+                instance,
+                added=departments - previous_departments,
+                removed=previous_departments - departments,
+                by=self.request.user,
+            )
+            lifecycle.record_join_date(
+                instance, previous_joined=previous_joined, kind=movement.get("join_kind"), by=self.request.user
+            )
+            self._record_exit_from_form(instance, movement)
         # PORTAL-04 (E14): linked staff edit their own record directly, logged as "Eigenänderung".
         log_self_change(self.request.user, instance, before)
-        lifecycle.record_stage_change(instance, from_status=previous_status, by=self.request.user)
-        departments = set(instance.departments.values_list("id", flat=True))
-        lifecycle.record_department_changes(
-            instance,
-            added=departments - previous_departments,
-            removed=previous_departments - departments,
-            by=self.request.user,
-        )
 
     @extend_schema(summary="Change log of the member (portal requests and own changes)")
     @action(detail=True, methods=["get"], url_path="change-log")
@@ -212,7 +247,13 @@ class MemberViewSet(ExportAuditMixin, DepartmentScopeViewSetMixin, viewsets.Mode
     def perform_create(self, serializer):
         """Auto-assign department on create for dept-scoped users."""
         self._validate_department_changes(serializer)
-        instance = serializer.save()
+        movement = self._movement_input(serializer)
+        with transaction.atomic():
+            instance = serializer.save()
+            self._assign_department(instance)
+            self._record_admission(instance, movement)
+
+    def _assign_department(self, instance):
         user = self.request.user
         requested_dept = self._resolve_requested_department(user)
         if requested_dept is not None:
@@ -233,15 +274,22 @@ class MemberViewSet(ExportAuditMixin, DepartmentScopeViewSetMixin, viewsets.Mode
                     instance.departments.add(dept)
                 except Department.DoesNotExist:
                     pass
-        self._record_admission(instance)
 
-    def _record_admission(self, member):
-        """A member created with a join date counts as a new joiner from that day."""
+    def _record_admission(self, member, movement):
+        """A member created with a join date joins on that day, as new unless the form says otherwise.
+
+        Former members entered later also get their exit, so both count in the right year.
+        """
         from membership.services import lifecycle
 
-        if member.joined is None:
-            return
-        lifecycle.admit(member, on=member.joined, by=self.request.user)
+        if member.joined is not None:
+            lifecycle.admit(
+                member,
+                on=member.joined,
+                kind=movement.get("join_kind") or MembershipEvent.Kind.JOINED_NEW,
+                by=self.request.user,
+            )
+        self._record_exit_from_form(member, movement)
 
     def get_serializer_class(self):
         if self.action == "list":

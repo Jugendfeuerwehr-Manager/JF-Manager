@@ -97,7 +97,37 @@
           Vorjahr ({{ year - 1 }}): {{ data.previous.m }} m · {{ data.previous.w }} w · {{ data.previous.d }} d =
           {{ data.previous.total }}
           <span class="report__hint">({{ data.previous.source === 'snapshot' ? 'festgeschriebene Meldung' : 'aus den Daten berechnet' }})</span>
+          <template v-if="data.movement_details">
+            · <button type="button" class="report__link" @click="tab = 'trace'">Wer zählt in welcher Zeile?</button>
+          </template>
         </p>
+      </section>
+
+      <section v-else-if="tab === 'trace'" class="adm-card" aria-label="Nachweis der Zu- und Abgänge">
+        <p v-if="!data.movement_details" class="adm-page__lead">
+          Festgeschriebene Meldungen enthalten nur die Zahlen, keine Namen. Den Verlauf zeigt jedes Mitglied selbst.
+        </p>
+        <template v-else>
+          <p class="adm-page__lead">
+            Jede Zahl der Zu- und Abgänge mit dem Mitglied dahinter. Ändern lässt sie sich im Mitglied: Zugangs- und
+            Abgangsart im Bearbeiten-Dialog, Datum und Grund im Mitgliedschaftsverlauf.
+          </p>
+          <div v-for="row in data.movements" :key="row.key" class="report__trace">
+            <h2 class="report__trace-title">{{ row.label }} <span class="report__hint">({{ row.total }})</span></h2>
+            <p v-if="!data.movement_details[row.key]?.length" class="report__hint">Keine.</p>
+            <ul v-else class="report__trace-list">
+              <li v-for="line in data.movement_details[row.key]" :key="`${line.member}-${line.date}-${line.event}`">
+                <time :datetime="line.date">{{ formatDate(line.date) }}</time>
+                <RouterLink :to="`/members/${line.member}`">{{ line.name }}</RouterLink>
+                <span class="report__hint">{{ line.gender }}</span>
+                <span v-if="line.exit_reason" class="report__hint">Grund: {{ EXIT_REASON_LABELS[line.exit_reason] }}</span>
+                <span v-if="line.source === 'implicit'" class="adm-badge" data-state="deferred" title="Kein Ereignis erfasst: die Meldung zählt das Datum aus den Mitgliedsdaten">
+                  nur Datum, ohne Ereignis
+                </span>
+              </li>
+            </ul>
+          </div>
+        </template>
       </section>
 
       <section v-else-if="tab === 'age'" class="adm-table-wrap" aria-label="Altersstruktur">
@@ -174,11 +204,12 @@ import '@/components/admissions/atoms/admPage.css'
 import { useAnnualReportStore } from '@/stores/annualReport'
 import { useAuthStore } from '@/stores/auth'
 import { useDepartmentsStore } from '@/stores/departments'
-import type { GenderCounts, StatisticsProfile } from '@/types/membership'
+import { EXIT_REASON_LABELS, type GenderCounts, type StatisticsProfile } from '@/types/membership'
 
 const GENDERS = ['m', 'w', 'd'] as const
 const TABS = [
   { value: 'members', label: 'Mitglieder' },
+  { value: 'trace', label: 'Nachweis' },
   { value: 'age', label: 'Altersstruktur' },
   { value: 'activities', label: 'Aktivitäten' },
   { value: 'warnings', label: 'Hinweise' },
@@ -396,6 +427,37 @@ onMounted(load)
   align-items: center;
   gap: var(--jf-space-1);
   margin-bottom: var(--jf-space-1);
+}
+
+.report__trace + .report__trace {
+  margin-top: var(--jf-space-2);
+}
+
+.report__trace-title {
+  margin: 0 0 var(--jf-space-1);
+  font-size: 1rem;
+  font-weight: var(--jf-weight-semibold);
+}
+
+.report__trace-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jf-space-0-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.report__trace-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--jf-space-1);
+}
+
+.report__trace-list time {
+  min-width: 6rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .report__warnings {

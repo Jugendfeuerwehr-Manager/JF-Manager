@@ -6,6 +6,7 @@ from rest_framework import serializers
 
 from jf_manager_backend.media_fields import PrivateAvatarField
 from jf_manager_backend.private_media import private_media_url
+from membership.models import MembershipEvent
 
 from .field_access import MemberFieldAccessMixin
 from .models import Attachment, Event, EventType, Group, Member, Parent, Status
@@ -160,6 +161,7 @@ class MemberDetailSerializer(MemberFieldAccessMixin, serializers.ModelSerializer
     avatar_url = serializers.SerializerMethodField()
     has_health_notes = serializers.SerializerMethodField()
     anonymize_due = serializers.SerializerMethodField()
+    movement = serializers.SerializerMethodField()
 
     class Meta:
         model = Member
@@ -194,6 +196,7 @@ class MemberDetailSerializer(MemberFieldAccessMixin, serializers.ModelSerializer
             "departments",
             "has_health_notes",
             "anonymize_due",
+            "movement",
             "extra_fields",
         ]
         read_only_fields = ["id", "age", "full_name", "parents", "avatar_url", "anonymized_at"]
@@ -213,6 +216,30 @@ class MemberDetailSerializer(MemberFieldAccessMixin, serializers.ModelSerializer
 
         return anonymize_due(obj)
 
+    @extend_schema_field(
+        {
+            "type": "object",
+            "properties": {
+                "join_kind": {"type": "string", "nullable": True},
+                "exit_kind": {"type": "string", "nullable": True},
+                "exit_reason": {"type": "string"},
+            },
+        }
+    )
+    def get_movement(self, obj):
+        """How join and leave date count in the annual report, to prefill the member form."""
+        from membership.services.lifecycle import current_exit
+
+        join = None
+        if obj.joined is not None:
+            join = obj.membership_events.filter(kind__in=MembershipEvent.JOIN_KINDS, date=obj.joined).first()
+        leave = current_exit(obj)
+        return {
+            "join_kind": join.kind if join else None,
+            "exit_kind": leave.kind if leave else None,
+            "exit_reason": leave.exit_reason if leave else "",
+        }
+
     def get_parents(self, obj):
         return visible_parent_data(obj, self.context, self.root.instance)
 
@@ -230,9 +257,26 @@ class ExtraFieldsField(serializers.JSONField):
 
 
 class MemberCreateUpdateSerializer(MemberFieldAccessMixin, serializers.ModelSerializer):
+    """Serializer for create/update operations.
+
+    ``join_kind``, ``exit_kind`` and ``exit_reason`` are no member fields: they say how the
+    join and leave date count in the annual report. The viewset hands them to
+    ``membership.services.lifecycle`` and leaves them out of the member itself.
+    """
+
+    MOVEMENT_FIELDS = ("join_kind", "exit_kind", "exit_reason")
+
     avatar = PrivateAvatarField(kind="member-avatar", required=False, allow_null=True)
     extra_fields = ExtraFieldsField(required=False)
-    """Serializer for create/update operations"""
+    join_kind = serializers.ChoiceField(
+        choices=[(kind.value, kind.label) for kind in MembershipEvent.JOIN_KINDS], required=False, write_only=True
+    )
+    exit_kind = serializers.ChoiceField(
+        choices=[(kind.value, kind.label) for kind in MembershipEvent.EXIT_KINDS], required=False, write_only=True
+    )
+    exit_reason = serializers.ChoiceField(
+        choices=MembershipEvent.ExitReason.choices, required=False, allow_blank=True, write_only=True
+    )
 
     def validate(self, attrs):
         attrs = super().validate(attrs)
@@ -307,6 +351,9 @@ class MemberCreateUpdateSerializer(MemberFieldAccessMixin, serializers.ModelSeri
             "avatar",
             "departments",
             "extra_fields",
+            "join_kind",
+            "exit_kind",
+            "exit_reason",
         ]
         read_only_fields = ["id"]
 
