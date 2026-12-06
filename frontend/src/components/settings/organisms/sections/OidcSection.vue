@@ -1,20 +1,5 @@
 <template>
   <div class="settings-section">
-    <div class="settings-section__header">
-      <Button
-        v-if="isMobile"
-        icon="pi pi-arrow-left"
-        text
-        size="small"
-        class="settings-section__back"
-        label="Einstellungen"
-        @click="router.push('/settings')"
-      />
-      <div>
-        <h2 class="settings-section__title">OIDC / SSO</h2>
-        <p class="settings-section__description">Single Sign-On via OpenID Connect</p>
-      </div>
-    </div>
     <OidcSettingsForm
       :settings="settingsStore.oidc"
       :can-edit="settingsStore.canChangeCategory('oidc')"
@@ -26,18 +11,13 @@
 
 <script setup lang="ts">
 import { onMounted } from 'vue'
-import { useRouter } from 'vue-router'
 import { useToast } from 'primevue/usetoast'
-import Button from 'primevue/button'
 import { useSettingsStore } from '@/stores/settings'
 import OidcSettingsForm from '../../molecules/OidcSettingsForm.vue'
 import type { OIDCSettings } from '@/types/oidc'
-import { useMobile } from '@/composables/useMobile'
 
 const settingsStore = useSettingsStore()
 const toast = useToast()
-const router = useRouter()
-const { isMobile } = useMobile()
 
 onMounted(async () => {
   if (!settingsStore.oidc) {

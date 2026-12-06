@@ -1,9 +1,9 @@
 <template>
-  <div class="orders-analytics-view">
-    <h2 class="mb-4">Bestellungen - Statistiken</h2>
+  <AppPage class="orders-analytics-view">
+    <OverviewHeader title="Bestellstatistik" subtitle="Bestellungen nach Status, Zeitraum und Artikeln" :back-to="{ name: 'orders' }" back-label="Bestellungen" />
 
     <!-- Key Metrics -->
-    <div class="grid mb-4">
+    <div class="grid">
       <div class="col-12 md:col-3">
         <Card>
           <template #content>
@@ -137,10 +137,12 @@
         </DataTable>
       </template>
     </Card>
-  </div>
+  </AppPage>
 </template>
 
 <script setup lang="ts">
+import AppPage from '@/components/layout/AppPage.vue'
+import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 import { ref, computed, onMounted } from 'vue'
 import Card from 'primevue/card'
 import Button from 'primevue/button'
@@ -214,9 +216,4 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.orders-analytics-view {
-  padding: 1rem;
-  max-width: 1400px;
-  margin: 0 auto;
-}
 </style>

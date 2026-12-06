@@ -1,11 +1,8 @@
 <template>
-  <div class="admin-view p-3 md:p-4">
-    <div class="mb-4">
-      <h1 class="text-3xl font-bold m-0">Benutzerverwaltung</h1>
-      <p class="text-color-secondary mt-1 mb-0">Benutzer, Gruppen und Berechtigungen verwalten</p>
-    </div>
+  <AppPage class="admin-view">
+    <OverviewHeader title="Benutzerverwaltung" subtitle="Benutzer, Gruppen und Berechtigungen verwalten" />
 
-    <p v-if="!authStore.hasPerm('users.change_customuser')" role="status" class="mb-3 text-color-secondary">Lesemodus: Für Änderungen sind die jeweiligen Verwaltungsrechte erforderlich.</p>
+    <p v-if="!authStore.hasPerm('users.change_customuser')" role="status" class="read-only-note">Lesemodus: Für Änderungen sind die jeweiligen Verwaltungsrechte erforderlich.</p>
 
     <TabView v-model:activeIndex="activeTab" lazy>
       <TabPanel value="0">
@@ -33,10 +30,12 @@
       </TabPanel>
     </TabView>
 
-  </div>
+  </AppPage>
 </template>
 
 <script setup lang="ts">
+import AppPage from '@/components/layout/AppPage.vue'
+import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 import { ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
@@ -58,8 +57,8 @@ import DepartmentsPanel from '@/components/admin/organisms/DepartmentsPanel.vue'
 </script>
 
 <style scoped>
-.admin-view {
-  max-width: 1400px;
-  margin: 0 auto;
+.read-only-note {
+  margin: 0;
+  color: var(--jf-color-text-muted);
 }
 </style>

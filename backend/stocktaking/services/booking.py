@@ -195,3 +195,15 @@ def cancel(count: StockCount, *, by):
     count.closed_by = by
     count.save(update_fields=["status", "closed_at", "closed_by"])
     return count
+
+
+@transaction.atomic
+def delete(count: StockCount) -> None:
+    """Remove a count that never changed stock, e.g. one started by mistake or abandoned.
+
+    A booked count stays: it is the record behind its corrections.
+    """
+    count = StockCount.objects.select_for_update().get(pk=count.pk)
+    if count.status == StockCount.Status.BOOKED or count.bookings.exists():
+        raise ValidationError("Eine gebuchte Inventur bleibt als Nachweis erhalten und kann nicht gelöscht werden.")
+    count.delete()

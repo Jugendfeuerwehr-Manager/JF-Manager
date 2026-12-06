@@ -1,12 +1,12 @@
 <template>
-  <main class="role-admin p-3 md:p-4">
-    <header class="mb-4">
-      <h1 class="text-3xl font-bold m-0">Rollenvorlagen</h1>
-      <p class="text-color-secondary">Vergleiche Soll- und Ist-Rechte. Änderungen an Gruppenrechten wirken direkt auf zugewiesene Konten.</p>
-      <Button v-if="canDuplicate" label="Neue Rolle" icon="pi pi-plus" @click="openCreate" />
-    </header>
+  <AppPage class="role-admin">
+    <OverviewHeader title="Rollenvorlagen" subtitle="Vergleiche Soll- und Ist-Rechte. Änderungen an Gruppenrechten wirken direkt auf zugewiesene Konten.">
+      <template v-if="canDuplicate" #actions>
+        <Button label="Neue Rolle" icon="pi pi-plus" @click="openCreate" />
+      </template>
+    </OverviewHeader>
 
-    <Message v-if="pageError" severity="error" :closable="false" class="mb-3">{{ pageError }}</Message>
+    <Message v-if="pageError" severity="error" :closable="false">{{ pageError }}</Message>
     <div v-if="loading" class="flex justify-content-center p-5"><ProgressSpinner /></div>
     <Message v-else-if="!templates.length && !pageError" severity="info" :closable="false">Keine Rollenvorlagen gefunden.</Message>
 
@@ -103,10 +103,12 @@
         <div class="actions"><Button label="Abbrechen" severity="secondary" type="button" @click="duplicateVisible = false" /><Button :label="creating ? 'Rolle anlegen' : 'Kopie anlegen'" type="submit" :loading="saving" :disabled="catalogLoading" /></div>
       </form>
     </Dialog>
-  </main>
+  </AppPage>
 </template>
 
 <script setup lang="ts">
+import AppPage from '@/components/layout/AppPage.vue'
+import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { roleTemplatesApi } from '@/api/role-templates'

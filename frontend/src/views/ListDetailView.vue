@@ -1,11 +1,11 @@
 <template>
-  <div class="list-detail">
+  <AppPage class="list-detail">
     <StateView v-if="store.loading && !store.currentList" kind="loading" title="Liste wird geladen …" />
 
     <template v-else-if="store.currentList">
       <header class="list-head">
         <div class="list-head__top">
-          <router-link :to="{ name: 'lists' }" class="back-link"><i class="pi pi-arrow-left" aria-hidden="true"></i>Listen</router-link>
+          <PageBackLink :to="{ name: 'lists' }" label="Listen" />
           <SaveStateIndicator :state="saveState" />
         </div>
         <div class="list-head__main">
@@ -225,10 +225,12 @@
       :extra-default-columns="['list_checked', 'list_notes']"
       @export="handleExportExcel"
     />
-  </div>
+  </AppPage>
 </template>
 
 <script setup lang="ts">
+import AppPage from '@/components/layout/AppPage.vue'
+import PageBackLink from '@/components/layout/PageBackLink.vue'
 import { useAuthStore } from '@/stores/auth'
 import { canExport } from '@/utils/exportPermission'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
@@ -670,14 +672,6 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.list-detail {
-  display: flex;
-  flex-direction: column;
-  gap: var(--jf-space-2);
-  max-width: 960px;
-  margin: 0 auto;
-}
-
 .list-head {
   display: flex;
   flex-direction: column;
@@ -689,17 +683,6 @@ onMounted(async () => {
   align-items: center;
   justify-content: space-between;
   gap: var(--jf-space-1);
-}
-
-.back-link {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--jf-space-1);
-  min-height: var(--jf-touch-target);
-  color: var(--jf-color-primary);
-  font-size: var(--jf-text-sm);
-  font-weight: var(--jf-weight-semibold);
-  text-decoration: none;
 }
 
 .list-head__main {

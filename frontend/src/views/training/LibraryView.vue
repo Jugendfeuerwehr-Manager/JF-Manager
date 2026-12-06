@@ -1,35 +1,13 @@
 <template>
-  <div class="library-view">
-    <!-- ── Page header (Groups-style) ── -->
-    <div class="page-header">
-      <div class="header-left">
-        <Button
-          icon="pi pi-arrow-left"
-          text
-          rounded
-          size="small"
-          v-tooltip.bottom="'Zurück'"
-          aria-label="Zurück"
-          @click="router.back()"
-        />
-        <h1 class="page-title">
-          <i class="pi pi-book title-icon"></i>
-          Ausbildungsbibliothek
-        </h1>
-        <Tag
-          :value="`${libraryStore.totalCount} Bausteine`"
-          severity="secondary"
-          class="total-tag"
-        />
-      </div>
-      <div class="header-right">
-        <Button
-          label="Neuer Baustein"
-          icon="pi pi-plus"
-          @click="onCreateNew"
-        />
-      </div>
-    </div>
+  <AppPage class="library-view">
+    <OverviewHeader title="Ausbildungsbibliothek" subtitle="Bausteine, Kategorien und Tags für die Übungsplanung" :back-to="{ name: 'training' }" back-label="Übungsplanung">
+      <template #badge>
+        <Tag :value="`${libraryStore.totalCount} Bausteine`" severity="secondary" />
+      </template>
+      <template #actions>
+        <Button label="Neuer Baustein" icon="pi pi-plus" @click="onCreateNew" />
+      </template>
+    </OverviewHeader>
 
     <!-- ── Tabs ── -->
     <div class="library-tabs-wrap">
@@ -163,12 +141,13 @@
       </Tabs>
     </div>
 
-  </div>
+  </AppPage>
 </template>
 
 <script setup lang="ts">
+import AppPage from '@/components/layout/AppPage.vue'
+import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 import { ref, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import Tabs from 'primevue/tabs'
 import TabList from 'primevue/tablist'
@@ -189,7 +168,6 @@ import { useLibraryStore } from '@/stores/library'
 import { libraryCategoriesApi, libraryTagsApi } from '@/api/training'
 import type { LibraryBlockCategory, LibraryBlockTag, LibraryBlockDetail } from '@/types/training'
 
-const router = useRouter()
 const libraryStore = useLibraryStore()
 const confirm = useConfirm()
 const toast = useToast()
@@ -322,83 +300,16 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-/* ─── Layout ──────────────────────────────────────────────────────────────── */
-.library-view {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  overflow: hidden;
-}
-
-/* ─── Header (mirrors GroupManagementView) ────────────────────────────────── */
-.page-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 1.25rem 1.5rem 1rem;
-  flex-shrink: 0;
-  flex-wrap: wrap;
-}
-
-@media (max-width: 640px) {
-  .page-header {
-    padding: 0.75rem 0.75rem 0.5rem;
-  }
-
-  .page-title {
-    font-size: 1.15rem !important;
-  }
-}
-
-.header-left {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.header-right {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.page-title {
-  margin: 0;
-  font-size: 1.5rem;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  color: var(--p-text-color);
-}
-
-.title-icon {
-  color: var(--p-primary-500);
-  font-size: 1rem;
-}
-
-.total-tag {
-  font-size: 0.8rem;
-}
-
 /* ─── Tabs ────────────────────────────────────────────────────────────────── */
 .library-tabs-wrap {
   flex: 1;
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  padding: 0 1.5rem 1.5rem;
 }
 
 @media (max-width: 768px) {
   .library-tabs-wrap {
-    padding: 0 0.75rem 1rem;
-    overflow: visible;
-  }
-
-  .library-view {
-    height: auto;
     overflow: visible;
   }
 
@@ -433,7 +344,8 @@ onMounted(async () => {
   display: grid;
   grid-template-columns: 380px 1fr;
   gap: 0;
-  height: calc(100vh - 200px);
+  /* Viewport minus top bar, page padding, header and tabs. */
+  height: calc(100dvh - 18rem);
   min-height: 500px;
   border: 1px solid var(--p-content-border-color);
   border-radius: 0.5rem;

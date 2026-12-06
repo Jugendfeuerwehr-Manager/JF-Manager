@@ -128,6 +128,8 @@ export interface StorageLocation {
   is_member: boolean
   member: number | null
   department: number | null
+  /** Owner department; null for central locations of the organisation. */
+  department_name?: string | null
   /** Further departments that keep and count their own material here. */
   shared_with: number[]
   shared_with_names: string[]
@@ -279,7 +281,8 @@ export interface BatchReturnLine {
   item?: number | null
   item_variant?: number | null
   quantity: number
-  target: number
+  /** Omitted: back to where the article was issued from. */
+  target?: number
 }
 
 /** Take back several articles or part quantities from one member in one booking (UX-05.1). */

@@ -311,6 +311,23 @@ export const useStocktakingStore = defineStore('stocktaking', () => {
     return done
   }
 
+  /** Delete a count that was never booked (administrators). */
+  async function deleteCount(id: number) {
+    saving.value = true
+    error.value = null
+    try {
+      await stocktakingApi.remove(id)
+      counts.value = counts.value.filter((count) => count.id !== id)
+      if (current.value?.id === id) current.value = null
+      return true
+    } catch (e) {
+      error.value = getApiErrorMessage(e, 'Inventur konnte nicht gelöscht werden.')
+      return false
+    } finally {
+      saving.value = false
+    }
+  }
+
   async function lookup(code: string): Promise<LookupResult | null> {
     if (!current.value) return null
     try {
@@ -379,6 +396,7 @@ export const useStocktakingStore = defineStore('stocktaking', () => {
     resolve,
     book,
     cancel,
+    deleteCount,
     lookup,
     loadLabels,
   }

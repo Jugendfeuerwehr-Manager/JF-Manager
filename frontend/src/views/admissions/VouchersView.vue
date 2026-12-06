@@ -1,12 +1,10 @@
 <template>
-  <div class="adm-page">
-    <header class="adm-page__head">
-      <div>
-        <h1>Voucher</h1>
-        <p class="adm-page__lead">Einmal-Codes für Interessierte. Der Code wird nur direkt nach dem Erstellen angezeigt.</p>
-      </div>
-      <AdmButton v-if="canCreate" variant="primary" icon="pi pi-qrcode" @click="openCreate">Voucher erstellen</AdmButton>
-    </header>
+  <AppPage class="adm-page">
+    <OverviewHeader title="Voucher" subtitle="Einmal-Codes für Interessierte. Der Code wird nur direkt nach dem Erstellen angezeigt.">
+      <template #actions>
+        <AdmButton v-if="canCreate" variant="primary" icon="pi pi-qrcode" @click="openCreate">Voucher erstellen</AdmButton>
+      </template>
+    </OverviewHeader>
 
     <p v-if="store.error" class="adm-page__error" role="alert">{{ store.error }}</p>
 
@@ -99,10 +97,12 @@
         </div>
       </section>
     </dialog>
-  </div>
+  </AppPage>
 </template>
 
 <script setup lang="ts">
+import AppPage from '@/components/layout/AppPage.vue'
+import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import QRCode from 'qrcode'
 import AdmButton from '@/components/admissions/atoms/AdmButton.vue'

@@ -31,6 +31,7 @@ const detail: StockCountDetail = {
   areas: [],
   can_count: true,
   can_book: false,
+  can_delete: false,
   single_location: true,
 }
 

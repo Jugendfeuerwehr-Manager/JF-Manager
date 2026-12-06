@@ -154,7 +154,8 @@ const router = createRouter({
           path: 'groups',
           name: 'group-management',
           component: () => import('@/views/GroupManagementView.vue'),
-          meta: { requiresPerm: 'members.view_group' }
+          // A board of group columns: uses the full width of large screens.
+          meta: { requiresPerm: 'members.view_group', wide: true }
         },
         // Lists
         {
@@ -588,7 +589,9 @@ const router = createRouter({
         {
           path: 'training/library',
           name: 'training-library',
-          component: () => import('@/views/training/LibraryView.vue')
+          component: () => import('@/views/training/LibraryView.vue'),
+          // Block list next to the editor: uses the full width of large screens.
+          meta: { wide: true }
         },
         {
           path: 'training/sessions/:id/plan',

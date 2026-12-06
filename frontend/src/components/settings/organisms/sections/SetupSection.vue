@@ -1,8 +1,6 @@
 <template>
-  <section class="setup-section">
-    <router-link to="/settings">← Einstellungen</router-link>
-    <h2>Organisation einrichten</h2>
-    <p>
+  <section class="setup-section settings-section">
+    <p class="section-intro">
       Führe die fachliche Einrichtung Schritt für Schritt durch. Du kannst jederzeit zurückkehren;
       der Stand wird aus den gespeicherten Einstellungen ermittelt.
     </p>
@@ -212,17 +210,20 @@ onMounted(load)
 </script>
 <style scoped>
 .setup-section {
-  max-width: 850px;
-  padding: 1.5rem;
+  gap: var(--jf-space-2);
 }
 p {
-  line-height: 1.65;
+  line-height: var(--jf-leading-normal);
+}
+.section-intro {
+  margin: 0;
+  color: var(--jf-color-text-muted);
 }
 .setup-steps {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
-  margin: 1.5rem 0;
+  gap: var(--jf-space-1);
+  margin: 0;
 }
 .setup-steps button {
   min-height: 44px;
@@ -241,10 +242,11 @@ p {
 }
 article {
   min-height: 240px;
-  padding: 1.25rem;
-  background: var(--p-content-background);
-  border: 1px solid var(--p-content-border-color);
-  border-radius: 12px;
+  padding: var(--jf-space-3);
+  background: var(--jf-color-card);
+  border: 1px solid var(--jf-color-border);
+  border-radius: var(--jf-radius-lg);
+  box-shadow: var(--jf-shadow-sm);
 }
 .setup-links {
   display: grid;

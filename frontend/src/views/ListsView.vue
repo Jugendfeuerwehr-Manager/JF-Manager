@@ -1,5 +1,5 @@
 <template>
-  <div class="lists-overview">
+  <AppPage class="lists-overview">
     <OverviewHeader title="Listen" :subtitle="subtitle">
       <template #actions>
         <Button v-if="authStore.user?.is_superuser" label="Altlisten klären" icon="pi pi-shield" severity="secondary" outlined @click="router.push({ name: 'legacy-list-resolution' })" />
@@ -205,10 +205,11 @@
       </template>
     </Dialog>
 
-  </div>
+  </AppPage>
 </template>
 
 <script setup lang="ts">
+import AppPage from '@/components/layout/AppPage.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useConfirm } from 'primevue/useconfirm'
@@ -460,8 +461,6 @@ onMounted(() => {
 
 <style scoped>
 .lists-overview {
-  display: flex;
-  flex-direction: column;
   min-height: 100%;
   padding-bottom: 2rem;
 }

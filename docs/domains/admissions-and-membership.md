@@ -25,6 +25,15 @@ Both build on the privacy module (`privacy.ConsentRecord`, `privacy.ConsentKind`
   `members.services.membership_leave.record_leave()`, the only writer of `left_at`.
 - `POST /api/v1/members/{id}/leave/` accepts optional `kind` and `exit_reason`; creating or editing a
   member logs joins, stage changes and department moves.
+- The member form says how its dates count: `join_kind` and `exit_kind`/`exit_reason` are write-only
+  fields of `MemberCreateUpdateSerializer`. The viewset takes them (and `left_at`) out before saving
+  and calls `lifecycle.record_join_date()` (moves, re-kinds or removes the join logged for the old
+  join date) and `lifecycle.sync_exit()` (logs the leave like the leave dialog). Both do nothing for
+  older members without logged movements until a kind is chosen or the date changes, and saving the
+  form unchanged rewrites nothing. Member and movements are saved in one transaction.
+- `GET /api/v1/members/{id}/` returns `movement` (`join_kind`, `exit_kind`, `exit_reason`) to prefill
+  the form; `frontend/src/utils/membershipMovements.ts` mirrors the rules and shows before saving
+  what will be logged and where it counts.
 - `/api/v1/membership/events/` lists movements and lets editors correct date, kind, reason or note
   (member rights; no create or delete; a join stays a join).
 - `manage.py backfill_membership_events` creates the join for members that only have `joined`.
@@ -115,6 +124,9 @@ Both build on the privacy module (`privacy.ConsentRecord`, `privacy.ConsentKind`
 - `membership.services.annual_report.compute()` returns the portal fields: members at 31.12. by
   m/w/d, joins (new, other organisation, children's brigade), exits (Einsatzabteilung, other + six
   reasons), age structure (under 5, 5–18, over 18), supervisors and activities entered by hand.
+- `movement_details` traces every movement row to its members (date, gender, logged movement or
+  only a bare date). It is part of the preview only; `finalize()` drops it, so the sealed snapshot
+  keeps numbers, not names. The view shows it in the tab "Nachweis".
 - Plausibility like the portal: members = sum of the age structure, previous year + joins − exits
   = members, reasons = other exits. Warnings list members without gender, birthday or exit reason.
 - The previous year comes from the finalized report when there is one. Finalizing is possible after

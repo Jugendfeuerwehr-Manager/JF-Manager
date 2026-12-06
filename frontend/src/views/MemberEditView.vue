@@ -1,34 +1,27 @@
 <template>
-  <div class="member-edit">
+  <AppPage class="member-edit">
     <StateView v-if="loading" kind="loading" title="Mitglied wird geladen …" />
 
     <template v-else>
-      <nav aria-label="Brotkrumen" class="breadcrumb">
-        <router-link to="/members">Mitglieder</router-link>
-        <i class="pi pi-angle-right" aria-hidden="true"></i>
-        <template v-if="isEditMode">
-          <router-link :to="`/members/${memberId}`">{{ displayName }}</router-link>
-          <i class="pi pi-angle-right" aria-hidden="true"></i>
-          <span aria-current="page">Bearbeiten</span>
+      <OverviewHeader
+        :title="isEditMode ? 'Mitglied bearbeiten' : 'Mitglied anlegen'"
+        :subtitle="isEditMode ? displayName : undefined"
+        :back-to="isEditMode ? `/members/${memberId}` : '/members'"
+        :back-label="isEditMode ? 'Mitglied' : 'Mitglieder'"
+      >
+        <template #leading>
+          <PrivateAvatar
+            :image="avatarPreview || formData.avatar_url"
+            :label="avatarPreview || formData.avatar_url ? undefined : initials"
+            shape="circle"
+            class="edit-head__avatar"
+          />
         </template>
-        <span v-else aria-current="page">Neu</span>
-      </nav>
-
-      <header class="edit-head">
-        <PrivateAvatar
-          :image="avatarPreview || formData.avatar_url"
-          :label="avatarPreview || formData.avatar_url ? undefined : initials"
-          shape="circle"
-          class="edit-head__avatar"
-        />
-        <div class="edit-head__text">
-          <h1>{{ isEditMode ? 'Mitglied bearbeiten' : 'Mitglied anlegen' }}</h1>
-          <div class="edit-head__badges">
-            <MemberStatusBadge v-if="selectedStatus" :status="selectedStatus" />
-            <StatusBadge v-if="isDirty" severity="warning" icon="pi pi-pencil" label="Ungespeicherte Änderungen" />
-          </div>
-        </div>
-      </header>
+        <template #badge>
+          <MemberStatusBadge v-if="selectedStatus" :status="selectedStatus" />
+          <StatusBadge v-if="isDirty" severity="warning" icon="pi pi-pencil" label="Ungespeicherte Änderungen" />
+        </template>
+      </OverviewHeader>
 
       <div class="edit-layout">
         <nav class="section-nav" aria-label="Abschnitte">
@@ -240,6 +233,20 @@
                 <p v-if="errors.joined" class="field__error" role="alert"><i class="pi pi-exclamation-circle" aria-hidden="true"></i>{{ errors.joined }}</p>
               </div>
 
+              <div v-if="formData.joined" class="field">
+                <label for="join_kind">Zugangsart <span class="field__optional">(Jahresmeldung)</span></label>
+                <Select
+                  input-id="join_kind"
+                  v-model="formData.join_kind"
+                  :options="joinKindOptions"
+                  option-label="label"
+                  option-value="value"
+                  placeholder="Nicht erfasst – zählt als „neu“"
+                  aria-describedby="join-kind-hint"
+                />
+                <p id="join-kind-hint" class="field__hint">Wie der Eintritt in der Jahresmeldung des Eintrittsjahres zählt.</p>
+              </div>
+
               <div class="field">
                 <label for="left_at">Austrittsdatum <span class="field__optional">(TT.MM.JJJJ)</span></label>
                 <Calendar
@@ -258,6 +265,31 @@
                 <p id="left-at-hint" class="field__hint">Startet die Aufbewahrungsfrist: danach wird das Mitglied automatisch anonymisiert (Einstellungen → Datenschutz).</p>
                 <p v-if="errors.left_at" class="field__error" role="alert"><i class="pi pi-exclamation-circle" aria-hidden="true"></i>{{ errors.left_at }}</p>
               </div>
+
+              <template v-if="formData.left_at">
+                <div class="field">
+                  <label for="exit_kind">Abgangsart <span class="field__optional">(Jahresmeldung)</span></label>
+                  <Select
+                    input-id="exit_kind"
+                    v-model="formData.exit_kind"
+                    :options="exitKindOptions"
+                    option-label="label"
+                    option-value="value"
+                    placeholder="Nicht erfasst – zählt als „sonstige“"
+                  />
+                </div>
+                <div v-if="formData.exit_kind === 'exit_other'" class="field">
+                  <label for="exit_reason">Austrittsgrund</label>
+                  <Select
+                    input-id="exit_reason"
+                    v-model="formData.exit_reason"
+                    :options="exitReasonOptions"
+                    option-label="label"
+                    option-value="value"
+                    placeholder="Grund wählen"
+                  />
+                </div>
+              </template>
             </div>
 
             <fieldset v-if="statusOptions.length" class="choice-group">
@@ -274,6 +306,8 @@
                 </label>
               </div>
             </fieldset>
+
+            <MovementPreview v-if="movements.length" :movements="movements" />
           </section>
 
           <section id="section-notes" class="form-card" aria-labelledby="section-notes-title">
@@ -447,10 +481,12 @@
         </template>
       </div>
     </Dialog>
-  </div>
+  </AppPage>
 </template>
 
 <script setup lang="ts">
+import AppPage from '@/components/layout/AppPage.vue'
+import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 import { ref, reactive, onMounted, onBeforeUnmount, computed, nextTick, toRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useToast } from 'primevue/usetoast'
@@ -474,6 +510,16 @@ import PrivateAvatar from '@/components/common/PrivateAvatar.vue'
 import StateView from '@/components/common/StateView.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
 import MemberStatusBadge from '@/components/members/atoms/MemberStatusBadge.vue'
+import MovementPreview from '@/components/membership/molecules/MovementPreview.vue'
+import {
+  EXIT_KIND_LABELS,
+  EXIT_REASON_LABELS,
+  JOIN_KIND_LABELS,
+  type ExitKind,
+  type ExitReason,
+  type JoinKind
+} from '@/types/membership'
+import { plannedMovements, type MovementFormState } from '@/utils/membershipMovements'
 import Dialog from 'primevue/dialog'
 import { getApiErrorMessage } from '@/utils/apiError'
 import { parseFlexibleDate, formatDateGerman, toIsoDateLocal } from '@/utils/dateParsing'
@@ -532,6 +578,10 @@ const formData = reactive({
   avatar_url: null as string | null,
   departments: [] as number[],
   extra_fields: {} as ExtraFieldValues,
+  // How join and leave date count in the annual report (membership.services.lifecycle).
+  join_kind: 'joined_new' as JoinKind | null,
+  exit_kind: null as ExitKind | null,
+  exit_reason: '' as ExitReason | '',
 })
 
 const errors = reactive({
@@ -548,6 +598,11 @@ const joinedText = ref('')
 const leftAtText = ref('')
 
 const statusOptions = computed(() => membersStore.statusOptions)
+const toOptions = <T extends string>(labels: Record<T, string>) =>
+  (Object.entries(labels) as [T, string][]).map(([value, label]) => ({ value, label }))
+const joinKindOptions = toOptions(JOIN_KIND_LABELS)
+const exitKindOptions = toOptions(EXIT_KIND_LABELS)
+const exitReasonOptions = toOptions(EXIT_REASON_LABELS)
 const groupOptions = computed(() => membersStore.groupOptions)
 const departmentOptions = computed(() =>
   departmentsStore.departments.map((d) => ({ label: `${d.name} (${d.code})`, value: d.id })),
@@ -573,6 +628,32 @@ const selectedStatus = computed(() => membersStore.statuses.find((status) => sta
 const reachableNumber = (parent: Parent) => parent.mobile || parent.phone || ''
 
 const extraDefinitions = computed(() => memberFieldsStore.applicableTo(formData.departments))
+
+/** Membership state as loaded, to show what saving will log; null for a new member. */
+const loadedMovement = ref<MovementFormState | null>(null)
+const isoDate = (value: Date | null) => (value ? (toIsoDateLocal(value) ?? null) : null)
+const movementState = (): MovementFormState => ({
+  joined: isoDate(formData.joined),
+  left_at: isoDate(formData.left_at),
+  status: formData.status,
+  departments: [...formData.departments],
+  join_kind: formData.join_kind,
+  exit_kind: formData.exit_kind,
+  exit_reason: formData.exit_kind === 'exit_other' ? formData.exit_reason : ''
+})
+const movements = computed(() =>
+  plannedMovements(isEditMode.value ? loadedMovement.value : null, movementState(), {
+    status: (id) => membersStore.statuses.find((status) => status.id === id)?.name ?? 'ohne Status',
+    department: (id) => departmentsStore.departments.find((department) => department.id === id)?.name ?? `Abteilung ${id}`,
+    today: toIsoDateLocal(new Date()) ?? ''
+  })
+)
+/** A newly entered leave date is an exit, "sonstige" until the leadership says otherwise.
+ * Only on input: loading an older leave without logged exit must not log one on save. */
+function defaultExitKind() {
+  const changed = isoDate(formData.left_at) !== (loadedMovement.value?.left_at ?? null)
+  if (formData.left_at && changed && formData.exit_kind === null) formData.exit_kind = 'exit_other'
+}
 const snapshot = () => JSON.stringify({ ...formData, birthday: birthdayText.value, joined: joinedText.value, left_at: leftAtText.value })
 const isDirty = computed(() => !!avatarFile.value || (savedSnapshot.value !== '' && snapshot() !== savedSnapshot.value))
 
@@ -642,6 +723,9 @@ onMounted(async () => {
         avatar_url: member.avatar_url,
         departments: memberDepartmentIds(member),
         extra_fields: { ...(member.extra_fields ?? {}) },
+        join_kind: member.movement?.join_kind ?? null,
+        exit_kind: member.movement?.exit_kind ?? null,
+        exit_reason: member.movement?.exit_reason ?? '',
       })
       memberParents.value = member.parents ?? []
 
@@ -654,6 +738,7 @@ onMounted(async () => {
       birthdayText.value = formatDateGerman(formData.birthday)
       joinedText.value = formatDateGerman(formData.joined)
       leftAtText.value = formatDateGerman(formData.left_at)
+      loadedMovement.value = movementState()
     } catch {
       toast.add({
         severity: 'error',
@@ -683,6 +768,7 @@ function onDatePick(field: DateField, value: unknown) {
   formData[field] = date
   dateFieldTexts[field].value = formatDateGerman(date)
   errors[field] = ''
+  if (field === 'left_at') defaultExitKind()
 }
 
 function onDateTextInput(field: DateField, event: Event) {
@@ -711,6 +797,7 @@ function commitDateField(field: DateField, rawText: string): boolean {
   formData[field] = parsed
   dateFieldTexts[field].value = formatDateGerman(parsed)
   errors[field] = ''
+  if (field === 'left_at') defaultExitKind()
   return true
 }
 
@@ -882,6 +969,12 @@ async function handleSubmit() {
     }
     // Always sent, so clearing the leave date (re-entry) reaches the server.
     formDataToSend.append('left_at', formData.left_at ? (toIsoDateLocal(formData.left_at) ?? '') : '')
+    // Only chosen kinds are sent: older members without logged movements stay as they are.
+    if (formData.joined && formData.join_kind) formDataToSend.append('join_kind', formData.join_kind)
+    if (formData.left_at && formData.exit_kind) {
+      formDataToSend.append('exit_kind', formData.exit_kind)
+      formDataToSend.append('exit_reason', formData.exit_kind === 'exit_other' ? formData.exit_reason : '')
+    }
     if (formData.identityCardNumber) formDataToSend.append('identityCardNumber', formData.identityCardNumber)
     if (formData.gender) formDataToSend.append('gender', formData.gender)
     formDataToSend.append('canSwimm', String(formData.canSwimm))
@@ -961,39 +1054,6 @@ onBeforeUnmount(closeCamera)
 .duplicate-notice i { margin-top: 3px; color: var(--jf-color-text-muted); }
 .duplicate-notice p { margin: 2px 0 0; font-size: var(--jf-text-sm); color: var(--jf-color-text-muted); }
 
-.member-edit {
-  display: flex;
-  flex-direction: column;
-  gap: var(--jf-space-2);
-  max-width: 1200px;
-  margin: 0 auto;
-}
-
-.breadcrumb {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--jf-space-1);
-  font-size: var(--jf-text-sm);
-  color: var(--jf-color-text-muted);
-}
-
-.breadcrumb a {
-  color: var(--jf-color-primary);
-  font-weight: var(--jf-weight-semibold);
-  text-decoration: none;
-}
-
-.breadcrumb i {
-  font-size: 0.75rem;
-}
-
-.edit-head {
-  display: flex;
-  align-items: center;
-  gap: var(--jf-space-2);
-}
-
 .edit-head__avatar {
   flex: none;
   width: 56px;
@@ -1006,26 +1066,6 @@ onBeforeUnmount(closeCamera)
 
 .app-dark .edit-head__avatar {
   color: var(--p-surface-200);
-}
-
-.edit-head__text {
-  display: flex;
-  flex-direction: column;
-  gap: var(--jf-space-0-5);
-  min-width: 0;
-}
-
-.edit-head h1 {
-  margin: 0;
-  font-size: var(--jf-text-2xl);
-  line-height: var(--jf-leading-tight);
-  letter-spacing: -0.015em;
-}
-
-.edit-head__badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--jf-space-1);
 }
 
 .edit-layout {
@@ -1441,10 +1481,6 @@ onBeforeUnmount(closeCamera)
   .form-card {
     padding: var(--jf-space-2);
     gap: var(--jf-space-2);
-  }
-
-  .edit-head h1 {
-    font-size: var(--jf-text-xl);
   }
 
   .action-bar__status {

@@ -1,18 +1,13 @@
 <template>
-  <div class="type-management-view">
+  <AppPage class="type-management-view">
     <OverviewHeader
       title="Qualifikationstypen"
       subtitle="Verwalte Ablaufregeln und Beschreibungen deiner Qualifikationen"
       eyebrow="Verwaltung"
+      back-to="/qualifications"
+      back-label="Qualifikationen"
     >
       <template #actions>
-        <Button
-          label="Zurück"
-          icon="pi pi-arrow-left"
-          severity="secondary"
-          outlined
-          @click="router.push('/qualifications')"
-        />
         <Button
           label="Neuer Typ"
           icon="pi pi-plus"
@@ -134,12 +129,12 @@
         @cancel="handleFormCancel"
       />
     </Dialog>
-  </div>
+  </AppPage>
 </template>
 
 <script setup lang="ts">
+import AppPage from '@/components/layout/AppPage.vue'
 import { ref, onMounted, computed } from 'vue'
-import { useRouter } from 'vue-router'
 import { useQualificationsStore } from '@/stores/qualifications'
 import type { QualificationType } from '@/types/qualifications'
 import QualificationTypeForm from '@/components/qualifications/organisms/QualificationTypeForm.vue'
@@ -156,7 +151,6 @@ import { useToast } from 'primevue/usetoast'
 import { useConfirm } from 'primevue/useconfirm'
 import { getApiErrorMessage } from '@/utils/apiError'
 
-const router = useRouter()
 const qualificationsStore = useQualificationsStore()
 const toast = useToast()
 const confirm = useConfirm()
@@ -244,12 +238,6 @@ const handleFormCancel = () => {
 </script>
 
 <style scoped>
-.type-management-view {
-  padding: 1.5rem;
-  max-width: 1200px;
-  margin: 0 auto;
-}
-
 .type-management-toolbar {
   display: flex;
   gap: 1rem;
@@ -339,9 +327,6 @@ const handleFormCancel = () => {
 }
 
 @media (max-width: 768px) {
-  .type-management-view {
-    padding: 1rem;
-  }
 
   .type-management-toolbar {
     flex-direction: column;

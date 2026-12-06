@@ -1,20 +1,19 @@
 <template>
-  <div class="adm-page">
-    <RouterLink :to="{ name: 'admission-applications' }" class="detail__back"><i class="pi pi-arrow-left" aria-hidden="true"></i> Anträge</RouterLink>
+  <AppPage class="adm-page">
+    <OverviewHeader
+      :title="application?.applicant_name ?? 'Antrag'"
+      :subtitle="application ? `Eingereicht am ${new Date(application.submitted_at).toLocaleString('de-DE')} · ${application.form_title} (Version ${application.form_version_number})` : undefined"
+      :back-to="{ name: 'admission-applications' }"
+      back-label="Anträge"
+    >
+      <template v-if="application" #badge>
+        <span class="adm-badge" :data-state="application.status">{{ application.status_label }}</span>
+      </template>
+    </OverviewHeader>
     <p v-if="store.error" class="adm-page__error" role="alert">{{ store.error }}</p>
     <p v-if="store.loading && !application" class="adm-page__lead">Lade Antrag …</p>
 
     <template v-if="application">
-      <header class="adm-page__head">
-        <div>
-          <h1>{{ application.applicant_name }}</h1>
-          <p class="adm-page__lead">
-            Eingereicht am {{ new Date(application.submitted_at).toLocaleString('de-DE') }} · {{ application.form_title }} (Version
-            {{ application.form_version_number }})
-          </p>
-        </div>
-        <span class="adm-badge" :data-state="application.status">{{ application.status_label }}</span>
-      </header>
 
       <div class="detail__grid">
         <section class="adm-card detail__answers" aria-label="Antrag">
@@ -120,10 +119,12 @@
         </aside>
       </div>
     </template>
-  </div>
+  </AppPage>
 </template>
 
 <script setup lang="ts">
+import AppPage from '@/components/layout/AppPage.vue'
+import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AdmButton from '@/components/admissions/atoms/AdmButton.vue'
@@ -258,11 +259,6 @@ onMounted(() => store.openApplication(id))
 </script>
 
 <style scoped>
-.detail__back {
-  color: var(--jf-color-text-muted);
-  text-decoration: none;
-}
-
 .detail__grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 22rem;

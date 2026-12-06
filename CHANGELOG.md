@@ -4,6 +4,42 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+## [3.6.0] – 2026-12-06
+
+### Hinweise zum Update
+
+Keine Datenbankmigration. Als root:
+
+```bash
+jfctl backup list
+jfctl update --version 3.6.0
+jfctl doctor
+```
+
+- Die Content-Security-Policy erlaubt zusätzlich `'wasm-unsafe-eval'` (nur das Übersetzen von WebAssembly, kein JavaScript-`eval`). Wer die Richtlinie in einem eigenen Reverse Proxy nachbaut, ergänzt `script-src` entsprechend; sonst funktioniert der Kamera-Scanner auf iPhone und iPad nicht.
+- Inventuren löschen dürfen Administratoren. Für andere Personen lässt sich das Recht **Inventur löschen** über eine eigene Rolle vergeben; die mitgelieferten Rollenvorlagen enthalten es nicht.
+
+### Neu
+
+- **Kamera-Scanner auf iPhone und iPad:** Safari bringt keinen eingebauten Barcode-Leser mit, deshalb ließen sich Etiketten und Artikelcodes in der Inventur dort nur eintippen. Wo der Browser keinen Leser hat, lädt die Anwendung jetzt einen mitgelieferten Leser (WebAssembly) vom eigenen Server.
+- **Inventur löschen:** Eine versehentlich angelegte oder nicht mehr benötigte Inventur ließ sich nur abbrechen. Nicht gebuchte Inventuren können jetzt samt Zählungen gelöscht werden; gebuchte bleiben als Nachweis erhalten.
+- **Inventar zeigt seinen Kontext:** Über dem Inventar steht, welches Inventar gerade gezeigt wird (eine Abteilung oder alle) und wer wofür zuständig ist. Die Lagerortliste markiert zentrale, fremde und geteilte Lagerorte.
+- **Nachvollziehbare Zu- und Abgänge:** Im Mitgliedsformular lässt sich zu Eintritts- und Austrittsdatum angeben, wie sie zählen (Zugangsart, Abgangsart und Grund); vor dem Speichern zeigt das Formular, was erfasst wird. Bisher konnte ein geändertes Datum vom erfassten Verlauf abweichen, und die Jahresmeldung zählte solche Fälle als „neu“ oder „sonstige“. Die Vorschau der Jahresmeldung hat einen Reiter **Nachweis**, der jede Zeile auf die gezählten Mitglieder zurückführt; beim Festschreiben werden die Namen nicht mitgespeichert.
+
+### Geändert
+
+- **Einheitlicher Seitenrahmen:** Seiten hatten unterschiedliche Breiten, Abstände und Kopfzeilen, beim Wechsel sprang der Inhalt. Alle Seiten nutzen jetzt denselben Rahmen mit einheitlicher Kopfzeile und Zurück-Link; Einstellungen zeigen die Bereichsnavigation neben dem Inhalt. Kalender, Gruppen und Bibliothek nutzen große Bildschirme in voller Breite.
+- **Inventur am PC und am Smartphone:** Die Zählweise musste bisher selbst gewählt werden, am PC erschien die schmale Smartphone-Ansicht. Die Inventur erkennt einen PC-Arbeitsplatz jetzt selbst, öffnet dort den Zählplatz und nutzt die Bildschirmbreite.
+- **Rücknahme an den Ausgabeort:** Die Rücknahme schlug als Ziel den alphabetisch ersten Lagerort vor; zurückgegebene Artikel landeten so oft in einem Sammelordner wie „Ausgeliehen“ statt im Lager. Vorgewählt ist jetzt der Lagerort, aus dem der Artikel ausgegeben wurde (ohne gebuchte Ausgabe: der Lagerort mit dem größten Bestand des Artikels). Ordner, die nur persönliche Lagerorte gruppieren, stehen nicht mehr als Ziel zur Wahl.
+- **Mitglieder in mehreren Abteilungen:** Wurde ein Mitglied mit einer weiteren Abteilung geteilt, konnte diese nichts auf das Mitglied ausgeben, weil der persönliche Lagerort nur der ersten Abteilung gehörte. Der persönliche Lagerort gilt jetzt für alle Abteilungen des Mitglieds; jede sieht und bucht dort nur ihr eigenes Material.
+- **Abteilungswechsler im Inventar:** Artikel und Lagerorte richteten sich nach der gewählten Abteilung, Bestand und Verlauf nicht. Jetzt zeigen alle Bereiche das Material der gewählten Abteilung und das zentrale Material.
+
+### Behoben
+
+- **Bestand zu niedrig angezeigt:** Nach dem Wechsel der Abteilung lud die Lagerortansicht nur die ersten 100 Bestandszeilen, Summen je Lagerort und im Kopf des Inventars waren dann zu niedrig (z. B. 69 statt 95 Teile). Listen werden jetzt immer vollständig und in fester Reihenfolge geladen.
+- **Inventur im dunklen Design:** Umschalter, Listen, Rahmen und Links verwendeten feste helle Farben und waren im Dark Mode schlecht lesbar.
+- **Letzte Buchungen:** Die Inventar-Übersicht zeigte „Noch keine Buchungen“, solange der Verlauf nicht vorher geöffnet worden war.
+
 ## [3.5.1] – 2026-12-05
 
 3.5.0 wurde nicht veröffentlicht: Der Release-Build ist an der Sicherheitsprüfung gescheitert. 3.5.1 enthält alles, was für 3.5.0 vorgesehen war, und die Korrekturen dazu.

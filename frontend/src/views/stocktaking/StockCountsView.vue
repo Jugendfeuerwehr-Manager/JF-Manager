@@ -1,5 +1,5 @@
 <template>
-  <div class="counts">
+  <AppPage class="counts">
     <OverviewHeader title="Inventur" subtitle="Bestand zählen und Abweichungen buchen">
       <template #actions>
         <Button v-if="canStart" label="Inventur starten" icon="pi pi-plus" @click="openCreate" />
@@ -69,10 +69,11 @@
         </div>
       </form>
     </Dialog>
-  </div>
+  </AppPage>
 </template>
 
 <script setup lang="ts">
+import AppPage from '@/components/layout/AppPage.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import Button from 'primevue/button'
@@ -136,7 +137,6 @@ onMounted(() => void store.fetchCounts())
 </script>
 
 <style scoped>
-.counts { display: flex; flex-direction: column; gap: var(--jf-space-2); max-width: 56rem; }
 .empty { color: var(--jf-color-text-muted); }
 .count-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--jf-space-1); }
 .count-list__link {
@@ -156,7 +156,7 @@ onMounted(() => void store.fetchCounts())
 .status { font-size: var(--jf-text-xs); font-weight: var(--jf-weight-semibold); border-radius: 999px; padding: 0.2rem 0.6rem; }
 .status--open { background: var(--jf-color-info-surface); color: var(--jf-color-info); }
 .status--booked { background: var(--jf-color-success-surface); color: var(--jf-color-success); }
-.status--cancelled { background: var(--p-surface-100); color: var(--jf-color-text-muted); }
+.status--cancelled { background: var(--p-content-hover-background); color: var(--jf-color-text-muted); }
 .create { display: flex; flex-direction: column; gap: var(--jf-space-2); }
 .field { display: flex; flex-direction: column; gap: var(--jf-space-0-5); }
 .field > span { font-weight: var(--jf-weight-semibold); font-size: var(--jf-text-sm); }

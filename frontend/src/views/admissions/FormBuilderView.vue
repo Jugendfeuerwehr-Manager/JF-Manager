@@ -1,22 +1,20 @@
 <template>
-  <div class="builder">
-    <header class="builder__bar">
-      <RouterLink :to="{ name: 'admission-forms' }" class="builder__back"><i class="pi pi-arrow-left" aria-hidden="true"></i> Formulare</RouterLink>
-      <div class="builder__title">
-        <div class="builder__title-row">
-          <h1>{{ store.current?.title ?? 'Formular' }}</h1>
-          <span v-if="store.current" class="builder__chip">{{ scopeLabel }}</span>
-          <span v-if="store.current" class="builder__chip" :class="{ 'builder__chip--public': store.current.access === 'public' }">
-            {{ store.current.access === 'public' ? 'Öffentlich + Voucher' : 'Nur Voucher' }}
-          </span>
-        </div>
-        <p class="builder__status" aria-live="polite">
+  <AppPage class="builder">
+    <OverviewHeader :title="store.current?.title ?? 'Formular'" :back-to="{ name: 'admission-forms' }" back-label="Formulare">
+      <template v-if="store.current" #badge>
+        <span class="builder__chip">{{ scopeLabel }}</span>
+        <span class="builder__chip" :class="{ 'builder__chip--public': store.current.access === 'public' }">
+          {{ store.current.access === 'public' ? 'Öffentlich + Voucher' : 'Nur Voucher' }}
+        </span>
+      </template>
+      <template #meta>
+        <span class="builder__status" aria-live="polite">
           <span v-if="store.current?.current_version">Version {{ store.current.current_version.version }} veröffentlicht</span>
           <span v-else>Noch nicht veröffentlicht</span>
           · <span>{{ saveState }}</span>
-        </p>
-      </div>
-      <div class="builder__tools">
+        </span>
+      </template>
+      <template #actions>
         <AdmButton variant="ghost" icon="pi pi-undo" aria-label="Rückgängig (Strg+Z)" :disabled="!store.canUndo || !canEdit" @click="store.undo()" />
         <AdmButton variant="ghost" icon="pi pi-refresh" aria-label="Wiederholen (Strg+Umschalt+Z)" :disabled="!store.canRedo || !canEdit" @click="store.redo()" />
         <AdmButton :icon="mode === 'preview' ? 'pi pi-pencil' : 'pi pi-eye'" @click="toggleMode('preview')">
@@ -34,8 +32,8 @@
           Veröffentlichen
           <span v-if="issues.length" class="builder__count">{{ issues.length }} offen</span>
         </AdmButton>
-      </div>
-    </header>
+      </template>
+    </OverviewHeader>
 
     <p v-if="store.error && !publishOpen" class="builder__error" role="alert">{{ store.error }}</p>
     <p v-if="store.loading" class="builder__state">Lade Formular …</p>
@@ -189,10 +187,12 @@
       @close="extraOpen = false"
       @created="insertExtra"
     />
-  </div>
+  </AppPage>
 </template>
 
 <script setup lang="ts">
+import AppPage from '@/components/layout/AppPage.vue'
+import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute } from 'vue-router'
 import AdmButton from '@/components/admissions/atoms/AdmButton.vue'
@@ -547,41 +547,8 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .builder {
-  display: flex;
-  flex-direction: column;
-  gap: var(--jf-space-2);
   font-family: var(--jf-font-sans);
   color: var(--jf-color-text);
-}
-
-.builder__bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--jf-space-2);
-}
-
-.builder__back {
-  color: var(--jf-color-text-muted);
-  text-decoration: none;
-}
-
-.builder__title {
-  flex: 1 1 18rem;
-  min-width: 0;
-}
-
-.builder__title-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--jf-space-1);
-}
-
-.builder__title h1 {
-  overflow-wrap: anywhere;
-  margin: 0;
-  font-size: var(--jf-text-xl);
 }
 
 .builder__chip {

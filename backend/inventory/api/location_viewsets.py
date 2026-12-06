@@ -20,6 +20,7 @@ from .access import (
     filter_item_department_queryset_for_user,
     get_user_department_ids,
     is_org_wide_user,
+    personal_locations_q,
     visible_item_department_ids,
 )
 from .serializers import StockSerializer, StorageLocationSerializer, TransactionSerializer
@@ -69,15 +70,18 @@ class StorageLocationViewSet(DepartmentScopeViewSetMixin, BasePermissionedViewSe
             return queryset
         user = self.request.user
         allowed_ids = visible_item_department_ids(user, "inventory.view_storagelocation")
-        # Locations another department shared are visible to the departments they were shared with.
+        # A department also sees the locations shared with it and the personal
+        # locations of its members, even where another department owns them.
         requested = self._resolve_requested_department(user)
-        shared_ids = {requested} if requested is not None else allowed_ids
-        if shared_ids:
+        context_ids = {requested} if requested is not None else allowed_ids
+        if context_ids:
             if allowed_ids is not None:
-                shared_ids = shared_ids & allowed_ids
-            shared = StorageLocation.objects.filter(shared_with__in=shared_ids, is_member=False)
+                context_ids = context_ids & allowed_ids
+            extra = StorageLocation.objects.filter(
+                Q(shared_with__in=context_ids, is_member=False) | personal_locations_q(context_ids)
+            )
             queryset = StorageLocation.objects.filter(
-                Q(pk__in=queryset.values("pk")) | Q(pk__in=shared.values("pk"))
+                Q(pk__in=queryset.values("pk")) | Q(pk__in=extra.values("pk"))
             ).select_related("parent", "member", "department")
         if allowed_ids is None:
             return queryset.prefetch_related("shared_with")
@@ -105,14 +109,10 @@ class StorageLocationViewSet(DepartmentScopeViewSetMixin, BasePermissionedViewSe
 
         if allowed_department_ids is None:
             return
+        # The personal location serves all departments of the member, so access
+        # to the member is enough; material stays filtered by its own department.
         if not member_department_ids.intersection(allowed_department_ids):
             raise PermissionDenied("Kein Zugriff auf dieses Mitglied.")
-        try:
-            location_department_id = member.personal_storage_location.department_id
-        except StorageLocation.DoesNotExist:
-            return
-        if location_department_id is not None and location_department_id not in allowed_department_ids:
-            raise PermissionDenied("Kein Leserecht für diesen persönlichen Lagerort.")
 
     @action(detail=True, methods=["get"], url_path="stock")
     def stock(self, request, pk=None):
@@ -173,11 +173,12 @@ class StorageLocationViewSet(DepartmentScopeViewSetMixin, BasePermissionedViewSe
                 return Response({"detail": "Persönlicher Lagerort nicht vorhanden."}, status=status.HTTP_404_NOT_FOUND)
             created = False
         else:
-            try:
-                target_department_id = member.personal_storage_location.department_id
-            except StorageLocation.DoesNotExist:
-                target_department_id = member.departments.values_list("id", flat=True).first()
-            if not can_manage_department(request.user, target_department_id, "inventory.add_storagelocation"):
+            # One personal location per member, whichever of the member's departments asks for it.
+            department_ids = list(member.departments.values_list("id", flat=True)) or [None]
+            if not any(
+                can_manage_department(request.user, department_id, "inventory.add_storagelocation")
+                for department_id in department_ids
+            ):
                 raise PermissionDenied("Keine Anlegeberechtigung in der Mitgliedsabteilung.")
             location, created = self._get_or_create_personal_storage_location(request, member)
         serializer = self.get_serializer(location)
