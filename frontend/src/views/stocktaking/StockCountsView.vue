@@ -156,7 +156,7 @@ onMounted(() => void store.fetchCounts())
 .status { font-size: var(--jf-text-xs); font-weight: var(--jf-weight-semibold); border-radius: 999px; padding: 0.2rem 0.6rem; }
 .status--open { background: var(--jf-color-info-surface); color: var(--jf-color-info); }
 .status--booked { background: var(--jf-color-success-surface); color: var(--jf-color-success); }
-.status--cancelled { background: var(--p-surface-100); color: var(--jf-color-text-muted); }
+.status--cancelled { background: var(--p-content-hover-background); color: var(--jf-color-text-muted); }
 .create { display: flex; flex-direction: column; gap: var(--jf-space-2); }
 .field { display: flex; flex-direction: column; gap: var(--jf-space-0-5); }
 .field > span { font-weight: var(--jf-weight-semibold); font-size: var(--jf-text-sm); }

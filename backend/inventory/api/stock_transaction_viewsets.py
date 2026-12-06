@@ -16,6 +16,7 @@ from rest_framework.response import Response
 
 from inventory.models import Stock, StorageLocation, Transaction
 from inventory.services.booking_idempotency import run_idempotent_booking
+from inventory.services.returns import return_target
 from jf_manager_backend.mixins import BasePermissionedViewSet
 from members.models import Member
 from orders.api.serializers.order import OrderCreateSerializer, OrderDetailSerializer
@@ -28,6 +29,7 @@ from .access import (
     get_user_department_ids,
     is_location_allowed_for_item_department,
     is_org_wide_user,
+    narrow_to_department_material,
 )
 from .serializers import BatchLoanSerializer, BatchReturnSerializer, StockSerializer, TransactionSerializer
 
@@ -44,8 +46,11 @@ class StockViewSet(BasePermissionedViewSet, mixins.ListModelMixin, mixins.Retrie
     filterset_fields = ["item", "item_variant", "location"]
 
     def get_queryset(self):
-        queryset = super().get_queryset()
-        return filter_item_department_queryset_for_user(queryset, self.request.user, "inventory.view_stock")
+        queryset = filter_item_department_queryset_for_user(
+            super().get_queryset(), self.request.user, "inventory.view_stock"
+        )
+        # A stable order keeps pages complete: without it rows can repeat or go missing between pages.
+        return narrow_to_department_material(queryset, self.request).order_by("id")
 
 
 class TransactionViewSet(
@@ -88,7 +93,12 @@ class TransactionViewSet(
         }.get(self.request.method)
         if action is None:
             return queryset.none()
-        return filter_item_department_queryset_for_user(queryset, self.request.user, f"inventory.{action}_transaction")
+        queryset = filter_item_department_queryset_for_user(
+            queryset, self.request.user, f"inventory.{action}_transaction"
+        )
+        if action != "view":
+            return queryset
+        return narrow_to_department_material(queryset, self.request).order_by("-date", "-id")
 
     def perform_create(self, serializer):
         serializer.save()  # user is injected in serializer.create
@@ -385,13 +395,21 @@ class TransactionViewSet(
 
             created_transactions = []
             for line in data["items"]:
+                target = line.get("target") or return_target(
+                    member_location, line.get("item"), line.get("item_variant")
+                )
+                if target is None:
+                    label = str(line.get("item") or line["item_variant"])
+                    raise serializers.ValidationError(
+                        {"items": [f"{label}: kein Ausgabeort bekannt. Bitte einen Lagerort für die Rücknahme wählen."]}
+                    )
                 transaction_serializer = TransactionSerializer(
                     data={
                         "transaction_type": "RETURN",
                         "item": line.get("item").pk if line.get("item") else None,
                         "item_variant": line.get("item_variant").pk if line.get("item_variant") else None,
                         "source": member_location.pk,
-                        "target": line["target"].pk,
+                        "target": target.pk,
                         "quantity": line["quantity"],
                         "note": data["note"],
                     },

@@ -13,9 +13,17 @@ Unter **Inventar** findest du Übersicht, Ausgabe, Ausgegeben, Bestand, Artikel,
 
 Statt zu scannen, kannst du im Ausgabedialog einen **Code** eingeben (Größe, Nummer, Barcode oder Inventarnummer); der passende Artikel und die Größe werden übernommen. Je Zeile siehst du, wie viel verfügbar, bereits ausgegeben und nachbestellt ist.
 
-Bei einer Rückgabe öffne **Rücknahme**: Wähle das Mitglied, trage je Artikel die zurückgegebene Menge ein (auch Teilmengen, **Alles** übernimmt die ganze Menge) und den Lagerort. Alle Positionen werden in einer Buchung zurückgenommen; ist zu viel angegeben, wird nichts gebucht und der Grund genannt. Bestandsbewegungen wie Eingang, Ausgabe, Umlagerung und Aussonderung werden als Buchungen dokumentiert. Eine Aussonderung benötigt einen Grund und entsprechende Rechte.
+Bei einer Rückgabe öffne **Rücknahme**: Wähle das Mitglied und trage je Artikel die zurückgegebene Menge ein (auch Teilmengen, **Alles** übernimmt die ganze Menge). Vorgewählt ist **Zurück an den Ausgabeort**: Jeder Artikel geht an den Lagerort, aus dem er ausgegeben wurde. Ist keine Ausgabe gebucht (etwa bei Altbeständen), geht er an den Lagerort, an dem der Artikel am meisten liegt. Du kannst auch einen bestimmten Lagerort wählen. Alle Positionen werden in einer Buchung zurückgenommen; ist zu viel angegeben, wird nichts gebucht und der Grund genannt. Bestandsbewegungen wie Eingang, Ausgabe, Umlagerung und Aussonderung werden als Buchungen dokumentiert. Eine Aussonderung benötigt einen Grund und entsprechende Rechte.
 
 **Artikel** beschreiben eure Ausstattung, **Kategorien** strukturieren sie und **Lagerorte** geben an, wo sie liegt. Prüfe den Tab Verlauf, wenn eine Bestandsänderung nachvollzogen werden soll. Weicht der Bestand von der Wirklichkeit ab, zählt ihr ihn mit einer [Inventur](stocktaking.md) nach; Korrekturen erscheinen im Verlauf als **Inventurkorrektur**.
+
+### Welches Inventar du siehst
+
+Über dem Inventar steht, welches Inventar gezeigt wird. Mit **Alle Abteilungen** im Abteilungswechsler oben siehst du das Material aller Abteilungen, für die du freigeschaltet bist. Wählst du eine Abteilung, zeigen Bestand, Artikel, Lagerorte und Verlauf nur ihr Material und das zentrale Material. Zuständig ist immer die Abteilung, der ein Artikel oder Lagerort gehört; in der Lagerortliste stehen zentrale und fremde Lagerorte mit einer Markierung (**Zentral**, Name der Besitzerabteilung, **Geteilt**).
+
+### Mitglieder in mehreren Abteilungen
+
+Jedes Mitglied hat genau einen persönlichen Lagerort. Gehört ein Mitglied mehreren Abteilungen an, nutzen alle diese Abteilungen denselben Lagerort: Jede Abteilung kann ihr eigenes Material darauf ausgeben und zurücknehmen und sieht dort nur ihr eigenes Material. Abteilungen, denen das Mitglied nicht angehört, sehen den Lagerort nicht.
 
 ### Lagerorte teilen
 

@@ -151,6 +151,7 @@ class ItemSerializer(serializers.ModelSerializer):
 
 class StorageLocationSerializer(serializers.ModelSerializer):
     parent_name = serializers.CharField(source="parent.name", read_only=True)
+    department_name = serializers.CharField(source="department.name", read_only=True, default=None)
     full_path = serializers.SerializerMethodField()
     shared_with_names = serializers.SerializerMethodField()
 
@@ -164,6 +165,7 @@ class StorageLocationSerializer(serializers.ModelSerializer):
             "is_member",
             "member",
             "department",
+            "department_name",
             "shared_with",
             "shared_with_names",
             "full_path",
@@ -419,12 +421,13 @@ class BatchReturnLineSerializer(serializers.Serializer):
         queryset=ItemVariant.objects.select_related("parent_item"), required=False, allow_null=True
     )
     quantity = serializers.IntegerField(min_value=1)
-    target = serializers.PrimaryKeyRelatedField(queryset=StorageLocation.objects.all())
+    # Without a target the article goes back to where it was issued from.
+    target = serializers.PrimaryKeyRelatedField(queryset=StorageLocation.objects.all(), required=False, allow_null=True)
 
     def validate(self, attrs):
         if (attrs.get("item") is None) == (attrs.get("item_variant") is None):
             raise serializers.ValidationError("Genau ein Artikel oder eine Artikel-Variante ist erforderlich.")
-        if attrs["target"].is_member:
+        if attrs.get("target") is not None and attrs["target"].is_member:
             raise serializers.ValidationError({"target": "Rücknahme nur in einen Lagerort, nicht an ein Mitglied."})
         return attrs
 

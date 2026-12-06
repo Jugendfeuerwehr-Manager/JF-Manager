@@ -6,6 +6,7 @@
 
 import { defineStore } from 'pinia'
 import { getApiErrorMessage } from '@/utils/apiError'
+import { collectAllPages } from '@/utils/allPages'
 import { ref, computed } from 'vue'
 import {
   categoriesApi,
@@ -169,7 +170,7 @@ export const useInventoryStore = defineStore('inventory', () => {
     categoriesLoading.value = true
     error.value = null
     try {
-      const response = await categoriesApi.list(params)
+      const response = { data: await collectAllPages(categoriesApi.list, params) }
       categories.value = response.data.results
       categoriesPagination.value = {
         count: response.data.count,
@@ -238,7 +239,7 @@ export const useInventoryStore = defineStore('inventory', () => {
     itemsLoading.value = true
     error.value = null
     try {
-      const response = await itemsApi.list(params)
+      const response = { data: await collectAllPages(itemsApi.list, params) }
       items.value = response.data.results
       itemsPagination.value = {
         count: response.data.count,
@@ -437,7 +438,7 @@ export const useInventoryStore = defineStore('inventory', () => {
     locationsLoading.value = true
     error.value = null
     try {
-      const response = await locationsApi.list(params)
+      const response = { data: await collectAllPages(locationsApi.list, params) }
       locations.value = response.data.results
       locationsPagination.value = {
         count: response.data.count,
@@ -557,7 +558,7 @@ export const useInventoryStore = defineStore('inventory', () => {
     stocksLoading.value = true
     error.value = null
     try {
-      const response = await stockApi.list(params)
+      const response = { data: await collectAllPages(stockApi.list, params) }
       stocks.value = response.data.results
       stocksPagination.value = {
         count: response.data.count,
