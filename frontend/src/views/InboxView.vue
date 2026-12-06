@@ -1,5 +1,5 @@
 <template>
-  <div class="inbox">
+  <AppPage class="inbox">
     <OverviewHeader title="Eingang" :subtitle="summary">
       <template #actions>
         <Button label="Als gelesen markieren" icon="pi pi-check" severity="secondary" outlined :disabled="!store.selected.length" :badge="store.selected.length ? String(store.selected.length) : undefined" @click="readSelected" />
@@ -47,10 +47,11 @@
       </section>
       <Button v-if="store.hasMore" label="Mehr laden" severity="secondary" outlined :loading="store.loading" class="inbox-more" @click="store.fetchEntries(true)" />
     </template>
-  </div>
+  </AppPage>
 </template>
 
 <script setup lang="ts">
+import AppPage from '@/components/layout/AppPage.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import Button from 'primevue/button'
@@ -111,7 +112,6 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.inbox { display: flex; flex-direction: column; gap: var(--jf-space-3); }
 .inbox-filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--jf-space-2); }
 .inbox-department { min-width: 14rem; }
 .inbox-toggle { display: flex; align-items: center; gap: var(--jf-space-1); min-height: var(--jf-touch-target); font-size: var(--jf-text-sm); }

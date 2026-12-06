@@ -1,5 +1,5 @@
 <template>
-  <div class="members-view">
+  <AppPage class="members-view">
     <OverviewHeader
       title="Mitglieder"
       :subtitle="subtitle"
@@ -88,10 +88,11 @@
       @confirm="handleDeletionStrategy"
       @cancel="showDeletionDialog = false"
     />
-  </div>
+  </AppPage>
 </template>
 
 <script setup lang="ts">
+import AppPage from '@/components/layout/AppPage.vue'
 import { useAuthStore } from '@/stores/auth'
 import { canExport } from '@/utils/exportPermission'
 import { computed, onMounted, ref } from 'vue'
@@ -247,16 +248,7 @@ const handleExportExcel = async (columns: string[]) => {
 
 <style scoped>
 .members-view {
-  display: flex;
-  flex-direction: column;
-  gap: var(--jf-space-2);
-  max-width: 1400px;
-  margin: 0 auto;
   padding-bottom: var(--jf-space-6);
-}
-
-.members-view :deep(.overview-header) {
-  margin-bottom: 0;
 }
 
 .create-fab {
@@ -279,15 +271,8 @@ const handleExportExcel = async (columns: string[]) => {
 
 @media (max-width: 480px) {
   /* gap between header, filters, stats and list: 1rem -> 0.5rem */
-  .members-view {
-    gap: var(--jf-space-1);
-  }
 
   /* header: padding-bottom 1.5rem -> 0.25rem, gaps 1.5rem -> 0.5rem */
-  .members-view :deep(.overview-header) {
-    gap: var(--jf-space-1);
-    padding: 0;
-  }
 
   .members-view :deep(.overview-header__subtitle) {
     font-size: var(--jf-text-sm);

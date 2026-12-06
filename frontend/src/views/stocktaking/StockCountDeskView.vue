@@ -1,5 +1,5 @@
 <template>
-  <div class="desk">
+  <AppPage class="desk">
     <OverviewHeader :title="store.current?.title ?? 'Inventur'" subtitle="Zählplatz: Zahl tippen, Enter springt zur nächsten Zeile">
       <template #meta>
         <span v-if="store.current" class="desk__meta">
@@ -103,10 +103,11 @@
       </aside>
     </div>
     <ArticlePicker :visible="pickerOpen" @close="pickerOpen = false" @pick="pickArticle" />
-  </div>
+  </AppPage>
 </template>
 
 <script setup lang="ts">
+import AppPage from '@/components/layout/AppPage.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
@@ -253,7 +254,6 @@ onBeforeUnmount(() => clearInterval(timer))
 </script>
 
 <style scoped>
-.desk { display: flex; flex-direction: column; gap: var(--jf-space-2); }
 .desk__meta { color: var(--jf-color-text-muted); }
 .card { background: var(--jf-color-card); border: 1px solid var(--jf-color-border); border-radius: var(--jf-radius-lg); }
 .desk__layout { display: flex; flex-wrap: wrap; gap: var(--jf-space-2); align-items: flex-start; }

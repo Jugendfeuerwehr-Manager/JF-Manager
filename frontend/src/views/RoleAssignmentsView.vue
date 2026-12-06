@@ -1,6 +1,6 @@
 <template>
-  <main class="roles-view p-3 md:p-4">
-    <header><h1>Rollen und Rechte</h1><p>Person auswählen, Bereich und Rolle festlegen, Wirkung prüfen und speichern.</p></header>
+  <AppPage class="roles-view">
+    <OverviewHeader title="Rollen und Rechte" subtitle="Person auswählen, Bereich und Rolle festlegen, Wirkung prüfen und speichern." />
     <Message v-if="error" severity="error" :closable="false">{{ error }}</Message>
     <Message v-if="success" severity="success" :closable="false">{{ success }}</Message>
     <p v-if="loading" role="status">Rollen werden geladen …</p>
@@ -46,9 +46,11 @@
         <p v-else-if="row.sources.some(source => source.source !== 'local')">Externe Rollen werden über die LDAP-/OIDC-Zuordnung verwaltet.</p>
       </article>
     </section>
-  </main>
+  </AppPage>
 </template>
 <script setup lang="ts">
+import AppPage from '@/components/layout/AppPage.vue'
+import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
 import Button from 'primevue/button'
@@ -129,7 +131,7 @@ onBeforeRouteLeave(() => !preview.value?.changed || window.confirm('Geprüfte Zu
 onMounted(load)
 </script>
 <style scoped>
-.roles-view { max-width: 65rem; margin: auto; }.role-card { background: var(--surface-card); border: 1px solid var(--surface-border); padding: 1.5rem; border-radius: 12px; margin: 1rem 0; }
+.role-card { background: var(--jf-color-card); border: 1px solid var(--jf-color-border); padding: var(--jf-space-3); border-radius: var(--jf-radius-lg); box-shadow: var(--jf-shadow-sm); }
 .assignment-form { display: grid; gap: .65rem; margin-top: 1rem; }select { display: block; width: 100%; min-height: 44px; margin-top: .5rem; border: 1px solid var(--surface-border); border-radius: 6px; background: var(--surface-ground); color: var(--text-color); padding: .6rem; font: inherit; }select:focus-visible,summary:focus-visible { outline: var(--jf-focus-ring); }
 .preview { margin-top: 1.5rem; padding: 1rem; border: 1px solid var(--surface-border); }.actions { display: flex; gap: .75rem; flex-wrap: wrap; margin-top: 1rem; }.explanation + .explanation { border-top: 1px solid var(--surface-border); margin-top: 1rem; padding-top: 1rem; }summary { min-height: 44px; padding: .7rem 0; cursor: pointer; }code { overflow-wrap: anywhere; }h1,h2,h3 { margin-top: 0; }@media(max-width: 600px) { .role-card { padding: 1rem; }.actions { display: grid; } }
 </style>

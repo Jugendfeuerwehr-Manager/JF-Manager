@@ -1,5 +1,5 @@
 <template>
-  <div class="own-area">
+  <AppPage class="own-area">
     <OverviewHeader :title="title" eyebrow="Mein Bereich" :subtitle="subtitle" />
 
     <nav class="tabs" aria-label="Mein Bereich">
@@ -48,10 +48,11 @@
         </template>
       </template>
     </template>
-  </div>
+  </AppPage>
 </template>
 
 <script setup lang="ts">
+import AppPage from '@/components/layout/AppPage.vue'
 import { computed, ref, watch } from 'vue'
 import Button from 'primevue/button'
 import Message from 'primevue/message'
@@ -115,7 +116,6 @@ async function requestRelease() {
 </script>
 
 <style scoped>
-.own-area { display: flex; flex-direction: column; gap: var(--jf-space-2); max-width: 48rem; }
 .tabs { display: flex; gap: var(--jf-space-1); overflow-x: auto; }
 .tab { display: inline-flex; align-items: center; gap: var(--jf-space-1); min-height: var(--jf-touch-target); padding: 0 var(--jf-space-2); border: 1px solid var(--jf-color-border); border-radius: 999px; color: var(--jf-color-text); background: var(--jf-color-card); text-decoration: none; font-size: var(--jf-text-sm); font-weight: var(--jf-weight-medium); white-space: nowrap; }
 .tab--active { background: var(--jf-color-selected); color: var(--jf-color-selected-text); border-color: var(--jf-color-primary); font-weight: var(--jf-weight-semibold); }

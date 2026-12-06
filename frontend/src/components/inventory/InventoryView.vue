@@ -1,5 +1,5 @@
 <template>
-  <div class="inventory-view">
+  <AppPage class="inventory-view">
     <OverviewHeader title="Inventar" subtitle="Bestand, Ausgabe und Rücknahme von Material">
       <template #meta>
         <span class="inventory-meta">{{ totalStock }} Teile im Bestand · {{ itemsOnLoan }} ausgegeben</span>
@@ -51,10 +51,11 @@
       @success="onTransactionSuccess"
     />
 
-  </div>
+  </AppPage>
 </template>
 
 <script setup lang="ts">
+import AppPage from '@/components/layout/AppPage.vue'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
@@ -191,17 +192,6 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.inventory-view {
-  display: flex;
-  flex-direction: column;
-  gap: var(--jf-space-2);
-}
-
-.inventory-view :deep(.overview-header) {
-  margin-bottom: 0;
-  padding-bottom: 0;
-}
-
 .inventory-meta {
   font-size: var(--jf-text-sm);
   color: var(--jf-color-text-muted);

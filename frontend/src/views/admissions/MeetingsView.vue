@@ -1,12 +1,10 @@
 <template>
-  <div class="adm-page">
-    <header class="adm-page__head">
-      <div>
-        <h1>Sitzungen</h1>
-        <p class="adm-page__lead">Beschlüsse des Gremiums über mehrere Anträge gesammelt erfassen.</p>
-      </div>
-      <AdmButton v-if="canCreate" variant="primary" icon="pi pi-plus" @click="createDialog?.showModal()">Sitzung anlegen</AdmButton>
-    </header>
+  <AppPage class="adm-page">
+    <OverviewHeader title="Sitzungen" subtitle="Beschlüsse des Gremiums über mehrere Anträge gesammelt erfassen.">
+      <template #actions>
+        <AdmButton v-if="canCreate" variant="primary" icon="pi pi-plus" @click="createDialog?.showModal()">Sitzung anlegen</AdmButton>
+      </template>
+    </OverviewHeader>
 
     <p v-if="store.error" class="adm-page__error" role="alert">{{ store.error }}</p>
 
@@ -89,10 +87,12 @@
         </div>
       </form>
     </dialog>
-  </div>
+  </AppPage>
 </template>
 
 <script setup lang="ts">
+import AppPage from '@/components/layout/AppPage.vue'
+import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import AdmButton from '@/components/admissions/atoms/AdmButton.vue'
 import AdmField from '@/components/admissions/atoms/AdmField.vue'

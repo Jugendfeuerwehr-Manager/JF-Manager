@@ -114,6 +114,27 @@ graph TD
 | Molecule | `OrderCard`, `MemberListItem` | ❌ Never |
 | Organism | `OrdersList`, `OrderDetailView` | ✅ Yes |
 
+## Page Frame
+
+Every page inside the app shell uses the same frame, so lists, detail pages, forms and the settings line up and nothing jumps when navigating between them.
+
+- **Width and outer padding** come only from `AppLayout` (`.layout-content`, token `--jf-page-max-width`). Pages never set their own `max-width`, `margin: 0 auto` or outer `padding`. Route meta `wide: true` lifts the width cap for boards and calendars (training calendar, groups, library); `fullWidth: true` is reserved for workspaces with their own chrome (planner, e-mail editors, stocktaking count screens).
+- **`AppPage`** (`components/layout/AppPage.vue`) is the root element of a page and sets the vertical rhythm between header, toolbars and content blocks.
+- **`OverviewHeader`** is the only page header: title, optional `subtitle`/`eyebrow`, slots `badge`, `meta`, `actions` and `leading` (avatar). Detail and form pages pass `back-to`/`back-label` instead of breadcrumbs or "Zurück" buttons. Show the header in loading and error states, too.
+- **`PageBackLink`** is the same back link for pages with their own hero card (member profile).
+- **`PageSection`** is the standard content card (title, description, actions, footer); `SettingsCategoryCard` builds on it.
+
+```vue
+<AppPage>
+  <OverviewHeader :title="service.topic" :eyebrow="dateLine" :back-to="{ name: 'servicebook' }" back-label="Dienstbuch">
+    <template #actions><Button label="Bearbeiten" /></template>
+  </OverviewHeader>
+  <PageSection title="Termin">…</PageSection>
+</AppPage>
+```
+
+Settings sections render no header of their own: `SettingsLayout` shows the page header for the active section and the section navigation next to the content.
+
 ## Pagination Pattern
 
 All `api/*.ts` list methods return `PaginatedResponse<T>`. Always extract `.results`:

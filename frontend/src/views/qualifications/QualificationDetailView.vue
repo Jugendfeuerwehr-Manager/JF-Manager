@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppPage from '@/components/layout/AppPage.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useQualificationsStore } from '@/stores/qualifications'
@@ -117,7 +118,7 @@ watch(() => route.params.id, loadQualification)
 </script>
 
 <template>
-  <div class="qualification-detail">
+  <AppPage class="qualification-detail">
     <nav class="breadcrumb" aria-label="Brotkrumen">
       <router-link to="/qualifications"><i class="pi pi-arrow-left" aria-hidden="true"></i>Qualifikationen</router-link>
     </nav>
@@ -183,18 +184,10 @@ watch(() => route.params.id, loadQualification)
         :initial-attachments="qualification.attachments || []"
       />
     </template>
-  </div>
+  </AppPage>
 </template>
 
 <style scoped>
-.qualification-detail {
-  display: flex;
-  flex-direction: column;
-  gap: var(--jf-space-2);
-  max-width: 1040px;
-}
-.qualification-detail :deep(.overview-header) { margin-bottom: 0; }
-
 .breadcrumb a {
   display: inline-flex;
   align-items: center;
