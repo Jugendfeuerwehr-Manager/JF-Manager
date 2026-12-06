@@ -66,7 +66,6 @@ const accentStyle = computed(() => ({ '--context-accent': department.value?.colo
   align-items: flex-start;
   gap: var(--jf-space-1-5);
   padding: var(--jf-space-1-5) var(--jf-space-2);
-  margin-bottom: var(--jf-space-2);
   background: var(--jf-color-card);
   border: 1px solid var(--jf-color-border);
   border-left: 4px solid var(--context-accent);
