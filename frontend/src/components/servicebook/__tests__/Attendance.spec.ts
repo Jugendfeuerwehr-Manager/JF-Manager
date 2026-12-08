@@ -71,17 +71,40 @@ describe('AttendanceManager', () => {
     wrapper.unmount()
   })
 
-  it('counts a linked person once and offers to move the entry (PORTAL-04.4)', async () => {
+  it('locks a member recorded as staff and leaves them out of the open count (PORTAL-04.4)', async () => {
+    servicesApi.getAttendanceBoard.mockImplementation(async () => ({ data: {
+      members: [
+        { id: 1, full_name: 'Lena Weber', state: null, linked_staff_id: 9 },
+        { id: 2, full_name: 'Tim Hoffmann', state: 'A' },
+      ],
+      staff: [{ id: 9, full_name: 'Lena Weber', state: 'A', linked_member_id: 1 }],
+    } }))
+    const wrapper = mount(AttendanceManager, { props: { serviceId: 5 }, global })
+    await flushPromises()
+    expect(wrapper.text()).toContain('1 von 1 erfasst')
+    expect(wrapper.text()).toContain('Offen (0)')
+    expect(wrapper.text()).toContain('Alle Anwesenheiten sind erfasst.')
+    await wrapper.findAll('.segmented button')[1]!.trigger('click')
+    const lena = wrapper.get('.person--elsewhere')
+    expect(lena.get('.person__linked').text()).toBe('Als Betreuer/in erfasst – zählt hier nicht')
+    expect(lena.get('.person__state').text()).toBe('im Team')
+    expect(lena.findAll('[role="group"] button').every((b) => b.attributes('disabled') !== undefined)).toBe(true)
+    await lena.get('[role="group"] button').trigger('click')
+    expect(servicesApi.updateAttendanceBoard).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it('offers to move the entry when the other list was filled meanwhile (PORTAL-04.4)', async () => {
     servicesApi.getAttendanceBoard.mockImplementation(async () => ({ data: {
       members: [{ id: 1, full_name: 'Lena Weber', state: null, linked_staff_id: 9 }],
-      staff: [{ id: 9, full_name: 'Lena Weber', state: 'A', linked_member_id: 1 }],
+      staff: [{ id: 9, full_name: 'Lena Weber', state: null, linked_member_id: 1 }],
     } }))
     servicesApi.updateAttendanceBoard
       .mockRejectedValueOnce({ response: { status: 409, data: { code: 'counted_as_other', recorded_as: 'staff' } } })
       .mockResolvedValueOnce({ data: { state: 'A' } })
     const wrapper = mount(AttendanceManager, { props: { serviceId: 5 }, global })
     await flushPromises()
-    expect(wrapper.get('.person__linked').text()).toBe('Als Betreuer/in erfasst')
+    expect(wrapper.get('.person__linked').text()).toBe('Auch im Team gelistet')
     await wrapper.get('.person [role="group"] button').trigger('click')
     await flushPromises()
     expect(toastAdd).not.toHaveBeenCalled()
