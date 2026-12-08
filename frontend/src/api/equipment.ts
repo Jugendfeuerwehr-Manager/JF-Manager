@@ -1,7 +1,9 @@
 import apiClient from './index'
+import type { AssetForm } from '@/utils/assetForm'
 import type {
   Asset,
   AssetDetail,
+  AssetStatus,
   DueFilters,
   DueRow,
   DueSummary,
@@ -32,8 +34,12 @@ export const equipmentApi = {
   assign: (id: number, member: number, date?: string) =>
     apiClient.post<AssetDetail>(`/equipment/assets/${id}/assign/`, { member, ...(date ? { date } : {}) }),
   release: (id: number) => apiClient.post<AssetDetail>(`/equipment/assets/${id}/release/`),
-  update: (id: number, data: Partial<Pick<Asset, 'status' | 'location' | 'compartment' | 'size' | 'barcode' | 'inventory_number' | 'notes'>>) =>
-    apiClient.patch<AssetDetail>(`/equipment/assets/${id}/`, data),
+  update: (id: number, data: Partial<AssetForm> & { status?: AssetStatus }) => apiClient.patch<AssetDetail>(`/equipment/assets/${id}/`, data),
+  /** Neues Stück; mit ``copy_from`` „wie Stück X“ (übrige Angaben kommen von der Vorlage). */
+  create: (data: Partial<AssetForm> & { group?: string; department?: number | null; copy_from?: number }) =>
+    apiClient.post<AssetDetail>('/equipment/assets/', data),
+  retire: (id: number, data: { date?: string; reason?: string }) => apiClient.post<AssetDetail>(`/equipment/assets/${id}/retire/`, data),
+  reactivate: (id: number) => apiClient.post<AssetDetail>(`/equipment/assets/${id}/reactivate/`),
   due: (filters: DueFilters, limit = 200, offset = 0) =>
     apiClient.get<Paginated<DueRow>>('/equipment/due/', { params: params({ ...filters, limit, offset }) }),
   dueSummary: (filters: DueFilters) => apiClient.get<DueSummary>('/equipment/due/summary/', { params: params({ ...filters }) }),

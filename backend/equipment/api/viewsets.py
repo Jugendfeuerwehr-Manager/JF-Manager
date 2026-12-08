@@ -16,6 +16,7 @@ from rest_framework.response import Response
 
 from equipment.api import permissions as rights
 from equipment.api.serializers import (
+    AssetCreateSerializer,
     AssetDetailSerializer,
     AssetSerializer,
     AssetUpdateSerializer,
@@ -26,13 +27,27 @@ from equipment.api.serializers import (
     InspectionSerializer,
     InspectionTypeSerializer,
     InspectRequestSerializer,
+    RetireSerializer,
 )
 from equipment.inspections import InspectionError, record, types_for
 from equipment.models import Asset, EquipmentGroup, InspectionSchedule, InspectionType
-from equipment.services import BUCKETS, bucket_for, bucket_range
+from equipment.services import BUCKETS, bucket_for, bucket_range, recompute
 from members.models import Member
 
 GROUP_BY = ("due", "location", "member", "group", "type")
+# Neuanlage "wie Stück X": alles außer eindeutigen Kennungen, Zuteilung und Lebenslaufdaten
+COPY_FIELDS = (
+    "name",
+    "model",
+    "category",
+    "manufacturer",
+    "size",
+    "location",
+    "vehicle",
+    "compartment",
+    "built_year",
+    "max_washes",
+)
 
 
 def _csv_values(raw):
@@ -75,7 +90,13 @@ class EquipmentGroupViewSet(viewsets.ReadOnlyModelViewSet):
         return groups
 
 
-class AssetViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
+class AssetViewSet(
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    mixins.UpdateModelMixin,
+    mixins.CreateModelMixin,
+    viewsets.GenericViewSet,
+):
     """Einzelstücke. Rechte je Abteilung des Stücks (``rights``), daher hier nur Anmeldung als Klassenprüfung."""
 
     permission_classes = [IsAuthenticated]
@@ -125,8 +146,6 @@ class AssetViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Upda
         serializer.is_valid(raise_exception=True)
         serializer.save()
         if "status" in serializer.validated_data:
-            from equipment.services import recompute
-
             recompute([asset.pk])
         return Response(AssetDetailSerializer(asset, context=self.get_serializer_context()).data)
 
@@ -168,6 +187,66 @@ class AssetViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Upda
         asset.member = None
         asset.assigned_since = None
         asset.save(update_fields=["member", "assigned_since", "updated_at"])
+        return Response(AssetDetailSerializer(asset, context=self.get_serializer_context()).data)
+
+    def create(self, request, *args, **kwargs):
+        """Neues Stück (Phase H) - auch "wie Stück X" (``copy_from``): übernimmt alle Angaben außer den eindeutigen."""
+        data = AssetCreateSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        values = dict(data.validated_data)
+        template = values.pop("copy_from", None)
+        if template is not None:
+            if not rights.filter_visible(Asset.objects.filter(pk=template.pk), request.user).exists():
+                raise NotFound("Vorlage nicht gefunden.")
+            copied = {name: getattr(template, name) for name in COPY_FIELDS}
+            copied.update({"group": template.group, "department": template.department})
+            copied.update(values)  # nur mitgesendete Felder - auch bewusst geleerte
+            values = copied
+        if values.get("vehicle") is not None:
+            values.setdefault("assigned_since", date.today())
+        else:
+            values["compartment"] = ""
+        group = values["group"]
+        department = values.get("department")
+        if not rights.may_create(request.user, department.pk if department else None, group.pk):
+            raise PermissionDenied("Keine Berechtigung, in dieser Gerätegruppe Stücke anzulegen.")
+        asset = Asset(**values, copied_from=template)
+        asset.status = asset.status or Asset.Status.READY
+        asset.save()
+        recompute([asset.pk])
+        return Response(AssetDetailSerializer(asset, context=self.get_serializer_context()).data, status=201)
+
+    @action(detail=True, methods=["post"])
+    def retire(self, request, pk=None):
+        """Aussondern (bleibt mit Historie erhalten; keine Fälligkeiten mehr)."""
+        asset = self.get_object()
+        if not rights.may_change(request.user, asset):
+            raise PermissionDenied("Keine Berechtigung, dieses Stück auszusondern.")
+        data = RetireSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        asset.status = Asset.Status.RETIRED
+        asset.retired_at = data.validated_data.get("date") or date.today()
+        asset.retired_reason = data.validated_data.get("reason", "").strip()
+        asset.member = None  # ausgesondert = weder bei einer Person noch auf einem Fahrzeug
+        asset.assigned_since = None
+        asset.vehicle = None
+        asset.compartment = ""
+        asset.save()
+        recompute([asset.pk])
+        return Response(AssetDetailSerializer(asset, context=self.get_serializer_context()).data)
+
+    @action(detail=True, methods=["post"])
+    def reactivate(self, request, pk=None):
+        asset = self.get_object()
+        if not rights.may_change(request.user, asset):
+            raise PermissionDenied("Keine Berechtigung, dieses Stück zu ändern.")
+        if asset.status != Asset.Status.RETIRED:
+            raise ValidationError({"detail": "Das Stück ist nicht ausgesondert."})
+        asset.status = Asset.Status.READY
+        asset.retired_at = None
+        asset.retired_reason = ""
+        asset.save(update_fields=["status", "retired_at", "retired_reason", "updated_at"])
+        recompute([asset.pk])
         return Response(AssetDetailSerializer(asset, context=self.get_serializer_context()).data)
 
     @action(detail=True, methods=["get"], url_path="inspection-types")
@@ -292,8 +371,10 @@ class DueViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
             qs = qs.filter(asset__member_id=params["member"])
         if params.get("vehicle"):
             qs = qs.filter(asset__vehicle_id=params["vehicle"])
-        if params.get("department"):
-            qs = qs.filter(asset__department_id=params["department"])
+        # Nicht ``department``: das setzt das Frontend bei jedem GET als aktive Abteilung. Geräte gehören meist der
+        # Einsatzabteilung und werden auch von JF/KF genutzt - die Rechte grenzen bereits ein. Nur bewusst filtern:
+        if params.get("asset_department"):
+            qs = qs.filter(asset__department_id=params["asset_department"])
         if params.get("q"):
             qs = _search(qs, params["q"].strip(), prefix="asset__")
         if params.get("ids"):

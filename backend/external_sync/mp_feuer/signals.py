@@ -48,8 +48,10 @@ def _in_scope(job, object_type, obj, external_id):
         from .documents import attachment_owner
 
         return attachment_owner(job, obj) is not None
-    if object_type == ObjectType.ASSET:  # nur aus MP-FEUER stammende (verknüpfte) Stücke
-        return False
+    if object_type == ObjectType.ASSET:  # neu im JF Manager angelegt (Phase H): in MP-FEUER anlegen
+        from .equipment import asset_in_scope
+
+        return asset_in_scope(job, obj)
     if object_type == ObjectType.ASSET_INSPECTION:
         from .equipment import inspection_in_scope
 

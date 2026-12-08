@@ -171,9 +171,14 @@ class Asset(models.Model):
     in_service_since = models.DateField(null=True, blank=True, verbose_name="In Dienst seit")
     retire_by = models.DateField(null=True, blank=True, verbose_name="Aussonderung spätestens")
     retired_at = models.DateField(null=True, blank=True, verbose_name="Ausgesondert am")
+    retired_reason = models.CharField(max_length=30, blank=True, default="", verbose_name="Aussonderungsgrund")
     wash_count = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name="Wäschen")
     max_washes = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name="Aussonderung nach Wäschen")
     notes = models.TextField(blank=True, default="", verbose_name="Bemerkung")
+    # Neuanlage „wie Stück X“: Vorlage (auch für die Übernahme der MP-FEUER-Merkmale beim Anlegen dort)
+    copied_from = models.ForeignKey(
+        "self", on_delete=models.SET_NULL, null=True, blank=True, related_name="+", verbose_name="Angelegt wie"
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

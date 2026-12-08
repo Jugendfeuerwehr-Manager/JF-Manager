@@ -3,6 +3,7 @@
     <header class="find__head">
       <Button icon="pi pi-arrow-left" text rounded severity="secondary" aria-label="Zurück zu den Prüffristen" @click="router.push({ name: 'equipment-due' })" />
       <h1>{{ serial ? 'Serienprüfung' : 'Stück finden' }}</h1>
+      <Button v-if="canCreate && !serial" class="find__new" label="Neu" icon="pi pi-plus" text @click="openCreate('')" />
       <Button
         v-if="canInspect"
         class="find__mode"
@@ -47,6 +48,11 @@
     </div>
 
     <StateView v-if="state" :kind="state" :title="stateTitle" :message="stateMessage" />
+    <div v-if="state === 'empty' && canCreate && !serial && lastQuery" class="unknown">
+      <Button :label="`Neues Stück mit „${lastQuery}“ anlegen`" icon="pi pi-plus" @click="openCreate(lastQuery)" />
+      <span class="muted">Der Code wird als Barcode übernommen.</span>
+    </div>
+    <AssetEditDialog v-if="createOpen" v-model:visible="createOpen" mode="new" :preset-barcode="createBarcode" @saved="onCreated" />
 
     <ul v-if="matches.length" class="matches" aria-label="Treffer">
       <li v-for="match in matches" :key="match.id">
@@ -100,6 +106,7 @@ import { getApiErrorMessage } from '@/utils/apiError'
 import StateView, { type StateKind } from '@/components/common/StateView.vue'
 import AssetActions from '@/components/equipment/AssetActions.vue'
 import AssetDetailPanel from '@/components/equipment/AssetDetailPanel.vue'
+import AssetEditDialog from '@/components/equipment/AssetEditDialog.vue'
 import { equipmentApi } from '@/api/equipment'
 import { useBarcodeScanner } from '@/composables/useBarcodeScanner'
 import type { Asset, AssetDetail, InspectionTypeOption } from '@/types/equipment'
@@ -145,6 +152,7 @@ async function lookup(value: string) {
       const [only] = matches.value
       if (matches.value.length === 1 && only) await open(only.id)
       else if (!matches.value.length) {
+        lastQuery.value = text
         state.value = 'empty'
         stateTitle.value = 'Nichts gefunden'
         stateMessage.value = `Kein Stück passt zu „${text}“.`
@@ -162,6 +170,22 @@ async function lookup(value: string) {
 async function open(id: number) {
   matches.value = []
   asset.value = (await equipmentApi.asset(id)).data
+}
+
+// --- Neues Stück (Phase H): auch direkt aus einem unbekannten Scan ---------------------------------
+const lastQuery = ref('')
+const createOpen = ref(false)
+const createBarcode = ref('')
+const canCreate = computed(() => auth.hasPerm('equipment.add_asset'))
+
+function openCreate(barcode: string) {
+  createBarcode.value = barcode
+  createOpen.value = true
+}
+function onCreated(created: AssetDetail) {
+  state.value = null
+  matches.value = []
+  asset.value = created
 }
 
 // --- Serienprüfung: Prüfart einmal wählen, dann je Stück scannen + ein Tipp -------------------------
@@ -249,7 +273,10 @@ onMounted(() => {
 .match__title { font-weight: var(--jf-weight-semibold); }
 .card { padding: var(--jf-space-2); border: 1px solid var(--jf-color-border); border-radius: var(--jf-radius-lg); background: var(--jf-color-card); }
 .card :deep(.asset__actions .p-button) { min-height: 3rem; }
+.find__new { margin-left: auto; }
+.find__new + .find__mode { margin-left: 0; }
 .find__mode { margin-left: auto; }
+.unknown { display: grid; justify-items: center; gap: var(--jf-space-1); text-align: center; }
 .serial { display: grid; gap: var(--jf-space-1); padding: var(--jf-space-1-5) var(--jf-space-2); border: 1px solid var(--jf-color-primary); border-radius: var(--jf-radius-lg); background: var(--jf-color-selected); }
 .serial p { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--jf-space-1); }
 .serial__done { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: var(--jf-text-sm); }

@@ -141,6 +141,14 @@ def may_change(user, asset) -> bool:
     return can_manage_department(user, asset.department_id, CHANGE) and _group_allows(user, asset, CHANGE)
 
 
+def may_create(user, department_id, group_id) -> bool:
+    """Neues Stück anlegen: Recht ``add_asset`` in der Abteilung und Stufe „Verwalten“ für die Gerätegruppe."""
+    if not can_manage_department(user, department_id, "equipment.add_asset"):
+        return False
+    groups = allowed_groups(user, "equipment.add_asset", department_id)
+    return groups is ALL or group_id in groups
+
+
 def may_inspect(user, asset) -> bool:
     """Prüfung erfassen (Phase F): Recht in der Abteilung und Stufe „Prüfen“ für die Gerätegruppe."""
     return can_manage_department(user, asset.department_id, INSPECT) and _group_allows(user, asset, INSPECT)

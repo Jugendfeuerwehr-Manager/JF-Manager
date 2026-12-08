@@ -9,6 +9,14 @@
       <StatusBadge :label="asset.status_display" :severity="statusSeverity[asset.status]" />
     </header>
 
+    <p v-if="asset.status === 'retired'" class="retired" role="note">
+      <i class="pi pi-inbox" aria-hidden="true"></i>
+      <span>
+        Ausgesondert<template v-if="asset.retired_at"> am {{ formatDay(asset.retired_at) }}</template><template v-if="asset.retired_reason"> · {{ asset.retired_reason }}</template>.
+        Nur noch im Verlauf sichtbar – keine Prüffristen.
+      </span>
+    </p>
+
     <div class="asset__where">
       <div class="tile">
         <span class="tile__label">{{ asset.group.kind === 'vehicle' ? 'Fahrzeug' : 'Standort' }}</span>
@@ -146,6 +154,7 @@ const facts = computed(() => {
 .asset__ids h2 { margin: 0; font-size: var(--jf-text-xl); line-height: 1.25; }
 .mono { font-family: ui-monospace, Consolas, monospace; font-size: var(--jf-text-sm); color: var(--jf-color-text-muted); }
 .muted { margin: 0; color: var(--jf-color-text-muted); font-size: var(--jf-text-sm); }
+.retired { margin: 0; display: flex; gap: var(--jf-space-1); align-items: baseline; padding: var(--jf-space-1) var(--jf-space-1-5); border-radius: var(--jf-radius-md); background: var(--jf-color-ground); color: var(--jf-color-text-muted); font-size: var(--jf-text-sm); }
 .asset__where { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--jf-space-1); }
 .tile { display: grid; gap: 2px; align-content: start; padding: var(--jf-space-1-5); border-radius: var(--jf-radius-lg); background: var(--jf-color-ground); min-width: 0; }
 .tile__label { font-size: var(--jf-text-xs); font-weight: var(--jf-weight-bold); letter-spacing: 0.06em; text-transform: uppercase; color: var(--jf-color-text-muted); }

@@ -49,6 +49,7 @@ ASSET_FIELDS = (
     "in_service_since",
     "retire_by",
     "retired_at",
+    "retired_reason",
     "wash_count",
     "max_washes",
     "notes",
@@ -69,7 +70,31 @@ DEFAULT_GROUP_NAMES = {
     "KLD": ("Schutzkleidung", EquipmentGroup.Kind.PSA),
     "FZG": ("Fahrzeuge", EquipmentGroup.Kind.VEHICLE),
 }
-OUTBOUND_FIELDS = ("number", "name", "size", "barcode", "inventory_number", "status", "location", "notes")
+OUTBOUND_FIELDS = (
+    "number",
+    "name",
+    "model",
+    "category",
+    "manufacturer",
+    "serial_number",
+    "size",
+    "barcode",
+    "barcode2",
+    "inventory_number",
+    "plate",
+    "status",
+    "status_note",
+    "location",
+    "compartment",
+    "built_year",
+    "purchase_date",
+    "in_service_since",
+    "retire_by",
+    "retired_at",
+    "retired_reason",
+    "max_washes",
+    "notes",
+)
 
 
 def _bindings(job, object_type, external_ids):
@@ -298,25 +323,54 @@ def delete_equipment(job, object_type, external_id):
         return {"status": "archived"}
 
 
-def serialize_asset(asset, job):
-    member_external_id = ""
-    if asset.member_id and job is not None:
-        member_external_id = (
-            job.bindings.filter(object_type=ObjectType.MEMBER, object_id=asset.member_id)
-            .values_list("external_id", flat=True)
-            .first()
-            or ""
+def _external(job, object_type, model, obj_id):
+    if not obj_id or job is None:
+        return ""
+    return (
+        job.bindings.filter(
+            object_type=object_type, content_type=ContentType.objects.get_for_model(model), object_id=obj_id
         )
+        .values_list("external_id", flat=True)
+        .first()
+        or ""
+    )
+
+
+def serialize_asset(asset, job):
+    from departments.models import Department
+    from members.models import Member
+
     fields = {name: canonical(getattr(asset, name)) for name in OUTBOUND_FIELDS}
+    # MP-FEUER-Abteilung: verknüpfte Abteilung "PER:<ABT_ID>" (bzw. JUG/KIN) → ABT_ID
+    department = _external(job, ObjectType.DEPARTMENT, Department, asset.department_id)
+    member = _external(job, ObjectType.MEMBER, Member, asset.member_id)
+    vehicle = _external(job, ObjectType.ASSET, Asset, asset.vehicle_id)
     fields.update(
         {
             "group": asset.group.code,
-            "member_external_id": member_external_id,
+            "department_external_id": department.split(":", 1)[1] if ":" in department else "",
+            "member_external_id": member,
             "member_name": asset.member.get_full_name() if asset.member_id else "",
             "assigned_since": canonical(asset.assigned_since),
+            "vehicle_external_id": vehicle,
+            # Person/Fahrzeug ohne MP-FEUER-Gegenstück: Zuteilung dort nicht anfassen (statt sie zu löschen)
+            "placement_unknown": bool((asset.member_id and not member) or (asset.vehicle_id and not vehicle)),
+            "copy_from_external_id": _external(job, ObjectType.ASSET, Asset, asset.copied_from_id),
         }
     )
     return {"jfm_id": asset.pk, "updated_at": canonical(asset.updated_at), "fields": fields}
+
+
+MPF_GROUPS = ("FZG", "KLD", "GAS", "GSO", "GSL", "GEL", "GFU")
+
+
+def asset_in_scope(job, asset):
+    """Im JF Manager angelegte Stücke (noch ohne Verknüpfung) in MP-FEUER anlegen, wenn Gruppe und Abteilung passen."""
+    from departments.models import Department
+
+    return asset.group.code in MPF_GROUPS and bool(
+        _external(job, ObjectType.DEPARTMENT, Department, asset.department_id)
+    )
 
 
 def serialize_inspection(inspection, job):

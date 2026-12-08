@@ -45,6 +45,7 @@ export interface Asset {
   assigned_since: string | null
   retire_by: string | null
   retired_at: string | null
+  retired_reason: string
   wash_count: number | null
   max_washes: number | null
   notes: string

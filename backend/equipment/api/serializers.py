@@ -64,6 +64,7 @@ class AssetSerializer(serializers.ModelSerializer):
             "assigned_since",
             "retire_by",
             "retired_at",
+            "retired_reason",
             "wash_count",
             "max_washes",
             "notes",
@@ -199,12 +200,91 @@ class AssetDetailSerializer(AssetSerializer):
         return obj.loaded_assets.exclude(status=Asset.Status.RETIRED).count() if obj.is_vehicle else 0
 
 
+EDITABLE_FIELDS = [
+    "number",
+    "name",
+    "model",
+    "category",
+    "manufacturer",
+    "serial_number",
+    "size",
+    "barcode",
+    "barcode2",
+    "inventory_number",
+    "plate",
+    "status",
+    "location",
+    "compartment",
+    "built_year",
+    "purchase_date",
+    "in_service_since",
+    "retire_by",
+    "max_washes",
+    "notes",
+]
+
+
 class AssetUpdateSerializer(serializers.ModelSerializer):
-    """Was der Gerätewart im JF Manager direkt pflegen darf; Stammdaten aus MP-FEUER bleiben dort führend."""
+    """Stammdaten pflegen (Phase H); Aussonderung läuft über ``retire``, Ausgabe an Personen über ``assign``/``release``.
+    Verladen auf ein Fahrzeug (``vehicle`` + ``compartment``) beendet eine Ausgabe an eine Person."""
+
+    vehicle = serializers.PrimaryKeyRelatedField(
+        queryset=Asset.objects.filter(group__kind=EquipmentGroup.Kind.VEHICLE), required=False, allow_null=True
+    )
 
     class Meta:
         model = Asset
-        fields = ["status", "location", "compartment", "size", "barcode", "inventory_number", "notes"]
+        fields = [*EDITABLE_FIELDS, "vehicle"]
+
+    def validate_status(self, value):
+        if value == Asset.Status.RETIRED:
+            raise serializers.ValidationError("Zum Aussondern bitte „Aussondern“ verwenden.")
+        return value
+
+    def validate_vehicle(self, value):
+        if value is not None and self.instance is not None and value.pk == self.instance.pk:
+            raise serializers.ValidationError("Ein Fahrzeug kann nicht auf sich selbst verladen werden.")
+        return value
+
+    def update(self, instance, validated_data):
+        if "vehicle" in validated_data and validated_data["vehicle"] != instance.vehicle:
+            if validated_data["vehicle"] is not None:
+                validated_data.setdefault("assigned_since", date.today())
+                instance.member = None
+            else:
+                validated_data["compartment"] = ""
+                validated_data["assigned_since"] = None
+        return super().update(instance, validated_data)
+
+
+class AssetCreateSerializer(serializers.ModelSerializer):
+    """Neues Stück; mit ``copy_from`` werden die übrigen Angaben vom Vorlagestück übernommen."""
+
+    group = serializers.SlugRelatedField(slug_field="code", queryset=EquipmentGroup.objects.all(), required=False)
+    copy_from = serializers.PrimaryKeyRelatedField(queryset=Asset.objects.all(), required=False, allow_null=True)
+    vehicle = serializers.PrimaryKeyRelatedField(
+        queryset=Asset.objects.filter(group__kind=EquipmentGroup.Kind.VEHICLE), required=False, allow_null=True
+    )
+
+    class Meta:
+        model = Asset
+        fields = ["group", "department", "copy_from", "vehicle", *EDITABLE_FIELDS]
+        extra_kwargs = {"name": {"required": False}, "status": {"required": False}}
+
+    def validate(self, attrs):
+        template = attrs.get("copy_from")
+        if template is None and not attrs.get("group"):
+            raise serializers.ValidationError({"group": "Gerätegruppe fehlt."})
+        if template is None and not attrs.get("name"):
+            raise serializers.ValidationError({"name": "Bezeichnung fehlt."})
+        if attrs.get("status") == Asset.Status.RETIRED:
+            raise serializers.ValidationError({"status": "Ein neues Stück kann nicht ausgesondert sein."})
+        return attrs
+
+
+class RetireSerializer(serializers.Serializer):
+    date = serializers.DateField(required=False)
+    reason = serializers.CharField(required=False, allow_blank=True, max_length=30)
 
 
 class AssignSerializer(serializers.Serializer):

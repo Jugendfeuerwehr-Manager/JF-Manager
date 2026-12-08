@@ -20,8 +20,25 @@
       :severity="asset.next_due && ['overdue', '7'].includes(asset.next_due.bucket) ? undefined : 'secondary'"
       @click="inspectOpen = true"
     />
+    <Button v-if="canChange && asset.status === 'retired'" label="Reaktivieren" icon="pi pi-replay" severity="secondary" :loading="busy" @click="reactivate" />
+    <template v-if="canChange">
+      <Button label="Bearbeiten" icon="pi pi-pencil" severity="secondary" text @click="openEdit('edit')" />
+      <Button
+        type="button"
+        icon="pi pi-ellipsis-h"
+        severity="secondary"
+        text
+        rounded
+        aria-label="Weitere Aktionen"
+        aria-haspopup="true"
+        :aria-controls="menuId"
+        @click="menu?.toggle($event)"
+      />
+      <Menu :id="menuId" ref="menu" :model="menuItems" popup />
+    </template>
+
     <InspectDialog v-if="inspectOpen" v-model:visible="inspectOpen" :asset="asset" @recorded="emit('changed', $event)" />
-    <p v-if="readOnlyHint" class="hint"><i class="pi pi-info-circle" aria-hidden="true"></i>{{ readOnlyHint }}</p>
+    <AssetEditDialog v-if="editMode" :visible="!!editMode" :mode="editMode" :asset="asset" @update:visible="editMode = $event ? editMode : null" @saved="onSaved" />
 
     <Dialog v-model:visible="assignOpen" modal header="Stück ausgeben" :style="{ width: 'min(30rem, 96vw)' }">
       <form class="assign" @submit.prevent="assign">
@@ -41,10 +58,45 @@
           <span>Ausgegeben am</span>
           <InputText v-model="date" type="date" required />
         </label>
-        <p class="hint">Bei Schutzkleidung wird die Ausgabe auch in MP-FEUER eingetragen.</p>
+        <p class="hint">Die Ausgabe wird auch in MP-FEUER eingetragen (inkl. Ausrüstungsliste der Person).</p>
         <div class="assign__buttons">
           <Button label="Abbrechen" text severity="secondary" type="button" @click="assignOpen = false" />
           <Button label="Ausgeben" type="submit" :disabled="!person?.id" :loading="busy" />
+        </div>
+      </form>
+    </Dialog>
+
+    <Dialog v-model:visible="retireOpen" modal :header="`${asset.name} aussondern`" :style="{ width: 'min(30rem, 96vw)' }">
+      <form class="assign" @submit.prevent="retire">
+        <fieldset class="reasons">
+          <legend>Grund</legend>
+          <div class="chips" role="radiogroup" aria-label="Grund">
+            <button
+              v-for="option in reasonOptions"
+              :key="option"
+              type="button"
+              role="radio"
+              class="chip"
+              :class="{ 'chip--on': reason === option }"
+              :aria-checked="reason === option"
+              @click="reason = reason === option ? '' : option"
+            >{{ option }}</button>
+          </div>
+          <InputText v-model="reason" maxlength="30" placeholder="oder eigenen Grund eingeben" aria-label="Grund" />
+        </fieldset>
+        <label class="field">
+          <span>Ausgesondert am</span>
+          <InputText v-model="retireDate" type="date" required />
+        </label>
+        <ul class="consequences">
+          <li v-if="asset.member"><i class="pi pi-arrow-left" aria-hidden="true"></i>Ausgabe an {{ asset.member.name }} wird beendet</li>
+          <li v-if="asset.vehicle"><i class="pi pi-truck" aria-hidden="true"></i>Wird von {{ asset.vehicle.name }} abgeladen</li>
+          <li v-if="asset.schedules.length"><i class="pi pi-calendar-times" aria-hidden="true"></i>{{ asset.schedules.length === 1 ? 'Die Prüffrist entfällt' : `${asset.schedules.length} Prüffristen entfallen` }}</li>
+          <li><i class="pi pi-history" aria-hidden="true"></i>Verlauf bleibt erhalten, Reaktivieren jederzeit möglich</li>
+        </ul>
+        <div class="assign__buttons">
+          <Button label="Abbrechen" text severity="secondary" type="button" @click="retireOpen = false" />
+          <Button label="Aussondern" severity="danger" type="submit" :loading="busy" />
         </div>
       </form>
     </Dialog>
@@ -57,13 +109,16 @@ import AutoComplete from 'primevue/autocomplete'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
+import Menu from 'primevue/menu'
 import Select from 'primevue/select'
 import { useToast } from 'primevue/usetoast'
 import { equipmentApi } from '@/api/equipment'
+import AssetEditDialog from '@/components/equipment/AssetEditDialog.vue'
 import InspectDialog from '@/components/equipment/InspectDialog.vue'
 import { membersApi } from '@/api/members'
 import { useAuthStore } from '@/stores/auth'
 import type { AssetDetail, AssetStatus } from '@/types/equipment'
+import { getApiErrorMessage } from '@/utils/apiError'
 
 const props = defineProps<{ asset: AssetDetail; presetMember?: { id: number; full_name: string } }>()
 const emit = defineEmits<{ changed: [asset: AssetDetail] }>()
@@ -76,19 +131,41 @@ const canPickMember = computed(() => Boolean(props.presetMember) || auth.hasPerm
 const busy = ref(false)
 const assignOpen = ref(false)
 const inspectOpen = ref(false)
+const retireOpen = ref(false)
+const editMode = ref<'edit' | 'copy' | null>(null)
+const menu = ref<InstanceType<typeof Menu> | null>(null)
+const menuId = `asset-menu-${props.asset.id}`
 const person = ref<{ id: number; full_name: string } | null>(props.presetMember ?? null)
 const suggestions = ref<{ id: number; full_name: string }[]>([])
-const date = ref(new Date().toISOString().slice(0, 10))
+const today = () => new Date().toISOString().slice(0, 10)
+const date = ref(today())
+const retireDate = ref(today())
+const reason = ref('')
+// Werte wie in den MP-FEUER-Vorgaben (<G>_AKTIV_GRUND)
+const reasonOptions = ['Alter', 'Defekt', 'Verschleiß', 'Verlust']
 const statusOptions: { value: AssetStatus; label: string }[] = [
   { value: 'ready', label: 'Einsatzbereit' },
   { value: 'defect', label: 'Defekt' },
   { value: 'workshop', label: 'In der Werkstatt' },
 ]
-const readOnlyHint = computed(() =>
-  props.asset.group.code !== 'KLD' && canChange.value
-    ? 'Diese Gerätegruppe wird aus MP-FEUER nur gelesen; Änderungen hier bleiben im JF Manager.'
-    : ''
-)
+const menuItems = computed(() => [
+  { label: 'Ähnliches Stück anlegen', icon: 'pi pi-clone', command: () => openEdit('copy') },
+  ...(props.asset.status !== 'retired'
+    ? [{ separator: true }, { label: 'Aussondern …', icon: 'pi pi-trash', class: 'menu-danger', command: openRetire }]
+    : []),
+])
+
+function openEdit(mode: 'edit' | 'copy') {
+  editMode.value = mode
+}
+function openRetire() {
+  reason.value = props.asset.status === 'defect' ? 'Defekt' : ''
+  retireDate.value = today()
+  retireOpen.value = true
+}
+function onSaved(saved: AssetDetail) {
+  emit('changed', saved)
+}
 
 async function searchMembers(event: { query: string }) {
   const response = await membersApi.list({ search: event.query, limit: 10 })
@@ -102,8 +179,8 @@ async function run(action: () => Promise<{ data: AssetDetail }>, message: string
     emit('changed', response.data)
     toast.add({ severity: 'success', summary: message, life: 2500 })
     return true
-  } catch {
-    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: 'Bitte erneut versuchen.', life: 4000 })
+  } catch (error) {
+    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 4000 })
     return false
   } finally {
     busy.value = false
@@ -121,6 +198,13 @@ function release() {
 function changeStatus(status: AssetStatus) {
   if (status !== props.asset.status) void run(() => equipmentApi.update(props.asset.id, { status }), 'Status geändert')
 }
+async function retire() {
+  const payload = { date: retireDate.value, reason: reason.value.trim() }
+  if (await run(() => equipmentApi.retire(props.asset.id, payload), 'Ausgesondert')) retireOpen.value = false
+}
+function reactivate() {
+  void run(() => equipmentApi.reactivate(props.asset.id), 'Wieder im Bestand')
+}
 
 defineExpose({ openAssign: () => (assignOpen.value = true) })
 </script>
@@ -133,4 +217,15 @@ defineExpose({ openAssign: () => (assignOpen.value = true) })
 .field { display: grid; gap: var(--jf-space-0-5); font-size: var(--jf-text-sm); font-weight: var(--jf-weight-semibold); }
 .field :deep(.p-autocomplete), .field :deep(input) { width: 100%; }
 .assign__buttons { display: flex; justify-content: flex-end; gap: var(--jf-space-1); }
+.reasons { margin: 0; padding: 0; border: 0; display: grid; gap: var(--jf-space-1); }
+.reasons legend { padding: 0; margin-bottom: var(--jf-space-0-5); font-size: var(--jf-text-sm); font-weight: var(--jf-weight-semibold); }
+.reasons :deep(input) { width: 100%; }
+.chips { display: flex; flex-wrap: wrap; gap: var(--jf-space-1); }
+.chip { min-height: 2.5rem; padding: 0 var(--jf-space-1-5); border: 1px solid var(--jf-color-border); border-radius: 999px; background: var(--jf-color-card); color: var(--jf-color-text); font: inherit; font-size: var(--jf-text-sm); cursor: pointer; }
+.chip:focus-visible { outline: var(--jf-focus-ring); outline-offset: 2px; }
+.chip--on { border-color: var(--jf-color-primary); background: var(--jf-color-selected); color: var(--jf-color-primary); font-weight: var(--jf-weight-semibold); }
+.consequences { list-style: none; margin: 0; padding: var(--jf-space-1-5); display: grid; gap: var(--jf-space-1); border-radius: var(--jf-radius-md); background: var(--jf-color-ground); font-size: var(--jf-text-sm); }
+.consequences li { display: flex; gap: var(--jf-space-1); align-items: baseline; }
+.consequences i { color: var(--jf-color-text-muted); }
+:global(.menu-danger .p-menu-item-label), :global(.menu-danger .p-menu-item-icon) { color: var(--jf-color-danger); }
 </style>
