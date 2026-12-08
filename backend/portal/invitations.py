@@ -231,7 +231,11 @@ def _record_consents(invitation, user, photo_consents):
             )
 
 
+@transaction.atomic
 def accept(raw_token, password, photo_consents=()):
+    """Account, link, consents and acceptance are created together or not at all;
+    the row lock on the invitation also needs this transaction (outside one,
+    select_for_update raises on PostgreSQL)."""
     invitation = open_invitation(raw_token)
     invitation = Invitation.objects.select_for_update().get(pk=invitation.pk)
     if invitation.state != "open":
