@@ -4,6 +4,25 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+## [3.6.1] – 2026-12-08
+
+### Hinweise zum Update
+
+Keine Datenbankmigration. Als root:
+
+```bash
+jfctl backup list
+jfctl update --version 3.6.1
+jfctl doctor
+```
+
+- Wer von einer Version vor 3.5.1 aktualisiert, beachtet zusätzlich die Hinweise zu 3.5.1 (Datenbankmigration, `jfctl backup create` nach dem Update, neue Rollenvorlagen) und 3.6.0.
+- Eltern und Mitglieder, bei denen das Festlegen des Passworts fehlgeschlagen ist, nutzen ihren vorhandenen Einladungslink erneut. Bei den Fehlversuchen wurde kein Zugang angelegt; abgelaufene Einladungen lassen sich erneut senden.
+
+### Behoben
+
+- **Portal-Einladung annehmen:** Das Festlegen des Passworts über einen Einladungslink (Eltern- und Mitgliederportal) schlug mit PostgreSQL immer mit einem Serverfehler fehl. Konto, Verknüpfung, Einwilligungen und Annahme werden jetzt gemeinsam gespeichert; bricht ein Schritt ab, bleibt kein halbes Konto zurück, das die Einladung blockiert.
+
 ## [3.6.0] – 2026-12-06
 
 ### Hinweise zum Update
