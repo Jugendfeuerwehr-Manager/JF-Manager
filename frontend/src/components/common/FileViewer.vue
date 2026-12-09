@@ -12,7 +12,7 @@
     <p v-if="fileViewer.loading" class="state" role="status"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i> Datei wird geladen …</p>
     <Message v-else-if="fileViewer.error" severity="error" :closable="false">{{ fileViewer.error }}</Message>
     <template v-else-if="fileViewer.url">
-      <iframe v-if="fileViewer.kind === 'pdf'" :src="fileViewer.url" class="frame" :title="fileViewer.name" referrerpolicy="no-referrer" />
+      <PdfPages v-if="fileViewer.kind === 'pdf'" :src="fileViewer.url" class="frame" />
       <img v-else-if="fileViewer.kind === 'image'" :src="fileViewer.url" :alt="fileViewer.name" class="image" />
       <p v-else class="state">Für diese Datei gibt es keine Vorschau. Bitte herunterladen.</p>
     </template>
@@ -31,6 +31,7 @@
 import { computed } from 'vue'
 import Dialog from 'primevue/dialog'
 import Message from 'primevue/message'
+import PdfPages from '@/components/common/PdfPages.vue'
 import { closeFileViewer, fileViewer } from '@/utils/openFile'
 
 const downloadName = computed(() => {
@@ -41,7 +42,7 @@ const downloadName = computed(() => {
 </script>
 
 <style scoped>
-.frame { display: block; width: 100%; height: 75vh; border: 0; border-radius: var(--jf-radius-md); }
+.frame { width: 100%; height: 75vh; }
 .image { display: block; max-width: 100%; max-height: 75vh; margin: 0 auto; }
 .state { display: flex; align-items: center; gap: var(--jf-space-1); color: var(--jf-color-text-muted); }
 .link { display: inline-flex; align-items: center; gap: var(--jf-space-1); text-decoration: none; }

@@ -36,6 +36,7 @@
     "interactjs": "^1.10.27",
     "monaco-editor": "^0.57.0",
     "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "6.5.438",
     "pdfmake": "^0.3.7",
     "pinia": "^3.0.3",
     "primeicons": "^7.0.0",
