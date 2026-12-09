@@ -7,7 +7,7 @@ Abgleich selbst beschreibt [MPF-Abgleich](mpf-sync.md).
 ## Zweck und Abgrenzung
 
 Das Modul verwaltet **nummerierte Einzelstücke** einer Wehr: Schutzkleidung, Atemschutz, sonstige Geräte, Schläuche,
-Elektro, Funk und Fahrzeuge – jeweils mit Zuteilung (Person, Fahrzeug/Laderaum oder Geräteraum), Prüfpflicht,
+Elektro, Funk und Fahrzeuge – jeweils mit Zuteilung (Person, Fahrzeug/Laderaum oder Lagerplatz), Prüfpflicht,
 Prüfverlauf und Dokumenten.
 
 | | Kleiderkammer (`inventory`) | Geräte & PSA (`equipment`) |
@@ -47,7 +47,7 @@ erDiagram
 | `AssetInspection` | Prüfung, Reinigung oder Reparatur mit Ergebnis, Messwerten, Prüfer, optionalem Prüfbericht | `<G>_PRUEF` (+`_WERTE_L2`), `KLD_REIN`, `<G>_REPA` |
 | `InspectionSchedule` | materialisierte Fälligkeit je Stück × Prüfart (`services.recompute`) | – (abgeleitet) |
 | `InspectionReport` | hochgeladener Prüfbericht eines Dienstleisters (PDF) | Dokument an jeder Prüfung |
-| `StorageRoom` | Geräteraum (Stammdaten, ≤ 30 Zeichen) | Text in `<G>_STANDORT` |
+| `StorageRoom` | Lagerplatz (Stammdaten, ≤ 30 Zeichen) | Text in `<G>_STANDORT` |
 | `GroupAccess` | beschränkt eine Rolle auf Gerätegruppen bis Stufe ansehen/prüfen/verwalten | Modulrechte `BEN_RECHT` |
 | `catalogs.ValueListEntry` | Auswahllisten (Bezeichnung, Typ, Gruppe, Aussonderungsgrund …) | `PAR_VORGABE` |
 
@@ -55,7 +55,7 @@ erDiagram
 bestanden → dessen Datum; bestanden mit „gültig bis“ → dieses; sonst Prüfdatum + Intervall; ausgesondert → keine.
 
 **Standort-Regel:** Ein Stück ist entweder bei einer Person, auf einem Fahrzeug (mit Laderaum) oder in einem
-Geräteraum. „Einlagern“ beendet Ausgabe und Verladung; der Raumname wird zum Standort. Umbenennen eines Raums zieht
+Lagerplatz. „Einlagern“ beendet Ausgabe und Verladung; der Raumname wird zum Standort. Umbenennen eines Raums zieht
 den Standort aller Stücke nach (jedes Stück einzeln gespeichert, damit der Abgleich jedes schreibt).
 
 ## Rechte
@@ -66,20 +66,20 @@ den Standort aller Stücke nach (jedes Stück einzeln gespeichert, damit der Abg
   `filter_visible`, `may_change`, `may_inspect`, `may_create`). Die Detailansicht liefert `may.*` für die Knöpfe.
 - Tank-PIN: lesbar für alle, die das Fahrzeug sehen (zum Tanken), nur auf Abruf (`GET assets/{id}/fuel-pin/`,
   `Cache-Control: no-store`); ändern nur mit `may_change`. Nie in Ausgangsereignissen.
-- Geräteräume pflegen: Stammdaten-Recht (`catalogs.change_valuelistentry` oder `equipment.change_inspectiontype`).
+- Lagerplätze pflegen: Stammdaten-Recht (`catalogs.change_valuelistentry` oder `equipment.change_inspectiontype`).
 
 ## Schnittstellen (REST, `/api/v1/`)
 
 | Endpunkt | Zweck |
 |---|---|
 | `equipment/overview/` | Aufgaben (überfällig, defekt, Aussonderung), Gruppen, Fahrzeuge, letzte Prüfungen |
-| `equipment/assets/` (+ `facets/`, `bulk/`, `lookup/`, `{id}/…`) | Bestand mit Facetten (Gruppe, Status, Wo, Geräteraum), Mehrfachaktionen, Detail, Anlegen/Bearbeiten/Aussondern, Dokumente, Tank-PIN, Beladungskontrolle |
+| `equipment/assets/` (+ `facets/`, `bulk/`, `lookup/`, `{id}/…`) | Bestand mit Facetten (Gruppe, Status, Wo, Lagerplatz), Mehrfachaktionen, Detail, Anlegen/Bearbeiten/Aussondern, Dokumente, Tank-PIN, Beladungskontrolle |
 | `equipment/due/` | Fälligkeitsliste (Gruppierung, CSV, Laufzettel) |
 | `equipment/vehicles/` | Fahrzeuge mit Beladung |
 | `equipment/inspections/{id}/` | Prüfeintrag mit Messwerten, Bericht, Dokumenten |
 | `equipment/reports/` | Prüfbericht-Import: PDF lesen → Stücke erkennen → je Stück Prüfart/Ergebnis erfassen |
 | `equipment/inspection-types/` | Prüfarten und Prüfvorlagen pflegen |
-| `equipment/rooms/` (+ `{id}/store/`, `adopt/`) | Geräteräume pflegen, Stücke einlagern, Text-Standorte übernehmen |
+| `equipment/rooms/` (+ `{id}/store/`, `adopt/`) | Lagerplätze pflegen, Stücke einlagern, Text-Standorte übernehmen |
 | `catalogs/values/` | Auswahllisten |
 
 ## Prüfbericht-Import
@@ -94,7 +94,7 @@ wird erkannt.
 ## Oberfläche
 
 `/geraete` mit Reitern Übersicht, Bestand, Prüffristen, Fahrzeuge, Stammdaten (Prüfarten, Auswahllisten,
-Geräteräume); dazu `/geraete/finden` (Scan, Serienprüfung) und `/geraete/laufzettel`. Dateien öffnen sich in der
+Lagerplätze); dazu `/geraete/finden` (Scan, Serienprüfung) und `/geraete/laufzettel`. Dateien öffnen sich in der
 Dateivorschau der App (`components/common/FileViewer.vue`, PDF mit pdf.js gezeichnet), nicht in einem Pop-up.
 
 **Bestands-Browser:** Baum nach Artikel (Gruppe → Artikel → Größe), Raum oder Fahrzeug (→ Laderaum), Zähler und

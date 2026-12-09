@@ -89,7 +89,7 @@ export const equipmentApi = {
   saveRoom: (room: Partial<StorageRoom>) =>
     room.id ? apiClient.patch<StorageRoom>(`/equipment/rooms/${room.id}/`, room) : apiClient.post<StorageRoom>('/equipment/rooms/', room),
   deleteRoom: (id: number, release = false) => apiClient.delete(`/equipment/rooms/${id}/`, { params: release ? { release: '1' } : {} }),
-  adoptRooms: (names: string[]) => apiClient.post<{ created: number }>('/equipment/rooms/adopt/', { names }),
+  adoptRooms: (names: string[], locations: number[] = []) => apiClient.post<{ created: number }>('/equipment/rooms/adopt/', { names, locations }),
   storeInRoom: (id: number, assets: number[]) =>
     apiClient.post<{ results: { asset: number; status: 'done' | 'error'; error?: string }[]; done: number }>(`/equipment/rooms/${id}/store/`, { assets }),
   vehicles: () => apiClient.get<VehicleRow[]>('/equipment/vehicles/'),

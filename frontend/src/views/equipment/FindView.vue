@@ -122,6 +122,7 @@ const busy = ref(false)
 const state = ref<StateKind | null>(null)
 const stateTitle = ref<string | undefined>()
 const stateMessage = ref<string | undefined>()
+const lastLookup = ref('')
 
 const scanner = useBarcodeScanner(video, (value) => {
   code.value = value
@@ -141,6 +142,8 @@ async function lookup(value: string) {
   asset.value = null
   matches.value = []
   state.value = null
+  code.value = text
+  lastLookup.value = text
   void router.replace({ query: { code: text } })
   try {
     asset.value = (await equipmentApi.lookup(text)).data
@@ -247,8 +250,17 @@ function onSerialDefect(updated: AssetDetail) {
 
 onMounted(() => {
   if (code.value) void lookup(code.value)
+  else if (route.query.camera === '1' && scanner.supported.value) void scanner.start() // Scan-Knopf in der Kopfleiste
   else input.value?.focus()
 })
+// Handscanner am PC (globale Erkennung) oder erneuter Scan-Knopf, während die Seite offen ist
+watch(
+  () => [route.query.code, route.query.camera, route.query.scan],
+  ([nextCode, camera]) => {
+    if (typeof nextCode === 'string' && nextCode && nextCode !== lastLookup.value) void lookup(nextCode)
+    else if (camera === '1' && scanner.supported.value && !scanner.active.value) void scanner.start()
+  }
+)
 </script>
 
 <style scoped>

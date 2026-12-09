@@ -29,7 +29,7 @@
               <span v-if="vehicle.plate" class="plate">{{ vehicle.plate }}</span>
               <StatusBadge :label="vehicle.status_display" :severity="statusSeverity[vehicle.status]" />
             </div>
-            <span class="muted">{{ [vehicle.model, `${loaded.length} Stücke in ${compartments.length} ${compartments.length === 1 ? 'Laderaum' : 'Laderäumen'}`].filter(Boolean).join(' · ') }}</span>
+            <span class="muted">{{ [vehicle.model, `${loaded.length} Stücke in ${compartments.length} ${compartments.length === 1 ? 'Geräteraum' : 'Geräteräumen'}`].filter(Boolean).join(' · ') }}</span>
             <div class="head__dues">
               <span v-for="schedule in detail?.schedules ?? []" :key="schedule.id">{{ schedule.title }} <DueBadge :date="schedule.due_date" :bucket="schedule.bucket" /></span>
               <span>Beladung zuletzt kontrolliert: <strong>{{ vehicle.last_load_check ? formatDay(vehicle.last_load_check) : 'noch nie' }}</strong></span>
@@ -99,8 +99,8 @@
     <Dialog v-model:visible="loadOpen" modal :header="`Auf ${vehicle?.name ?? 'Fahrzeug'} verladen`" :style="{ width: 'min(28rem, 96vw)' }">
       <form class="form" @submit.prevent="loadByCode">
         <label class="field"><span>Barcode oder Nummer</span><InputText v-model="loadCode" autofocus autocomplete="off" placeholder="scannen oder tippen" /></label>
-        <label class="field"><span>Laderaum</span><InputText v-model="loadCompartment" maxlength="10" placeholder="z. B. G3" /></label>
-        <p class="muted">Tipp: Laderaum einmal eintragen und dann mehrere Stücke nacheinander scannen.</p>
+        <label class="field"><span>Geräteraum</span><InputText v-model="loadCompartment" maxlength="10" placeholder="z. B. G3" /></label>
+        <p class="muted">Tipp: Geräteraum einmal eintragen und dann mehrere Stücke nacheinander scannen.</p>
         <div class="form__buttons">
           <Button label="Fertig" text severity="secondary" type="button" @click="loadOpen = false" />
           <Button label="Verladen" type="submit" :disabled="!loadCode.trim()" :loading="busy" />
@@ -151,7 +151,7 @@ const compartments = computed(() => {
   }
   return [...rooms.entries()]
     .sort(([a], [b]) => (a === '' ? 1 : b === '' ? -1 : a.localeCompare(b, 'de', { numeric: true })))
-    .map(([key, items]) => ({ key, label: key ? `Laderaum ${key}` : 'Ohne Laderaum', items }))
+    .map(([key, items]) => ({ key, label: key ? `Geräteraum ${key}` : 'Ohne Geräteraum', items }))
 })
 
 async function load() {

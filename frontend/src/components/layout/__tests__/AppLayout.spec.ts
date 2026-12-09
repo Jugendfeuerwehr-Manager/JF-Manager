@@ -4,7 +4,7 @@ import AppLayout from '../AppLayout.vue'
 import { useWorkspaceNavigation } from '@/composables/useWorkspaceNavigation'
 
 const { auth, sessionTimeout } = vi.hoisted(() => ({
-  auth: { canAccessModule: vi.fn(() => true), logout: vi.fn() },
+  auth: { canAccessModule: vi.fn(() => true), hasPerm: vi.fn(() => true), isPortalAccount: false, logout: vi.fn() },
   sessionTimeout: vi.fn(),
 }))
 const { inbox } = vi.hoisted(() => ({ inbox: { counts: { total: 0 }, startPolling: vi.fn(), stopPolling: vi.fn() } }))
@@ -50,6 +50,8 @@ describe('App layout shell', () => {
     expect(wrapper.find('.mobile-bottom-nav a[href="/members"]').attributes('aria-current')).toBe('page')
     expect(wrapper.find('.desktop-sidebar').exists()).toBe(false)
     expect(toolbar.find('.bell-stub').exists()).toBe(true)
+    // Scan-Knopf für Geräte & PSA (Kamera) direkt in der Kopfleiste
+    expect(toolbar.find('button[aria-label="Stück scannen"]').exists()).toBe(true)
   })
 
   it('keeps a permanent navigation on desktop', () => {

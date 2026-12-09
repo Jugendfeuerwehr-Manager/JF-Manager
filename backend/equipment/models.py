@@ -4,7 +4,7 @@ Abgrenzung zur Kleiderkammer (``inventory``):
 
 * Kleiderkammer: Mengen je Artikel, Größe und Lagerort (z. B. 12 Jugend-T-Shirts in M). Ausgabe und Rücknahme
   buchen Mengen, die Inventur zählt sie.
-* Geräte & PSA: jedes Stück einzeln, mit Nummer/Barcode, Zuteilung (Person oder Fahrzeug/Laderaum) und Prüfhistorie
+* Geräte & PSA: jedes Stück einzeln, mit Nummer/Barcode, Zuteilung (Person oder Fahrzeug/Geräteraum) und Prüfhistorie
   (z. B. Einsatzjacke Nr. 0175, Atemschutzmaske, Sprungpolster). Daraus entsteht die Fälligkeitsliste.
 """
 
@@ -37,7 +37,7 @@ class EquipmentGroup(models.Model):
 
 
 class StorageRoom(models.Model):
-    """Geräteraum (z. B. „Atemschutzwerkstatt“, „Lager OG Regal 3“) - Stammdaten des JF Managers.
+    """Lagerplatz (z. B. „Atemschutzwerkstatt“, „Lager OG / Regal 3“) - Stammdaten des JF Managers.
 
     Ein eingelagertes Stück trägt den Raumnamen als Standort (``Asset.location``); so kommt er unverändert als
     ``<G>_STANDORT`` nach MPF (dort höchstens 30 Zeichen). Umbenennen zieht den Standort aller Stücke nach.
@@ -46,10 +46,19 @@ class StorageRoom(models.Model):
     name = models.CharField(max_length=30, unique=True, verbose_name="Name")
     description = models.CharField(max_length=200, blank=True, default="", verbose_name="Beschreibung")
     sort_order = models.PositiveSmallIntegerField(default=100, verbose_name="Reihenfolge")
+    # Aus der Inventarverwaltung übernommen: Umbenennen dort zieht den Lagerplatz und die Stücke nach
+    inventory_location = models.OneToOneField(
+        "inventory.StorageLocation",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="equipment_room",
+        verbose_name="Lagerort im Inventar",
+    )
 
     class Meta:
-        verbose_name = "Geräteraum"
-        verbose_name_plural = "Geräteräume"
+        verbose_name = "Lagerplatz"
+        verbose_name_plural = "Lagerplätze"
         ordering = ["sort_order", "name"]
 
     def __str__(self):
@@ -215,7 +224,7 @@ class Asset(models.Model):
         limit_choices_to={"group__kind": EquipmentGroup.Kind.VEHICLE},
         verbose_name="Fahrzeug",
     )
-    compartment = models.CharField(max_length=30, blank=True, default="", verbose_name="Laderaum")
+    compartment = models.CharField(max_length=30, blank=True, default="", verbose_name="Geräteraum")
     member = models.ForeignKey(
         "members.Member",
         on_delete=models.SET_NULL,
@@ -260,7 +269,7 @@ class Asset(models.Model):
 
     @property
     def place_label(self):
-        """Wo das Stück ist - so, wie man es sucht: Person, Fahrzeug/Laderaum oder Standort."""
+        """Wo das Stück ist - so, wie man es sucht: Person, Fahrzeug/Geräteraum oder Standort."""
         if self.member_id:
             return f"bei {self.member.get_full_name()}"
         if self.vehicle_id:

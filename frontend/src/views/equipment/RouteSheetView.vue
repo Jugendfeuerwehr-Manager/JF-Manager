@@ -3,7 +3,7 @@
     <header class="sheet__head">
       <div>
         <h1>Laufzettel Prüfungen</h1>
-        <p class="muted">{{ rows.length }} Prüfungen · sortiert nach Laufweg (Fahrzeug → Laderaum → Standort → Person) · Stand {{ today }}</p>
+        <p class="muted">{{ rows.length }} Prüfungen · sortiert nach Laufweg (Fahrzeug → Geräteraum → Standort → Person) · Stand {{ today }}</p>
       </div>
       <Button class="no-print" label="Drucken" icon="pi pi-print" @click="print" />
     </header>

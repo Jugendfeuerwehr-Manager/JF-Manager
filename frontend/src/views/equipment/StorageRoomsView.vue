@@ -5,24 +5,24 @@
     <section class="card" aria-labelledby="rooms-title">
       <div class="head">
         <div>
-          <h2 id="rooms-title">Geräteräume</h2>
-          <p class="muted">Wo Stücke liegen, die weder an eine Person ausgegeben noch auf einem Fahrzeug verladen sind. Der Raum steht in MPF als „Standort“.</p>
+          <h2 id="rooms-title">Lagerplätze</h2>
+          <p class="muted">Wo Stücke liegen, die weder an eine Person ausgegeben noch auf einem Fahrzeug verladen sind. Der Lagerplatz steht in MPF als „Standort“. Lagerorte aus der Inventarverwaltung lassen sich übernehmen und bleiben verknüpft – gepflegt wird nur an einer Stelle.</p>
         </div>
       </div>
 
       <form v-if="data?.may_manage" class="add" @submit.prevent="add">
-        <InputText v-model="newName" placeholder="Neuer Raum, z. B. Atemschutzwerkstatt" maxlength="30" aria-label="Neuer Raum" class="add__input" />
+        <InputText v-model="newName" placeholder="Neuer Lagerplatz, z. B. Atemschutzwerkstatt" maxlength="30" aria-label="Neuer Lagerplatz" class="add__input" />
         <Button type="submit" label="Anlegen" icon="pi pi-plus" :disabled="!newName.trim()" :loading="busy" />
       </form>
 
       <StateView v-if="state" :kind="state" @retry="load" />
       <template v-else-if="data">
-        <p v-if="!data.rooms.length" class="muted">Noch keine Geräteräume angelegt.</p>
+        <p v-if="!data.rooms.length" class="muted">Noch keine Lagerplätze angelegt.</p>
         <ul v-else class="rooms">
           <li v-for="room in data.rooms" :key="room.id" class="room">
             <template v-if="editing === room.id">
               <form class="edit" @submit.prevent="save(room)">
-                <InputText v-model="editName" maxlength="30" aria-label="Name" class="edit__name" />
+                <InputText v-model="editName" maxlength="30" aria-label="Name" class="edit__name" :disabled="room.from_inventory" :title="room.from_inventory ? 'Umbenennen in der Inventarverwaltung' : undefined" />
                 <InputText v-model="editDescription" maxlength="200" placeholder="Beschreibung (optional)" aria-label="Beschreibung" class="edit__desc" />
                 <Button type="submit" label="Speichern" size="small" :loading="busy" />
                 <Button type="button" label="Abbrechen" size="small" text severity="secondary" @click="editing = null" />
@@ -35,7 +35,7 @@
               <i class="pi pi-warehouse room__icon" aria-hidden="true"></i>
               <div class="room__text">
                 <span class="room__name">{{ room.name }}</span>
-                <span v-if="room.description" class="muted">{{ room.description }}</span>
+                <span v-if="room.description || room.from_inventory" class="muted">{{ [room.from_inventory ? 'aus der Inventarverwaltung' : '', room.description].filter(Boolean).join(' · ') }}</span>
               </div>
               <RouterLink :to="{ name: 'equipment-stock', query: { room: room.name } }" class="room__count">
                 {{ room.count ? `${room.count} ${room.count === 1 ? 'Stück' : 'Stücke'}` : 'leer' }}
@@ -49,8 +49,8 @@
         </ul>
 
         <div v-if="data.unlisted.length" class="unlisted">
-          <h3>Standorte ohne Raum</h3>
-          <p class="muted">Diese Standorte stehen nur als Text an Stücken (z. B. aus MPF). Als Raum übernommen, lassen sie sich pflegen und auswählen.</p>
+          <h3>Standorte ohne Lagerplatz</h3>
+          <p class="muted">Diese Standorte stehen nur als Text an Stücken (z. B. aus MPF). Als Lagerplatz übernommen, lassen sie sich pflegen und auswählen.</p>
           <ul class="rooms">
             <li v-for="item in data.unlisted" :key="item.name" class="room">
               <i class="pi pi-map-marker room__icon" aria-hidden="true"></i>
@@ -58,7 +58,18 @@
               <RouterLink :to="{ name: 'equipment-stock', query: { room: item.name } }" class="room__count">{{ item.count }} {{ item.count === 1 ? 'Stück' : 'Stücke' }}</RouterLink>
             </li>
           </ul>
-          <Button v-if="data.may_manage" label="Alle als Räume übernehmen" icon="pi pi-check" outlined size="small" :loading="busy" @click="adopt" />
+          <Button v-if="data.may_manage" label="Alle als Lagerplätze übernehmen" icon="pi pi-check" outlined size="small" :loading="busy" @click="adopt" />
+        </div>
+        <div v-if="data.inventory?.length && data.may_manage" class="unlisted">
+          <h3>Aus der Inventarverwaltung</h3>
+          <p class="muted">Lagerorte der Kleiderkammer, die noch kein Lagerplatz sind. Übernommen bleiben sie verknüpft: Umbenennen in der Inventarverwaltung ändert den Lagerplatz und den Standort aller Stücke mit.</p>
+          <ul class="rooms">
+            <li v-for="loc in data.inventory" :key="loc.id" class="room">
+              <Checkbox v-model="pickedLocations" :value="loc.id" :input-id="`inv-${loc.id}`" />
+              <label :for="`inv-${loc.id}`" class="room__text room__name">{{ loc.name }}</label>
+            </li>
+          </ul>
+          <Button :label="pickedLocations.length ? `${pickedLocations.length} übernehmen` : 'Alle übernehmen'" icon="pi pi-check" outlined size="small" :loading="busy" @click="adoptInventory" />
         </div>
       </template>
     </section>
@@ -69,6 +80,7 @@
 import { onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import Button from 'primevue/button'
+import Checkbox from 'primevue/checkbox'
 import InputText from 'primevue/inputtext'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
@@ -87,6 +99,7 @@ const newName = ref('')
 const editing = ref<number | null>(null)
 const editName = ref('')
 const editDescription = ref('')
+const pickedLocations = ref<number[]>([])
 
 async function load() {
   try {
@@ -113,7 +126,7 @@ async function run(action: () => Promise<unknown>, done: string) {
 }
 
 async function add() {
-  if (await run(() => equipmentApi.saveRoom({ name: newName.value.trim() }), 'Raum angelegt')) newName.value = ''
+  if (await run(() => equipmentApi.saveRoom({ name: newName.value.trim() }), 'Lagerplatz angelegt')) newName.value = ''
 }
 function startEdit(room: StorageRoom) {
   editing.value = room.id
@@ -121,24 +134,29 @@ function startEdit(room: StorageRoom) {
   editDescription.value = room.description
 }
 async function save(room: StorageRoom) {
-  const ok = await run(() => equipmentApi.saveRoom({ id: room.id, name: editName.value.trim(), description: editDescription.value.trim() }), 'Raum gespeichert')
+  const ok = await run(() => equipmentApi.saveRoom({ id: room.id, name: editName.value.trim(), description: editDescription.value.trim() }), 'Lagerplatz gespeichert')
   if (ok) editing.value = null
 }
 function remove(room: StorageRoom) {
   confirm.require({
     header: `„${room.name}“ löschen?`,
     message: room.count
-      ? `Im Raum liegen ${room.count} ${room.count === 1 ? 'Stück' : 'Stücke'}. Sie stehen danach ohne Ort im Bestand.`
-      : 'Der Raum ist leer.',
+      ? `Auf dem Lagerplatz liegen ${room.count} ${room.count === 1 ? 'Stück' : 'Stücke'}. Sie stehen danach ohne Ort im Bestand.`
+      : 'Der Lagerplatz ist leer.',
     acceptLabel: 'Löschen',
     rejectLabel: 'Abbrechen',
     acceptClass: 'p-button-danger',
-    accept: () => void run(() => equipmentApi.deleteRoom(room.id, Boolean(room.count)), 'Raum gelöscht'),
+    accept: () => void run(() => equipmentApi.deleteRoom(room.id, Boolean(room.count)), 'Lagerplatz gelöscht'),
   })
 }
 async function adopt() {
   if (!data.value) return
-  await run(() => equipmentApi.adoptRooms(data.value!.unlisted.map((u) => u.name)), 'Als Räume übernommen')
+  await run(() => equipmentApi.adoptRooms(data.value!.unlisted.map((u) => u.name)), 'Als Lagerplätze übernommen')
+}
+async function adoptInventory() {
+  if (!data.value) return
+  const ids = pickedLocations.value.length ? pickedLocations.value : data.value.inventory.map((l) => l.id)
+  if (await run(() => equipmentApi.adoptRooms([], ids), 'Aus der Inventarverwaltung übernommen')) pickedLocations.value = []
 }
 
 onMounted(load)

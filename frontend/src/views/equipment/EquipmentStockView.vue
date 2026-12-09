@@ -117,7 +117,7 @@
         <label class="field"><span>Fahrzeug</span>
           <Select v-model="loadVehicle" :options="vehicles" option-label="label" option-value="id" placeholder="Fahrzeug wählen" show-clear />
         </label>
-        <label v-if="loadVehicle" class="field"><span>Laderaum</span><InputText v-model="loadCompartment" maxlength="10" placeholder="z. B. G3" /></label>
+        <label v-if="loadVehicle" class="field"><span>Geräteraum</span><InputText v-model="loadCompartment" maxlength="10" placeholder="z. B. G3" /></label>
         <p class="muted">{{ loadVehicle ? 'Ausgaben an Personen werden dabei beendet.' : 'Ohne Fahrzeug werden die Stücke abgeladen.' }}</p>
         <div class="form__buttons">
           <Button label="Abbrechen" text severity="secondary" type="button" @click="loadOpen = false" />
@@ -126,13 +126,13 @@
       </form>
     </Dialog>
 
-    <Dialog v-model:visible="storeOpen" modal header="In Geräteraum einlagern" :style="{ width: 'min(28rem, 96vw)' }">
+    <Dialog v-model:visible="storeOpen" modal header="Auf Lagerplatz einlagern" :style="{ width: 'min(28rem, 96vw)' }">
       <form class="form" @submit.prevent="runStore">
-        <label class="field"><span>Geräteraum</span>
-          <Select v-model="storeRoom" :options="rooms" option-label="name" option-value="id" placeholder="Raum wählen" filter empty-message="Noch keine Räume angelegt" />
+        <label class="field"><span>Lagerplatz</span>
+          <Select v-model="storeRoom" :options="rooms" option-label="name" option-value="id" placeholder="Lagerplatz wählen" filter empty-message="Noch keine Lagerplätze angelegt" />
         </label>
         <p class="muted">Ausgaben an Personen und Verladungen auf Fahrzeuge werden dabei beendet.</p>
-        <RouterLink :to="{ name: 'equipment-rooms' }" class="text-link">Geräteräume verwalten</RouterLink>
+        <RouterLink :to="{ name: 'equipment-rooms' }" class="text-link">Lagerplätze verwalten</RouterLink>
         <div class="form__buttons">
           <Button label="Abbrechen" text severity="secondary" type="button" @click="storeOpen = false" />
           <Button :label="`${picked.length} einlagern`" type="submit" :disabled="!storeRoom" :loading="busy" />
@@ -323,7 +323,7 @@ const facetBlocks = computed(() => {
     { key: 'group' as const, title: 'Gerätegruppe', options: f.group },
     { key: 'status' as const, title: 'Status', options: f.status },
     { key: 'place' as const, title: 'Wo', options: f.place },
-    ...(f.room?.length ? [{ key: 'room' as const, title: 'Geräteraum', options: f.room }] : []),
+    ...(f.room?.length ? [{ key: 'room' as const, title: 'Lagerplatz', options: f.room }] : []),
   ]
 })
 

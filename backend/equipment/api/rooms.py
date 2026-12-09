@@ -1,9 +1,10 @@
-"""``/equipment/rooms/``: Geräteräume pflegen und Stücke einlagern.
+"""``/equipment/rooms/``: Lagerplätze pflegen und Stücke einlagern.
 
-Ein Raum ist Stammdatum des JF Managers; am Stück steht sein Name als Standort (``Asset.location``) und geht so als
-``<G>_STANDORT`` nach MPF. Umbenennen zieht alle Stücke nach (einzeln gespeichert, damit der Abgleich jedes
-Stück schreibt). Standorte, die nur als Text an Stücken stehen (z. B. aus MPF), werden als „ohne Raum“
-angezeigt und lassen sich mit einem Klick als Raum übernehmen.
+Ein Lagerplatz ist Stammdatum des JF Managers; am Stück steht sein Name als Standort (``Asset.location``) und geht so
+als ``<G>_STANDORT`` nach MPF. Umbenennen zieht alle Stücke nach (einzeln gespeichert, damit der Abgleich jedes
+Stück schreibt). Lagerplätze lassen sich aus den Lagerorten der Inventarverwaltung übernehmen und bleiben mit ihnen
+verknüpft (Umbenennen dort zieht nach, ``equipment/signals.py``). Standorte, die nur als Text an Stücken stehen
+(z. B. aus MPF), lassen sich ebenfalls übernehmen.
 """
 
 from django.db import transaction
@@ -17,6 +18,8 @@ from rest_framework.response import Response
 from equipment.api import permissions as rights
 from equipment.models import Asset, StorageRoom
 from equipment.services import recompute
+from equipment.signals import rename_room, room_name_for
+from inventory.models import StorageLocation
 
 MANAGE_PERMS = ("catalogs.change_valuelistentry", "equipment.change_inspectiontype")
 
@@ -26,19 +29,26 @@ def may_manage(user):
 
 
 class StorageRoomSerializer(serializers.ModelSerializer):
+    from_inventory = serializers.SerializerMethodField()
+
     class Meta:
         model = StorageRoom
-        fields = ["id", "name", "description", "sort_order"]
+        fields = ["id", "name", "description", "sort_order", "from_inventory"]
+
+    def get_from_inventory(self, obj):
+        return obj.inventory_location_id is not None
 
     def validate_name(self, value):
         value = " ".join(value.split())
         if not value:
             raise ValidationError("Bitte einen Namen eingeben.")
+        if self.instance and self.instance.inventory_location_id and value != self.instance.name:
+            raise ValidationError("Der Name kommt aus der Inventarverwaltung – bitte dort umbenennen.")
         clash = StorageRoom.objects.filter(name__iexact=value)
         if self.instance:
             clash = clash.exclude(pk=self.instance.pk)
         if clash.exists():
-            raise ValidationError("Diesen Raum gibt es schon.")
+            raise ValidationError("Diesen Lagerplatz gibt es schon.")
         return value
 
 
@@ -71,7 +81,7 @@ class StorageRoomViewSet(viewsets.ModelViewSet):
         if not rights.may_view(request.user):
             raise PermissionDenied("Keine Berechtigung für Geräte & PSA.")
         if self.action in {"create", "update", "partial_update", "destroy", "adopt"} and not may_manage(request.user):
-            raise PermissionDenied("Keine Berechtigung, Geräteräume zu pflegen.")
+            raise PermissionDenied("Keine Berechtigung, Lagerplätze zu pflegen.")
 
     def list(self, request, *args, **kwargs):
         counts = dict(
@@ -86,16 +96,24 @@ class StorageRoomViewSet(viewsets.ModelViewSet):
         for room in self.get_queryset():
             rooms.append({**StorageRoomSerializer(room).data, "count": counts.pop(room.name, 0)})
         unlisted = [{"name": name, "count": n} for name, n in sorted(counts.items(), key=lambda item: item[0].lower())]
-        return Response({"rooms": rooms, "unlisted": unlisted, "may_manage": may_manage(request.user)})
+        # Lagerorte der Inventarverwaltung, die noch kein Lagerplatz sind (ohne persönliche Orte von Mitgliedern)
+        inventory = [
+            {"id": loc.pk, "name": loc.get_full_path().replace(" > ", " / ")}
+            for loc in StorageLocation.objects.filter(is_member=False, equipment_room__isnull=True).select_related(
+                "parent"
+            )
+        ]
+        inventory.sort(key=lambda item: item["name"].lower())
+        return Response(
+            {"rooms": rooms, "unlisted": unlisted, "inventory": inventory, "may_manage": may_manage(request.user)}
+        )
 
     def perform_update(self, serializer):
-        old = serializer.instance.name
+        room = serializer.instance
+        new_name = serializer.validated_data.pop("name", room.name)
         with transaction.atomic():
-            room = serializer.save()
-            if room.name != old:
-                for asset in Asset.objects.filter(location=old):
-                    asset.location = room.name
-                    asset.save(update_fields=["location", "updated_at"])
+            serializer.save()
+            rename_room(room, new_name)
 
     def destroy(self, request, *args, **kwargs):
         room = self.get_object()
@@ -112,9 +130,16 @@ class StorageRoomViewSet(viewsets.ModelViewSet):
 
     @action(detail=False, methods=["post"])
     def adopt(self, request):
-        """Standorte, die nur als Text an Stücken stehen, als Räume übernehmen."""
-        names = [n for n in request.data.get("names", []) if isinstance(n, str) and n.strip()]
+        """Lagerplätze übernehmen: Lagerorte der Inventarverwaltung (``locations``, bleiben verknüpft) oder Standorte,
+        die nur als Text an Stücken stehen (``names``)."""
         created = []
+        for loc in StorageLocation.objects.filter(
+            pk__in=[i for i in request.data.get("locations", []) if isinstance(i, int)],
+            is_member=False,
+            equipment_room__isnull=True,
+        ):
+            created.append(StorageRoom.objects.create(name=room_name_for(loc), inventory_location=loc).pk)
+        names = [n for n in request.data.get("names", []) if isinstance(n, str) and n.strip()]
         for name in names:
             name = " ".join(name.split())[:30]
             if not StorageRoom.objects.filter(name__iexact=name).exists():

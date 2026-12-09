@@ -55,7 +55,7 @@ import type { TreeMode, TreeNode } from '@/types/equipment'
 import { classifyApiError } from '@/utils/apiError'
 
 /**
- * Bestandsbaum: nach Artikel (Gruppe → Artikel → Größe), Raum oder Fahrzeug (→ Laderaum). Jeder Knoten trägt die
+ * Bestandsbaum: nach Artikel (Gruppe → Artikel → Größe), Raum oder Fahrzeug (→ Geräteraum). Jeder Knoten trägt die
  * Filter, mit denen die Liste genau seine Stücke zeigt; Zahlen in Orange = in 30 Tagen fällig, Rot = überfällig.
  */
 const props = defineProps<{ selected?: string | null; reloadKey?: number }>()
@@ -63,7 +63,7 @@ const emit = defineEmits<{ select: [node: TreeNode] }>()
 
 const modes: { value: TreeMode; label: string }[] = [
   { value: 'article', label: 'Artikel' },
-  { value: 'room', label: 'Raum' },
+  { value: 'room', label: 'Lagerplatz' },
   { value: 'vehicle', label: 'Fahrzeug' },
 ]
 const stored = (() => { try { return localStorage.getItem('equipment.treeMode') as TreeMode | null } catch { return null } })()

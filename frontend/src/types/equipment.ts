@@ -412,8 +412,8 @@ export interface VehicleLogEntry {
   created_at: string
 }
 
-/** Geräteraum (Stammdaten); am Stück steht der Name als Standort. */
-export interface StorageRoom { id: number; name: string; description: string; sort_order: number; count?: number }
-export interface StorageRoomList { rooms: StorageRoom[]; unlisted: { name: string; count: number }[]; may_manage: boolean }
+/** Lagerplatz (Stammdaten); am Stück steht der Name als Standort. */
+export interface StorageRoom { id: number; name: string; description: string; sort_order: number; count?: number; from_inventory?: boolean }
+export interface StorageRoomList { rooms: StorageRoom[]; unlisted: { name: string; count: number }[]; inventory: { id: number; name: string }[]; may_manage: boolean }
 
 export interface Paginated<T> { count: number; next: string | null; previous: string | null; results: T[] }

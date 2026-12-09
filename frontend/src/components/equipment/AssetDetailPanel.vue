@@ -143,8 +143,8 @@ const placeValue = computed(() => {
 })
 const placeNote = computed(() => {
   const a = props.asset
-  if (a.vehicle) return [a.vehicle.plate, a.compartment && `Laderaum ${a.compartment}`].filter(Boolean).join(' · ')
-  return a.vehicle === null && a.location && a.compartment ? `Laderaum ${a.compartment}` : ''
+  if (a.vehicle) return [a.vehicle.plate, a.compartment && `Geräteraum ${a.compartment}`].filter(Boolean).join(' · ')
+  return a.vehicle === null && a.location && a.compartment ? `Geräteraum ${a.compartment}` : ''
 })
 const visibleHistory = computed(() => props.asset.inspections.slice(0, historyLimit.value))
 const openEntry = ref<number | null>(null)

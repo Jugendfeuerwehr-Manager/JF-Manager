@@ -129,5 +129,5 @@ class ArticleTests(TestCase):
         self.assertEqual(self.client.get(f"{URL}assets/", rooms[0]["filter"]).json()["count"], 1)
         vehicles = self.client.get(f"{URL}assets/tree/", {"mode": "vehicle"}).json()
         comp = vehicles[0]["children"][0]
-        self.assertEqual((comp["label"], comp["count"]), ("Laderaum G1", 1))
+        self.assertEqual((comp["label"], comp["count"]), ("Geräteraum G1", 1))
         self.assertEqual(self.client.get(f"{URL}assets/", comp["filter"]).json()["count"], 1)

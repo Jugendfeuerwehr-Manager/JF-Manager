@@ -8,6 +8,7 @@
         <DepartmentSwitcher compact />
         <router-link v-if="!departmentsStore.departments.length" to="/" class="mobile-title">{{ websiteTitle }}</router-link>
       </div>
+      <Button v-if="canScan" icon="pi pi-qrcode" text rounded aria-label="Stück scannen" @click="openScanner" />
       <StaffNotificationBell />
       <Button icon="pi pi-user" text rounded aria-label="Benutzermenü öffnen" aria-haspopup="menu" @click="toggleUserMenu" />
     </header>
@@ -58,6 +59,8 @@ import ConfirmDialog from 'primevue/confirmdialog'
 import { useSessionTimeout } from '@/composables/useSessionTimeout'
 import DepartmentSwitcher from '@/components/departments/atoms/DepartmentSwitcher.vue'
 import { useWorkspaceNavigation } from '@/composables/useWorkspaceNavigation'
+import { moduleEnabled } from '@/composables/useClientConfiguration'
+import { useScannerKeys } from '@/composables/useScannerKeys'
 const router = useRouter()
 const route = useRoute()
 const authStore = useAuthStore()
@@ -84,6 +87,10 @@ function cycleTheme() {
   setMode(modes[(modes.indexOf(themeMode.value) + 1) % modes.length]!)
 }
 function toggleUserMenu(event: Event) { userMenu.value.toggle(event) }
+// Scannen: am Handy Kamera über die Kopfleiste, am PC Handscanner überall außerhalb von Eingabefeldern
+const canScan = computed(() => authStore.hasPerm('equipment.view_asset') && moduleEnabled('equipment'))
+function openScanner() { void router.push({ name: 'equipment-find', query: { camera: '1', scan: String(Date.now()) } }) }
+useScannerKeys((code) => { void router.push({ name: 'equipment-find', query: { code } }) }, () => canScan.value && !authStore.isPortalAccount)
 function handleLogout() { navigationVisible.value = false; void authStore.logout() }
 function handleResize() { isMobile.value = window.innerWidth < 1024; if (!isMobile.value) navigationVisible.value = false }
 watch(() => route.path, () => { navigationVisible.value = false })

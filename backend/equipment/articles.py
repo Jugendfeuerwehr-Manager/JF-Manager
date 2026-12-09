@@ -137,7 +137,7 @@ def _due_sets(asset_ids, today):
 
 
 def tree(qs, mode="article", today=None):
-    """Baum für den Bestand: nach Artikel (Gruppe → Artikel → Größe), Raum oder Fahrzeug (→ Laderaum).
+    """Baum für den Bestand: nach Artikel (Gruppe → Artikel → Größe), Raum oder Fahrzeug (→ Geräteraum).
 
     ``qs`` sind die sichtbaren, nicht ausgesonderten Stücke. Jeder Knoten trägt die Filter, mit denen die Liste
     genau seine Stücke zeigt.
@@ -276,7 +276,7 @@ def _vehicle_tree(rows, node):
         children = [
             node(
                 f"v:{vehicle_id}|c:{comp}",
-                f"Laderaum {comp}" if comp else "ohne Laderaum",
+                f"Geräteraum {comp}" if comp else "ohne Geräteraum",
                 {m["id"] for m in items},
                 {"vehicle": str(vehicle_id), "compartment": comp or "-"},
                 kind="compartment",

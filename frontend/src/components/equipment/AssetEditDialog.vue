@@ -66,15 +66,15 @@
         <legend>Wo ist es?</legend>
         <div class="grid">
           <label class="field">
-            <span>Geräteraum / Standort</span>
-            <InputText v-model="form.location" :maxlength="MPF_LIMITS.location" placeholder="Raum wählen oder eingeben" :list="`${formId}-location`" autocomplete="off" />
+            <span>Lagerplatz / Standort</span>
+            <InputText v-model="form.location" :maxlength="MPF_LIMITS.location" placeholder="Lagerplatz wählen oder eingeben" :list="`${formId}-location`" autocomplete="off" />
           </label>
           <label class="field">
             <span>Auf Fahrzeug</span>
             <Select v-model="form.vehicle" :options="vehicles" option-label="label" option-value="id" placeholder="Kein Fahrzeug" show-clear />
           </label>
           <label v-if="form.vehicle" class="field">
-            <span>Laderaum</span>
+            <span>Geräteraum</span>
             <InputText v-model="form.compartment" :maxlength="MPF_LIMITS.compartment" placeholder="z. B. G3" />
           </label>
         </div>
@@ -348,7 +348,7 @@ async function save(another: boolean) {
 // Feld → Auswahlliste (Spalte in MPF); die Liste heißt <Gruppe>_<Spalte>, z. B. GSO_TYP
 const LIST_COLUMN: Partial<Record<keyof AssetForm, string>> = { name: 'BEZEICHNUNG', model: 'TYP', category: 'GRUPPE', location: 'STANDORT' }
 const suggestions = ref<Record<string, string[]>>({})
-/** Geräteräume zuerst, danach die Standort-Vorschläge der Gerätegruppe aus MPF. */
+/** Lagerplätze zuerst, danach die Standort-Vorschläge der Gerätegruppe aus MPF. */
 const roomNames = ref<string[]>([])
 function optionsFor(field: string, column: string | undefined) {
   const listed = suggestions.value[`${groupForLists.value}_${column}`] ?? []

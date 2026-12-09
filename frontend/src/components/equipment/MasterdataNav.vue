@@ -23,7 +23,7 @@ const items = computed(() => [
   { label: 'Prüfarten', hint: 'Intervalle und Prüfvorlagen', to: { name: 'equipment-inspection-types' }, active: route.name === 'equipment-inspection-types' },
   { label: 'Artikel', hint: 'Basisdaten vieler Stücke', to: { name: 'equipment-articles' }, active: route.name === 'equipment-articles' },
   { label: 'Auswahllisten', hint: 'Bezeichnungen, Typen, Gründe', to: { name: 'equipment-value-lists' }, active: route.name === 'equipment-value-lists' },
-  { label: 'Geräteräume', hint: 'Wo Stücke liegen', to: { name: 'equipment-rooms' }, active: route.name === 'equipment-rooms' },
+  { label: 'Lagerplätze', hint: 'Wo Stücke liegen', to: { name: 'equipment-rooms' }, active: route.name === 'equipment-rooms' },
   { label: 'Rechte je Gerätegruppe', hint: 'Ansehen, prüfen, verwalten', to: { name: 'roles' }, active: false },
   { label: 'Nachweisarten', hint: 'Lehrgänge, Abzeichen – unter Qualifikationen', to: { name: 'qualification-types' }, active: false },
 ])

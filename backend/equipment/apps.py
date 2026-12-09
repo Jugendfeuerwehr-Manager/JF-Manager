@@ -11,3 +11,6 @@ class EquipmentConfig(AppConfig):
     name = "equipment"
     verbose_name = "Geräte & PSA"
     default_auto_field = "django.db.models.BigAutoField"
+
+    def ready(self):
+        from equipment import signals  # noqa: F401 - Lagerplätze folgen den Lagerorten des Inventars

@@ -56,7 +56,7 @@ PLACES = {
 PLACE_LABELS = {
     "vehicle": "Auf Fahrzeugen",
     "member": "Bei Personen",
-    "location": "In einem Geräteraum",
+    "location": "Auf einem Lagerplatz",
     "none": "Ohne Ort",
 }
 # Neuanlage "wie Stück X": alles außer eindeutigen Kennungen, Zuteilung und Lebenslaufdaten
@@ -193,7 +193,7 @@ class AssetViewSet(
 
     @action(detail=False, methods=["get"])
     def tree(self, request):
-        """Bestandsbaum: ``mode`` = article (Gruppe → Artikel → Größe), room oder vehicle (→ Laderaum)."""
+        """Bestandsbaum: ``mode`` = article (Gruppe → Artikel → Größe), room oder vehicle (→ Geräteraum)."""
         from equipment.articles import tree
 
         mode = request.query_params.get("mode", "article")
@@ -740,7 +740,7 @@ class DueViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
 
     @action(detail=False, methods=["get"])
     def export(self, request):
-        """CSV der aktuellen Auswahl, sortiert als Laufweg (Fahrzeug → Laderaum → Standort → Person)."""
+        """CSV der aktuellen Auswahl, sortiert als Laufweg (Fahrzeug → Geräteraum → Standort → Person)."""
         qs = self.get_queryset().order_by(*self._ordering("location"), "pk")  # get_queryset liefert die Ränge mit
         ids = _csv_values(request.query_params.get("ids"))
         if ids:
@@ -750,7 +750,7 @@ class DueViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
         response.write("﻿")
         writer = csv.writer(response, delimiter=";")
         writer.writerow(
-            ["Fällig", "Prüfung", "Gruppe", "Bezeichnung", "Nr.", "Größe", "Barcode", "Ort", "Laderaum", "Person"]
+            ["Fällig", "Prüfung", "Gruppe", "Bezeichnung", "Nr.", "Größe", "Barcode", "Ort", "Geräteraum", "Person"]
         )
         for row in qs:
             asset = row.asset

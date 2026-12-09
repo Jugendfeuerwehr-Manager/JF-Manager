@@ -1,4 +1,4 @@
-"""Geräteräume: pflegen, einlagern, umbenennen, filtern."""
+"""Lagerplätze: pflegen, einlagern, umbenennen, filtern."""
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
@@ -68,6 +68,32 @@ class StorageRoomTests(TestCase):
             self.client.post(f"{URL}adopt/", {"names": ["Keller", "Keller"]}, format="json").json()["created"], 1
         )
         self.assertTrue(StorageRoom.objects.filter(name="Keller").exists())
+
+    def test_inventory_locations_are_suggested_linked_and_followed(self):
+        from inventory.models import StorageLocation
+
+        house = StorageLocation.objects.create(name="Gerätehaus")
+        shelf = StorageLocation.objects.create(name="Regal 3", parent=house)
+        listing = self.client.get(URL).json()
+        self.assertEqual([i["name"] for i in listing["inventory"]], ["Gerätehaus", "Gerätehaus / Regal 3"])
+        self.assertEqual(
+            self.client.post(f"{URL}adopt/", {"locations": [shelf.pk]}, format="json").json()["created"], 1
+        )
+        room = StorageRoom.objects.get(inventory_location=shelf)
+        self.assertEqual(room.name, "Gerätehaus / Regal 3")
+        self.assertEqual([i["name"] for i in self.client.get(URL).json()["inventory"]], ["Gerätehaus"])
+        self.client.post(f"{URL}{room.pk}/store/", {"assets": [self.saw.pk]}, format="json")
+        # Umbenennen in der Inventarverwaltung zieht Lagerplatz und Stücke nach (auch über den übergeordneten Ort)
+        house.name = "Wache"
+        house.save()
+        room.refresh_from_db()
+        self.saw.refresh_from_db()
+        self.assertEqual((room.name, self.saw.location), ("Wache / Regal 3", "Wache / Regal 3"))
+        # Im JF Manager umbenennen geht nicht, Beschreibung schon
+        self.assertEqual(self.client.patch(f"{URL}{room.pk}/", {"name": "Anders"}, format="json").status_code, 400)
+        self.assertEqual(
+            self.client.patch(f"{URL}{room.pk}/", {"description": "oben links"}, format="json").status_code, 200
+        )
 
     def test_viewing_needs_equipment_rights_and_editing_master_data_rights(self):
         viewer = User.objects.create_user("viewer")
