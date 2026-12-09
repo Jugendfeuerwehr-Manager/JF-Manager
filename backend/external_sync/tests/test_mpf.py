@@ -201,6 +201,65 @@ class ConnectorApiTests(TestCase):
         self.client.force_authenticate(self.foreign)
         self.assertEqual(self.client.get(url).status_code, status.HTTP_404_NOT_FOUND)
 
+    def test_conflicts_are_reported_decided_in_jfm_and_returned_to_the_connector(self):
+        from external_sync.mpf.conflicts import report_conflicts
+
+        token, _ = create_enrollment_token(self.job)
+        device = ConnectorDevice.objects.get(pk=enroll(token, make_csr()[1], "Wache")["device_id"])
+        item = {
+            "id": 7,
+            "entity": "member",
+            "external_id": "PER:1",
+            "field": "phone",
+            "base": "1",
+            "mpf": "2",
+            "jfm": "3",
+        }
+        self.assertEqual(report_conflicts(device, [item]), {"decisions": []})
+        self.client.force_authenticate(self.viewer)
+        rows = self.client.get(f"/api/v1/sync-jobs/{self.job.pk}/connector-status/").data["conflicts"]
+        self.assertEqual([(r["field"], r["mpf"], r["jfm"]) for r in rows], [("phone", "2", "3")])
+        url = f"/api/v1/sync-jobs/{self.job.pk}/conflicts/{rows[0]['id']}/decide/"
+        self.assertEqual(self.client.post(url, {"take": "jfm"}).status_code, status.HTTP_403_FORBIDDEN)  # nur Lesen
+        self.client.force_authenticate(self.admin)
+        self.assertEqual(self.client.post(url, {"take": "egal"}).status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(self.client.post(url, {"take": "jfm"}).data["decision"], "jfm")
+        # Nächster Bericht des Connectors bekommt die Entscheidung; danach ist der Konflikt weg
+        self.assertEqual(report_conflicts(device, [item]), {"decisions": [{"id": 7, "take": "jfm"}]})
+        report_conflicts(device, [])
+        self.assertEqual(self.client.get(f"/api/v1/sync-jobs/{self.job.pk}/connector-status/").data["conflicts"], [])
+
+    def test_sessions_and_outages_are_logged(self):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        from external_sync.models import ConnectorSession
+        from external_sync.mpf.conflicts import close_session, open_session, outages
+
+        token, _ = create_enrollment_token(self.job)
+        device_id = enroll(token, make_csr()[1], "Wache")["device_id"]
+        first = open_session(device_id)
+        close_session(first, 1006)
+        ConnectorSession.objects.filter(pk=first).update(
+            connected_at=timezone.now() - timedelta(hours=5), disconnected_at=timezone.now() - timedelta(hours=3)
+        )
+        # Hart abgebrochene Verbindung (kein disconnect): Ende = letzter Kontakt, nicht der Zeitpunkt des Wiederverbindens
+        lost = open_session(device_id)
+        ConnectorSession.objects.filter(pk=lost).update(connected_at=timezone.now() - timedelta(minutes=50))
+        ConnectorDevice.objects.filter(pk=device_id).update(last_seen_at=timezone.now() - timedelta(minutes=40))
+        open_session(device_id)
+        self.assertEqual(len(outages(self.job)), 2)
+        ConnectorSession.objects.filter(pk=lost).delete()
+        gaps = outages(self.job)
+        self.assertEqual(len(gaps), 1)
+        self.assertAlmostEqual(gaps[0]["minutes"], 180, delta=2)
+        self.assertEqual(gaps[0]["reason"], "Verbindung abgebrochen (Netz)")
+        self.client.force_authenticate(self.viewer)
+        data = self.client.get(f"/api/v1/sync-jobs/{self.job.pk}/connector-status/").data
+        self.assertEqual(len(data["sessions"]), 2)
+        self.assertEqual(len(data["outages"]), 1)
+
     def test_enroll_with_bad_token_returns_400(self):
         response = APIClient().post("/api/v1/connector/enroll/", {"token": "nope", "csr": make_csr()[1]}, format="json")
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)

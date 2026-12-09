@@ -36,7 +36,7 @@ logger = logging.getLogger(__name__)
 PUMP_INTERVAL_SECONDS = 1.0
 PUMP_BATCH = 100
 # Nur lesend: weder Schreibsperre noch Idempotenz-Cache (Dateiinhalte gehören nicht in ConnectorInbox).
-READ_ACTIONS = {"snapshot", "attachment_content", "asset_secret"}  # Antworten nie im Eingang speichern
+READ_ACTIONS = {"snapshot", "attachment_content", "asset_secret", "conflicts"}  # Antworten nie im Eingang speichern
 CLOSE_UNAUTHORIZED = 4401
 CLOSE_PROTOCOL = 4400
 CLOSE_MODULE_OFF = 4404
@@ -57,6 +57,10 @@ def _handle_request(device, action, payload):
         return {"items": snapshot(job, payload.get("object_type", ""), payload.get("since"))}
     if action == "attachment_content":
         return attachment_content(job, int(payload["jfm_id"]))
+    if action == "conflicts":  # auch bei angehaltenem Schreiben: Konflikte sollen sichtbar bleiben
+        from .conflicts import report_conflicts
+
+        return report_conflicts(device, payload.get("items") or [])
     if not device.accepts_writes:
         raise ApplyError("Schema inkompatibel oder pausiert: keine Schreibvorgänge.")
     if action == "ensure_department":
@@ -186,10 +190,17 @@ class ConnectorConsumer(AsyncJsonWebsocketConsumer):
         device = await sync_to_async(_load_device)(self.device_id)
         self.job_id = device.job_id
         await self.accept()
+        from .conflicts import open_session
+
+        self.session_id = await sync_to_async(open_session)(self.device_id)
 
     async def disconnect(self, code):
         if self.pump_task:
             self.pump_task.cancel()
+        if getattr(self, "session_id", None):
+            from .conflicts import close_session
+
+            await sync_to_async(close_session)(self.session_id, code)
 
     async def receive_json(self, content, **kwargs):
         kind = content.get("type")

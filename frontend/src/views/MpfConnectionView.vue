@@ -28,6 +28,54 @@
         <p v-if="!status.connected && status.outbox.pending" class="muted small">Änderungen aus dem JF Manager gehen nicht verloren: Sie warten hier und werden nach dem Wiederverbinden übertragen.</p>
       </section>
 
+      <section class="card" aria-labelledby="conflicts-title">
+        <h2 id="conflicts-title">Konflikte <span v-if="status.conflicts.length" class="badge">{{ status.conflicts.length }}</span></h2>
+        <p class="muted">Felder, die in MPF und im JF Manager seit dem letzten Abgleich unterschiedlich geändert wurden. Entscheide, welcher Wert gilt – der Connector schreibt ihn auf die andere Seite.</p>
+        <p v-if="!status.conflicts.length" class="muted">Keine offenen Konflikte.</p>
+        <div v-else class="table-wrap">
+          <table class="table">
+            <thead><tr><th scope="col">Datensatz</th><th scope="col">Feld</th><th scope="col">In MPF</th><th scope="col">Im JF Manager</th><th scope="col"><span class="sr-only">Entscheidung</span></th></tr></thead>
+            <tbody>
+              <tr v-for="c in status.conflicts" :key="c.id">
+                <td><strong>{{ c.label }}</strong><br /><span class="muted small">erkannt {{ formatDateTime(c.detected_at) }}</span></td>
+                <td>{{ c.field }}<br /><span class="muted small">vorher: {{ c.base || '–' }}</span></td>
+                <td>{{ c.mpf || '–' }}</td>
+                <td>{{ c.jfm || '–' }}</td>
+                <td class="decide">
+                  <template v-if="c.decision"><span class="muted small">{{ c.decision === 'mpf' ? 'MPF' : 'JF Manager' }} gewählt – wird beim nächsten Abgleich übernommen</span></template>
+                  <template v-else-if="canChange">
+                    <Button label="MPF" size="small" severity="secondary" outlined @click="decide(c, 'mpf')" />
+                    <Button label="JF Manager" size="small" severity="secondary" outlined @click="decide(c, 'jfm')" />
+                  </template>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="outage-title">
+        <h2 id="outage-title">Verbindungsprotokoll</h2>
+        <p class="muted">Zeiten ohne Verbindung (ab 2 Minuten, letzte 30 Tage). Änderungen gehen dabei nicht verloren: Sie warten auf beiden Seiten und werden nach dem Wiederverbinden abgeglichen.</p>
+        <p v-if="!status.outages.length" class="muted">Keine Ausfälle.</p>
+        <ul v-else class="outages">
+          <li v-for="(o, i) in status.outages" :key="i" :class="{ ongoing: o.ongoing }">
+            <strong>{{ formatDuration(o.minutes) }}</strong>
+            <span>{{ formatDateTime(o.from) }} – {{ o.to ? formatDateTime(o.to) : 'jetzt' }}</span>
+            <span v-if="o.reason" class="muted small">{{ o.reason }}</span>
+          </li>
+        </ul>
+        <details v-if="status.sessions.length">
+          <summary>Letzte Verbindungen</summary>
+          <ul class="outages">
+            <li v-for="(s, i) in status.sessions" :key="i">
+              <span>{{ formatDateTime(s.connected_at) }} – {{ s.disconnected_at ? formatDateTime(s.disconnected_at) : 'besteht' }}</span>
+              <span class="muted small">{{ s.device }}<template v-if="s.reason"> · {{ s.reason }}</template></span>
+            </li>
+          </ul>
+        </details>
+      </section>
+
       <section class="card" aria-labelledby="pair-title">
         <h2 id="pair-title">Connector koppeln</h2>
         <ol class="steps">
@@ -85,7 +133,7 @@ import { useToast } from 'primevue/usetoast'
 import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 import StateView, { stateForError, type StateKind } from '@/components/common/StateView.vue'
 import StatusBadge, { type StatusSeverity } from '@/components/common/StatusBadge.vue'
-import { mpfConnectionApi, type ConnectorDeviceRow, type ConnectorStatus } from '@/api/mpfConnection'
+import { mpfConnectionApi, type ConnectorDeviceRow, type ConnectorStatus, type SyncConflictRow } from '@/api/mpfConnection'
 import { useAuthStore } from '@/stores/auth'
 import { classifyApiError, getApiErrorMessage } from '@/utils/apiError'
 
@@ -141,6 +189,22 @@ async function createJob() {
     toast.add({ severity: 'error', summary: 'Nicht angelegt', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
   } finally {
     busy.value = false
+  }
+}
+
+function formatDuration(minutes: number) {
+  if (minutes < 60) return `${minutes} min`
+  if (minutes < 60 * 48) return `${Math.floor(minutes / 60)} h ${minutes % 60} min`
+  return `${Math.round(minutes / 60 / 24)} Tage`
+}
+
+async function decide(conflict: SyncConflictRow, take: 'mpf' | 'jfm') {
+  if (!jobId.value) return
+  try {
+    const { data } = await mpfConnectionApi.decide(jobId.value, conflict.id, take)
+    Object.assign(conflict, data)
+  } catch (error) {
+    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
   }
 }
 
@@ -216,6 +280,13 @@ onBeforeUnmount(() => clearInterval(timer))
 .table { width: 100%; min-width: 640px; border-collapse: collapse; font-size: var(--jf-text-sm); }
 .table th { text-align: left; padding: var(--jf-space-1); font-size: var(--jf-text-xs); text-transform: uppercase; letter-spacing: 0.04em; color: var(--jf-color-text-muted); border-bottom: 1px solid var(--jf-color-border); }
 .table td { padding: var(--jf-space-1); border-bottom: 1px solid var(--jf-color-border); vertical-align: top; }
+.badge { display: inline-block; min-width: 1.5rem; padding: 0 6px; border-radius: 999px; background: var(--jf-color-warning-surface); color: var(--jf-color-warning); font-size: var(--jf-text-xs); text-align: center; vertical-align: middle; }
+.decide { white-space: nowrap; }
+.decide :deep(.p-button) { margin-right: var(--jf-space-0-5); }
+.outages { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.outages li { display: flex; flex-wrap: wrap; gap: var(--jf-space-1); align-items: baseline; padding: var(--jf-space-1) 0; border-top: 1px solid var(--jf-color-border); font-size: var(--jf-text-sm); }
+.outages li.ongoing strong { color: var(--jf-color-warning); }
+details summary { cursor: pointer; min-height: 2.5rem; display: flex; align-items: center; font-size: var(--jf-text-sm); }
 .details { margin: 4px 0 0; padding-left: 1rem; font-size: var(--jf-text-xs); color: var(--jf-color-text-muted); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 </style>

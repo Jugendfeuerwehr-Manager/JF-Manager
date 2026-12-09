@@ -23,6 +23,22 @@ export interface ConnectorStatus {
   connected: boolean
   outbox: { pending: number; oldest_pending_at: string | null; sent_24h: number }
   accounts_waiting: number
+  sessions: { connected_at: string; disconnected_at: string | null; reason: string; device: string }[]
+  outages: { from: string; to: string | null; minutes: number; reason: string; ongoing: boolean }[]
+  conflicts: SyncConflictRow[]
+}
+
+export interface SyncConflictRow {
+  id: number
+  entity: string
+  label: string
+  field: string
+  base: string
+  mpf: string
+  jfm: string
+  detected_at: string
+  decision: '' | 'mpf' | 'jfm'
+  decided_at: string | null
 }
 
 interface JobListResponse { results?: { id: number; name: string; provider: string }[] }
@@ -41,5 +57,7 @@ export const mpfConnectionApi = {
     apiClient.post<{ id: number; name: string }>('/sync-jobs/', { name, provider: 'mpf', scope: 'organization', run_mode: 'manual' }),
   status: (jobId: number) => apiClient.get<ConnectorStatus>(`/sync-jobs/${jobId}/connector-status/`),
   token: (jobId: number) => apiClient.post<{ token: string; expires_at: string }>(`/sync-jobs/${jobId}/connector-token/`, {}),
+  decide: (jobId: number, conflictId: number, take: 'mpf' | 'jfm') =>
+    apiClient.post<SyncConflictRow>(`/sync-jobs/${jobId}/conflicts/${conflictId}/decide/`, { take }),
   revoke: (jobId: number, deviceId: number) => apiClient.post(`/sync-jobs/${jobId}/connector-devices/${deviceId}/revoke/`, {}),
 }

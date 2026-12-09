@@ -19,10 +19,29 @@ from external_sync.api.serializers import (
     SyncJobListSerializer,
     SyncRunSerializer,
 )
-from external_sync.models import ConnectorDevice, SyncJob, SyncRun
+from external_sync.models import ConnectorDevice, ConnectorSession, SyncBinding, SyncJob, SyncRun
+from external_sync.mpf.conflicts import outages
 from external_sync.mpf.enrollment import EnrollmentError, create_enrollment_token
 from external_sync.services import ProviderNotImplementedError, ProviderRuntimeError, get_provider
 from jf_manager_backend.permissions import DepartmentRoleModelPermissions
+
+
+def _conflict_row(conflict):
+    """Konflikt für die Oberfläche: mit dem Datensatz im JF Manager, soweit verknüpft."""
+    binding = SyncBinding.objects.filter(job_id=conflict.job_id, external_id=conflict.external_id).first()
+    target = binding.content_object if binding else None
+    return {
+        "id": conflict.pk,
+        "entity": conflict.entity,
+        "label": str(target) if target is not None else conflict.external_id,
+        "field": conflict.field,
+        "base": conflict.base,
+        "mpf": conflict.mpf_value,
+        "jfm": conflict.jfm_value,
+        "detected_at": conflict.detected_at,
+        "decision": conflict.decision,
+        "decided_at": conflict.decided_at,
+    }
 
 
 class ExternalSyncScopeMixin:
@@ -62,6 +81,7 @@ class SyncJobActionPermissions(DepartmentRoleModelPermissions):
         "connector_token": "external_sync.change_syncjob",
         "connector_devices": "external_sync.view_syncjob",
         "connector_status": "external_sync.view_syncjob",
+        "connector_decide": "external_sync.change_syncjob",
         "connector_revoke_device": "external_sync.change_syncjob",
     }
 
@@ -319,8 +339,37 @@ class SyncJobViewSet(ExternalSyncScopeMixin, viewsets.ModelViewSet):
                     "sent_24h": job.outbox_events.filter(acked_at__gte=now - timedelta(hours=24)).count(),
                 },
                 "accounts_waiting": job.accounts.filter(approved_at__isnull=True, is_active_source=True).count(),
+                "sessions": [
+                    {
+                        "connected_at": s.connected_at,
+                        "disconnected_at": s.disconnected_at,
+                        "reason": s.reason,
+                        "device": s.device.name,
+                    }
+                    for s in ConnectorSession.objects.filter(device__job=job).select_related("device")[:10]
+                ],
+                "outages": outages(job),
+                "conflicts": [_conflict_row(c) for c in job.conflicts.filter(resolved_at__isnull=True)[:200]],
             }
         )
+
+    @action(detail=True, methods=["post"], url_path=r"conflicts/(?P<conflict_id>\d+)/decide")
+    def connector_decide(self, request, pk=None, conflict_id=None):
+        """Konflikt entscheiden: ``take`` = mpf | jfm. Der Connector setzt es beim nächsten Abgleich um."""
+        job = self.get_object()
+        conflict = job.conflicts.filter(pk=conflict_id, resolved_at__isnull=True).first()
+        if conflict is None:
+            return Response(
+                {"detail": "Konflikt nicht gefunden oder schon erledigt."}, status=status.HTTP_404_NOT_FOUND
+            )
+        take = request.data.get("take")
+        if take not in {"mpf", "jfm"}:
+            return Response({"take": "mpf oder jfm"}, status=status.HTTP_400_BAD_REQUEST)
+        conflict.decision = take
+        conflict.decided_by = request.user
+        conflict.decided_at = timezone.now()
+        conflict.save(update_fields=["decision", "decided_by", "decided_at"])
+        return Response(_conflict_row(conflict))
 
     @action(detail=True, methods=["post"], url_path=r"connector-devices/(?P<device_id>\d+)/revoke")
     def connector_revoke_device(self, request, pk=None, device_id=None):

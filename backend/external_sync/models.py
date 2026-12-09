@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
@@ -310,6 +311,61 @@ class ConnectorInbox(models.Model):
         verbose_name = "Connector-Eingang"
         verbose_name_plural = "Connector-Eingang"
         constraints = [models.UniqueConstraint(fields=["job", "msg_id"], name="uniq_connector_inbox_msg")]
+
+
+class ConnectorSession(models.Model):
+    """Eine Verbindung des Connectors: Beginn, Ende und Grund - daraus ergeben sich die Zeiten ohne Verbindung."""
+
+    device = models.ForeignKey(
+        ConnectorDevice, on_delete=models.CASCADE, related_name="sessions", verbose_name="Connector"
+    )
+    connected_at = models.DateTimeField(db_index=True, verbose_name="Verbunden ab")
+    disconnected_at = models.DateTimeField(null=True, blank=True, verbose_name="Getrennt um")
+    close_code = models.IntegerField(null=True, blank=True, verbose_name="Code")
+    reason = models.CharField(max_length=120, blank=True, default="", verbose_name="Grund")
+
+    class Meta:
+        verbose_name = "Connector-Verbindung"
+        verbose_name_plural = "Connector-Verbindungen"
+        ordering = ["-connected_at"]
+
+
+class SyncConflict(models.Model):
+    """Feld, das auf beiden Seiten unterschiedlich geändert wurde (Richtlinie „zur Prüfung“).
+
+    Der Connector meldet seine offenen Konflikte; die Entscheidung fällt im JF Manager und der Connector setzt sie beim
+    nächsten Abgleich um (er schreibt den gewählten Wert auf die andere Seite und übernimmt ihn als neue Basis).
+    """
+
+    class Decision(models.TextChoices):
+        NONE = "", "Offen"
+        MPF = "mpf", "Wert aus MPF"
+        JFM = "jfm", "Wert aus dem JF Manager"
+
+    job = models.ForeignKey(SyncJob, on_delete=models.CASCADE, related_name="conflicts", verbose_name="Job")
+    device = models.ForeignKey(ConnectorDevice, on_delete=models.CASCADE, related_name="conflicts")
+    local_id = models.BigIntegerField(verbose_name="Nummer im Connector")
+    entity = models.CharField(max_length=40, verbose_name="Art")
+    external_id = models.CharField(max_length=120, verbose_name="Externe ID")
+    field = models.CharField(max_length=60, verbose_name="Feld")
+    base = models.TextField(blank=True, default="", verbose_name="Letzter gemeinsamer Stand")
+    mpf_value = models.TextField(blank=True, default="", verbose_name="Wert in MPF")
+    jfm_value = models.TextField(blank=True, default="", verbose_name="Wert im JF Manager")
+    detected_at = models.DateTimeField(verbose_name="Erkannt")
+    decision = models.CharField(
+        max_length=3, choices=Decision.choices, blank=True, default="", verbose_name="Entscheidung"
+    )
+    decided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    decided_at = models.DateTimeField(null=True, blank=True)
+    resolved_at = models.DateTimeField(null=True, blank=True, db_index=True, verbose_name="Erledigt")
+
+    class Meta:
+        verbose_name = "Konflikt"
+        verbose_name_plural = "Konflikte"
+        ordering = ["-detected_at"]
+        constraints = [models.UniqueConstraint(fields=["device", "local_id"], name="uniq_sync_conflict_local")]
 
 
 class ExternalAccount(models.Model):
