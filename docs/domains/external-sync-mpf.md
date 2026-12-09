@@ -239,9 +239,8 @@ werden.
 - Ein Mitglied in mehreren verknüpften Abteilungen wird der ersten zugeordneten Quelle zugeschlagen.
 - Elternteile werden nur aus MPF angelegt; ein im JF Manager neu angelegter Elternteil wird nicht nach MPF
   geschrieben.
-- Prüfungen und Dokumente sind ein Spiegel: Änderungen im JF Manager laufen nicht zurück und werden bei der
-  nächsten Änderung in MPF überschrieben. Dokumente außerhalb von Prüfungen (`PER_DOKU` an Lehrgängen,
-  `JUG/KIN_DOKU`) und die Rückrichtung (Upload im JF Manager → ZDA) folgen in Phase C.
+- Prüfungen, Lehrgänge, Leistungsabzeichen und Dokumente (Personen und Geräte) werden seit Phase C/E+/H beidseitig
+  abgeglichen; die aktuelle Übersicht steht in [MPF-Abgleich – unterstützte Funktionen](../architecture/mpf-sync.md#unterstützte-mpf-funktionen-stand-2026-12-09).
 - DMS-Ablage: 1210 Revisionen verweisen auf nur 220 verschiedene Dateien (153,5 MB); die Plan-Angabe ~826 MB ist
   die Summe aller Revisionen.
 - MPF führt zu Funktionen kein Beginndatum: übernommene Sonderaufgaben beginnen am Tag der ersten Übernahme.
