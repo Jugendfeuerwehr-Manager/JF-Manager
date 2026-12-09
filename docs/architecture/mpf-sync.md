@@ -105,9 +105,19 @@ Bricht die Verbindung ab, arbeiten beide Seiten weiter: Änderungen im JF Manage
 Wiederverbinden (Backoff bis 60 s) sendet der Server alles Unbestätigte erneut, der Connector holt den Stand des
 JF Managers und gleicht feldweise ab.
 
-**Geplant (Plan, Abschnitt Robustheit):** Langzeit-Trennungstest mit Änderungen auf beiden Seiten, Konfliktbearbeitung
-im JF Manager (Liste offener Konflikte, Entscheidung je Feld), Verbindungsstatus im Admin-Bereich und Protokoll der
-Abbrüche mit Dauer.
+**Umgesetzt und gegen die Kopie getestet (2026-12-09):**
+
+- Verbindungsstatus, Verbindungsprotokoll und Zeiten ohne Verbindung im Admin-Bereich (Verwaltung → MPF-Anbindung;
+  `ConnectorSession`, `mpf/conflicts.py`). Bricht eine Verbindung ohne Abmeldung ab, gilt der letzte Kontakt
+  (Herzschlag alle 30 s) als Ende.
+- Konflikte: Der Connector meldet seine offenen Konflikte (Aktion `conflicts`, bei Änderung sofort, sonst alle 30 s);
+  entschieden wird im JF Manager („MPF“ oder „JF Manager“), die Antwort trägt die Entscheidung zurück, der Connector
+  schreibt den Wert auf die andere Seite und übernimmt ihn als Basis (`SyncConflict`). Für Personen und
+  Erziehungsberechtigte; andere Bereiche folgen.
+- Trennungstest (`C:\PoC\scripts\check_disconnect.py`, wiederholbar): Gateway gestoppt, 3 Minuten getrennt; in der Zeit
+  im JF Manager und in MPF geändert (je eine Person, ein Stück, dazu dieselbe Person auf beiden Seiten). Nach dem
+  Wiederverbinden waren alle Änderungen auf der jeweils anderen Seite, der Ausgang leer, der Konflikt im JF Manager
+  sichtbar; die Entscheidung wurde in unter einer Minute nach MPF geschrieben.
 
 ## Sicherheit
 
