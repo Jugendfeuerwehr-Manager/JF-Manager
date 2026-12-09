@@ -4,12 +4,19 @@ import type {
   Asset,
   AssetDetail,
   AssetStatus,
+  BatchAsset,
+  BatchResult,
   DueFilters,
+  ReportScan,
   DueRow,
   DueSummary,
   EquipmentGroup,
+  EquipmentOverview,
+  StockFacets,
+  VehicleRow,
   Inspection,
   InspectionTypeOption,
+  InspectionTypeRecord,
   InspectPayload,
   Paginated,
 } from '@/types/equipment'
@@ -25,7 +32,40 @@ function params(filters: DueFilters & Record<string, unknown>) {
   return search
 }
 
+export interface BatchPayload {
+  date: string
+  place?: string
+  mark_defect?: boolean
+  items: { asset: number; type: number; result: 'passed' | 'failed'; notes?: string }[]
+}
+
 export const equipmentApi = {
+  overview: () => apiClient.get<EquipmentOverview>('/equipment/overview/'),
+  vehicles: () => apiClient.get<VehicleRow[]>('/equipment/vehicles/'),
+  facets: (filters: Record<string, string | number | undefined> = {}) =>
+    apiClient.get<StockFacets>('/equipment/assets/facets/', { params: params(filters) }),
+  bulk: (payload: { assets: number[]; action: 'load' | 'status' | 'retire'; vehicle?: number | null; compartment?: string; status?: AssetStatus; date?: string; reason?: string }) =>
+    apiClient.post<{ results: { asset: number; status: 'done' | 'error'; error?: string }[]; done: number }>('/equipment/assets/bulk/', payload),
+  loadCheck: (vehicleId: number, payload: { missing: number[]; notes?: string }) =>
+    apiClient.post<{ inspection: Inspection; missing: number }>(`/equipment/assets/${vehicleId}/load-check/`, payload),
+  batchRows: (assets: number[]) => apiClient.post<BatchAsset[]>('/equipment/assets/batch-rows/', { assets }),
+  inspectBatch: (payload: BatchPayload) => apiClient.post<BatchResult>('/equipment/assets/inspect-batch/', payload),
+  scanReport: (file: File, group?: string) => {
+    const form = new FormData()
+    form.append('file', file)
+    if (group) form.append('group', group)
+    return apiClient.post<ReportScan>('/equipment/reports/', form)
+  },
+  matchReport: (id: number, codes: string[], group?: string) =>
+    apiClient.post<ReportScan>(`/equipment/reports/${id}/match/`, { codes, group }),
+  recordReport: (id: number, payload: BatchPayload) => apiClient.post<BatchResult>(`/equipment/reports/${id}/record/`, payload),
+  reportFile: (id: number) => apiClient.get<Blob>(`/equipment/reports/${id}/file/`, { responseType: 'blob' }),
+  types: (group?: string) => apiClient.get<InspectionTypeRecord[]>('/equipment/inspection-types/', { params: group ? { group } : {} }),
+  saveType: (data: Partial<InspectionTypeRecord> & { id?: number }) =>
+    data.id
+      ? apiClient.patch<InspectionTypeRecord>(`/equipment/inspection-types/${data.id}/`, data)
+      : apiClient.post<InspectionTypeRecord>('/equipment/inspection-types/', data),
+  deleteType: (id: number) => apiClient.delete(`/equipment/inspection-types/${id}/`),
   groups: () => apiClient.get<EquipmentGroup[]>('/equipment/groups/'),
   assets: (filters: Record<string, string | number | undefined> = {}) =>
     apiClient.get<Paginated<Asset>>('/equipment/assets/', { params: params(filters) }),

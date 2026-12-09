@@ -112,6 +112,7 @@ import InputText from 'primevue/inputtext'
 import Menu from 'primevue/menu'
 import Select from 'primevue/select'
 import { useToast } from 'primevue/usetoast'
+import { catalogsApi } from '@/api/catalogs'
 import { equipmentApi } from '@/api/equipment'
 import AssetEditDialog from '@/components/equipment/AssetEditDialog.vue'
 import InspectDialog from '@/components/equipment/InspectDialog.vue'
@@ -141,8 +142,19 @@ const today = () => new Date().toISOString().slice(0, 10)
 const date = ref(today())
 const retireDate = ref(today())
 const reason = ref('')
-// Werte wie in den MP-FEUER-Vorgaben (<G>_AKTIV_GRUND)
-const reasonOptions = ['Alter', 'Defekt', 'Verschleiß', 'Verlust']
+// Gründe aus der Auswahlliste der Gruppe (MP-FEUER <G>_AKTIV_GRUND), ergänzt um die üblichen
+const reasonOptions = ref(['Alter', 'Defekt', 'Verschleiß', 'Verlust'])
+async function loadReasons() {
+  const key = `${props.asset.group.code}_AKTIV_GRUND`
+  try {
+    const listed = (await catalogsApi.suggestions([key])).data[key] ?? []
+    const merged = [...listed]
+    for (const value of reasonOptions.value) if (!merged.some((v) => v.toLowerCase() === value.toLowerCase())) merged.push(value)
+    reasonOptions.value = merged.slice(0, 8)
+  } catch {
+    /* Standardgründe bleiben */
+  }
+}
 const statusOptions: { value: AssetStatus; label: string }[] = [
   { value: 'ready', label: 'Einsatzbereit' },
   { value: 'defect', label: 'Defekt' },
@@ -159,6 +171,7 @@ function openEdit(mode: 'edit' | 'copy') {
   editMode.value = mode
 }
 function openRetire() {
+  void loadReasons()
   reason.value = props.asset.status === 'defect' ? 'Defekt' : ''
   retireDate.value = today()
   retireOpen.value = true

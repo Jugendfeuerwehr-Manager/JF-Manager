@@ -62,7 +62,9 @@ def inspector_sign(user):
 
 
 @transaction.atomic
-def record(asset, user, *, inspection_type, date, result, place="", notes="", values=None, mark_defect=False):
+def record(
+    asset, user, *, inspection_type, date, result, place="", notes="", values=None, mark_defect=False, report=None
+):
     if result not in (AssetInspection.Result.PASSED, AssetInspection.Result.FAILED):
         raise InspectionError("Ergebnis muss „bestanden“ oder „nicht bestanden“ sein.")
     if inspection_type.group_id != asset.group_id:
@@ -90,6 +92,8 @@ def record(asset, user, *, inspection_type, date, result, place="", notes="", va
     inspection.place = (place or "")[:100]
     inspection.notes = notes or ""
     inspection.measurements = measurements
+    if report is not None:
+        inspection.report = report
     inspection.save()
     if mark_defect and result == AssetInspection.Result.FAILED and asset.status != Asset.Status.DEFECT:
         asset.status = Asset.Status.DEFECT

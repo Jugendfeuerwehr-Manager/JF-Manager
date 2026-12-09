@@ -91,9 +91,17 @@ def _handle_request(device, action, payload):
         return apply_member_events(job, payload.get("items") or [])
     if action == "accounts":
         return apply_accounts(job, payload.get("items") or [])
+    if action == "value_lists":
+        from .catalogs import apply_value_lists
+
+        return apply_value_lists(job, payload.get("items") or [])
     if action == "delete":
         if payload["object_type"] == "account":
             return delete_account(job, payload["external_id"])
+        if payload["object_type"] == "value_list":
+            from .catalogs import delete_value
+
+            return delete_value(job, payload["external_id"])
         if payload["object_type"] in HISTORY_TYPES:
             return delete_history(job, payload["external_id"])
         if payload["object_type"] in EQUIPMENT_TYPES:

@@ -1,7 +1,7 @@
 <template>
   <div class="find">
     <header class="find__head">
-      <Button icon="pi pi-arrow-left" text rounded severity="secondary" aria-label="Zurück zu den Prüffristen" @click="router.push({ name: 'equipment-due' })" />
+      <Button icon="pi pi-arrow-left" text rounded severity="secondary" aria-label="Zurück zu Geräte & PSA" @click="router.push({ name: 'equipment-overview' })" />
       <h1>{{ serial ? 'Serienprüfung' : 'Stück finden' }}</h1>
       <Button v-if="canCreate && !serial" class="find__new" label="Neu" icon="pi pi-plus" text @click="openCreate('')" />
       <Button
@@ -192,7 +192,7 @@ function onCreated(created: AssetDetail) {
 const auth = useAuthStore()
 const toast = useToast()
 const canInspect = computed(() => auth.hasPerm('equipment.add_assetinspection'))
-const serial = ref(false)
+const serial = ref(route.query.serie === '1' && canInspect.value)
 const serialType = ref<InspectionTypeOption | null>(null)
 const serialTypes = ref<InspectionTypeOption[]>([])
 const serialTypeId = ref<number | null>(null)

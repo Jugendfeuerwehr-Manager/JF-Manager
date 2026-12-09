@@ -4,11 +4,15 @@ from admissions.api.viewsets.applications import ApplicationViewSet, CommitteeMe
 from admissions.api.viewsets.forms import AdmissionFormViewSet, AdmissionTextBlockViewSet
 from admissions.api.viewsets.public import PublicAdmissionViewSet
 from admissions.api.viewsets.vouchers import AdmissionVoucherViewSet
+from catalogs.api import ValueListViewSet
 from departments.api.viewsets.departments import DepartmentViewSet
 from departments.api.viewsets.member_options import RoleMemberOptionsViewSet
 from departments.api.viewsets.role_assignments import RoleAssignmentViewSet
 from departments.api.viewsets.role_templates import RoleTemplateViewSet
 from departments.api.viewsets.user_department_roles import UserDepartmentRoleViewSet
+from equipment.api.reports import InspectionReportViewSet
+from equipment.api.types import InspectionTypeViewSet
+from equipment.api.viewsets import AssetViewSet, DueViewSet, EquipmentGroupViewSet
 from external_sync.api import SyncJobViewSet, SyncRunViewSet
 from external_sync.api.accounts import ExternalAccountViewSet
 from inventory.api import (
@@ -49,7 +53,6 @@ from settings_manager.api import (
     OIDCGroupMappingViewSet,
     SettingsViewSet,
 )
-from equipment.api.viewsets import AssetViewSet, DueViewSet, EquipmentGroupViewSet
 from stocktaking.api.viewsets import StockCountViewSet
 from training.api.viewsets import (
     LibraryBlockCategoryViewSet,
@@ -112,6 +115,9 @@ api.register(r"inventory/stock-counts", StockCountViewSet, basename="stock-count
 api.register(r"equipment/groups", EquipmentGroupViewSet, basename="equipment-group")
 api.register(r"equipment/assets", AssetViewSet, basename="equipment-asset")
 api.register(r"equipment/due", DueViewSet, basename="equipment-due")
+api.register(r"equipment/reports", InspectionReportViewSet, basename="equipment-report")
+api.register(r"equipment/inspection-types", InspectionTypeViewSet, basename="equipment-inspection-type")
+api.register(r"catalogs/values", ValueListViewSet, basename="catalog-values")
 
 
 api.register(r"servicebook/services", ServiceViewSet)

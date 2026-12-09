@@ -93,6 +93,10 @@ class AssetSerializer(serializers.ModelSerializer):
 class InspectionSerializer(serializers.ModelSerializer):
     result_display = serializers.CharField(source="get_result_display", read_only=True)
     kind_display = serializers.CharField(source="get_kind_display", read_only=True)
+    report = serializers.SerializerMethodField()
+
+    def get_report(self, obj):
+        return {"id": obj.report_id, "name": obj.report.name} if obj.report_id else None
 
     class Meta:
         model = AssetInspection
@@ -110,6 +114,7 @@ class InspectionSerializer(serializers.ModelSerializer):
             "place",
             "notes",
             "measurements",
+            "report",
         ]
 
 
@@ -285,6 +290,32 @@ class AssetCreateSerializer(serializers.ModelSerializer):
 class RetireSerializer(serializers.Serializer):
     date = serializers.DateField(required=False)
     reason = serializers.CharField(required=False, allow_blank=True, max_length=30)
+
+
+class BulkActionSerializer(serializers.Serializer):
+    assets = serializers.ListField(child=serializers.IntegerField(), min_length=1, max_length=500)
+    action = serializers.ChoiceField(choices=["load", "status", "retire"])
+    vehicle = serializers.PrimaryKeyRelatedField(
+        queryset=Asset.objects.filter(group__kind=EquipmentGroup.Kind.VEHICLE), required=False, allow_null=True
+    )
+    compartment = serializers.CharField(required=False, allow_blank=True, max_length=30, default="")
+    status = serializers.ChoiceField(
+        choices=[Asset.Status.READY, Asset.Status.DEFECT, Asset.Status.WORKSHOP], required=False
+    )
+    date = serializers.DateField(required=False)
+    reason = serializers.CharField(required=False, allow_blank=True, max_length=30, default="")
+
+    def validate(self, attrs):
+        if attrs["action"] == "status" and not attrs.get("status"):
+            raise serializers.ValidationError({"status": "Status fehlt."})
+        if attrs["action"] == "load" and "vehicle" not in attrs:
+            raise serializers.ValidationError({"vehicle": "Fahrzeug fehlt (oder null zum Abladen)."})
+        return attrs
+
+
+class LoadCheckSerializer(serializers.Serializer):
+    missing = serializers.ListField(child=serializers.IntegerField(), required=False, default=list)
+    notes = serializers.CharField(required=False, allow_blank=True, default="")
 
 
 class AssignSerializer(serializers.Serializer):

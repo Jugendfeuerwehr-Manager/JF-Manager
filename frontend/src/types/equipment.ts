@@ -78,6 +78,7 @@ export interface Inspection {
   place: string
   notes: string
   measurements?: Measurement[]
+  report?: { id: number; name: string } | null
 }
 
 /** One check point of an inspection template (MP-FEUER PAR_PRUEF_WERTE_L2). */
@@ -95,6 +96,21 @@ export interface Measurement extends ChecklistPoint {
   value: string | boolean | null
   /** true = in range / yes, false = out of range / no, null = not judged */
   ok: boolean | null
+}
+
+/** Prüfart in der Stammdatenpflege (mit Nutzung). */
+export interface InspectionTypeRecord {
+  id: number
+  group: string
+  code: string
+  name: string
+  kind: 'inspection' | 'cleaning' | 'repair'
+  interval_value: number | null
+  interval_unit: '' | 'day' | 'week' | 'month' | 'year'
+  interval: string
+  checklist: ChecklistPoint[]
+  used_assets: number
+  used_inspections: number
 }
 
 export interface InspectionTypeOption {
@@ -177,6 +193,86 @@ export interface DueFilters {
   group_by?: DueGroupBy
   member?: number
   ids?: string
+}
+
+/** Bereich Geräte & PSA – Übersicht. Zähler ``null`` = kein Recht, Prüffristen zu sehen. */
+export interface EquipmentOverview {
+  today: string
+  total: number
+  can_see_dues: boolean
+  todos: { key: 'overdue' | '7' | 'broken' | 'retire'; count: number | null; hint_count?: number | null }[]
+  groups: {
+    code: string
+    name: string
+    kind: EquipmentKind
+    kind_display: string
+    total: number
+    defect: number
+    workshop: number
+    overdue: number | null
+    due30: number | null
+  }[]
+  vehicles: VehicleRow[]
+  recent: { at: string; kind: 'inspection' | 'created' | 'retired'; result?: InspectionResult; asset: { id: number; name: string }; text: string; by: string }[]
+}
+
+export interface VehicleRow {
+  id: number
+  name: string
+  number: string
+  plate: string
+  model: string
+  status: AssetStatus
+  status_display: string
+  loaded: number
+  overdue: number
+  due30: number
+  last_load_check: string | null
+}
+
+/** Ein Stück im Erfassungsdialog (mehrere Prüfungen / Prüfbericht) mit den Prüfarten seiner Gruppe. */
+export interface BatchAsset {
+  id: number
+  name: string
+  number: string
+  barcode: string
+  size: string
+  group: { code: string; name: string }
+  place_label: string
+  status: AssetStatus
+  types: { id: number; code: string; name: string; due_date: string | null; overdue: boolean }[]
+}
+
+export interface BatchEntry {
+  asset: BatchAsset
+  include: boolean
+  typeId: number | null
+  result: 'passed' | 'failed'
+  notes: string
+  /** Aus dem Prüfbericht: erkannter Code und die Zeile, in der er stand */
+  code?: string
+  line?: string
+}
+
+export interface ReportScan {
+  id: number
+  name: string
+  has_text: boolean
+  report_date: string | null
+  matches: { code: string; line: string; suggest_failed: boolean; asset: BatchAsset }[]
+  unknown: { code: string; line: string }[]
+}
+
+export interface BatchResult {
+  results: { asset: number; status: 'recorded' | 'error'; error?: string; inspection?: number }[]
+  recorded: number
+}
+
+export interface StockFacets {
+  total: number
+  group: FacetOption[]
+  status: FacetOption[]
+  place: FacetOption[]
 }
 
 export interface Paginated<T> { count: number; next: string | null; previous: string | null; results: T[] }

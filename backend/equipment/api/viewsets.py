@@ -2,7 +2,7 @@
 
 import csv
 from collections import Counter
-from datetime import date
+from datetime import date, timedelta
 
 from django.db.models import Case, Count, IntegerField, Prefetch, Q, Value, When
 from django.db.models.functions import Lower
@@ -15,26 +15,42 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from equipment.api import permissions as rights
+from equipment.api.area import STALE_DAYS, retire_due
 from equipment.api.serializers import (
     AssetCreateSerializer,
     AssetDetailSerializer,
     AssetSerializer,
     AssetUpdateSerializer,
     AssignSerializer,
+    BulkActionSerializer,
     BulkInspectRequestSerializer,
     DueRowSerializer,
     EquipmentGroupSerializer,
     InspectionSerializer,
     InspectionTypeSerializer,
     InspectRequestSerializer,
+    LoadCheckSerializer,
     RetireSerializer,
 )
-from equipment.inspections import InspectionError, record, types_for
-from equipment.models import Asset, EquipmentGroup, InspectionSchedule, InspectionType
+from equipment.inspections import InspectionError, inspector_sign, record, types_for
+from equipment.models import Asset, AssetInspection, EquipmentGroup, InspectionSchedule, InspectionType
 from equipment.services import BUCKETS, bucket_for, bucket_range, recompute
 from members.models import Member
 
 GROUP_BY = ("due", "location", "member", "group", "type")
+# Wo ein Stück ist (Bestand-Filter „Wo“)
+PLACES = {
+    "vehicle": Q(vehicle__isnull=False),
+    "member": Q(member__isnull=False),
+    "location": Q(vehicle__isnull=True, member__isnull=True) & ~Q(location=""),
+    "none": Q(vehicle__isnull=True, member__isnull=True, location=""),
+}
+PLACE_LABELS = {
+    "vehicle": "Auf Fahrzeugen",
+    "member": "Bei Personen",
+    "location": "An einem Standort",
+    "none": "Ohne Standort",
+}
 # Neuanlage "wie Stück X": alles außer eindeutigen Kennungen, Zuteilung und Lebenslaufdaten
 COPY_FIELDS = (
     "name",
@@ -119,24 +135,170 @@ class AssetViewSet(
         )
         if self.action != "list":
             return qs
+        return self._filter(qs).prefetch_related(Prefetch("schedules", to_attr="prefetched_schedules"))
+
+    def _filter(self, qs, skip=()):
+        """Listenfilter des Bestands; ``skip`` lässt einen Filter weg (für die Zähler der Facetten)."""
         params = self.request.query_params
         if params.get("member"):
             qs = qs.filter(member_id=params["member"])
         if params.get("vehicle"):
             qs = qs.filter(vehicle_id=params["vehicle"])
-        if params.get("group"):
+        if "group" not in skip and params.get("group"):
             qs = qs.filter(group__code__in=_csv_values(params["group"]))
         if params.get("kind"):
             qs = qs.filter(group__kind__in=_csv_values(params["kind"]))
-        if params.get("status"):
+        if "status" not in skip and params.get("status"):
             qs = qs.filter(status__in=_csv_values(params["status"]))
-        elif params.get("include_retired") != "1":
+        elif "status" not in skip and params.get("include_retired") != "1":
             qs = qs.exclude(status=Asset.Status.RETIRED)
+        if "place" not in skip and params.get("place"):
+            condition = Q()
+            for place in _csv_values(params["place"]):
+                condition |= PLACES.get(place, Q(pk__in=[]))
+            qs = qs.filter(condition)
+        if params.get("retire_due") == "1":
+            qs = retire_due(qs, date.today())
+        if params.get("stale") == "1":
+            qs = qs.filter(
+                status__in=[Asset.Status.DEFECT, Asset.Status.WORKSHOP],
+                updated_at__date__lt=date.today() - timedelta(days=STALE_DAYS),
+            )
         if params.get("assignable") == "1":
             qs = qs.filter(member__isnull=True, vehicle__isnull=True, status=Asset.Status.READY)
         if params.get("q"):
             qs = _search(qs, params["q"].strip())
-        return qs.prefetch_related(Prefetch("schedules", to_attr="prefetched_schedules"))
+        return qs
+
+    @action(detail=False, methods=["get"])
+    def facets(self, request):
+        """Zähler für die Filter des Bestands (jeweils ohne den eigenen Filter, mit allen anderen)."""
+        base = rights.filter_visible(Asset.objects.all(), request.user)
+        groups = {g.code: g for g in EquipmentGroup.objects.all()}
+        group_counts = self._filter(base, skip={"group"}).values("group__code").annotate(n=Count("pk"))
+        status_counts = dict(
+            self._filter(base, skip={"status"}).values_list("status").annotate(n=Count("pk")).order_by()
+        )
+        place_base = self._filter(base, skip={"place"})
+        return Response(
+            {
+                "total": self._filter(base).count(),
+                "group": sorted(
+                    (
+                        {
+                            "value": row["group__code"],
+                            "label": groups[row["group__code"]].name
+                            if row["group__code"] in groups
+                            else row["group__code"],
+                            "count": row["n"],
+                            "order": groups[row["group__code"]].sort_order if row["group__code"] in groups else 999,
+                        }
+                        for row in group_counts
+                    ),
+                    key=lambda item: (item["order"], item["label"]),
+                ),
+                "status": [
+                    {"value": value, "label": label, "count": status_counts.get(value, 0)}
+                    for value, label in Asset.Status.choices
+                ],
+                "place": [
+                    {"value": key, "label": PLACE_LABELS[key], "count": place_base.filter(condition).count()}
+                    for key, condition in PLACES.items()
+                ],
+            }
+        )
+
+    @action(detail=False, methods=["post"])
+    def bulk(self, request):
+        """Mehrfachaktion im Bestand: verladen, Status setzen, aussondern - Ergebnis je Stück (Rechte je Stück)."""
+        data = BulkActionSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        values = data.validated_data
+        assets = {
+            a.pk: a for a in rights.filter_visible(Asset.objects.all(), request.user).filter(pk__in=values["assets"])
+        }
+        results, changed = [], []
+        for asset_id in values["assets"]:
+            asset = assets.get(asset_id)
+            if asset is None or not rights.may_change(request.user, asset):
+                results.append(
+                    {"asset": asset_id, "status": "error", "error": "Keine Berechtigung oder nicht gefunden."}
+                )
+                continue
+            if values["action"] == "load":
+                if asset.is_vehicle or asset.status == Asset.Status.RETIRED:
+                    results.append({"asset": asset_id, "status": "error", "error": "Kann nicht verladen werden."})
+                    continue
+                asset.vehicle = values.get("vehicle")
+                asset.compartment = values.get("compartment", "") if asset.vehicle else ""
+                asset.member = None if asset.vehicle else asset.member
+                asset.assigned_since = date.today() if asset.vehicle else asset.assigned_since
+            elif values["action"] == "status":
+                if asset.status == Asset.Status.RETIRED:
+                    results.append({"asset": asset_id, "status": "error", "error": "Ausgesondert."})
+                    continue
+                asset.status = values["status"]
+            else:  # retire
+                if asset.status == Asset.Status.RETIRED:
+                    results.append({"asset": asset_id, "status": "error", "error": "Schon ausgesondert."})
+                    continue
+                asset.status = Asset.Status.RETIRED
+                asset.retired_at = values.get("date") or date.today()
+                asset.retired_reason = values.get("reason", "")
+                asset.member = None
+                asset.assigned_since = None
+                asset.vehicle = None
+                asset.compartment = ""
+            asset.save()
+            changed.append(asset.pk)
+            results.append({"asset": asset_id, "status": "done"})
+        recompute(changed)
+        return Response({"results": results, "done": len(changed)})
+
+    @action(detail=False, methods=["post"], url_path="batch-rows")
+    def batch_rows(self, request):
+        """Zeilen für „Prüfung erfassen“ mehrerer Stücke (Prüfarten je Stück, fälligste zuerst)."""
+        from equipment.api.reports import batch_rows
+
+        ids = [int(i) for i in request.data.get("assets", []) if str(i).isdigit()][:500]
+        return Response(batch_rows(request.user, ids))
+
+    @action(detail=False, methods=["post"], url_path="inspect-batch")
+    def inspect_batch(self, request):
+        """Mehrere Prüfungen mit je eigener Prüfart und eigenem Ergebnis."""
+        from equipment.api.reports import record_batch
+
+        return Response(record_batch(request))
+
+    @action(detail=True, methods=["post"], url_path="load-check")
+    def load_check(self, request, pk=None):
+        """Beladung eines Fahrzeugs kontrolliert: Eintrag am Fahrzeug; fehlt etwas, bleibt die Kontrolle fällig."""
+        vehicle = self.get_object()
+        if not vehicle.is_vehicle:
+            raise ValidationError({"detail": "Nur für Fahrzeuge."})
+        if not rights.may_inspect(request.user, vehicle):
+            raise PermissionDenied("Keine Berechtigung, dieses Fahrzeug zu prüfen.")
+        data = LoadCheckSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        missing_ids = data.validated_data["missing"]
+        missing = list(Asset.objects.filter(pk__in=missing_ids, vehicle=vehicle))
+        lines = [
+            f"Fehlt: {a.name} {a.number}".strip() + (f" ({a.compartment})" if a.compartment else "") for a in missing
+        ]
+        if data.validated_data.get("notes"):
+            lines.append(data.validated_data["notes"])
+        inspection = AssetInspection.objects.create(
+            asset=vehicle,
+            code="BELADUNG",
+            title="Beladung kontrolliert",
+            date=date.today(),
+            result=AssetInspection.Result.FAILED if missing else AssetInspection.Result.PASSED,
+            performed_by=inspector_sign(request.user),
+            notes="\n".join(lines),
+            created_by=request.user,
+        )
+        recompute([vehicle.pk])
+        return Response({"inspection": InspectionSerializer(inspection).data, "missing": len(missing)}, status=201)
 
     def update(self, request, *args, **kwargs):
         asset = self.get_object()

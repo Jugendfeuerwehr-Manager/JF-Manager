@@ -414,8 +414,11 @@ def serialize_inspection(inspection, job):
 
 
 def inspection_in_scope(job, inspection):
-    """Nur Einträge an Stücken aus MP-FEUER; geplante Termine legt MP-FEUER selbst an."""
-    if inspection.result == AssetInspection.Result.PLANNED:
+    """Nur Einträge an Stücken aus MP-FEUER mit einer Prüfart aus dem MP-FEUER-Katalog; geplante Termine legt
+    MP-FEUER selbst an. Eigene Einträge des JF Managers (z. B. Beladungskontrolle) bleiben hier."""
+    if inspection.result == AssetInspection.Result.PLANNED or not inspection.type_id:
+        return False
+    if not _external(job, ObjectType.INSPECTION_TYPE, InspectionType, inspection.type_id):
         return False
     return job.bindings.filter(
         object_type=ObjectType.ASSET,

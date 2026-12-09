@@ -121,6 +121,7 @@ INSTALLED_APPS = [
     "admissions.apps.AdmissionsConfig",
     "stocktaking.apps.StocktakingConfig",
     "equipment.apps.EquipmentConfig",
+    "catalogs.apps.CatalogsConfig",
     "django_rq",
     "health",
     "notifications.apps.NotificationsConfig",

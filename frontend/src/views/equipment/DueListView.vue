@@ -1,13 +1,9 @@
 <template>
   <div class="due">
-    <OverviewHeader title="Prüffristen" subtitle="Geräte & PSA: was wann geprüft werden muss – und wo es gerade ist">
-      <template #actions>
-        <Button label="Stück finden" icon="pi pi-qrcode" severity="secondary" outlined @click="router.push({ name: 'equipment-find' })" />
-        <Button label="CSV" icon="pi pi-download" severity="secondary" outlined :loading="exporting" @click="exportCsv" />
-      </template>
-    </OverviewHeader>
-
-    <EquipmentExplainer current="equipment" />
+    <div class="due__head">
+      <p class="due__lead">Was wann geprüft werden muss – und wo es gerade ist.</p>
+      <Button label="CSV" icon="pi pi-download" severity="secondary" outlined size="small" :loading="exporting" @click="exportCsv" />
+    </div>
 
     <StateView v-if="state" :kind="state" @retry="reload" />
     <template v-else>
@@ -164,13 +160,11 @@ import Message from 'primevue/message'
 import MultiSelect from 'primevue/multiselect'
 import { useAuthStore } from '@/stores/auth'
 import { useToast } from 'primevue/usetoast'
-import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 import SegmentedControl from '@/components/common/SegmentedControl.vue'
 import StateView, { stateForError, type StateKind } from '@/components/common/StateView.vue'
 import AssetActions from '@/components/equipment/AssetActions.vue'
 import AssetDetailPanel from '@/components/equipment/AssetDetailPanel.vue'
 import DueBadge from '@/components/equipment/DueBadge.vue'
-import EquipmentExplainer from '@/components/equipment/EquipmentExplainer.vue'
 import { equipmentApi } from '@/api/equipment'
 import { classifyApiError } from '@/utils/apiError'
 import type { AssetDetail, DueBucket, DueFilters, DueGroupBy, DueRow, DueSummary } from '@/types/equipment'
@@ -397,6 +391,8 @@ onMounted(reload)
 
 <style scoped>
 .due { display: grid; gap: var(--jf-space-2); padding-bottom: 5rem; }
+.due__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--jf-space-1); }
+.due__lead { margin: 0; color: var(--jf-color-text-muted); font-size: var(--jf-text-sm); }
 .muted { color: var(--jf-color-text-muted); font-size: var(--jf-text-sm); }
 .mono { font-family: ui-monospace, Consolas, monospace; font-size: var(--jf-text-sm); color: var(--jf-color-text-muted); font-weight: var(--jf-weight-medium); }
 .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--jf-space-1-5); }

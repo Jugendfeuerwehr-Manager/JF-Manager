@@ -31,13 +31,13 @@
           </label>
           <label class="field field--wide">
             <span>Bezeichnung <em aria-hidden="true">*</em></span>
-            <InputText ref="nameInput" v-model="form.name" :maxlength="MPF_LIMITS.name" :invalid="!!errors.name" required />
+            <InputText ref="nameInput" v-model="form.name" :maxlength="MPF_LIMITS.name" :invalid="!!errors.name" :list="`${formId}-name`" autocomplete="off" required />
             <small v-if="errors.name" class="error">{{ errors.name }}</small>
             <small v-else-if="limitHint('name', form.name)" class="hint">{{ limitHint('name', form.name) }} Zeichen (MP-FEUER)</small>
           </label>
           <label v-for="f in describeFields" :key="f.key" class="field">
             <span>{{ f.label }}</span>
-            <InputText v-model="form[f.key] as string" :maxlength="MPF_LIMITS[f.key]" />
+            <InputText v-model="form[f.key] as string" :maxlength="MPF_LIMITS[f.key]" :list="LIST_COLUMN[f.key] ? `${formId}-${f.key}` : undefined" autocomplete="off" />
             <small v-if="limitHint(f.key, form[f.key] as string)" class="hint">{{ limitHint(f.key, form[f.key] as string) }}</small>
           </label>
         </div>
@@ -67,7 +67,7 @@
         <div class="grid">
           <label class="field">
             <span>Standort</span>
-            <InputText v-model="form.location" :maxlength="MPF_LIMITS.location" placeholder="z. B. Gerätehaus, Regal 3" />
+            <InputText v-model="form.location" :maxlength="MPF_LIMITS.location" placeholder="z. B. Gerätehaus, Regal 3" :list="`${formId}-location`" autocomplete="off" />
           </label>
           <label class="field">
             <span>Auf Fahrzeug</span>
@@ -112,6 +112,10 @@
           </label>
         </div>
       </details>
+      <!-- Vorschläge aus den Auswahllisten der Gerätegruppe (MP-FEUER-Vorgabelisten) -->
+      <datalist v-for="(column, field) in LIST_COLUMN" :id="`${formId}-${field}`" :key="field">
+        <option v-for="value in suggestions[`${groupForLists}_${column}`] ?? []" :key="value" :value="value"></option>
+      </datalist>
     </form>
 
     <template #footer>
@@ -131,7 +135,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, reactive, ref, type ComponentPublicInstance } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref, watch, type ComponentPublicInstance } from 'vue'
+import { catalogsApi } from '@/api/catalogs'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
 import InputNumber from 'primevue/inputnumber'
@@ -264,6 +269,23 @@ async function save(another: boolean) {
     busy.value = ''
   }
 }
+
+// Feld → Auswahlliste (Spalte in MP-FEUER); die Liste heißt <Gruppe>_<Spalte>, z. B. GSO_TYP
+const LIST_COLUMN: Partial<Record<keyof AssetForm, string>> = { name: 'BEZEICHNUNG', model: 'TYP', category: 'GRUPPE', location: 'STANDORT' }
+const suggestions = ref<Record<string, string[]>>({})
+const groupForLists = computed(() => (props.mode === 'new' ? groupCode.value : source?.group.code) ?? '')
+watch(
+  groupForLists,
+  async (code) => {
+    if (!code) return
+    try {
+      suggestions.value = (await catalogsApi.suggestions(Object.values(LIST_COLUMN).map((c) => `${code}_${c}`))).data
+    } catch {
+      suggestions.value = {} // Vorschläge sind eine Hilfe, kein Muss
+    }
+  },
+  { immediate: true }
+)
 
 onMounted(async () => {
   focusFirst()

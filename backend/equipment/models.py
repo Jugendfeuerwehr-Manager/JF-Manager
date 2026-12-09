@@ -205,6 +205,27 @@ class Asset(models.Model):
         return self.location or ""
 
 
+class InspectionReport(models.Model):
+    """Prüfbericht eines Dienstleisters (PDF), aus dem Prüfungen mehrerer Stücke übernommen wurden."""
+
+    file = models.FileField(upload_to="equipment/reports/%Y/%m/", verbose_name="Datei")
+    name = models.CharField(max_length=255, verbose_name="Name")
+    sha1 = models.CharField(max_length=40, blank=True, default="", db_index=True)
+    text = models.TextField(blank=True, default="", verbose_name="Ausgelesener Text")
+    uploaded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Prüfbericht"
+        verbose_name_plural = "Prüfberichte"
+        ordering = ["-uploaded_at"]
+
+    def __str__(self):
+        return self.name
+
+
 class AssetInspection(models.Model):
     """Ein Prüf-, Reinigungs- oder Reparatureintrag. ``planned`` = offener Prüftermin (Fälligkeit)."""
 
@@ -235,6 +256,14 @@ class AssetInspection(models.Model):
     notes = models.TextField(blank=True, default="", verbose_name="Bemerkung")
     # Messwerte (MP-FEUER *_PRUEF_WERTE_L2): [{"position", "label", "kind", "unit", "min", "max", "value", "ok"}]
     measurements = models.JSONField(default=list, blank=True, verbose_name="Messwerte")
+    report = models.ForeignKey(
+        InspectionReport,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="inspections",
+        verbose_name="Prüfbericht",
+    )
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
     )

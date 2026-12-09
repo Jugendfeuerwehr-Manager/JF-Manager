@@ -366,13 +366,57 @@ const router = createRouter({
         // Geräte & PSA: Einzelstücke mit Prüfpflicht (getrennt von der Kleiderkammer)
         {
           path: 'geraete',
-          redirect: { name: 'equipment-due' }
-        },
-        {
-          path: 'geraete/pruefungen',
-          name: 'equipment-due',
-          component: () => import('@/views/equipment/DueListView.vue'),
-          meta: { requiresPerm: 'equipment.view_assetinspection' }
+          component: () => import('@/views/equipment/EquipmentArea.vue'),
+          meta: { requiresPerm: 'equipment.view_asset' },
+          children: [
+            {
+              path: '',
+              name: 'equipment-overview',
+              component: () => import('@/views/equipment/EquipmentOverviewView.vue'),
+              meta: { requiresPerm: 'equipment.view_asset' }
+            },
+            {
+              path: 'bestand',
+              name: 'equipment-stock',
+              component: () => import('@/views/equipment/EquipmentStockView.vue'),
+              meta: { requiresPerm: 'equipment.view_asset' }
+            },
+            {
+              path: 'pruefungen',
+              name: 'equipment-due',
+              component: () => import('@/views/equipment/DueListView.vue'),
+              meta: { requiresPerm: 'equipment.view_assetinspection' }
+            },
+            {
+              path: 'fahrzeuge',
+              name: 'equipment-vehicles',
+              component: () => import('@/views/equipment/EquipmentVehiclesView.vue'),
+              meta: { requiresPerm: 'equipment.view_asset' }
+            },
+            {
+              path: 'pruefbericht',
+              name: 'equipment-report-import',
+              component: () => import('@/views/equipment/ReportImportView.vue'),
+              meta: { requiresPerm: 'equipment.add_assetinspection' }
+            },
+            {
+              path: 'stammdaten',
+              name: 'equipment-masterdata',
+              redirect: { name: 'equipment-inspection-types' }
+            },
+            {
+              path: 'stammdaten/pruefarten',
+              name: 'equipment-inspection-types',
+              component: () => import('@/views/equipment/InspectionTypesView.vue'),
+              meta: { requiresPerm: 'equipment.view_inspectiontype' }
+            },
+            {
+              path: 'stammdaten/auswahllisten',
+              name: 'equipment-value-lists',
+              component: () => import('@/views/equipment/ValueListsView.vue'),
+              meta: { requiresPerm: 'catalogs.view_valuelistentry' }
+            }
+          ]
         },
         {
           path: 'geraete/finden',

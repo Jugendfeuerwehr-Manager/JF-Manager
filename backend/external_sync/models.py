@@ -166,6 +166,7 @@ class SyncBinding(models.Model):
         ASSET_INSPECTION = "asset_inspection", "Geräteprüfung"
         INSPECTION_TYPE = "inspection_type", "Prüfart (Geräte)"
         MEMBER_EVENT = "member_event", "Werdegang-Eintrag"
+        VALUE_LIST = "value_list", "Auswahllisten-Wert"
 
     job = models.ForeignKey(SyncJob, on_delete=models.CASCADE, related_name="bindings", verbose_name="Job")
     object_type = models.CharField(max_length=20, choices=ObjectType.choices, verbose_name="Objekttyp")

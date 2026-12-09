@@ -64,6 +64,12 @@ def _in_scope(job, object_type, obj, external_id):
         from .records import event_in_scope
 
         return event_in_scope(job, obj)
+    if object_type == ObjectType.INSPECTION_TYPE:  # Stammdaten (Phase H): neue Prüfarten in MP-FEUER anlegen
+        from .catalogs import inspection_type_in_scope
+
+        return inspection_type_in_scope(job, obj)
+    if object_type == ObjectType.VALUE_LIST:
+        return True
     departments = _department_ids(job)
     if not departments:
         return False
@@ -286,6 +292,19 @@ def _connect_records():
 
 
 _connect_records()
+
+
+def _connect_catalogs():
+    """Stammdaten (Phase H): Prüfarten und Auswahllisten im JF Manager pflegen → MP-FEUER."""
+    from catalogs.models import ValueListEntry
+    from equipment.models import InspectionType
+
+    for model in (InspectionType, ValueListEntry):
+        post_save.connect(_model_saved, sender=model, dispatch_uid=f"mp_feuer_save_{model.__name__}")
+        post_delete.connect(_model_deleted, sender=model, dispatch_uid=f"mp_feuer_delete_{model.__name__}")
+
+
+_connect_catalogs()
 
 
 @receiver(m2m_changed, sender=Parent.children.through, dispatch_uid="mp_feuer_parent_children")
