@@ -47,6 +47,7 @@
           <div class="head__actions">
             <Button v-if="detail?.may?.change && !checking" label="Bearbeiten" icon="pi pi-pencil" severity="secondary" outlined @click="editOpen = true" />
             <Button v-if="canChange && !checking" label="Stück verladen" icon="pi pi-qrcode" severity="secondary" outlined @click="loadOpen = true" />
+            <Button v-if="canChange && !checking" label="Mangel melden" icon="pi pi-exclamation-triangle" severity="secondary" outlined @click="defectText = ''; defectOpen = true" />
             <Button v-if="canInspect && !checking" label="Beladung kontrollieren" icon="pi pi-list-check" @click="startCheck" />
             <template v-if="checking">
               <Button label="Abbrechen" text severity="secondary" @click="checking = false" />
@@ -79,8 +80,20 @@
             </ul>
           </article>
         </section>
+        <VehicleLogbook :vehicle-id="vehicle.id" :can-change="canChange" />
       </template>
     </template>
+
+    <Dialog v-model:visible="defectOpen" modal :header="`Mangel an ${vehicle?.name ?? 'Fahrzeug'} melden`" :style="{ width: 'min(28rem, 96vw)' }">
+      <form class="form" @submit.prevent="reportDefect">
+        <label class="field"><span>Was ist defekt?</span><InputText v-model="defectText" maxlength="120" autofocus placeholder="z. B. Bremsleuchte links" required /></label>
+        <p class="muted">Der Mangel landet als Auftrag in der zuständigen Werkstatt (z. B. KFZ).</p>
+        <div class="form__buttons">
+          <Button label="Abbrechen" text severity="secondary" type="button" @click="defectOpen = false" />
+          <Button label="Melden" type="submit" :disabled="!defectText.trim()" :loading="busy" />
+        </div>
+      </form>
+    </Dialog>
 
     <AssetEditDialog v-if="editOpen && detail" v-model:visible="editOpen" mode="edit" :asset="detail" @saved="onSaved" />
     <Dialog v-model:visible="loadOpen" modal :header="`Auf ${vehicle?.name ?? 'Fahrzeug'} verladen`" :style="{ width: 'min(28rem, 96vw)' }">
@@ -109,6 +122,7 @@ import StateView, { stateForError, type StateKind } from '@/components/common/St
 import StatusBadge from '@/components/common/StatusBadge.vue'
 import AssetEditDialog from '@/components/equipment/AssetEditDialog.vue'
 import DueBadge from '@/components/equipment/DueBadge.vue'
+import VehicleLogbook from '@/components/equipment/VehicleLogbook.vue'
 import { equipmentApi } from '@/api/equipment'
 import { useAuthStore } from '@/stores/auth'
 import type { Asset, AssetDetail, VehicleRow } from '@/types/equipment'
@@ -165,6 +179,23 @@ async function select(id: number) {
   checking.value = false
   void router.replace({ query: { id: String(id) } })
   await loadVehicle()
+}
+
+// --- Mangel melden → Auftrag in der zuständigen Werkstatt ------------------------------------------
+const defectOpen = ref(false)
+const defectText = ref('')
+async function reportDefect() {
+  if (!currentId.value) return
+  busy.value = true
+  try {
+    await equipmentApi.createOrder({ asset: currentId.value, source: 'defect', title: defectText.value.trim() })
+    defectOpen.value = false
+    toast.add({ severity: 'success', summary: 'Mangel gemeldet', detail: 'Er steht jetzt in der Werkstatt.', life: 3000 })
+  } catch (error) {
+    toast.add({ severity: 'error', summary: 'Nicht gemeldet', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
+  } finally {
+    busy.value = false
+  }
 }
 
 // --- Fahrzeugdaten, Bearbeiten, Tank-PIN ------------------------------------------------------------

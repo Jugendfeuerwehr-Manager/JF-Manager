@@ -351,6 +351,67 @@ export interface ArticleSuggestion {
   assets: number[]
 }
 
+// --- Werkstätten ---
+export interface WorkshopStation {
+  id?: number
+  name: string
+  sort_order?: number
+  auto_due_days: number | null
+  asset_status: '' | AssetStatus
+  is_done: boolean
+  open?: number
+  overdue?: number
+}
+export interface Workshop {
+  id: number
+  name: string
+  description: string
+  icon: string
+  sort_order: number
+  groups: string[]
+  articles: number[]
+  stations: WorkshopStation[]
+  assets?: number
+}
+export interface WorkOrder {
+  id: number
+  workshop: number
+  station: number
+  asset: { id: number; name: string; number: string; group: string; model: string; size: string; status: AssetStatus; status_display: string; place_label: string }
+  source: 'manual' | 'due' | 'return' | 'defect'
+  source_display: string
+  title: string
+  notes: string
+  inspection_code: string
+  planned_for: string | null
+  position: number
+  created_at: string
+  moved_at: string
+  closed_at: string | null
+}
+export interface WorkshopBoard {
+  workshop: Workshop
+  today: string
+  may_manage: boolean
+  columns: { station: WorkshopStation & { id: number }; orders: WorkOrder[] }[]
+}
+export interface VehicleLogEntry {
+  id: number
+  vehicle: number
+  kind: 'trip' | 'fuel' | 'hours'
+  kind_display: string
+  date: string
+  purpose: string
+  driver: string
+  km_start: number | null
+  km_end: number | null
+  liters: string | null
+  cost: string | null
+  hours: string | null
+  notes: string
+  created_at: string
+}
+
 /** Geräteraum (Stammdaten); am Stück steht der Name als Standort. */
 export interface StorageRoom { id: number; name: string; description: string; sort_order: number; count?: number }
 export interface StorageRoomList { rooms: StorageRoom[]; unlisted: { name: string; count: number }[]; may_manage: boolean }

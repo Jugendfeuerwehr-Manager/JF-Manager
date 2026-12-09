@@ -19,6 +19,10 @@ import type {
   ArticleSuggestion,
   TreeMode,
   TreeNode,
+  VehicleLogEntry,
+  WorkOrder,
+  Workshop,
+  WorkshopBoard,
   VehicleRow,
   FileRow,
   Inspection,
@@ -53,6 +57,23 @@ export interface BatchPayload {
 export const equipmentApi = {
   overview: () => apiClient.get<EquipmentOverview>('/equipment/overview/'),
   rooms: () => apiClient.get<StorageRoomList>('/equipment/rooms/'),
+  workshops: () => apiClient.get<{ workshops: Workshop[]; may_manage: boolean }>('/equipment/workshops/'),
+  board: (id: number) => apiClient.get<WorkshopBoard>(`/equipment/workshops/${id}/board/`),
+  saveWorkshop: (w: Partial<Workshop>) =>
+    w.id ? apiClient.patch<Workshop>(`/equipment/workshops/${w.id}/`, w) : apiClient.post<Workshop>('/equipment/workshops/', w),
+  deleteWorkshop: (id: number, force = false) => apiClient.delete(`/equipment/workshops/${id}/`, { params: force ? { force: '1' } : {} }),
+  intake: (assets: number[], workshop?: number, title?: string) =>
+    apiClient.post<{ results: { asset: number; status: 'done' | 'error'; error?: string; workshop?: string }[]; done: number }>(
+      '/equipment/workshops/intake/', { assets, workshop, title }
+    ),
+  createOrder: (data: { asset: number; workshop?: number; station?: number; source?: 'manual' | 'defect'; title?: string; notes?: string; planned_for?: string | null }) =>
+    apiClient.post<WorkOrder>('/equipment/work-orders/', data),
+  updateOrder: (id: number, data: { station?: number; title?: string; notes?: string; planned_for?: string | null; position?: number }) =>
+    apiClient.patch<WorkOrder>(`/equipment/work-orders/${id}/`, data),
+  deleteOrder: (id: number) => apiClient.delete(`/equipment/work-orders/${id}/`),
+  vehicleLog: (vehicle: number) => apiClient.get<VehicleLogEntry[]>('/equipment/vehicle-log/', { params: { vehicle } }),
+  addVehicleLog: (entry: Partial<VehicleLogEntry>) => apiClient.post<VehicleLogEntry>('/equipment/vehicle-log/', entry),
+  deleteVehicleLog: (id: number) => apiClient.delete(`/equipment/vehicle-log/${id}/`),
   tree: (mode: TreeMode) => apiClient.get<TreeNode[]>('/equipment/assets/tree/', { params: { mode } }),
   articles: (group?: string) => apiClient.get<Article[]>('/equipment/articles/', { params: group ? { group } : {} }),
   article: (id: number) => apiClient.get<Article>(`/equipment/articles/${id}/`),

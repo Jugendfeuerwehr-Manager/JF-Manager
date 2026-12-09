@@ -362,3 +362,119 @@ class InspectionSchedule(models.Model):
 
     def __str__(self):
         return f"{self.asset} - {self.title or self.code} {self.due_date:%d.%m.%Y}"
+
+
+# --- Werkstätten -----------------------------------------------------------------------------------------
+
+
+class Workshop(models.Model):
+    """Werkstatt (z. B. Kleiderkammer, Atemschutz, KFZ, Gerätewart): eine Sicht auf den Bestand mit eigenen Stationen.
+
+    Zuständig ist eine Werkstatt für die Stücke ihrer Artikel und, wo kein Artikel zugeordnet ist, ihrer Gerätegruppen.
+    Nur im JF Manager; in MPF wirken die Stationen über den Status der Stücke und die erfassten Prüfungen.
+    """
+
+    name = models.CharField(max_length=60, unique=True, verbose_name="Name")
+    description = models.CharField(max_length=200, blank=True, default="", verbose_name="Beschreibung")
+    icon = models.CharField(max_length=40, blank=True, default="pi pi-wrench", verbose_name="Symbol")
+    sort_order = models.PositiveSmallIntegerField(default=100, verbose_name="Reihenfolge")
+    groups = models.ManyToManyField(EquipmentGroup, blank=True, related_name="workshops", verbose_name="Gerätegruppen")
+    articles = models.ManyToManyField(Article, blank=True, related_name="workshops", verbose_name="Artikel")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Werkstatt"
+        verbose_name_plural = "Werkstätten"
+        ordering = ["sort_order", "name"]
+
+    def __str__(self):
+        return self.name
+
+
+class WorkshopStation(models.Model):
+    """Station im Ablauf einer Werkstatt (Spalte), z. B. „Annahme“, „Reinigen“, „Prüfen“, „Freigabe“."""
+
+    workshop = models.ForeignKey(Workshop, on_delete=models.CASCADE, related_name="stations", verbose_name="Werkstatt")
+    name = models.CharField(max_length=40, verbose_name="Name")
+    sort_order = models.PositiveSmallIntegerField(default=100, verbose_name="Reihenfolge")
+    # Arbeitsplanung: fällige Prüfungen der nächsten N Tage erscheinen automatisch als Auftrag in dieser Station
+    auto_due_days = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name="Fällige Prüfungen (Tage)")
+    # Status, den ein Stück beim Hineinlegen bekommt (geht als Status nach MPF); leer = unverändert
+    asset_status = models.CharField(
+        max_length=10, choices=Asset.Status.choices, blank=True, default="", verbose_name="Status des Stücks"
+    )
+    is_done = models.BooleanField(default=False, verbose_name="Erledigt")
+
+    class Meta:
+        verbose_name = "Station"
+        verbose_name_plural = "Stationen"
+        ordering = ["workshop", "sort_order", "pk"]
+
+    def __str__(self):
+        return f"{self.workshop}: {self.name}"
+
+
+class WorkOrder(models.Model):
+    """Auftrag: ein Stück in einer Werkstatt, auf einer Station - aus Rücklauf, Mangel, Fälligkeit oder von Hand."""
+
+    class Source(models.TextChoices):
+        MANUAL = "manual", "Von Hand"
+        DUE = "due", "Fällige Prüfung"
+        RETURN = "return", "Rücklauf"
+        DEFECT = "defect", "Mangel"
+
+    workshop = models.ForeignKey(Workshop, on_delete=models.CASCADE, related_name="orders", verbose_name="Werkstatt")
+    station = models.ForeignKey(
+        WorkshopStation, on_delete=models.PROTECT, related_name="orders", verbose_name="Station"
+    )
+    asset = models.ForeignKey(Asset, on_delete=models.CASCADE, related_name="work_orders", verbose_name="Stück")
+    source = models.CharField(max_length=10, choices=Source.choices, default=Source.MANUAL, verbose_name="Herkunft")
+    title = models.CharField(max_length=120, blank=True, default="", verbose_name="Anlass")
+    notes = models.TextField(blank=True, default="", verbose_name="Bemerkung")
+    inspection_code = models.CharField(max_length=20, blank=True, default="", verbose_name="Prüfart")
+    planned_for = models.DateField(null=True, blank=True, db_index=True, verbose_name="Geplant für")
+    position = models.PositiveIntegerField(default=0, verbose_name="Position")
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    moved_at = models.DateTimeField(auto_now_add=True)
+    closed_at = models.DateTimeField(null=True, blank=True, db_index=True, verbose_name="Abgeschlossen")
+
+    class Meta:
+        verbose_name = "Auftrag"
+        verbose_name_plural = "Aufträge"
+        ordering = ["position", "planned_for", "created_at"]
+
+    def __str__(self):
+        return f"{self.asset} @ {self.station}"
+
+
+class VehicleLogEntry(models.Model):
+    """Fahrtenbuch, Tankbuch und Betriebsstunden eines Fahrzeugs."""
+
+    class Kind(models.TextChoices):
+        TRIP = "trip", "Fahrt"
+        FUEL = "fuel", "Tanken"
+        HOURS = "hours", "Betriebsstunden"
+
+    vehicle = models.ForeignKey(Asset, on_delete=models.CASCADE, related_name="vehicle_log", verbose_name="Fahrzeug")
+    kind = models.CharField(max_length=10, choices=Kind.choices, verbose_name="Art")
+    date = models.DateField(verbose_name="Datum")
+    purpose = models.CharField(max_length=120, blank=True, default="", verbose_name="Anlass")
+    driver = models.CharField(max_length=80, blank=True, default="", verbose_name="Fahrer/in")
+    km_start = models.PositiveIntegerField(null=True, blank=True, verbose_name="km Beginn")
+    km_end = models.PositiveIntegerField(null=True, blank=True, verbose_name="km Ende")
+    liters = models.DecimalField(max_digits=7, decimal_places=2, null=True, blank=True, verbose_name="Liter")
+    cost = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True, verbose_name="Kosten (EUR)")
+    hours = models.DecimalField(max_digits=8, decimal_places=1, null=True, blank=True, verbose_name="Betriebsstunden")
+    notes = models.CharField(max_length=200, blank=True, default="", verbose_name="Bemerkung")
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Fahrzeug-Logbucheintrag"
+        verbose_name_plural = "Fahrzeug-Logbuch"
+        ordering = ["-date", "-pk"]

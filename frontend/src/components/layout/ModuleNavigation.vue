@@ -61,6 +61,7 @@ const sections: { label: string; items: NavItem[] }[] = [
     { label: 'Inventar', icon: 'pi pi-box', to: '/inventory', permission: 'view_item' },
     { label: 'Inventur', icon: 'pi pi-clipboard', to: '/inventur', permission: 'stocktaking.view_stockcount' },
     { label: 'Geräte & PSA', icon: 'pi pi-shield', to: '/geraete', permission: 'equipment.view_asset', module: 'equipment' },
+    { label: 'Werkstätten', icon: 'pi pi-wrench', to: '/werkstaetten', permission: 'equipment.view_asset', module: 'equipment' },
     { label: 'Stück finden', icon: 'pi pi-qrcode', to: '/geraete/finden', permission: 'equipment.view_asset', module: 'equipment' },
   ] },
   { label: 'Kommunikation', items: [

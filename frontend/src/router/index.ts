@@ -434,6 +434,24 @@ const router = createRouter({
           ]
         },
         {
+          path: 'werkstaetten',
+          name: 'workshops',
+          component: () => import('@/views/equipment/WorkshopsView.vue'),
+          meta: { requiresPerm: 'equipment.view_asset', module: 'equipment' }
+        },
+        {
+          path: 'werkstaetten/ruecklauf',
+          name: 'workshop-return',
+          component: () => import('@/views/equipment/WorkshopReturnView.vue'),
+          meta: { requiresPerm: 'equipment.change_asset', module: 'equipment' }
+        },
+        {
+          path: 'werkstaetten/:id(\\d+)',
+          name: 'workshop-board',
+          component: () => import('@/views/equipment/WorkshopBoardView.vue'),
+          meta: { requiresPerm: 'equipment.view_asset', module: 'equipment' }
+        },
+        {
           path: 'geraete/finden',
           name: 'equipment-find',
           component: () => import('@/views/equipment/FindView.vue'),
