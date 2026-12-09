@@ -12,6 +12,7 @@ from departments.api.viewsets.role_templates import RoleTemplateViewSet
 from departments.api.viewsets.user_department_roles import UserDepartmentRoleViewSet
 from equipment.api.documents import InspectionViewSet
 from equipment.api.reports import InspectionReportViewSet
+from equipment.api.rooms import StorageRoomViewSet
 from equipment.api.types import InspectionTypeViewSet
 from equipment.api.viewsets import AssetViewSet, DueViewSet, EquipmentGroupViewSet
 from external_sync.api import SyncJobViewSet, SyncRunViewSet
@@ -119,6 +120,7 @@ api.register(r"equipment/due", DueViewSet, basename="equipment-due")
 api.register(r"equipment/reports", InspectionReportViewSet, basename="equipment-report")
 api.register(r"equipment/inspection-types", InspectionTypeViewSet, basename="equipment-inspection-type")
 api.register(r"equipment/inspections", InspectionViewSet, basename="equipment-inspection")
+api.register(r"equipment/rooms", StorageRoomViewSet, basename="equipment-room")
 api.register(r"catalogs/values", ValueListViewSet, basename="catalog-values")
 
 

@@ -8,6 +8,7 @@ import { useAppSettings } from '@/composables/useAppSettings'
 import { useAuthStore } from '@/stores/auth'
 import { disableDevicePush } from '@/utils/pwa'
 import StepUpDialog from '@/components/security/StepUpDialog.vue'
+import FileViewer from '@/components/common/FileViewer.vue'
 
 const auth = useAuthStore()
 watch(() => auth.isAuthenticated, (authenticated) => {
@@ -26,6 +27,7 @@ watch(websiteTitle, () => {
   <Toast />
   <ConfirmDialog />
   <StepUpDialog v-if="auth.isAuthenticated" />
+  <FileViewer v-if="auth.isAuthenticated" />
   <RouterView />
 </template>
 

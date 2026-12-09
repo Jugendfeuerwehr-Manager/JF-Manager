@@ -15,6 +15,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from external_sync.models import ConnectorDevice, ConnectorInbox, SyncOutboxEvent
+from settings_manager.modules import is_enabled as module_enabled
 
 from . import PROTOCOL_VERSION
 from .accounts import apply_accounts, delete_account
@@ -38,6 +39,7 @@ PUMP_BATCH = 100
 READ_ACTIONS = {"snapshot", "attachment_content", "asset_secret"}  # Antworten nie im Eingang speichern
 CLOSE_UNAUTHORIZED = 4401
 CLOSE_PROTOCOL = 4400
+CLOSE_MODULE_OFF = 4404
 
 
 def _load_device(device_id):
@@ -177,6 +179,9 @@ class ConnectorConsumer(AsyncJsonWebsocketConsumer):
         self.pump_task = None
         if not self.device_id:
             await self.close(code=CLOSE_UNAUTHORIZED)
+            return
+        if not await sync_to_async(module_enabled)("mp_feuer"):
+            await self.close(code=CLOSE_MODULE_OFF)  # Modul „MP-FEUER-Anbindung“ in den Einstellungen aus
             return
         device = await sync_to_async(_load_device)(self.device_id)
         self.job_id = device.job_id

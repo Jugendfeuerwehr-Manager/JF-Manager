@@ -120,6 +120,7 @@ import Select from 'primevue/select'
 import { useToast } from 'primevue/usetoast'
 import InspectionBatchTable from '@/components/equipment/InspectionBatchTable.vue'
 import { equipmentApi } from '@/api/equipment'
+import { openApiFile } from '@/utils/openFile'
 import type { BatchEntry, EquipmentGroup, ReportScan } from '@/types/equipment'
 import { getApiErrorMessage } from '@/utils/apiError'
 import { formatDay } from '@/utils/equipmentDue'
@@ -220,12 +221,7 @@ async function addCodes() {
 
 async function openPdf() {
   if (!report.value) return
-  const tab = window.open('', '_blank')
-  const { data } = await equipmentApi.reportFile(report.value.id)
-  const url = URL.createObjectURL(new Blob([data], { type: 'application/pdf' }))
-  if (tab) tab.location.href = url
-  else window.location.href = url
-  setTimeout(() => URL.revokeObjectURL(url), 60_000)
+  await openApiFile(`/equipment/reports/${report.value.id}/file/`, 'application/pdf', report.value.name)
 }
 
 async function save() {

@@ -13,6 +13,8 @@ import type {
   EquipmentGroup,
   EquipmentOverview,
   StockFacets,
+  StorageRoom,
+  StorageRoomList,
   VehicleRow,
   FileRow,
   Inspection,
@@ -46,6 +48,13 @@ export interface BatchPayload {
 
 export const equipmentApi = {
   overview: () => apiClient.get<EquipmentOverview>('/equipment/overview/'),
+  rooms: () => apiClient.get<StorageRoomList>('/equipment/rooms/'),
+  saveRoom: (room: Partial<StorageRoom>) =>
+    room.id ? apiClient.patch<StorageRoom>(`/equipment/rooms/${room.id}/`, room) : apiClient.post<StorageRoom>('/equipment/rooms/', room),
+  deleteRoom: (id: number, release = false) => apiClient.delete(`/equipment/rooms/${id}/`, { params: release ? { release: '1' } : {} }),
+  adoptRooms: (names: string[]) => apiClient.post<{ created: number }>('/equipment/rooms/adopt/', { names }),
+  storeInRoom: (id: number, assets: number[]) =>
+    apiClient.post<{ results: { asset: number; status: 'done' | 'error'; error?: string }[]; done: number }>(`/equipment/rooms/${id}/store/`, { assets }),
   vehicles: () => apiClient.get<VehicleRow[]>('/equipment/vehicles/'),
   facets: (filters: Record<string, string | number | undefined> = {}) =>
     apiClient.get<StockFacets>('/equipment/assets/facets/', { params: params(filters) }),
@@ -64,7 +73,6 @@ export const equipmentApi = {
   matchReport: (id: number, codes: string[], group?: string) =>
     apiClient.post<ReportScan>(`/equipment/reports/${id}/match/`, { codes, group }),
   recordReport: (id: number, payload: BatchPayload) => apiClient.post<BatchResult>(`/equipment/reports/${id}/record/`, payload),
-  reportFile: (id: number) => apiClient.get<Blob>(`/equipment/reports/${id}/file/`, { responseType: 'blob' }),
   types: (group?: string) => apiClient.get<InspectionTypeRecord[]>('/equipment/inspection-types/', { params: group ? { group } : {} }),
   saveType: (data: Partial<InspectionTypeRecord> & { id?: number }) =>
     data.id

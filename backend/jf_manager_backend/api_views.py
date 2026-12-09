@@ -79,4 +79,8 @@ class AppSettingsView(APIView):
             "general": ["member_label", "service_label", "training_label"],
         }.items():
             result.update({name: global_preferences[f"{section}__{name}"] for name in names})
+        from settings_manager.modules import enabled_modules
+
+        # Which optional modules the interface shows (CFG-MOD); the API enforces the same switches.
+        result["modules"] = enabled_modules()
         return Response(result)

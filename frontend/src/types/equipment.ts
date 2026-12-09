@@ -308,6 +308,11 @@ export interface StockFacets {
   group: FacetOption[]
   status: FacetOption[]
   place: FacetOption[]
+  room: FacetOption[]
 }
+
+/** Geräteraum (Stammdaten); am Stück steht der Name als Standort. */
+export interface StorageRoom { id: number; name: string; description: string; sort_order: number; count?: number }
+export interface StorageRoomList { rooms: StorageRoom[]; unlisted: { name: string; count: number }[]; may_manage: boolean }
 
 export interface Paginated<T> { count: number; next: string | null; previous: string | null; results: T[] }

@@ -80,10 +80,17 @@ apiClient.interceptors.request.use(
       !config.url.startsWith('/admin/') &&
       !config.url.startsWith('/auth/')
     ) {
-      config.params = {
-        ...config.params,
-        // An explicit department is a deliberate target/filter from the caller.
-        ...(config.params?.department == null ? { department: activeDeptId } : {}),
+      if (config.params instanceof URLSearchParams) {
+        // Spreading URLSearchParams would drop every filter (repeated keys such as type=a&type=b included).
+        const params = new URLSearchParams(config.params)
+        if (!params.has('department')) params.set('department', activeDeptId)
+        config.params = params
+      } else {
+        config.params = {
+          ...config.params,
+          // An explicit department is a deliberate target/filter from the caller.
+          ...(config.params?.department == null ? { department: activeDeptId } : {}),
+        }
       }
     }
 

@@ -34,7 +34,14 @@ from equipment.api.serializers import (
     RetireSerializer,
 )
 from equipment.inspections import InspectionError, inspector_sign, record, types_for
-from equipment.models import Asset, AssetInspection, EquipmentGroup, InspectionSchedule, InspectionType
+from equipment.models import (
+    Asset,
+    AssetInspection,
+    EquipmentGroup,
+    InspectionSchedule,
+    InspectionType,
+    StorageRoom,
+)
 from equipment.services import BUCKETS, bucket_for, bucket_range, recompute
 from members.models import Member
 
@@ -49,8 +56,8 @@ PLACES = {
 PLACE_LABELS = {
     "vehicle": "Auf Fahrzeugen",
     "member": "Bei Personen",
-    "location": "An einem Standort",
-    "none": "Ohne Standort",
+    "location": "In einem Geräteraum",
+    "none": "Ohne Ort",
 }
 # Neuanlage "wie Stück X": alles außer eindeutigen Kennungen, Zuteilung und Lebenslaufdaten
 COPY_FIELDS = (
@@ -158,6 +165,8 @@ class AssetViewSet(
             for place in _csv_values(params["place"]):
                 condition |= PLACES.get(place, Q(pk__in=[]))
             qs = qs.filter(condition)
+        if "room" not in skip and params.get("room"):
+            qs = qs.filter(location__in=_csv_values(params["room"]), member__isnull=True, vehicle__isnull=True)
         if params.get("retire_due") == "1":
             qs = retire_due(qs, date.today())
         if params.get("stale") == "1":
@@ -181,6 +190,19 @@ class AssetViewSet(
             self._filter(base, skip={"status"}).values_list("status").annotate(n=Count("pk")).order_by()
         )
         place_base = self._filter(base, skip={"place"})
+        room_counts = dict(
+            self._filter(base, skip={"room"})
+            .filter(member__isnull=True, vehicle__isnull=True)
+            .exclude(location="")
+            .values_list("location")
+            .annotate(n=Count("pk"))
+            .order_by()
+        )
+        rooms = [
+            {"value": room.name, "label": room.name, "count": room_counts.pop(room.name, 0)}
+            for room in StorageRoom.objects.all()
+        ]
+        rooms += [{"value": name, "label": name, "count": n} for name, n in sorted(room_counts.items())]
         return Response(
             {
                 "total": self._filter(base).count(),
@@ -206,6 +228,7 @@ class AssetViewSet(
                     {"value": key, "label": PLACE_LABELS[key], "count": place_base.filter(condition).count()}
                     for key, condition in PLACES.items()
                 ],
+                "room": rooms,
             }
         )
 

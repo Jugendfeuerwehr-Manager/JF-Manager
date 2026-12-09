@@ -181,7 +181,7 @@ export interface SettingsPermissions {
 // API Request/Response Types
 // ============================================================================
 
-export type SettingsCategory = 'general' | 'email' | 'email-templates' | 'member' | 'service' | 'order' | 'ldap' | 'oidc' | 'training' | 'vocabulary' | 'login' | 'security' | 'push' | 'setup' | 'catalog' | 'operations' | 'privacy'
+export type SettingsCategory = 'general' | 'email' | 'email-templates' | 'member' | 'service' | 'order' | 'ldap' | 'oidc' | 'training' | 'vocabulary' | 'modules' | 'login' | 'security' | 'push' | 'setup' | 'catalog' | 'operations' | 'privacy'
 
 export interface CategorySettingsUpdate {
   category: SettingsCategory

@@ -16,6 +16,7 @@ from rest_framework.response import Response
 
 from privacy.retention_settings import FIELDS as RETENTION_FIELDS
 from settings_manager.models import LDAPConfig, OIDCConfig
+from settings_manager.modules import MODULES
 from users.ldap_tls import apply_ldap_tls_options
 from users.step_up import StepUpForWrites
 
@@ -28,6 +29,7 @@ from ..serializers import (
     LDAPSettingsSerializer,
     LoginPageSettingsSerializer,
     MemberSettingsSerializer,
+    ModuleSettingsSerializer,
     OIDCDiscoveryResultSerializer,
     OIDCSettingsSerializer,
     OrderSettingsSerializer,
@@ -99,6 +101,8 @@ class SettingsViewSet(viewsets.ViewSet):
             "prefix": "general",
             "fields": ["login_eyebrow", "login_headline", "login_intro", "login_footer", "login_help"],
         },
+        # Optional modules; switching them is system administration ("all" settings rights).
+        "modules": {"prefix": "modules", "fields": [module.key for module in MODULES]},
     }
 
     LDAP_FIELDS = [
@@ -236,6 +240,10 @@ class SettingsViewSet(viewsets.ViewSet):
     @action(detail=False, methods=["get", "patch"])
     def vocabulary(self, request):
         return self._preference_category(request, "vocabulary", VocabularySettingsSerializer)
+
+    @action(detail=False, methods=["get", "patch"])
+    def modules(self, request):
+        return self._preference_category(request, "modules", ModuleSettingsSerializer)
 
     @action(detail=False, methods=["get", "patch"])
     def login(self, request):
@@ -419,6 +427,8 @@ class SettingsViewSet(viewsets.ViewSet):
         # Training defaults, vocabulary and login texts belong to general organisation configuration.
         if category in {"training", "vocabulary", "login"}:
             category = "general"
+        if category == "modules":
+            category = "all"
         # Check specific permission
         permission = f"settings_manager.{permission_type}_{category}_settings"
         if user.has_perm(permission):

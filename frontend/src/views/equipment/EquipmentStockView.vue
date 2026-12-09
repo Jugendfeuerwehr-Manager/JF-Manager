@@ -24,6 +24,7 @@
       <div v-if="picked.length" class="bulkbar" role="toolbar" aria-label="Aktionen für die Auswahl">
         <span class="bulkbar__count">{{ picked.length === 1 ? '1 Stück' : `${picked.length} Stücke` }} ausgewählt</span>
         <Button v-if="canChange" label="Verladen …" icon="pi pi-truck" size="small" severity="contrast" outlined @click="loadOpen = true" />
+        <Button v-if="canChange" label="Einlagern …" icon="pi pi-warehouse" size="small" severity="contrast" outlined @click="storeOpen = true" />
         <Button v-if="canChange" label="Status …" size="small" severity="contrast" outlined @click="statusOpen = true" />
         <Button v-if="canInspect" label="Prüfung erfassen" icon="pi pi-check-square" size="small" severity="contrast" outlined @click="openBulkInspect" />
         <Button v-if="canChange" label="Aussondern …" size="small" severity="danger" outlined @click="retireOpen = true" />
@@ -103,6 +104,20 @@
       </form>
     </Dialog>
 
+    <Dialog v-model:visible="storeOpen" modal header="In Geräteraum einlagern" :style="{ width: 'min(28rem, 96vw)' }">
+      <form class="form" @submit.prevent="runStore">
+        <label class="field"><span>Geräteraum</span>
+          <Select v-model="storeRoom" :options="rooms" option-label="name" option-value="id" placeholder="Raum wählen" filter empty-message="Noch keine Räume angelegt" />
+        </label>
+        <p class="muted">Ausgaben an Personen und Verladungen auf Fahrzeuge werden dabei beendet.</p>
+        <RouterLink :to="{ name: 'equipment-rooms' }" class="text-link">Geräteräume verwalten</RouterLink>
+        <div class="form__buttons">
+          <Button label="Abbrechen" text severity="secondary" type="button" @click="storeOpen = false" />
+          <Button :label="`${picked.length} einlagern`" type="submit" :disabled="!storeRoom" :loading="busy" />
+        </div>
+      </form>
+    </Dialog>
+
     <Dialog v-model:visible="statusOpen" modal header="Status setzen" :style="{ width: 'min(26rem, 96vw)' }">
       <form class="form" @submit.prevent="runBulk('status')">
         <div class="chips" role="radiogroup" aria-label="Status">
@@ -136,7 +151,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import Checkbox from 'primevue/checkbox'
 import Dialog from 'primevue/dialog'
@@ -152,7 +167,7 @@ import BulkInspectDialog from '@/components/equipment/BulkInspectDialog.vue'
 import DueBadge from '@/components/equipment/DueBadge.vue'
 import { equipmentApi } from '@/api/equipment'
 import { useAuthStore } from '@/stores/auth'
-import type { Asset, AssetDetail, AssetStatus, StockFacets } from '@/types/equipment'
+import type { Asset, AssetDetail, AssetStatus, StockFacets, StorageRoom } from '@/types/equipment'
 import { classifyApiError, getApiErrorMessage } from '@/utils/apiError'
 import { statusSeverity } from '@/utils/equipmentDue'
 
@@ -165,10 +180,11 @@ const canChange = computed(() => auth.hasPerm('equipment.change_asset'))
 const canInspect = computed(() => auth.hasPerm('equipment.add_assetinspection'))
 
 const csv = (value: unknown) => (typeof value === 'string' && value ? value.split(',') : [])
-const selected = reactive<{ group: string[]; status: string[]; place: string[] }>({
+const selected = reactive<{ group: string[]; status: string[]; place: string[]; room: string[] }>({
   group: csv(route.query.group),
   status: csv(route.query.status),
   place: csv(route.query.place),
+  room: csv(route.query.room),
 })
 const searchText = ref(typeof route.query.q === 'string' ? route.query.q : '')
 const search = ref(searchText.value)
@@ -189,6 +205,7 @@ const filterParams = computed(() => ({
   group: selected.group.join(',') || undefined,
   status: selected.status.join(',') || undefined,
   place: selected.place.join(',') || undefined,
+  room: selected.room.join(',') || undefined,
   q: search.value.trim() || undefined,
   retire_due: retireDue.value ? '1' : undefined,
   stale: stale.value ? '1' : undefined,
@@ -202,6 +219,7 @@ const facetBlocks = computed(() => {
     { key: 'group' as const, title: 'Gerätegruppe', options: f.group },
     { key: 'status' as const, title: 'Status', options: f.status },
     { key: 'place' as const, title: 'Wo', options: f.place },
+    ...(f.room?.length ? [{ key: 'room' as const, title: 'Geräteraum', options: f.room }] : []),
   ]
 })
 
@@ -250,6 +268,7 @@ function resetFilters() {
   selected.group = []
   selected.status = []
   selected.place = []
+  selected.room = []
   searchText.value = ''
   search.value = ''
   clearSpecial()
@@ -349,6 +368,32 @@ async function runBulk(action: 'load' | 'status' | 'retire') {
       life: 4000,
     })
     loadOpen.value = statusOpen.value = retireOpen.value = false
+    afterBulk()
+  } catch (error) {
+    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
+  } finally {
+    busy.value = false
+  }
+}
+const storeOpen = ref(false)
+const storeRoom = ref<number | null>(null)
+const rooms = ref<StorageRoom[]>([])
+watch(storeOpen, async (open) => {
+  if (open) rooms.value = (await equipmentApi.rooms()).data.rooms
+})
+async function runStore() {
+  if (!storeRoom.value) return
+  busy.value = true
+  try {
+    const { data } = await equipmentApi.storeInRoom(storeRoom.value, picked.value)
+    const failed = data.results.filter((r) => r.status === 'error')
+    toast.add({
+      severity: failed.length ? 'warn' : 'success',
+      summary: `${data.done} ${data.done === 1 ? 'Stück' : 'Stücke'} eingelagert`,
+      detail: failed.length ? `${failed.length} nicht eingelagert: ${failed[0]?.error ?? ''}` : undefined,
+      life: 4000,
+    })
+    storeOpen.value = false
     afterBulk()
   } catch (error) {
     toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })

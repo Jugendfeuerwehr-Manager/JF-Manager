@@ -32,7 +32,7 @@ const emit = defineEmits<{ upload: [files: File[]]; remove: [file: FileRow] }>()
 const over = ref(false)
 
 function open(file: FileRow) {
-  void openApiFile(`${props.basePath}${file.id}/`, file.mime)
+  void openApiFile(`${props.basePath}${file.id}/`, file.mime, file.name)
 }
 function onPick(event: Event) {
   const input = event.target as HTMLInputElement

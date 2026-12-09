@@ -63,6 +63,7 @@ import Button from 'primevue/button'
 import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 import EquipmentExplainer from '@/components/equipment/EquipmentExplainer.vue'
 import { useAuthStore } from '@/stores/auth'
+import { moduleEnabled } from '@/composables/useClientConfiguration'
 
 // Organisms
 import MemberLoansList from '@/components/inventory/organisms/MemberLoansList.vue'
@@ -83,7 +84,8 @@ import { useToast } from 'primevue/usetoast'
 const route = useRoute()
 const router = useRouter()
 /** Wer auch Geräte & PSA sieht, bekommt den Hinweis, was in welchen Bereich gehört. */
-const showEquipmentHint = useAuthStore().hasPerm('equipment.view_asset')
+const authStore = useAuthStore()
+const showEquipmentHint = computed(() => authStore.hasPerm('equipment.view_asset') && moduleEnabled('equipment'))
 const toast = useToast()
 const inventoryStore = useInventoryStore()
 

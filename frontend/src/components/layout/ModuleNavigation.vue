@@ -19,9 +19,9 @@ import { computed, ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useInboxStore } from '@/stores/inbox'
-import { useClientConfiguration } from '@/composables/useClientConfiguration'
+import { useClientConfiguration, type ModuleKey } from '@/composables/useClientConfiguration'
 defineEmits<{ navigate: [] }>()
-const { configuration, refresh } = useClientConfiguration()
+const { configuration, refresh, moduleEnabled } = useClientConfiguration()
 onMounted(() => { void refresh().catch(() => { /* Existing labels remain usable when offline. */ }) })
 const route = useRoute()
 const auth = useAuthStore()
@@ -29,7 +29,7 @@ const inbox = useInboxStore()
 const search = ref('')
 const requestCount = computed(() => inbox.counts.by_category?.requests ?? 0)
 const settingsRights = ['all', 'general', 'email', 'member', 'service', 'order', 'ldap', 'oidc'].map(category => `settings_manager.view_${category}_settings`)
-interface NavItem { label: string; icon: string; to: string; permission?: string; admin?: boolean; own?: 'member' | 'children' }
+interface NavItem { label: string; icon: string; to: string; permission?: string; admin?: boolean; own?: 'member' | 'children'; module?: ModuleKey }
 const sections: { label: string; items: NavItem[] }[] = [
   // PORTAL-04: only for accounts with a confirmed link to their own records.
   { label: 'Mein Bereich', items: [
@@ -44,7 +44,7 @@ const sections: { label: string; items: NavItem[] }[] = [
     { label: 'Portal', icon: 'pi pi-id-card', to: '/portal-verwaltung', permission: 'portal.invite_portal_account' },
     { label: 'Gruppen', icon: 'pi pi-sitemap', to: '/groups', permission: 'members.view_group' },
     { label: 'Listen', icon: 'pi pi-list-check', to: '/lists', permission: 'view_memberlist' },
-    { label: 'Jahresmeldung', icon: 'pi pi-chart-bar', to: '/mitglieder/jahresmeldung', permission: 'membership.view_annualreport' },
+    { label: 'Jahresmeldung', icon: 'pi pi-chart-bar', to: '/mitglieder/jahresmeldung', permission: 'membership.view_annualreport', module: 'annual_report' },
   ] },
   { label: 'Aufnahme', items: [
     { label: 'Anträge', icon: 'pi pi-inbox', to: '/aufnahme/antraege', permission: 'admissions.view_application' },
@@ -60,8 +60,8 @@ const sections: { label: string; items: NavItem[] }[] = [
   { label: 'Material', items: [
     { label: 'Inventar', icon: 'pi pi-box', to: '/inventory', permission: 'view_item' },
     { label: 'Inventur', icon: 'pi pi-clipboard', to: '/inventur', permission: 'stocktaking.view_stockcount' },
-    { label: 'Geräte & PSA', icon: 'pi pi-shield', to: '/geraete', permission: 'equipment.view_asset' },
-    { label: 'Stück finden', icon: 'pi pi-qrcode', to: '/geraete/finden', permission: 'equipment.view_asset' },
+    { label: 'Geräte & PSA', icon: 'pi pi-shield', to: '/geraete', permission: 'equipment.view_asset', module: 'equipment' },
+    { label: 'Stück finden', icon: 'pi pi-qrcode', to: '/geraete/finden', permission: 'equipment.view_asset', module: 'equipment' },
   ] },
   { label: 'Kommunikation', items: [
     { label: 'E-Mails schreiben', icon: 'pi pi-envelope', to: '/emails/compose', permission: 'view_emailmessage' },
@@ -72,13 +72,14 @@ const sections: { label: string; items: NavItem[] }[] = [
     { label: 'Benutzerverwaltung', icon: 'pi pi-shield', to: '/users', permission: 'users.view_customuser' },
     { label: 'Rollen und Rechte', icon: 'pi pi-user-edit', to: '/roles' },
     { label: 'Rollenvorlagen', icon: 'pi pi-id-card', to: '/role-templates', permission: 'view_roletemplate' },
-      { label: 'Benutzer aus MP-FEUER', icon: 'pi pi-sync', to: '/roles/mp-feuer', permission: 'departments.can_assign_roles' },
+    { label: 'Benutzer aus MP-FEUER', icon: 'pi pi-sync', to: '/roles/mp-feuer', permission: 'departments.can_assign_roles', module: 'mp_feuer' },
     { label: 'Einstellungen', icon: 'pi pi-cog', to: '/settings', permission: 'settings_manager.view_all_settings' },
   ] },
 ]
 const vocabularyLabel = (item: NavItem) => ({ '/members': configuration.member_label, '/servicebook': configuration.service_label, '/training': configuration.training_label }[item.to] || item.label)
 const visibleSections = computed(() => sections.map(section => ({ ...section, items: section.items.map(item => ({ ...item, label: vocabularyLabel(item) })).filter(item =>
   (!item.own || auth.linkedPerson?.[item.own]) &&
+  moduleEnabled(item.module) &&
   (!item.permission || (item.to === '/settings' ? settingsRights.some(permission => auth.hasPerm(permission)) : auth.hasPerm(item.permission))) &&
   item.label.toLocaleLowerCase('de').includes(search.value.trim().toLocaleLowerCase('de'))
 ) })).filter(section => section.items.length))

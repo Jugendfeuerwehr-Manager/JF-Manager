@@ -1,6 +1,9 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useSettingsStore } from '@/stores/settings'
+import { moduleEnabled, useClientConfiguration, type ModuleKey } from '@/composables/useClientConfiguration'
+
+const ensureClientConfiguration = () => useClientConfiguration().ensureLoaded()
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -124,7 +127,7 @@ const router = createRouter({
           path: 'mitglieder/jahresmeldung',
           name: 'annual-report',
           component: () => import('@/views/membership/AnnualReportView.vue'),
-          meta: { requiresPerm: 'membership.view_annualreport' }
+          meta: { requiresPerm: 'membership.view_annualreport', module: 'annual_report' }
         },
         {
           path: 'aufnahme/antraege',
@@ -367,7 +370,7 @@ const router = createRouter({
         {
           path: 'geraete',
           component: () => import('@/views/equipment/EquipmentArea.vue'),
-          meta: { requiresPerm: 'equipment.view_asset' },
+          meta: { requiresPerm: 'equipment.view_asset', module: 'equipment' },
           children: [
             {
               path: '',
@@ -415,6 +418,12 @@ const router = createRouter({
               name: 'equipment-value-lists',
               component: () => import('@/views/equipment/ValueListsView.vue'),
               meta: { requiresPerm: 'catalogs.view_valuelistentry' }
+            },
+            {
+              path: 'stammdaten/raeume',
+              name: 'equipment-rooms',
+              component: () => import('@/views/equipment/StorageRoomsView.vue'),
+              meta: { requiresPerm: 'equipment.view_asset' }
             }
           ]
         },
@@ -422,13 +431,13 @@ const router = createRouter({
           path: 'geraete/finden',
           name: 'equipment-find',
           component: () => import('@/views/equipment/FindView.vue'),
-          meta: { requiresPerm: 'equipment.view_asset' }
+          meta: { requiresPerm: 'equipment.view_asset', module: 'equipment' }
         },
         {
           path: 'geraete/laufzettel',
           name: 'equipment-route-sheet',
           component: () => import('@/views/equipment/RouteSheetView.vue'),
-          meta: { requiresPerm: 'equipment.view_assetinspection' }
+          meta: { requiresPerm: 'equipment.view_assetinspection', module: 'equipment' }
         },
         // Orders - integrated into the Inventory module as a tab
         {
@@ -545,7 +554,7 @@ const router = createRouter({
             { path: 'setup', name: 'settings-setup', component: () => import('@/components/settings/organisms/sections/SetupSection.vue') },
             { path: 'catalog', name: 'settings-catalog', component: () => import('@/components/settings/organisms/sections/CatalogSection.vue') },
             { path: 'operations', name: 'settings-operations', component: () => import('@/components/settings/organisms/sections/OperationsSection.vue') },
-            ...['training', 'vocabulary', 'login', 'security', 'push'].map(kind => ({
+            ...['training', 'vocabulary', 'login', 'security', 'push', 'modules'].map(kind => ({
               path: kind, name: `settings-${kind}`, props: { kind },
               component: () => import('@/components/settings/organisms/sections/ConfigurationSection.vue'),
             })),
@@ -618,7 +627,7 @@ const router = createRouter({
           path: 'roles/mp-feuer',
           name: 'mpf-accounts',
           component: () => import('@/views/MpfAccountsView.vue'),
-          meta: { requiresPerm: 'departments.can_assign_roles' }
+          meta: { requiresPerm: 'departments.can_assign_roles', module: 'mp_feuer' }
         },
         {
           path: 'role-templates',
@@ -715,6 +724,7 @@ router.beforeEach(async (to, from, next) => {
   const authStore = useAuthStore()
   const settingsStore = useSettingsStore()
   const requiresAuth = to.meta.requiresAuth !== false
+  const moduleKey = to.matched.map(record => record.meta.module as ModuleKey | undefined).find(Boolean)
   await authStore.initialize()
 
   if (requiresAuth && !authStore.isAuthenticated) {
@@ -747,6 +757,9 @@ router.beforeEach(async (to, from, next) => {
     // Non-staff user trying to access a staff-only route → redirect to dashboard
     next('/')
   } else if (to.meta.requiresSuperuser && authStore.isAuthenticated && !authStore.user?.is_superuser) {
+    next('/')
+  } else if (authStore.isAuthenticated && moduleKey && !(await ensureClientConfiguration().then(() => moduleEnabled(moduleKey)))) {
+    // Module switched off in the settings (CFG-MOD) → as if the page did not exist
     next('/')
   } else if (to.meta.requiresPerm && authStore.isAuthenticated && !authStore.hasPerm(to.meta.requiresPerm)) {
     // Missing permission for this route → redirect to dashboard

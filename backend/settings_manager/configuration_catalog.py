@@ -7,6 +7,7 @@ from settings_manager.api import serializers as api_serializers
 from settings_manager.api.serializers.push_configuration import PushConfigurationSerializer
 from settings_manager.api.serializers.security_policy import SecurityPolicySerializer
 from settings_manager.models import LDAPConfig, OIDCConfig
+from settings_manager.modules import MODULES
 from settings_manager.push_configuration import effective_push
 from settings_manager.runtime_policy import effective_policy
 
@@ -24,6 +25,7 @@ CATEGORY_LABELS = {
     "security": "Sitzungsrichtlinien",
     "push": "Push-Benachrichtigungen",
     "privacy": "Datenschutz",
+    "modules": "Module",
 }
 FIELD_LABELS = {
     **{retention.name: retention.label for retention in RETENTIONS},
@@ -93,6 +95,7 @@ FIELD_LABELS = {
     "private_key": "Privater Versandschlüssel",
     "has_private_key": "Versandschlüssel hinterlegt",
     "subject": "Kontaktadresse (mailto: oder https://)",
+    **{module.key: module.label for module in MODULES},
 }
 SERIALIZERS = {
     **{
@@ -109,6 +112,7 @@ SERIALIZERS = {
             "ldap": "LDAPSettingsSerializer",
             "oidc": "OIDCSettingsSerializer",
             "privacy": "PrivacySettingsSerializer",
+            "modules": "ModuleSettingsSerializer",
         }.items()
     },
     "security": SecurityPolicySerializer,
@@ -148,7 +152,7 @@ def configuration_catalog(view, request, categories):
     result = {}
     for category in categories:
         permission_category = "general" if category in {"training", "vocabulary", "login"} else category
-        if category in {"security", "push"}:
+        if category in {"security", "push", "modules"}:
             permission_category = "all"
         runtime = effective_policy() if category == "security" else effective_push() if category == "push" else {}
         mapping = view.CATEGORY_MAPPINGS[category]

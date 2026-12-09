@@ -10,6 +10,11 @@
     <p v-if="kind === 'vocabulary'">
       Passe die Modulnamen in der Navigation an deine Organisation an.
     </p>
+    <p v-if="kind === 'modules'">
+      Schalte Bereiche aus, die deine Organisation nicht braucht – zum Beispiel die Feuerwehr-Module in einem
+      Sportverein. Ein ausgeschaltetes Modul verschwindet für alle aus Navigation, Profilen und Schnittstelle. Die
+      Daten bleiben erhalten und sind nach dem Einschalten wieder da.
+    </p>
     <p v-if="kind === 'login'">
       Texte der öffentlichen Anmeldeseite. Nur reiner Text, Zeilenumbrüche bleiben erhalten; ein
       leeres Feld blendet den Text aus.
@@ -95,6 +100,7 @@
           }}<template v-if="field.locked"> · Am Host vorgegeben; hier gesperrt</template> ·
           {{ effectiveLabel(field.effective) }}</small
         >
+        <small v-if="kind === 'modules' && field.validation">{{ field.validation }}</small>
         <small v-if="field.secret"
           >Leer lassen erhält den vorhandenen Wert. Geheimnisse werden nicht zurückgegeben.</small
         >
@@ -310,7 +316,7 @@ async function save() {
     values.value = response.data
     reset()
     success.value = 'Einstellungen gespeichert.'
-    if (['training', 'vocabulary'].includes(props.kind))
+    if (['training', 'vocabulary', 'modules'].includes(props.kind))
       void refresh().catch(() => {
         /* New clients still read saved DB defaults. */
       })

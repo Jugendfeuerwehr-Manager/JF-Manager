@@ -66,8 +66,8 @@
         <legend>Wo ist es?</legend>
         <div class="grid">
           <label class="field">
-            <span>Standort</span>
-            <InputText v-model="form.location" :maxlength="MPF_LIMITS.location" placeholder="z. B. Gerätehaus, Regal 3" :list="`${formId}-location`" autocomplete="off" />
+            <span>Geräteraum / Standort</span>
+            <InputText v-model="form.location" :maxlength="MPF_LIMITS.location" placeholder="Raum wählen oder eingeben" :list="`${formId}-location`" autocomplete="off" />
           </label>
           <label class="field">
             <span>Auf Fahrzeug</span>
@@ -138,7 +138,7 @@
       </template>
       <!-- Vorschläge aus den Auswahllisten der Gerätegruppe (MP-FEUER-Vorgabelisten) -->
       <datalist v-for="(column, field) in LIST_COLUMN" :id="`${formId}-${field}`" :key="field">
-        <option v-for="value in suggestions[`${groupForLists}_${column}`] ?? []" :key="value" :value="value"></option>
+        <option v-for="value in optionsFor(field, column)" :key="value" :value="value"></option>
       </datalist>
     </form>
 
@@ -334,6 +334,13 @@ async function save(another: boolean) {
 // Feld → Auswahlliste (Spalte in MP-FEUER); die Liste heißt <Gruppe>_<Spalte>, z. B. GSO_TYP
 const LIST_COLUMN: Partial<Record<keyof AssetForm, string>> = { name: 'BEZEICHNUNG', model: 'TYP', category: 'GRUPPE', location: 'STANDORT' }
 const suggestions = ref<Record<string, string[]>>({})
+/** Geräteräume zuerst, danach die Standort-Vorschläge der Gerätegruppe aus MP-FEUER. */
+const roomNames = ref<string[]>([])
+function optionsFor(field: string, column: string | undefined) {
+  const listed = suggestions.value[`${groupForLists.value}_${column}`] ?? []
+  return field === 'location' ? [...new Set([...roomNames.value, ...listed])] : listed
+}
+equipmentApi.rooms().then(({ data }) => (roomNames.value = data.rooms.map((r) => r.name))).catch(() => {})
 const groupForLists = computed(() => (props.mode === 'new' ? groupCode.value : source?.group.code) ?? '')
 watch(
   groupForLists,

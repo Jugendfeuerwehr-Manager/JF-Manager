@@ -1,14 +1,66 @@
+import { reactive } from 'vue'
 import apiClient from '@/api'
 
 /**
- * Datei aus der API (mit Anmeldung) in einem neuen Tab öffnen. Der Tab wird sofort geöffnet (sonst blockiert der
- * Browser das Pop-up nach dem Laden) und erhält die Datei, sobald sie da ist.
+ * Datei aus der API (mit Anmeldung) in der Dateivorschau der App zeigen.
+ *
+ * Früher wurde ein neuer Tab mit einer blob:-Adresse geöffnet. Das scheitert je nach Browser an Pop-up-Blockern,
+ * der geerbten Sicherheitsrichtlinie oder daran, dass mobile Browser PDFs gar nicht im Tab anzeigen. Die Vorschau
+ * (components/common/FileViewer.vue, einmal in App.vue) zeigt PDFs und Bilder direkt und bietet immer
+ * „Herunterladen“ und „In neuem Tab öffnen“ als Ausweg an.
  */
-export async function openApiFile(path: string, mime = 'application/pdf'): Promise<void> {
-  const tab = window.open('', '_blank')
-  const { data } = await apiClient.get<Blob>(path, { responseType: 'blob' })
-  const url = URL.createObjectURL(new Blob([data], { type: data.type || mime }))
-  if (tab) tab.location.href = url
-  else window.location.href = url
-  setTimeout(() => URL.revokeObjectURL(url), 60_000)
+export type ViewerKind = 'pdf' | 'image' | 'other'
+
+export const fileViewer = reactive({
+  open: false,
+  loading: false,
+  error: '',
+  name: '',
+  url: '',
+  kind: 'other' as ViewerKind,
+})
+
+const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp']
+
+function readBytes(blob: Blob): Promise<ArrayBuffer> {
+  if (typeof blob.arrayBuffer === 'function') return blob.arrayBuffer()
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result as ArrayBuffer)
+    reader.onerror = () => reject(reader.error)
+    reader.readAsArrayBuffer(blob)
+  })
+}
+
+/** Art der Datei nach ihrem Inhalt, nicht nach Endung oder gemeldetem Typ. */
+export async function sniff(blob: Blob): Promise<{ kind: ViewerKind; type: string }> {
+  const head = new Uint8Array(await readBytes(blob.slice(0, 12)))
+  const ascii = String.fromCharCode(...head)
+  if (ascii.startsWith('%PDF-')) return { kind: 'pdf', type: 'application/pdf' }
+  if (head[0] === 0x89 && ascii.slice(1, 4) === 'PNG') return { kind: 'image', type: 'image/png' }
+  if (head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff) return { kind: 'image', type: 'image/jpeg' }
+  if (ascii.startsWith('GIF8')) return { kind: 'image', type: 'image/gif' }
+  if (ascii.startsWith('RIFF') && ascii.slice(8, 12) === 'WEBP') return { kind: 'image', type: 'image/webp' }
+  return { kind: 'other', type: IMAGE_TYPES.includes(blob.type) ? 'application/octet-stream' : blob.type || 'application/octet-stream' }
+}
+
+export function closeFileViewer(): void {
+  if (fileViewer.url) URL.revokeObjectURL(fileViewer.url)
+  Object.assign(fileViewer, { open: false, loading: false, error: '', name: '', url: '', kind: 'other' })
+}
+
+export async function openApiFile(path: string, _mime = 'application/pdf', name = 'Dokument'): Promise<void> {
+  closeFileViewer()
+  Object.assign(fileViewer, { open: true, loading: true, name })
+  try {
+    const { data } = await apiClient.get<Blob>(path, { responseType: 'blob' })
+    const { kind, type } = await sniff(data)
+    if (!fileViewer.open) return
+    fileViewer.url = URL.createObjectURL(new Blob([data], { type }))
+    fileViewer.kind = kind
+  } catch {
+    fileViewer.error = 'Die Datei konnte nicht geladen werden. Vielleicht wurde sie entfernt oder die Berechtigung fehlt.'
+  } finally {
+    fileViewer.loading = false
+  }
 }

@@ -47,6 +47,16 @@ describe('Module navigation', () => {
     links = render().findAll('a').map(link => link.attributes('href'))
     expect(links.slice(0, 1)).toEqual(['/ich/kinder'])
   })
+  it('hides switched-off fire brigade modules even with full rights (CFG-MOD)', async () => {
+    const { useClientConfiguration } = await import('@/composables/useClientConfiguration')
+    const { modules } = useClientConfiguration()
+    expect(render().find('a[href="/geraete"]').exists()).toBe(true)
+    Object.assign(modules, { equipment: false, mp_feuer: false, annual_report: false })
+    const links = render().findAll('a').map(link => link.attributes('href'))
+    for (const path of ['/geraete', '/geraete/finden', '/roles/mp-feuer', '/mitglieder/jahresmeldung']) expect(links).not.toContain(path)
+    expect(links).toContain('/inventory')
+    Object.assign(modules, { equipment: true, mp_feuer: true, annual_report: true })
+  })
   it('finds modules directly by name', async () => {
     const wrapper = render()
     await wrapper.get('input').setValue('ausbildung')

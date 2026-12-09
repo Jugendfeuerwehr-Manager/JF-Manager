@@ -36,6 +36,26 @@ class EquipmentGroup(models.Model):
         return self.name
 
 
+class StorageRoom(models.Model):
+    """Geräteraum (z. B. „Atemschutzwerkstatt“, „Lager OG Regal 3“) - Stammdaten des JF Managers.
+
+    Ein eingelagertes Stück trägt den Raumnamen als Standort (``Asset.location``); so kommt er unverändert als
+    ``<G>_STANDORT`` nach MP-FEUER (dort höchstens 30 Zeichen). Umbenennen zieht den Standort aller Stücke nach.
+    """
+
+    name = models.CharField(max_length=30, unique=True, verbose_name="Name")
+    description = models.CharField(max_length=200, blank=True, default="", verbose_name="Beschreibung")
+    sort_order = models.PositiveSmallIntegerField(default=100, verbose_name="Reihenfolge")
+
+    class Meta:
+        verbose_name = "Geräteraum"
+        verbose_name_plural = "Geräteräume"
+        ordering = ["sort_order", "name"]
+
+    def __str__(self):
+        return self.name
+
+
 class GroupAccess(models.Model):
     """Beschränkt eine Rolle (Django-Gruppe) auf einzelne Gerätegruppen - wie die Modulrechte in MP-FEUER.
 

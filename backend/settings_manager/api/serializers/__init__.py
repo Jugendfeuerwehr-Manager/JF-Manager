@@ -121,6 +121,16 @@ class VocabularySettingsSerializer(serializers.Serializer):
     training_label = serializers.CharField(required=False, max_length=80)
 
 
+def _module_fields():
+    from settings_manager.modules import MODULES
+
+    return {module.key: serializers.BooleanField(required=False, help_text=module.help) for module in MODULES}
+
+
+ModuleSettingsSerializer = type("ModuleSettingsSerializer", (serializers.Serializer,), _module_fields())
+ModuleSettingsSerializer.__doc__ = "Switches for optional modules (CFG-MOD)."
+
+
 def _login_text(max_length, help_text, multiline=False):
     style = {"base_template": "textarea.html", "rows": 3} if multiline else {}
     return serializers.CharField(

@@ -34,7 +34,7 @@
 
       <section class="block" aria-label="Dokumente">
         <h3>Dokumente</h3>
-        <button v-if="item.report" type="button" class="report" @click="openApiFile(`/equipment/reports/${item.report.id}/file/`)">
+        <button v-if="item.report" type="button" class="report" @click="openApiFile(`/equipment/reports/${item.report.id}/file/`, 'application/pdf', item.report.name)">
           <i class="pi pi-file-pdf" aria-hidden="true"></i> Prüfbericht: {{ item.report.name }}
         </button>
         <FileList
