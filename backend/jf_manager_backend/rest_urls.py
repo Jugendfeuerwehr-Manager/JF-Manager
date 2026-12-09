@@ -14,6 +14,7 @@ from equipment.api.articles import ArticleViewSet
 from equipment.api.documents import InspectionViewSet
 from equipment.api.reports import InspectionReportViewSet
 from equipment.api.rooms import StorageRoomViewSet
+from equipment.api.sets import SetViewSet
 from equipment.api.types import InspectionTypeViewSet
 from equipment.api.viewsets import AssetViewSet, DueViewSet, EquipmentGroupViewSet
 from equipment.api.workshops import VehicleLogViewSet, WorkOrderViewSet, WorkshopViewSet
@@ -124,6 +125,7 @@ api.register(r"equipment/inspection-types", InspectionTypeViewSet, basename="equ
 api.register(r"equipment/inspections", InspectionViewSet, basename="equipment-inspection")
 api.register(r"equipment/rooms", StorageRoomViewSet, basename="equipment-room")
 api.register(r"equipment/articles", ArticleViewSet, basename="equipment-article")
+api.register(r"equipment/sets", SetViewSet, basename="equipment-set")
 api.register(r"equipment/workshops", WorkshopViewSet, basename="equipment-workshop")
 api.register(r"equipment/work-orders", WorkOrderViewSet, basename="equipment-work-order")
 api.register(r"equipment/vehicle-log", VehicleLogViewSet, basename="equipment-vehicle-log")

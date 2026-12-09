@@ -398,6 +398,12 @@ class AssetViewSet(
             matches = list(qs.filter(**{f"{field}__iexact": code})[:2])
             if len(matches) == 1:
                 return Response(AssetDetailSerializer(matches[0], context=self.get_serializer_context()).data)
+        # So, wie die Nummer überall angezeigt wird: „<Gruppe>-<Nummer>“, z. B. GAS-0004
+        group_code, _, number = code.partition("-")
+        if number and group_code.isalpha():
+            matches = list(qs.filter(group__code__iexact=group_code, number__iexact=number.strip())[:2])
+            if len(matches) == 1:
+                return Response(AssetDetailSerializer(matches[0], context=self.get_serializer_context()).data)
         raise NotFound(f"Kein Stück mit „{code}“ gefunden.")
 
     @action(detail=True, methods=["post"])
@@ -409,6 +415,12 @@ class AssetViewSet(
         data = AssignSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         member = get_object_or_404(Member, pk=data.validated_data["member"])
+        if asset.bundle_id and not request.data.get("single"):  # Set: alle Stücke gehen zusammen raus
+            from equipment.api.sets import assign_set
+
+            assign_set(asset.bundle, request.user, member, data.validated_data.get("date"))
+            asset.refresh_from_db()
+            return Response(AssetDetailSerializer(asset, context=self.get_serializer_context()).data)
         asset.member = member
         asset.assigned_since = data.validated_data.get("date") or date.today()
         asset.vehicle = None
@@ -422,6 +434,12 @@ class AssetViewSet(
         asset = self.get_object()
         if not rights.may_change(request.user, asset):
             raise PermissionDenied("Keine Berechtigung, dieses Stück zurückzunehmen.")
+        if asset.bundle_id and not request.data.get("single"):
+            from equipment.api.sets import assign_set
+
+            assign_set(asset.bundle, request.user, None, None)
+            asset.refresh_from_db()
+            return Response(AssetDetailSerializer(asset, context=self.get_serializer_context()).data)
         asset.member = None
         asset.assigned_since = None
         asset.save(update_fields=["member", "assigned_since", "updated_at"])
@@ -613,6 +631,12 @@ class DueViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
         # Einsatzabteilung und werden auch von JF/KF genutzt - die Rechte grenzen bereits ein. Nur bewusst filtern:
         if params.get("asset_department"):
             qs = qs.filter(asset__department_id=params["asset_department"])
+        if params.get("workshop", "").isdigit():  # Prüfliste einer Werkstatt: nur die Stücke, für die sie zuständig ist
+            from equipment.models import Workshop
+            from equipment.workshops import responsible_q
+
+            workshop = Workshop.objects.filter(pk=params["workshop"]).first()
+            qs = qs.filter(asset__in=Asset.objects.filter(responsible_q(workshop))) if workshop else qs.none()
         if params.get("q"):
             qs = _search(qs, params["q"].strip(), prefix="asset__")
         if params.get("ids"):

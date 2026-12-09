@@ -113,6 +113,7 @@
 
       <div v-if="picked.length" class="selection-bar" role="region" aria-label="Auswahl">
         <span><strong>{{ picked.length }}</strong> ausgewählt</span>
+        <Button v-if="props.workshop" label="In die Werkstatt holen" icon="pi pi-inbox" severity="secondary" @click="takeIntoWorkshop" />
         <Button label="Laufzettel drucken" icon="pi pi-print" severity="secondary" @click="openRouteSheet" />
         <Button v-if="canInspect" label="Als bestanden erfassen" icon="pi pi-check-square" @click="bulkOpen = true" />
         <Button label="Auswahl leeren" text severity="secondary" @click="picked = []" />
@@ -166,10 +167,13 @@ import AssetActions from '@/components/equipment/AssetActions.vue'
 import AssetDetailPanel from '@/components/equipment/AssetDetailPanel.vue'
 import DueBadge from '@/components/equipment/DueBadge.vue'
 import { equipmentApi } from '@/api/equipment'
-import { classifyApiError } from '@/utils/apiError'
+import { classifyApiError, getApiErrorMessage } from '@/utils/apiError'
 import type { AssetDetail, DueBucket, DueFilters, DueGroupBy, DueRow, DueSummary } from '@/types/equipment'
 
 const PAGE = 300
+/** Eingebettet in eine Werkstatt: nur deren Stücke, und „in die Werkstatt holen“ für die Auswahl. */
+const props = defineProps<{ workshop?: number }>()
+const emit = defineEmits<{ taken: [] }>()
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()
@@ -212,6 +216,7 @@ media.addEventListener('change', onMedia)
 onBeforeUnmount(() => media.removeEventListener('change', onMedia))
 
 const currentFilters = computed<DueFilters>(() => ({
+  ...(props.workshop ? { workshop: props.workshop } : {}),
   bucket: filters.bucket,
   group: selectedGroups.value.join(','),
   type: selectedTypes.value,
@@ -361,6 +366,19 @@ async function recordBulk() {
     toast.add({ severity: 'error', summary: 'Serienprüfung fehlgeschlagen', detail: 'Bitte erneut versuchen.', life: 4000 })
   } finally {
     bulkBusy.value = false
+  }
+}
+
+async function takeIntoWorkshop() {
+  if (!props.workshop) return
+  const assets = [...new Set(rows.value.filter((r) => picked.value.includes(r.id)).map((r) => r.asset.id))]
+  try {
+    const { data } = await equipmentApi.intake(assets, props.workshop, 'Aus der Prüfliste')
+    toast.add({ severity: data.done === assets.length ? 'success' : 'warn', summary: `${data.done} ${data.done === 1 ? 'Stück' : 'Stücke'} in die Werkstatt geholt`, life: 3000 })
+    picked.value = []
+    emit('taken')
+  } catch (error) {
+    toast.add({ severity: 'error', summary: 'Nicht übernommen', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
   }
 }
 

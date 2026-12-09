@@ -54,12 +54,18 @@ def open_order(asset, workshop=None, *, source=WorkOrder.Source.MANUAL, title=""
     workshop = workshop or workshop_for(asset)
     if workshop is None:
         return None
-    existing = WorkOrder.objects.filter(workshop=workshop, asset=asset, closed_at__isnull=True).first()
-    if existing:
-        return existing
     station = station or first_station(workshop)
     if station is None:
         return None
+    existing = WorkOrder.objects.filter(workshop=workshop, asset=asset, closed_at__isnull=True).first()
+    if existing:
+        # Angenommen/gebracht heißt: das Stück liegt jetzt physisch hier - ein geplanter Auftrag (z. B. fällige
+        # Prüfung) rückt in die Station, statt dass die Annahme scheinbar nichts tut.
+        if source == WorkOrder.Source.RETURN and existing.station_id != station.pk:
+            if title and title not in existing.title:
+                existing.notes = "\n".join(filter(None, [existing.notes, title]))[:2000]
+            move(existing, station)
+        return existing
     order = WorkOrder.objects.create(
         workshop=workshop, station=station, asset=asset, source=source, title=title[:120], notes=notes, created_by=user
     )

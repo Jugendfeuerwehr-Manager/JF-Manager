@@ -204,7 +204,13 @@ class WorkshopViewSet(viewsets.ModelViewSet):
                 results.append({"asset": asset_id, "status": "error", "error": "Keine Werkstatt zuständig."})
             else:
                 results.append(
-                    {"asset": asset_id, "status": "done", "workshop": order.workshop.name, "order": order.pk}
+                    {
+                        "asset": asset_id,
+                        "status": "done",
+                        "workshop": order.workshop.name,
+                        "station": order.station.name,
+                        "order": order.pk,
+                    }
                 )
         return Response({"results": results, "done": sum(r["status"] == "done" for r in results)})
 

@@ -36,6 +36,12 @@ class AssetSerializer(serializers.ModelSerializer):
     vehicle = serializers.SerializerMethodField()
     place_label = serializers.CharField(read_only=True)
     next_due = serializers.SerializerMethodField()
+    bundle = serializers.SerializerMethodField()
+
+    def get_bundle(self, obj):
+        if not obj.bundle_id:
+            return None
+        return {"id": obj.bundle_id, "name": obj.bundle.name, "count": obj.bundle.members.count()}
 
     class Meta:
         model = Asset
@@ -44,6 +50,7 @@ class AssetSerializer(serializers.ModelSerializer):
             "group",
             "department",
             "article",
+            "bundle",
             "number",
             "name",
             "model",

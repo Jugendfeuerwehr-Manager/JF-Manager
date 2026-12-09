@@ -75,6 +75,26 @@ class WorkshopTests(TestCase):
         self.client.get(f"{URL}workshops/{self.as_shop.pk}/board/")
         self.assertIsNotNone(WorkOrder.objects.get(asset=self.mask).closed_at)
 
+    def test_intake_pulls_a_planned_order_into_the_intake_station(self):
+        self.client.get(f"{URL}workshops/{self.as_shop.pk}/board/")  # plant die fällige Prüfung der Maske ein
+        planned = WorkOrder.objects.get(asset=self.mask)
+        self.assertEqual(planned.station.name, "Prüfen")
+        result = self.client.post(
+            f"{URL}workshops/intake/",
+            {"assets": [self.mask.pk], "workshop": self.as_shop.pk, "title": "Einsatz 07.12."},
+            format="json",
+        ).json()["results"][0]
+        self.assertEqual((result["status"], result["station"]), ("done", "Annahme"))
+        planned.refresh_from_db()
+        self.assertEqual((planned.station.name, planned.inspection_code), ("Annahme", "2J"))
+        self.assertIn("Einsatz 07.12.", planned.notes)
+        self.assertEqual(WorkOrder.objects.filter(asset=self.mask).count(), 1)
+        due = self.client.get(f"{URL}due/", {"workshop": self.as_shop.pk}).json()
+        self.assertEqual([r["asset"]["id"] for r in due["results"]], [self.mask.pk])
+        self.assertEqual(
+            self.client.get(f"{URL}due/", {"workshop": Workshop.objects.get(name="KFZ").pk}).json()["count"], 0
+        )
+
     def test_intake_move_sets_status_and_done_closes(self):
         result = self.client.post(
             f"{URL}workshops/intake/", {"assets": [self.flask.pk, self.hlf.pk]}, format="json"

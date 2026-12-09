@@ -173,6 +173,27 @@ class Article(models.Model):
         return " ".join(filter(None, [self.name, self.model]))
 
 
+class AssetSet(models.Model):
+    """Set (Bundle): mehrere Stücke, die immer zusammen ausgegeben und geprüft werden (z. B. Loop-System).
+
+    Nur im JF Manager. Jedes Stück bleibt einzeln (auch in MPF); Ausgabe, Rücknahme, Verladen, Einlagern und
+    Prüfungen gelten auf Wunsch für alle Stücke des Sets.
+    """
+
+    name = models.CharField(max_length=100, verbose_name="Name")
+    barcode = models.CharField(max_length=60, blank=True, default="", db_index=True, verbose_name="Barcode")
+    notes = models.TextField(blank=True, default="", verbose_name="Bemerkung")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Set"
+        verbose_name_plural = "Sets"
+        ordering = ["name", "pk"]
+
+    def __str__(self):
+        return self.name
+
+
 class Asset(models.Model):
     """Ein Einzelstück: Einsatzjacke, Atemschutzmaske, Leiter, Fahrzeug …"""
 
@@ -195,6 +216,9 @@ class Asset(models.Model):
     )
     article = models.ForeignKey(
         Article, on_delete=models.SET_NULL, null=True, blank=True, related_name="assets", verbose_name="Artikel"
+    )
+    bundle = models.ForeignKey(
+        AssetSet, on_delete=models.SET_NULL, null=True, blank=True, related_name="members", verbose_name="Set"
     )
     number = models.CharField(max_length=30, blank=True, default="", db_index=True, verbose_name="Nummer")
     name = models.CharField(max_length=100, verbose_name="Bezeichnung")

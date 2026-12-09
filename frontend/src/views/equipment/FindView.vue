@@ -52,6 +52,7 @@
       <Button :label="`Neues Stück mit „${lastQuery}“ anlegen`" icon="pi pi-plus" @click="openCreate(lastQuery)" />
       <span class="muted">Der Code wird als Barcode übernommen.</span>
     </div>
+    <AssetSetDialog v-if="foundSet" :visible="true" :set-id="foundSet" @update:visible="(v: boolean) => { if (!v) foundSet = null }" />
     <AssetEditDialog v-if="createOpen" v-model:visible="createOpen" mode="new" :preset-barcode="createBarcode" @saved="onCreated" />
 
     <ul v-if="matches.length" class="matches" aria-label="Treffer">
@@ -107,6 +108,7 @@ import StateView, { type StateKind } from '@/components/common/StateView.vue'
 import AssetActions from '@/components/equipment/AssetActions.vue'
 import AssetDetailPanel from '@/components/equipment/AssetDetailPanel.vue'
 import AssetEditDialog from '@/components/equipment/AssetEditDialog.vue'
+import AssetSetDialog from '@/components/equipment/AssetSetDialog.vue'
 import { equipmentApi } from '@/api/equipment'
 import { useBarcodeScanner } from '@/composables/useBarcodeScanner'
 import type { Asset, AssetDetail, InspectionTypeOption } from '@/types/equipment'
@@ -123,6 +125,7 @@ const state = ref<StateKind | null>(null)
 const stateTitle = ref<string | undefined>()
 const stateMessage = ref<string | undefined>()
 const lastLookup = ref('')
+const foundSet = ref<number | null>(null)
 
 const scanner = useBarcodeScanner(video, (value) => {
   code.value = value
@@ -148,6 +151,14 @@ async function lookup(value: string) {
   try {
     asset.value = (await equipmentApi.lookup(text)).data
   } catch {
+    // Barcode eines Sets? Dann das Set öffnen.
+    try {
+      foundSet.value = (await equipmentApi.setLookup(text)).data.id
+      busy.value = false
+      return
+    } catch {
+      foundSet.value = null
+    }
     // Kein eindeutiger Code: als Suche über Bezeichnung, Nummer und Person weiterversuchen.
     try {
       const response = await equipmentApi.assets({ q: text, limit: 20 })

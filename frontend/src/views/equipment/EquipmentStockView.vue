@@ -30,6 +30,7 @@
         <span class="bulkbar__count">{{ picked.length === 1 ? '1 Stück' : `${picked.length} Stücke` }} ausgewählt</span>
         <Button v-if="canChange" label="Verladen …" icon="pi pi-truck" size="small" severity="contrast" outlined @click="loadOpen = true" />
         <Button v-if="canChange" label="Einlagern …" icon="pi pi-warehouse" size="small" severity="contrast" outlined @click="storeOpen = true" />
+        <Button v-if="canChange && picked.length > 1" label="Set bilden …" icon="pi pi-link" size="small" severity="contrast" outlined @click="setName = ''; setBarcode = ''; setOpen = true" />
         <Button v-if="canChange && canMasterData" label="Artikel …" icon="pi pi-tag" size="small" severity="contrast" outlined @click="articleOpen = true" />
         <Button v-if="canChange" label="Status …" size="small" severity="contrast" outlined @click="statusOpen = true" />
         <Button v-if="canInspect" label="Prüfung erfassen" icon="pi pi-check-square" size="small" severity="contrast" outlined @click="openBulkInspect" />
@@ -180,6 +181,18 @@
         <div class="form__buttons">
           <Button label="Abbrechen" text severity="secondary" type="button" @click="articleOpen = false" />
           <Button :label="`${picked.length} zuordnen`" type="submit" :disabled="!articleChoice || pickedGroups.length > 1" :loading="busy" />
+        </div>
+      </form>
+    </Dialog>
+
+    <Dialog v-model:visible="setOpen" modal header="Set bilden" :style="{ width: 'min(28rem, 96vw)' }">
+      <form class="form" @submit.prevent="runCreateSet">
+        <label class="field"><span>Name des Sets</span><InputText v-model="setName" maxlength="100" placeholder="z. B. Loop-System 1" required /></label>
+        <label class="field"><span>Barcode des Sets (optional)</span><InputText v-model="setBarcode" maxlength="60" /></label>
+        <p class="muted">Die {{ picked.length }} Stücke werden künftig zusammen ausgegeben, zurückgenommen und geprüft. Jedes bleibt einzeln erhalten – auch in MPF.</p>
+        <div class="form__buttons">
+          <Button label="Abbrechen" text severity="secondary" type="button" @click="setOpen = false" />
+          <Button label="Set bilden" type="submit" :disabled="!setName.trim()" :loading="busy" />
         </div>
       </form>
     </Dialog>
@@ -536,6 +549,24 @@ async function runAssignArticle() {
     afterBulk()
   } catch (error) {
     toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
+  } finally {
+    busy.value = false
+  }
+}
+
+// --- Set bilden ----------------------------------------------------------------------------------
+const setOpen = ref(false)
+const setName = ref('')
+const setBarcode = ref('')
+async function runCreateSet() {
+  busy.value = true
+  try {
+    await equipmentApi.createSet({ name: setName.value.trim(), barcode: setBarcode.value.trim(), assets: picked.value })
+    toast.add({ severity: 'success', summary: `Set „${setName.value.trim()}“ gebildet`, life: 3000 })
+    setOpen.value = false
+    afterBulk()
+  } catch (error) {
+    toast.add({ severity: 'error', summary: 'Nicht gebildet', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
   } finally {
     busy.value = false
   }

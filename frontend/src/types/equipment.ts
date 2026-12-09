@@ -25,6 +25,8 @@ export interface Asset {
   group: EquipmentGroup
   department: number | null
   article?: number | null
+  /** Set (Bundle), zu dem das Stück gehört */
+  bundle?: { id: number; name: string; count: number } | null
   number: string
   name: string
   model: string
@@ -209,6 +211,8 @@ export interface DueFilters {
   group_by?: DueGroupBy
   member?: number
   ids?: string
+  /** Prüfliste einer Werkstatt: nur ihre Stücke */
+  workshop?: number
 }
 
 /** Bereich Geräte & PSA – Übersicht. Zähler ``null`` = kein Recht, Prüffristen zu sehen. */
@@ -350,6 +354,9 @@ export interface ArticleSuggestion {
   sizes: string[]
   assets: number[]
 }
+
+/** Set (Bundle): Stücke, die zusammen ausgegeben und geprüft werden. */
+export interface AssetSetData { id: number; name: string; barcode: string; notes: string; members: Asset[] }
 
 // --- Werkstätten ---
 export interface WorkshopStation {

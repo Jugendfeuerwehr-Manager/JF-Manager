@@ -17,6 +17,13 @@
       </span>
     </p>
 
+    <p v-if="asset.bundle" class="bundle" role="note">
+      <i class="pi pi-link" aria-hidden="true"></i>
+      <span>Teil des Sets <strong>{{ asset.bundle.name }}</strong> ({{ asset.bundle.count }} Stücke) – wird zusammen ausgegeben.</span>
+      <button type="button" class="text-link" @click="setOpen = true">Set öffnen</button>
+    </p>
+    <AssetSetDialog v-if="setOpen && asset.bundle" v-model:visible="setOpen" :set-id="asset.bundle.id" />
+
     <div class="asset__where">
       <div class="tile">
         <span class="tile__label">{{ asset.group.kind === 'vehicle' ? 'Fahrzeug' : 'Standort' }}</span>
@@ -124,12 +131,14 @@ import StatusBadge from '@/components/common/StatusBadge.vue'
 import DueBadge from '@/components/equipment/DueBadge.vue'
 import FileList from '@/components/equipment/FileList.vue'
 import InspectionDetailDialog from '@/components/equipment/InspectionDetailDialog.vue'
+import AssetSetDialog from '@/components/equipment/AssetSetDialog.vue'
 import { equipmentApi } from '@/api/equipment'
 import type { AssetDetail, FileRow, InspectionResult, Measurement } from '@/types/equipment'
 import { getApiErrorMessage } from '@/utils/apiError'
 import { formatDay, statusSeverity } from '@/utils/equipmentDue'
 
 const props = defineProps<{ asset: AssetDetail }>()
+const setOpen = ref(false)
 const historyLimit = ref(6)
 
 const subtitle = computed(() =>
@@ -215,6 +224,8 @@ const facts = computed(() => {
 .asset__ids h2 { margin: 0; font-size: var(--jf-text-xl); line-height: 1.25; }
 .mono { font-family: ui-monospace, Consolas, monospace; font-size: var(--jf-text-sm); color: var(--jf-color-text-muted); }
 .muted { margin: 0; color: var(--jf-color-text-muted); font-size: var(--jf-text-sm); }
+.bundle { margin: 0; display: flex; flex-wrap: wrap; gap: var(--jf-space-1); align-items: baseline; padding: var(--jf-space-1) var(--jf-space-1-5); border-radius: var(--jf-radius-md); background: var(--jf-color-selected); font-size: var(--jf-text-sm); }
+.bundle .text-link { border: 0; background: none; padding: 0; color: var(--jf-color-primary); font: inherit; text-decoration: underline; cursor: pointer; }
 .retired { margin: 0; display: flex; gap: var(--jf-space-1); align-items: baseline; padding: var(--jf-space-1) var(--jf-space-1-5); border-radius: var(--jf-radius-md); background: var(--jf-color-ground); color: var(--jf-color-text-muted); font-size: var(--jf-text-sm); }
 .asset__where { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--jf-space-1); }
 .tile { display: grid; gap: 2px; align-content: start; padding: var(--jf-space-1-5); border-radius: var(--jf-radius-lg); background: var(--jf-color-ground); min-width: 0; }

@@ -20,6 +20,7 @@ import type {
   TreeMode,
   TreeNode,
   VehicleLogEntry,
+  AssetSetData,
   WorkOrder,
   Workshop,
   WorkshopBoard,
@@ -57,13 +58,21 @@ export interface BatchPayload {
 export const equipmentApi = {
   overview: () => apiClient.get<EquipmentOverview>('/equipment/overview/'),
   rooms: () => apiClient.get<StorageRoomList>('/equipment/rooms/'),
+  set: (id: number) => apiClient.get<AssetSetData>(`/equipment/sets/${id}/`),
+  setLookup: (code: string) => apiClient.get<AssetSetData>('/equipment/sets/lookup/', { params: { code } }),
+  createSet: (data: { name: string; barcode?: string; assets: number[] }) => apiClient.post<AssetSetData>('/equipment/sets/', data),
+  updateSet: (id: number, data: { name?: string; barcode?: string; notes?: string; add?: number[]; remove?: number[] }) =>
+    apiClient.patch<AssetSetData>(`/equipment/sets/${id}/`, data),
+  deleteSet: (id: number) => apiClient.delete(`/equipment/sets/${id}/`),
+  setInspect: (id: number, data: { code: string; date: string; result: 'passed' | 'failed'; place?: string; notes?: string }) =>
+    apiClient.post<{ results: { asset: number; status: 'recorded' | 'skipped' | 'error'; error?: string }[]; recorded: number }>(`/equipment/sets/${id}/inspect/`, data),
   workshops: () => apiClient.get<{ workshops: Workshop[]; may_manage: boolean }>('/equipment/workshops/'),
   board: (id: number) => apiClient.get<WorkshopBoard>(`/equipment/workshops/${id}/board/`),
   saveWorkshop: (w: Partial<Workshop>) =>
     w.id ? apiClient.patch<Workshop>(`/equipment/workshops/${w.id}/`, w) : apiClient.post<Workshop>('/equipment/workshops/', w),
   deleteWorkshop: (id: number, force = false) => apiClient.delete(`/equipment/workshops/${id}/`, { params: force ? { force: '1' } : {} }),
   intake: (assets: number[], workshop?: number, title?: string) =>
-    apiClient.post<{ results: { asset: number; status: 'done' | 'error'; error?: string; workshop?: string }[]; done: number }>(
+    apiClient.post<{ results: { asset: number; status: 'done' | 'error'; error?: string; workshop?: string; station?: string }[]; done: number }>(
       '/equipment/workshops/intake/', { assets, workshop, title }
     ),
   createOrder: (data: { asset: number; workshop?: number; station?: number; source?: 'manual' | 'defect'; title?: string; notes?: string; planned_for?: string | null }) =>

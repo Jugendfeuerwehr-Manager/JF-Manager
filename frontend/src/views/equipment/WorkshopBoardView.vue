@@ -22,7 +22,18 @@
         </div>
       </header>
 
-      <div class="columns" :style="{ '--cols': String(data.columns.length) }">
+      <div class="views" role="tablist" aria-label="Ansicht">
+        <button type="button" role="tab" class="views__tab" :class="{ 'is-on': view === 'due' }" :aria-selected="view === 'due'" @click="setView('due')">
+          <i class="pi pi-calendar" aria-hidden="true"></i> Prüfliste
+        </button>
+        <button type="button" role="tab" class="views__tab" :class="{ 'is-on': view === 'board' }" :aria-selected="view === 'board'" @click="setView('board')">
+          <i class="pi pi-th-large" aria-hidden="true"></i> Arbeitsplatz <span class="views__count">{{ openCount }}</span>
+        </button>
+      </div>
+
+      <DueListView v-if="view === 'due'" :workshop="id" @taken="load" />
+
+      <div v-else class="columns" :style="{ '--cols': String(data.columns.length) }">
         <section
           v-for="(col, ci) in data.columns"
           :key="col.station.id"
@@ -92,6 +103,7 @@ import StateView, { stateForError, type StateKind } from '@/components/common/St
 import AssetActions from '@/components/equipment/AssetActions.vue'
 import AssetDetailPanel from '@/components/equipment/AssetDetailPanel.vue'
 import WorkshopSettingsDialog from '@/components/equipment/WorkshopSettingsDialog.vue'
+import DueListView from '@/views/equipment/DueListView.vue'
 import { equipmentApi } from '@/api/equipment'
 import type { AssetDetail, WorkOrder, Workshop, WorkshopBoard } from '@/types/equipment'
 import { classifyApiError, getApiErrorMessage } from '@/utils/apiError'
@@ -109,6 +121,13 @@ const dragged = ref<WorkOrder | null>(null)
 const dropTarget = ref<number | null>(null)
 const statusLabel: Record<string, string> = { ready: 'Einsatzbereit', defect: 'Defekt', workshop: 'In der Werkstatt', retired: 'Ausgesondert' }
 const flowText = computed(() => data.value?.columns.map((c) => c.station.name).join(' → ') ?? '')
+const openCount = computed(() => data.value?.columns.filter((c) => !c.station.is_done).reduce((n, c) => n + c.orders.length, 0) ?? 0)
+// Prüfliste (Was ist fällig?) oder Arbeitsplatz (Was liegt gerade wo?) - je Gerät gemerkt
+const view = ref<'due' | 'board'>((() => { try { return localStorage.getItem('workshop.view') === 'board' ? 'board' : 'due' } catch { return 'due' } })())
+function setView(value: 'due' | 'board') {
+  view.value = value
+  try { localStorage.setItem('workshop.view', value) } catch { /* nur Komfort */ }
+}
 const formatDay = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: '2-digit' })
 
 async function load() {
@@ -136,19 +155,35 @@ function onDrop(station: number) {
   if (dragged.value) void move(dragged.value, station)
 }
 
+/** Code genau (Barcode, Nummer, Inventarnummer), sonst Suche mit genau einem Treffer. */
+async function findAsset(value: string): Promise<{ id: number; name: string; number: string } | null> {
+  try {
+    return (await equipmentApi.lookup(value)).data
+  } catch {
+    const { data } = await equipmentApi.assets({ q: value, limit: 2 })
+    return data.results.length === 1 ? data.results[0]! : null
+  }
+}
+
 async function accept() {
   const value = code.value.trim()
   if (!value) return
   try {
-    const asset = (await equipmentApi.lookup(value)).data
+    const asset = await findAsset(value)
+    if (!asset) {
+      toast.add({ severity: 'warn', summary: 'Stück nicht eindeutig gefunden', detail: `„${value}“ – bitte Barcode oder vollständige Nummer scannen.`, life: 4000 })
+      return
+    }
     const { data: result } = await equipmentApi.intake([asset.id], id.value, 'Annahme')
     const row = result.results[0]
-    if (row?.status === 'done') toast.add({ severity: 'success', summary: `${asset.name} ${asset.number} angenommen`, life: 2500 })
-    else toast.add({ severity: 'warn', summary: 'Nicht angenommen', detail: row?.error, life: 4000 })
+    if (row?.status === 'done') {
+      toast.add({ severity: 'success', summary: `${asset.name} ${asset.number} angenommen`, detail: `liegt jetzt in „${row.station}“`, life: 3000 })
+      setView('board')
+    } else toast.add({ severity: 'warn', summary: 'Nicht angenommen', detail: row?.error, life: 4000 })
     code.value = ''
     await load()
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Stück nicht gefunden', detail: getApiErrorMessage(error, value), life: 4000 })
+    toast.add({ severity: 'error', summary: 'Nicht angenommen', detail: getApiErrorMessage(error, value), life: 4000 })
   } finally {
     scanInput.value?.focus()
   }
@@ -195,6 +230,11 @@ onMounted(load)
 .scan input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--jf-color-text); font: inherit; }
 .scan input:focus { outline: 0; }
 .scan:focus-within { outline: var(--jf-focus-ring); outline-offset: 2px; }
+.views { display: flex; gap: 2px; padding: 3px; border-radius: var(--jf-radius-md); background: var(--jf-color-ground); justify-self: start; }
+.views__tab { display: inline-flex; align-items: center; gap: var(--jf-space-1); min-height: 2.5rem; padding: 0 var(--jf-space-2); border: 0; border-radius: var(--jf-radius-sm, 6px); background: transparent; color: var(--jf-color-text); font: inherit; font-size: var(--jf-text-sm); font-weight: var(--jf-weight-semibold); cursor: pointer; }
+.views__tab.is-on { background: var(--jf-color-card); box-shadow: 0 0 0 1px var(--jf-color-border); }
+.views__tab:focus-visible { outline: var(--jf-focus-ring); }
+.views__count { min-width: 1.5rem; padding: 0 6px; border-radius: 999px; background: var(--jf-color-ground); font-size: var(--jf-text-xs); }
 .columns { display: grid; grid-template-columns: repeat(var(--cols), minmax(15rem, 1fr)); gap: var(--jf-space-1-5); overflow-x: auto; padding-bottom: var(--jf-space-1); align-items: start; }
 .col { display: grid; gap: var(--jf-space-1); align-content: start; min-height: 16rem; padding: var(--jf-space-1-5); border-radius: var(--jf-radius-lg); background: var(--jf-color-ground); border: 2px dashed transparent; }
 .col--over { border-color: var(--jf-color-primary); }
