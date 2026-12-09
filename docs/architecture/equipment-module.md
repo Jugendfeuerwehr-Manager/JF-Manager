@@ -97,9 +97,18 @@ wird erkannt.
 Geräteräume); dazu `/geraete/finden` (Scan, Serienprüfung) und `/geraete/laufzettel`. Dateien öffnen sich in der
 Dateivorschau der App (`components/common/FileViewer.vue`, PDF mit pdf.js gezeichnet), nicht in einem Pop-up.
 
-**Geplant (Entwurf „Werkstätten“):** Arbeitsplätze je Werkstatt (Kleiderkammer, Atemschutz, KFZ, Gerätewart) als
-Sicht auf denselben Bestand – mit Durchlauf (Annahme → Reinigen → Prüfen → Freigabe), Rücklauf nach dem Einsatz per
-Scan, Baum Gruppe → Artikel → Größe → Stück und Fahrzeugakte (Fristen, Mängel, Fahrten, Tank).
+**Bestands-Browser:** Baum nach Artikel (Gruppe → Artikel → Größe), Raum oder Fahrzeug (→ Laderaum), Zähler und
+Fälligkeit je Knoten (`GET assets/tree/`, `equipment/articles.py`); ein Knoten liefert die Listenfilter für genau seine
+Stücke. **Artikel** (`Article`) sind nur im JF Manager: ihre gemeinsamen Felder (`Article.SHARED_FIELDS`) werden beim
+Speichern in jedes Stück geschrieben, damit MPF weiter vollständige Einzelstücke hat. Vorschläge entstehen aus
+gleicher Gruppe/Bezeichnung/Typ/Hersteller (`articles/suggestions/`, `adopt/`).
+
+**Werkstätten** (`/werkstaetten`, `equipment/workshops.py`): `Workshop` (zuständig über Gerätegruppen und Artikel;
+Artikel vor Gruppe), `WorkshopStation` (frei wählbar; `auto_due_days` plant fällige Prüfungen als Auftrag ein,
+`asset_status` setzt den Status des Stücks beim Hineinlegen – geht nach MPF –, `is_done` schließt), `WorkOrder`
+(Herkunft Rücklauf/Mangel/Fälligkeit/von Hand, `planned_for` als Grundlage für einen Werkstattkalender; Aufträge aus
+Fälligkeiten schließen, sobald die Prüfung erfasst ist). Rücklauf per Scan (`workshops/intake/`), Mängel als Auftrag
+(`work-orders/`, `source=defect`). Fahrten-/Tankbuch: `VehicleLogEntry` (`vehicle-log/`), noch ohne MPF-Abgleich.
 
 ## Abgleich mit MPF
 
