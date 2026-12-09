@@ -636,6 +636,12 @@ const router = createRouter({
           meta: { requiresPerm: 'departments.can_assign_roles', module: 'mpf' }
         },
         {
+          path: 'verwaltung/mpf',
+          name: 'mpf-connection',
+          component: () => import('@/views/MpfConnectionView.vue'),
+          meta: { requiresPerm: 'external_sync.view_syncjob', module: 'mpf' }
+        },
+        {
           path: 'role-templates',
           name: 'role-templates',
           component: () => import('@/views/RoleTemplatesAdminView.vue'),

@@ -61,6 +61,7 @@ class SyncJobActionPermissions(DepartmentRoleModelPermissions):
         "garbage_collection_preview": "external_sync.garbage_collect_syncjob",
         "connector_token": "external_sync.change_syncjob",
         "connector_devices": "external_sync.view_syncjob",
+        "connector_status": "external_sync.view_syncjob",
         "connector_revoke_device": "external_sync.change_syncjob",
     }
 
@@ -289,6 +290,37 @@ class SyncJobViewSet(ExternalSyncScopeMixin, viewsets.ModelViewSet):
         job = self.get_object()
         devices = job.connector_devices.all()
         return Response({"results": ConnectorDeviceSerializer(devices, many=True).data})
+
+    @action(detail=True, methods=["get"], url_path="connector-status")
+    def connector_status(self, request, pk=None):
+        """Zustand der MPF-Anbindung für den Admin-Bereich: Geräte (verbunden?), offene Ausgänge, letzter Kontakt."""
+        from datetime import timedelta
+
+        job = self.get_object()
+        now = timezone.now()
+        online_after = now - timedelta(minutes=2)  # der Connector meldet sich mindestens jede Minute
+        devices = []
+        for device in job.connector_devices.order_by("-last_seen_at"):
+            row = ConnectorDeviceSerializer(device).data
+            row["connected"] = device.status == ConnectorDevice.Status.ACTIVE and bool(
+                device.last_seen_at and device.last_seen_at >= online_after
+            )
+            devices.append(row)
+        pending = job.outbox_events.filter(acked_at__isnull=True)
+        oldest = pending.order_by("created_at").values_list("created_at", flat=True).first()
+        return Response(
+            {
+                "job": {"id": job.pk, "name": job.name, "enabled": job.enabled},
+                "devices": devices,
+                "connected": any(d["connected"] for d in devices),
+                "outbox": {
+                    "pending": pending.count(),
+                    "oldest_pending_at": oldest,
+                    "sent_24h": job.outbox_events.filter(acked_at__gte=now - timedelta(hours=24)).count(),
+                },
+                "accounts_waiting": job.accounts.filter(approved_at__isnull=True, is_active_source=True).count(),
+            }
+        )
 
     @action(detail=True, methods=["post"], url_path=r"connector-devices/(?P<device_id>\d+)/revoke")
     def connector_revoke_device(self, request, pk=None, device_id=None):

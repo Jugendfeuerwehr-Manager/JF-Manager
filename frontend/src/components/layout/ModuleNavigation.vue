@@ -72,6 +72,7 @@ const sections: { label: string; items: NavItem[] }[] = [
     { label: 'Benutzerverwaltung', icon: 'pi pi-shield', to: '/users', permission: 'users.view_customuser' },
     { label: 'Rollen und Rechte', icon: 'pi pi-user-edit', to: '/roles' },
     { label: 'Rollenvorlagen', icon: 'pi pi-id-card', to: '/role-templates', permission: 'view_roletemplate' },
+    { label: 'MPF-Anbindung', icon: 'pi pi-link', to: '/verwaltung/mpf', permission: 'external_sync.view_syncjob', module: 'mpf' },
     { label: 'Benutzer aus MPF', icon: 'pi pi-sync', to: '/roles/mpf', permission: 'departments.can_assign_roles', module: 'mpf' },
     { label: 'Einstellungen', icon: 'pi pi-cog', to: '/settings', permission: 'settings_manager.view_all_settings' },
   ] },

@@ -174,6 +174,33 @@ class ConnectorApiTests(TestCase):
         revoke = self.client.post(f"/api/v1/sync-jobs/{self.job.pk}/connector-devices/{device_id}/revoke/")
         self.assertEqual(revoke.data["status"], ConnectorDevice.Status.REVOKED)
 
+    def test_connector_status_for_admin_area(self):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        from external_sync.models import SyncOutboxEvent
+
+        self.client.force_authenticate(self.viewer)
+        url = f"/api/v1/sync-jobs/{self.job.pk}/connector-status/"
+        empty = self.client.get(url).data
+        self.assertEqual((empty["connected"], empty["devices"], empty["outbox"]["pending"]), (False, [], 0))
+        token, _ = create_enrollment_token(self.job)
+        device = ConnectorDevice.objects.get(pk=enroll(token, make_csr()[1], "Wache")["device_id"])
+        SyncOutboxEvent.objects.create(job=self.job, object_type="member", object_id=1, operation="upsert")
+        data = self.client.get(url).data
+        self.assertFalse(data["connected"])  # noch nie verbunden
+        self.assertEqual(data["outbox"]["pending"], 1)
+        self.assertIsNotNone(data["outbox"]["oldest_pending_at"])
+        device.last_seen_at = timezone.now()
+        device.save(update_fields=["last_seen_at"])
+        self.assertTrue(self.client.get(url).data["connected"])
+        device.last_seen_at = timezone.now() - timedelta(minutes=5)
+        device.save(update_fields=["last_seen_at"])
+        self.assertFalse(self.client.get(url).data["devices"][0]["connected"])
+        self.client.force_authenticate(self.foreign)
+        self.assertEqual(self.client.get(url).status_code, status.HTTP_404_NOT_FOUND)
+
     def test_enroll_with_bad_token_returns_400(self):
         response = APIClient().post("/api/v1/connector/enroll/", {"token": "nope", "csr": make_csr()[1]}, format="json")
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
