@@ -1,4 +1,4 @@
-"""MP-FEUER Phase B: Funktionen ↔ Sonderaufgaben, Tauglichkeit als Gesundheitsdaten."""
+"""MPF Phase B: Funktionen ↔ Sonderaufgaben, Tauglichkeit als Gesundheitsdaten."""
 
 from datetime import date, timedelta
 
@@ -11,8 +11,8 @@ from rest_framework.test import APIClient
 
 from departments.models import UserDepartmentRole
 from external_sync.models import SyncJob, SyncOutboxEvent
-from external_sync.mp_feuer.apply import apply_upsert, ensure_department
-from external_sync.mp_feuer.serialize import member_functions
+from external_sync.mpf.apply import apply_upsert, ensure_department
+from external_sync.mpf.serialize import member_functions
 from members.models import Member
 from qualifications.models import SpecialTask, SpecialTaskType
 
@@ -22,7 +22,7 @@ BASE = {"name": "Eva", "lastname": "Funk", "birthday": "1985-05-05", "gender": "
 
 class FunctionSyncTests(TestCase):
     def setUp(self):
-        self.job = SyncJob.objects.create(name="MPF", provider=SyncJob.Provider.MP_FEUER)
+        self.job = SyncJob.objects.create(name="MPF", provider=SyncJob.Provider.MPF)
         self.department_id = ensure_department(self.job, source_key="PER:a", name="Einsatz", kind="einsatz")[
             "department_id"
         ]

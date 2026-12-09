@@ -9,7 +9,7 @@ class RoleGrant(models.Model):
     group = models.ForeignKey("auth.Group", on_delete=models.CASCADE, related_name="role_grants")
     department = models.ForeignKey("departments.Department", null=True, blank=True, on_delete=models.CASCADE)
     source = models.CharField(
-        max_length=10, choices=[("local", "Lokal"), ("ldap", "LDAP"), ("oidc", "OIDC"), ("mpf", "MP-FEUER")]
+        max_length=10, choices=[("local", "Lokal"), ("ldap", "LDAP"), ("oidc", "OIDC"), ("mpf", "MPF")]
     )
     source_key = models.CharField(max_length=100, default="", blank=True)
     created_at = models.DateTimeField(auto_now_add=True)

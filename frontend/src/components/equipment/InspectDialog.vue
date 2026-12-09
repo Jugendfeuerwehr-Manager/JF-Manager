@@ -54,7 +54,7 @@
         <label class="field"><span>Prüfstelle</span><InputText v-model="place" placeholder="z. B. Atemschutzwerkstatt" /></label>
       </div>
       <label class="field"><span>Bemerkung</span><Textarea v-model="notes" rows="2" auto-resize /></label>
-      <p class="muted small">Ein offener Prüftermin wird damit erledigt; der nächste Termin ergibt sich aus dem Intervall und wird auch in MP-FEUER eingetragen.</p>
+      <p class="muted small">Ein offener Prüftermin wird damit erledigt; der nächste Termin ergibt sich aus dem Intervall und wird auch in MPF eingetragen.</p>
       <div class="buttons">
         <Button label="Abbrechen" text severity="secondary" type="button" @click="emit('update:visible', false)" />
         <Button :label="result === 'passed' ? 'Bestanden speichern' : 'Mängel speichern'" :severity="result === 'passed' ? undefined : 'danger'" type="submit" :disabled="!selected" :loading="busy" />

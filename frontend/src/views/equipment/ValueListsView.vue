@@ -59,7 +59,7 @@
       </ol>
       <p class="hint">
         <strong>Umbenennen</strong> ändert auf Wunsch auch die Stücke mit dem alten Wert. <strong>Entfernen</strong> nimmt den Wert nur aus der Liste – vorhandene Stücke behalten ihn.
-        Änderungen gehen auch an die Vorgabelisten in MP-FEUER.
+        Änderungen gehen auch an die Vorgabelisten in MPF.
       </p>
     </section>
     <section v-else class="card values values--empty"><p class="muted">Liste links wählen.</p></section>

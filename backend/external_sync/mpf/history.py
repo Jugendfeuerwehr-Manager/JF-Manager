@@ -1,8 +1,8 @@
-"""Werdegang einer Person aus MP-FEUER (Phase E).
+"""Werdegang einer Person aus MPF (Phase E).
 
 ``PER_HIST`` (Dienstgrad, Dienststellung, Funktion, Ehrung, Sonstiges mit Zeitraum) → ``members.Event`` mit
-``title``/``end_date``; der Ereignistyp heißt wie die MP-FEUER-Kategorie und gilt organisationsweit.
-Spiegel der MP-FEUER-Daten: Pflege bis zur Umstellung (Phase H) in MP-FEUER.
+``title``/``end_date``; der Ereignistyp heißt wie die MPF-Kategorie und gilt organisationsweit.
+Spiegel der MPF-Daten: Pflege bis zur Umstellung (Phase H) in MPF.
 """
 
 from django.core.exceptions import ValidationError
@@ -62,7 +62,7 @@ def _apply_one(job, external_id, fields, types):
         raise ApplyError("Datum fehlt.")
     end = _date(fields.get("end_date"), "Ende")
     if end is not None and end < start:
-        end = None  # unplausibel in MP-FEUER erfasst: nur den Beginn übernehmen
+        end = None  # unplausibel in MPF erfasst: nur den Beginn übernehmen
     binding, event = _bound_object(job, ObjectType.MEMBER_EVENT, external_id)
     created = event is None
     if created:
@@ -82,7 +82,7 @@ def _apply_one(job, external_id, fields, types):
 
 
 def delete_history(job, external_id):
-    """In MP-FEUER gelöscht: Werdegang-Eintrag im JF Manager entfernen."""
+    """In MPF gelöscht: Werdegang-Eintrag im JF Manager entfernen."""
     with sync_origin(job.pk), transaction.atomic():
         binding = find_binding(job, ObjectType.MEMBER_EVENT, external_id)
         if binding is None:

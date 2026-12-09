@@ -11,7 +11,7 @@ class SyncJob(models.Model):
     class Provider(models.TextChoices):
         SPOND = "spond", "Spond"
         HI_ORG = "hi_org", "Hi-Org"
-        MP_FEUER = "mp_feuer", "MP-FEUER (Connector)"
+        MPF = "mpf", "MPF (Connector)"
 
     class Scope(models.TextChoices):
         ORGANIZATION = "organization", "Organisation"
@@ -199,7 +199,7 @@ class SyncBinding(models.Model):
         return f"{self.get_object_type_display()}: {self.external_name or self.external_id}"
 
 
-# --- MP-FEUER-Connector -----------------------------------------------------------------------
+# --- MPF-Connector -----------------------------------------------------------------------
 # Ein Windows-Connector bei der Wehr verbindet sich ausgehend per WSS. Er weist sich mit einem
 # Gerätezertifikat (mTLS) aus, das der Server beim Enrollment mit einer eigenen CA ausstellt.
 # Das ist eine Maschinenidentität nur für die Connector-Endpunkte, keine Benutzeranmeldung.
@@ -229,7 +229,7 @@ class ConnectorDevice(models.Model):
     schema_state = models.CharField(
         max_length=20, choices=SchemaState.choices, default=SchemaState.UNKNOWN, verbose_name="Schema-Status"
     )
-    schema_version = models.CharField(max_length=30, blank=True, verbose_name="MP-FEUER-DB-Version")
+    schema_version = models.CharField(max_length=30, blank=True, verbose_name="MPF-DB-Version")
     schema_details = models.JSONField(default=list, blank=True, verbose_name="Schema-Befunde")
     last_seen_at = models.DateTimeField(null=True, blank=True, verbose_name="Zuletzt verbunden")
     last_acked_seq = models.PositiveBigIntegerField(default=0, verbose_name="Zuletzt bestätigtes Ereignis")
@@ -313,7 +313,7 @@ class ConnectorInbox(models.Model):
 
 
 class ExternalAccount(models.Model):
-    """Benutzerkonto aus dem Fremdsystem (MP-FEUER ``BEN_STAMM``) mit seinen Rechten - Grundlage für den Vorschlag
+    """Benutzerkonto aus dem Fremdsystem (MPF ``BEN_STAMM``) mit seinen Rechten - Grundlage für den Vorschlag
     „Konto und Rollen im JF Manager“. Passwörter werden nie übertragen.
 
     Erweiterungen von Rechten werden erst nach Freigabe (``approved_*``) wirksam; Einschränkungen und Sperren wirken

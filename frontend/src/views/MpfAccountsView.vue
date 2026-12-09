@@ -2,10 +2,10 @@
   <div class="accounts">
     <header class="accounts__head">
       <div>
-        <h1>Benutzer aus MP-FEUER</h1>
+        <h1>Benutzer aus MPF</h1>
         <p class="muted">
-          Konten und Rechte aus MP-FEUER als Vorschlag. Wirksam wird ein Recht erst mit deiner Freigabe; wird es in
-          MP-FEUER entzogen oder das Konto gesperrt, entfällt es hier sofort. Passwörter werden nie übernommen.
+          Konten und Rechte aus MPF als Vorschlag. Wirksam wird ein Recht erst mit deiner Freigabe; wird es in
+          MPF entzogen oder das Konto gesperrt, entfällt es hier sofort. Passwörter werden nie übernommen.
         </p>
       </div>
       <SegmentedControl v-if="accounts.length" v-model="filter" :options="filterOptions" label="Konten filtern" />
@@ -14,7 +14,7 @@
     <StateView v-if="state" :kind="state" @retry="load" />
     <StateView v-else-if="!visible.length" kind="empty" title="Keine Konten" message="In dieser Ansicht gibt es nichts zu tun." />
 
-    <ul v-else class="accounts__list" aria-label="Konten aus MP-FEUER">
+    <ul v-else class="accounts__list" aria-label="Konten aus MPF">
       <li v-for="account in visible" :key="account.id" class="card" :class="{ 'card--open': openId === account.id }">
         <button type="button" class="card__head" :aria-expanded="openId === account.id" @click="toggle(account)">
           <span class="avatar" aria-hidden="true">{{ initials(account) }}</span>
@@ -26,17 +26,17 @@
             </span>
           </span>
           <span class="card__badges">
-            <StatusBadge v-if="!account.is_active_source" label="In MP-FEUER gesperrt" severity="danger" />
+            <StatusBadge v-if="!account.is_active_source" label="In MPF gesperrt" severity="danger" />
             <StatusBadge v-else-if="account.proposal.pending" label="Freigabe nötig" severity="warning" />
             <StatusBadge v-else-if="account.approved_at" label="Freigegeben" severity="success" />
-            <StatusBadge v-if="account.is_admin" label="Admin in MP-FEUER" severity="info" icon="pi pi-shield" />
+            <StatusBadge v-if="account.is_admin" label="Admin in MPF" severity="info" icon="pi pi-shield" />
           </span>
           <i class="pi" :class="openId === account.id ? 'pi-chevron-up' : 'pi-chevron-down'" aria-hidden="true"></i>
         </button>
 
         <div v-if="openId === account.id" class="card__body">
           <Message v-if="account.is_admin" severity="info" :closable="false">
-            In MP-FEUER Administrator. Vorgeschlagen werden volle Rechte nur in den Modulen, die für dieses Konto
+            In MPF Administrator. Vorgeschlagen werden volle Rechte nur in den Modulen, die für dieses Konto
             freigeschaltet sind – Administrator im JF Manager wird niemand automatisch.
           </Message>
 
@@ -210,7 +210,7 @@ function activeSensitive(account: ExternalAccount) {
   return [...account.proposal.departments.flatMap((d) => d.sensitive.filter((p) => d.active.includes(p))), ...account.proposal.organization_active]
 }
 
-/** MP-FEUER often uses the user number as login ("002"); suggest "vorname.nachname" instead. */
+/** MPF often uses the user number as login ("002"); suggest "vorname.nachname" instead. */
 function suggestUsername(account: ExternalAccount) {
   if (account.username && !/^\d+$/.test(account.username)) return account.username
   const plain = (s: string) =>

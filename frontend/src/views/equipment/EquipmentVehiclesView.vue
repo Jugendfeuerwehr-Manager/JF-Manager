@@ -2,7 +2,7 @@
   <div class="vehicles">
     <StateView v-if="state" :kind="state" @retry="load" />
     <template v-else>
-      <StateView v-if="!vehicles.length" kind="empty" title="Keine Fahrzeuge" message="Fahrzeuge kommen aus MP-FEUER oder werden als Stück der Gruppe Fahrzeuge angelegt." />
+      <StateView v-if="!vehicles.length" kind="empty" title="Keine Fahrzeuge" message="Fahrzeuge kommen aus MPF oder werden als Stück der Gruppe Fahrzeuge angelegt." />
       <div v-else class="picker" role="tablist" aria-label="Fahrzeug wählen">
         <button
           v-for="vehicle in vehicles"

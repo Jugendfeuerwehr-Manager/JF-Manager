@@ -100,7 +100,7 @@
     <section v-if="step === 'done'" class="card done" aria-live="polite">
       <i class="pi pi-check-circle done__icon" aria-hidden="true"></i>
       <h2>{{ recorded }} Prüfungen erfasst</h2>
-      <p class="muted">Der Bericht „{{ report?.name }}“ hängt an jeder Prüfung. Nächste Termine sind neu berechnet und gehen an MP-FEUER.</p>
+      <p class="muted">Der Bericht „{{ report?.name }}“ hängt an jeder Prüfung. Nächste Termine sind neu berechnet und gehen an MPF.</p>
       <div class="buttons">
         <Button label="Nächsten Bericht übernehmen" icon="pi pi-file-pdf" @click="reset" />
         <Button label="Zu den Prüffristen" severity="secondary" outlined @click="router.push({ name: 'equipment-due' })" />

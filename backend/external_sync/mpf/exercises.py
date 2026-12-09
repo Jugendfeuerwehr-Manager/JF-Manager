@@ -1,9 +1,9 @@
-"""Übungen: MP-FEUER ``UPE/UJU/UKI_STAMM`` (+ Teilnehmer, Ausbilder) ↔ ``servicebook.Service``.
+"""Übungen: MPF ``UPE/UJU/UKI_STAMM`` (+ Teilnehmer, Ausbilder) ↔ ``servicebook.Service``.
 
 Kanonische Darstellung (gleich in beide Richtungen):
 - ``start``/``end``: lokale Zeit ``YYYY-MM-DDTHH:MM``; ``place``, ``topic``, ``description``
-- ``leaders``: Namen der Übungsleitung (nur JF Manager → MP-FEUER, ``*_LEITUNG`` ist Freitext)
-- ``attendance``: ``{Mitglieds-External-ID: "A" | "E"}``; „F“ (unentschuldigt) kennt MP-FEUER nicht und bleibt lokal
+- ``leaders``: Namen der Übungsleitung (nur JF Manager → MPF, ``*_LEITUNG`` ist Freitext)
+- ``attendance``: ``{Mitglieds-External-ID: "A" | "E"}``; „F“ (unentschuldigt) kennt MPF nicht und bleibt lokal
 - ``staff``: Mitglieds-External-IDs der anwesenden Betreuer; Brücke Benutzer ↔ Mitglied ist die bestätigte
   Konto-Verknüpfung (``portal.AccountLink``)
 """
@@ -107,7 +107,7 @@ def _apply_attendance(job, service, changes, unmatched):
             continue
         if state in ("A", "E"):
             Attendance.objects.update_or_create(person=member, service=service, defaults={"state": state})
-        else:  # in MP-FEUER keine Zeile: anwesend/entschuldigt entfällt, unentschuldigt („F“) bleibt
+        else:  # in MPF keine Zeile: anwesend/entschuldigt entfällt, unentschuldigt („F“) bleibt
             Attendance.objects.filter(person=member, service=service, state__in=["A", "E"]).delete()
 
 

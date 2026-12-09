@@ -1,13 +1,13 @@
-"""Geräte & PSA zwischen MP-FEUER und JF Manager (Phase D).
+"""Geräte & PSA zwischen MPF und JF Manager (Phase D).
 
-MP-FEUER → JF Manager (gebündelt, je Nachricht bis zu einigen hundert Zeilen):
+MPF → JF Manager (gebündelt, je Nachricht bis zu einigen hundert Zeilen):
 
 * ``PAR_PRUEF`` → ``InspectionType`` (``equipment_types``)
 * ``KLD/GAS/GSO/GSL/GEL/GFU/FZG_STAMM`` → ``Asset`` (``assets``); Fahrzeuge sind selbst Stücke und dienen als Standort
 * ``*_PRUEF`` (und ``KLD_REIN``/``KLD_REPA``) → ``AssetInspection`` (``asset_inspections``); danach werden die
   Fälligkeiten der betroffenen Stücke neu berechnet.
 
-JF Manager → MP-FEUER: Änderungen an verknüpften Stücken (Zuteilung an Person, Status, Größe, Bemerkung …) werden als
+JF Manager → MPF: Änderungen an verknüpften Stücken (Zuteilung an Person, Status, Größe, Bemerkung …) werden als
 Ausgangsereignis ``asset`` gemeldet; der Connector entscheidet je Gerätegruppe, ob er schreibt (Standard: nur KLD).
 """
 
@@ -193,7 +193,7 @@ def apply_inspection_types(job, items):
 
 
 def _vehicle_details(raw):
-    """Fahrzeugdaten aus MP-FEUER: bekannte Felder übernehmen; Ungültiges (z. B. zu lang) weglassen statt abbrechen."""
+    """Fahrzeugdaten aus MPF: bekannte Felder übernehmen; Ungültiges (z. B. zu lang) weglassen statt abbrechen."""
     from rest_framework.exceptions import ValidationError as DrfValidationError
 
     from equipment.vehicle_fields import clean_details
@@ -317,7 +317,7 @@ def apply_inspections(job, items):
 
 
 def delete_equipment(job, object_type, external_id):
-    """In MP-FEUER gelöscht: Prüfeintrag entfernen; ein gelöschtes Stück wird ausgesondert (Historie bleibt)."""
+    """In MPF gelöscht: Prüfeintrag entfernen; ein gelöschtes Stück wird ausgesondert (Historie bleibt)."""
     with sync_origin(job.pk), transaction.atomic():
         binding = job.bindings.filter(object_type=object_type, external_id=external_id).first()
         if binding is None:
@@ -360,7 +360,7 @@ def serialize_asset(asset, job):
     from members.models import Member
 
     fields = {name: canonical(getattr(asset, name)) for name in OUTBOUND_FIELDS}
-    # MP-FEUER-Abteilung: verknüpfte Abteilung "PER:<ABT_ID>" (bzw. JUG/KIN) → ABT_ID
+    # MPF-Abteilung: verknüpfte Abteilung "PER:<ABT_ID>" (bzw. JUG/KIN) → ABT_ID
     department = _external(job, ObjectType.DEPARTMENT, Department, asset.department_id)
     member = _external(job, ObjectType.MEMBER, Member, asset.member_id)
     vehicle = _external(job, ObjectType.ASSET, Asset, asset.vehicle_id)
@@ -372,7 +372,7 @@ def serialize_asset(asset, job):
             "member_name": asset.member.get_full_name() if asset.member_id else "",
             "assigned_since": canonical(asset.assigned_since),
             "vehicle_external_id": vehicle,
-            # Person/Fahrzeug ohne MP-FEUER-Gegenstück: Zuteilung dort nicht anfassen (statt sie zu löschen)
+            # Person/Fahrzeug ohne MPF-Gegenstück: Zuteilung dort nicht anfassen (statt sie zu löschen)
             "placement_unknown": bool((asset.member_id and not member) or (asset.vehicle_id and not vehicle)),
             "copy_from_external_id": _external(job, ObjectType.ASSET, Asset, asset.copied_from_id),
         }
@@ -396,7 +396,7 @@ MPF_GROUPS = ("FZG", "KLD", "GAS", "GSO", "GSL", "GEL", "GFU")
 
 
 def asset_in_scope(job, asset):
-    """Im JF Manager angelegte Stücke (noch ohne Verknüpfung) in MP-FEUER anlegen, wenn Gruppe und Abteilung passen."""
+    """Im JF Manager angelegte Stücke (noch ohne Verknüpfung) in MPF anlegen, wenn Gruppe und Abteilung passen."""
     from departments.models import Department
 
     return asset.group.code in MPF_GROUPS and bool(
@@ -405,7 +405,7 @@ def asset_in_scope(job, asset):
 
 
 def serialize_inspection(inspection, job):
-    """Prüfeintrag aus dem JF Manager → MP-FEUER (``<G>_PRUEF`` + Messwerte); Handzeichen der prüfenden Person."""
+    """Prüfeintrag aus dem JF Manager → MPF (``<G>_PRUEF`` + Messwerte); Handzeichen der prüfenden Person."""
     from equipment.inspections import inspector_sign
 
     def external(model, object_type, obj_id):
@@ -420,7 +420,7 @@ def serialize_inspection(inspection, job):
             or ""
         )
 
-    # Handzeichen nur aus einem verknüpften MP-FEUER-Konto (Phase G), sonst das des Sync-Benutzers.
+    # Handzeichen nur aus einem verknüpften MPF-Konto (Phase G), sonst das des Sync-Benutzers.
     account = getattr(inspection.created_by, "external_account", None) if inspection.created_by_id else None
     sign = inspector_sign(inspection.created_by) if account is not None and account.short_sign else ""
     return {
@@ -445,8 +445,8 @@ def serialize_inspection(inspection, job):
 
 
 def inspection_in_scope(job, inspection):
-    """Nur Einträge an Stücken aus MP-FEUER mit einer Prüfart aus dem MP-FEUER-Katalog; geplante Termine legt
-    MP-FEUER selbst an. Eigene Einträge des JF Managers (z. B. Beladungskontrolle) bleiben hier."""
+    """Nur Einträge an Stücken aus MPF mit einer Prüfart aus dem MPF-Katalog; geplante Termine legt
+    MPF selbst an. Eigene Einträge des JF Managers (z. B. Beladungskontrolle) bleiben hier."""
     if inspection.result == AssetInspection.Result.PLANNED or not inspection.type_id:
         return False
     if not _external(job, ObjectType.INSPECTION_TYPE, InspectionType, inspection.type_id):

@@ -1,4 +1,4 @@
-"""MP-FEUER-Werdegang (PER_HIST → members.Event) und Leistungsabzeichen als Qualifikation (Phase E)."""
+"""MPF-Werdegang (PER_HIST → members.Event) und Leistungsabzeichen als Qualifikation (Phase E)."""
 
 from datetime import date
 
@@ -7,9 +7,9 @@ from django.test import TestCase
 from rest_framework.test import APIClient
 
 from external_sync.models import SyncBinding, SyncJob, SyncOutboxEvent
-from external_sync.mp_feuer.apply import apply_upsert, ensure_department
-from external_sync.mp_feuer.consumer import _handle_request
-from external_sync.mp_feuer.history import apply_member_events, delete_history
+from external_sync.mpf.apply import apply_upsert, ensure_department
+from external_sync.mpf.consumer import _handle_request
+from external_sync.mpf.history import apply_member_events, delete_history
 from members.api_serializers import EventSerializer
 from members.models import Event, EventType
 
@@ -18,7 +18,7 @@ User = get_user_model()
 
 class HistorySyncTests(TestCase):
     def setUp(self):
-        self.job = SyncJob.objects.create(name="MPF", provider=SyncJob.Provider.MP_FEUER)
+        self.job = SyncJob.objects.create(name="MPF", provider=SyncJob.Provider.MPF)
         department_id = ensure_department(self.job, source_key="PER:a", name="Einsatz", kind="einsatz")["department_id"]
         self.member_id = apply_upsert(
             self.job,
@@ -56,7 +56,7 @@ class HistorySyncTests(TestCase):
         position = Event.objects.get(title="stellv. Kommandant")
         self.assertEqual(position.end_date, date(2026, 2, 2))
         self.assertEqual(EventType.objects.filter(name="Dienstgrad").count(), 1)
-        # Spiegel aus MP-FEUER erzeugt keine Ausgangsereignisse (kein Echo)
+        # Spiegel aus MPF erzeugt keine Ausgangsereignisse (kein Echo)
         self.assertFalse(SyncOutboxEvent.objects.exists())
 
     def test_update_is_idempotent_and_reuses_type(self):
@@ -95,7 +95,7 @@ class HistorySyncTests(TestCase):
         mirrored = Event.objects.get()
         own = Event.objects.create(member_id=self.member_id, type=mirrored.type, datetime=date(2020, 1, 1))
         data = EventSerializer([mirrored, own], many=True, context={}).data
-        self.assertEqual(data[0]["synced_from"], "MP-FEUER")
+        self.assertEqual(data[0]["synced_from"], "MPF")
         self.assertIsNone(data[1]["synced_from"])
         serializer = EventSerializer(own, data={"end_date": "2019-01-01"}, partial=True)
         self.assertFalse(serializer.is_valid())
@@ -105,7 +105,7 @@ class HistorySyncTests(TestCase):
 class EventApiTests(TestCase):
     def test_event_api_exposes_period_fields(self):
         user = User.objects.create_superuser("admin", "admin@example.org", "pw")
-        job = SyncJob.objects.create(name="MPF", provider=SyncJob.Provider.MP_FEUER)
+        job = SyncJob.objects.create(name="MPF", provider=SyncJob.Provider.MPF)
         department_id = ensure_department(job, source_key="PER:a", name="Einsatz", kind="einsatz")["department_id"]
         member_id = apply_upsert(
             job,
@@ -137,16 +137,16 @@ class EventApiTests(TestCase):
         rows = rows.get("results", rows) if isinstance(rows, dict) else rows
         self.assertEqual(rows[0]["title"], "Gerätewart")
         self.assertEqual(rows[0]["end_date"], "2020-12-31")
-        self.assertEqual(rows[0]["synced_from"], "MP-FEUER")
+        self.assertEqual(rows[0]["synced_from"], "MPF")
 
 
 class RecordOutboxTests(TestCase):
-    """Lehrgänge/Abzeichen/Prüfungen und Werdegang im JF Manager pflegen → Ausgangsereignisse für MP-FEUER."""
+    """Lehrgänge/Abzeichen/Prüfungen und Werdegang im JF Manager pflegen → Ausgangsereignisse für MPF."""
 
     def setUp(self):
-        from external_sync.mp_feuer.documents import apply_qualification_type
+        from external_sync.mpf.documents import apply_qualification_type
 
-        self.job = SyncJob.objects.create(name="MPF", provider=SyncJob.Provider.MP_FEUER)
+        self.job = SyncJob.objects.create(name="MPF", provider=SyncJob.Provider.MPF)
         department_id = ensure_department(self.job, source_key="PER:a", name="Einsatz", kind="einsatz")["department_id"]
         self.member_id = apply_upsert(
             self.job,

@@ -1,4 +1,4 @@
-"""MP-FEUER-Benutzer und -Rechte → JF Manager (Phase G): Übersetzung, Freigabe, sofortiger Entzug, Gerätegruppen."""
+"""MPF-Benutzer und -Rechte → JF Manager (Phase G): Übersetzung, Freigabe, sofortiger Entzug, Gerätegruppen."""
 
 from datetime import date
 
@@ -11,9 +11,9 @@ from departments.models import RoleGrant, UserDepartmentRole
 from equipment.api import permissions as rights
 from equipment.models import Asset, EquipmentGroup, GroupAccess
 from external_sync.models import ExternalAccount, SyncJob
-from external_sync.mp_feuer.accounts import apply_accounts, approve, delete_account, diff
-from external_sync.mp_feuer.apply import ApplyError, ensure_department
-from external_sync.mp_feuer.rights_map import all_permission_names, translate
+from external_sync.mpf.accounts import apply_accounts, approve, delete_account, diff
+from external_sync.mpf.apply import ApplyError, ensure_department
+from external_sync.mpf.rights_map import all_permission_names, translate
 
 User = get_user_model()
 ABT = "B0A39251"
@@ -63,7 +63,7 @@ class RightsMapTests(TestCase):
 
 class AccountFlowTests(TestCase):
     def setUp(self):
-        self.job = SyncJob.objects.create(name="MPF", provider=SyncJob.Provider.MP_FEUER)
+        self.job = SyncJob.objects.create(name="MPF", provider=SyncJob.Provider.MPF)
         self.department_id = ensure_department(self.job, source_key=f"PER:{ABT}", name="Einsatz", kind="einsatz")[
             "department_id"
         ]
@@ -119,7 +119,7 @@ class AccountFlowTests(TestCase):
         user = User.objects.get(username="kim")
         group = RoleGrant.objects.get(user=user, source="mpf").group
         self.assertTrue(group.permissions.filter(codename="change_member").exists())
-        # weniger Rechte in MP-FEUER → sofort weniger im JF Manager
+        # weniger Rechte in MPF → sofort weniger im JF Manager
         account = self._sync([_right("KLD", "BASIS", 2), _right("PER", "BASIS", 1)])
         group.refresh_from_db()
         self.assertFalse(group.permissions.filter(codename="change_member").exists())
@@ -187,7 +187,7 @@ class AccountFlowTests(TestCase):
 
 class AccountApiTests(TestCase):
     def setUp(self):
-        self.job = SyncJob.objects.create(name="MPF", provider=SyncJob.Provider.MP_FEUER)
+        self.job = SyncJob.objects.create(name="MPF", provider=SyncJob.Provider.MPF)
         ensure_department(self.job, source_key=f"PER:{ABT}", name="Einsatz", kind="einsatz")
         apply_accounts(
             self.job,

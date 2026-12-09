@@ -29,7 +29,7 @@ class QualificationType(models.Model):
         default=Category.OTHER,
         db_default=Category.OTHER,
         verbose_name="Art",
-        help_text="Gruppiert die Nachweise im Profil; bei MP-FEUER bestimmt sie die Zieltabelle (Lehrgang/Prüfung/Wettkampf)",
+        help_text="Gruppiert die Nachweise im Profil; bei MPF bestimmt sie die Zieltabelle (Lehrgang/Prüfung/Wettkampf)",
     )
     expires = models.BooleanField(
         default=False, verbose_name="Läuft ab", help_text="Wenn aktiviert, ist ein Ablaufdatum erforderlich"

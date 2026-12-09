@@ -30,7 +30,7 @@
     <section v-if="editing" class="card editor" aria-labelledby="editor-title">
       <div class="editor__head">
         <h2 id="editor-title">{{ form.id ? form.name || 'Prüfart' : 'Neue Prüfart' }}</h2>
-        <span class="muted">{{ groupName }} · wird mit MP-FEUER abgeglichen</span>
+        <span class="muted">{{ groupName }} · wird mit MPF abgeglichen</span>
       </div>
       <form class="editor__form" @submit.prevent="save">
         <div class="grid">
@@ -41,7 +41,7 @@
           <label class="field field--wide"><span>Bezeichnung</span>
             <InputText v-model="form.name" maxlength="40" :invalid="!!errors.name" />
             <small v-if="errors.name" class="error">{{ errors.name }}</small>
-            <small v-else-if="form.name.length >= 32" class="muted">{{ form.name.length }}/40 Zeichen (MP-FEUER)</small>
+            <small v-else-if="form.name.length >= 32" class="muted">{{ form.name.length }}/40 Zeichen (MPF)</small>
           </label>
           <label class="field"><span>Art</span>
             <Select v-model="form.kind" :options="kindOptions" option-label="label" option-value="value" />
@@ -280,7 +280,7 @@ async function save() {
     if (index >= 0) types.value[index] = { ...types.value[index], ...data }
     else types.value.push(data)
     fill(types.value.find((t) => t.id === data.id) ?? data)
-    toast.add({ severity: 'success', summary: 'Prüfart gespeichert', detail: 'Wird an MP-FEUER übertragen.', life: 2500 })
+    toast.add({ severity: 'success', summary: 'Prüfart gespeichert', detail: 'Wird an MPF übertragen.', life: 2500 })
   } catch (error) {
     const data = isAxiosError(error) ? error.response?.data : null
     if (data && typeof data === 'object' && !Array.isArray(data)) {
@@ -297,7 +297,7 @@ function remove() {
   const id = form.id
   confirm.require({
     header: 'Prüfart löschen?',
-    message: `„${form.name}“ wird auch in MP-FEUER gelöscht.`,
+    message: `„${form.name}“ wird auch in MPF gelöscht.`,
     icon: 'pi pi-trash',
     acceptLabel: 'Löschen',
     rejectLabel: 'Abbrechen',

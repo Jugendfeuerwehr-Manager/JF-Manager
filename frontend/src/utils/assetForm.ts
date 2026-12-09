@@ -24,7 +24,7 @@ export interface AssetForm {
   notes: string
 }
 
-/** Feldlängen in MP-FEUER (<G>_STAMM) - länger Eingegebenes würde dort abgeschnitten. */
+/** Feldlängen in MPF (<G>_STAMM) - länger Eingegebenes würde dort abgeschnitten. */
 export const MPF_LIMITS: Partial<Record<keyof AssetForm, number>> = {
   name: 30,
   number: 15,
@@ -88,7 +88,7 @@ export function copyForm(asset: AssetDetail): AssetForm {
   return form
 }
 
-/** Nur geänderte Felder (PATCH) - so bleiben in MP-FEUER Spalten unberührt, die niemand angefasst hat. */
+/** Nur geänderte Felder (PATCH) - so bleiben in MPF Spalten unberührt, die niemand angefasst hat. */
 export function changedFields(original: AssetForm, current: AssetForm): Partial<AssetForm> {
   const changes: Partial<AssetForm> = {}
   for (const key of Object.keys(current) as (keyof AssetForm)[]) {
@@ -119,7 +119,7 @@ export function nextNumber(value: string): string {
   return `${prefix}${next}${suffix}`
 }
 
-/** Hinweis kurz vor dem MP-FEUER-Limit (ab 80 %), sonst leer. */
+/** Hinweis kurz vor dem MPF-Limit (ab 80 %), sonst leer. */
 export function limitHint(key: keyof AssetForm, value: string | null | undefined): string {
   const limit = MPF_LIMITS[key]
   const length = (value ?? '').length

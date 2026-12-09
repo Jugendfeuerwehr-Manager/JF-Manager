@@ -1,4 +1,4 @@
-"""MP-FEUER-Prüfungen und -Dokumente (PoC-Schritt 9) und die Sichtbarkeit medizinischer Nachweise."""
+"""MPF-Prüfungen und -Dokumente (PoC-Schritt 9) und die Sichtbarkeit medizinischer Nachweise."""
 
 import base64
 import hashlib
@@ -14,8 +14,8 @@ from rest_framework.test import APIClient
 
 from departments.models import UserDepartmentRole
 from external_sync.models import SyncBinding, SyncJob, SyncOutboxEvent
-from external_sync.mp_feuer.apply import ApplyError, apply_upsert, bind_existing, ensure_department
-from external_sync.mp_feuer.documents import (
+from external_sync.mpf.apply import ApplyError, apply_upsert, bind_existing, ensure_department
+from external_sync.mpf.documents import (
     apply_attachment,
     apply_qualification,
     apply_qualification_type,
@@ -43,7 +43,7 @@ class DocumentSyncTests(TestCase):
         shutil.rmtree(_MEDIA, ignore_errors=True)
 
     def setUp(self):
-        self.job = SyncJob.objects.create(name="MPF", provider=SyncJob.Provider.MP_FEUER)
+        self.job = SyncJob.objects.create(name="MPF", provider=SyncJob.Provider.MPF)
         self.department_id = ensure_department(self.job, source_key="PER:a", name="Einsatz", kind="einsatz")[
             "department_id"
         ]
@@ -94,7 +94,7 @@ class DocumentSyncTests(TestCase):
         self.assertEqual(qualification.member_id, self.member_id)
         self.assertEqual(qualification.date_expires, date(2028, 3, 30))
         self.assertTrue(qualification.passed)
-        # Explizites Gültig-bis aus MP-FEUER gewinnt; Entfernen rechnet neu.
+        # Explizites Gültig-bis aus MPF gewinnt; Entfernen rechnet neu.
         self._qualification(date_expires="2027-01-31")
         qualification.refresh_from_db()
         self.assertEqual(qualification.date_expires, date(2027, 1, 31))
@@ -135,7 +135,7 @@ class DocumentSyncTests(TestCase):
             "owner_external_id": "PRUEF:1",
             "name": "G26 Klein.pdf",
             "sha1": _sha(PDF),
-            "external_ref": "MPFEUERDOC://rev-1/G26 Klein.pdf",
+            "external_ref": "MPFDOC://rev-1/G26 Klein.pdf",
         }
         self.assertEqual(apply_attachment(self.job, "DOKU:1", payload)["status"], "need_content")
         created = apply_attachment(self.job, "DOKU:1", {**payload, "content": base64.b64encode(PDF).decode()})
@@ -214,7 +214,7 @@ class DocumentSyncTests(TestCase):
             attachment.save()
         return attachment
 
-    def test_jfm_upload_on_synced_owner_goes_to_mp_feuer(self):
+    def test_jfm_upload_on_synced_owner_goes_to_mpf(self):
         qualification = Qualification.objects.get(pk=self._qualification()["jfm_id"])
         SyncOutboxEvent.objects.all().delete()
         attachment = self._upload(qualification)
@@ -229,7 +229,7 @@ class DocumentSyncTests(TestCase):
         content = attachment_content(self.job, attachment.pk)
         self.assertEqual(base64.b64decode(content["content"]), PDF)
         bind_existing(self.job, "attachment", attachment.pk, "PER_DOKU:new")
-        # Gleiche Datei kommt beim nächsten Lesen aus MP-FEUER zurück: kein Duplikat.
+        # Gleiche Datei kommt beim nächsten Lesen aus MPF zurück: kein Duplikat.
         echo = apply_attachment(
             self.job,
             "PER_DOKU:new",
@@ -250,7 +250,7 @@ class DocumentSyncTests(TestCase):
             attachment.delete()
         deleted = SyncOutboxEvent.objects.filter(object_type="attachment").latest("id")
         self.assertEqual((deleted.operation, deleted.external_id), ("delete", "PER_DOKU:m1"))
-        # Wird die Prüfung selbst gelöscht, bleibt das Dokument in MP-FEUER an seiner Prüfung.
+        # Wird die Prüfung selbst gelöscht, bleibt das Dokument in MPF an seiner Prüfung.
         qualification = Qualification.objects.get(pk=self._qualification()["jfm_id"])
         on_exam = self._upload(qualification)
         bind_existing(self.job, "attachment", on_exam.pk, "PER_DOKU:q1")
@@ -283,7 +283,7 @@ class MedicalVisibilityTests(TestCase):
     """G26 & Co.: Nachweise und Anhänge nur mit members.view_member_health in der Abteilung des Mitglieds."""
 
     def setUp(self):
-        job = SyncJob.objects.create(name="MPF", provider=SyncJob.Provider.MP_FEUER)
+        job = SyncJob.objects.create(name="MPF", provider=SyncJob.Provider.MPF)
         self.department_id = ensure_department(job, source_key="PER:a", name="Einsatz", kind="einsatz")["department_id"]
         member_id = apply_upsert(
             job,

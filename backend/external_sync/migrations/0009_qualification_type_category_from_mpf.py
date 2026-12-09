@@ -1,4 +1,4 @@
-"""Art der aus MP-FEUER übernommenen Qualifikationstypen aus ihrer Herkunft ableiten (Katalog PAR_LEHRG/PAR_WETTK/PAR_PRUEF)."""
+"""Art der aus MPF übernommenen Qualifikationstypen aus ihrer Herkunft ableiten (Katalog PAR_LEHRG/PAR_WETTK/PAR_PRUEF)."""
 
 from django.db import migrations
 

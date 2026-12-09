@@ -1,8 +1,8 @@
 """``/equipment/rooms/``: Geräteräume pflegen und Stücke einlagern.
 
 Ein Raum ist Stammdatum des JF Managers; am Stück steht sein Name als Standort (``Asset.location``) und geht so als
-``<G>_STANDORT`` nach MP-FEUER. Umbenennen zieht alle Stücke nach (einzeln gespeichert, damit der Abgleich jedes
-Stück schreibt). Standorte, die nur als Text an Stücken stehen (z. B. aus MP-FEUER), werden als „ohne Raum“
+``<G>_STANDORT`` nach MPF. Umbenennen zieht alle Stücke nach (einzeln gespeichert, damit der Abgleich jedes
+Stück schreibt). Standorte, die nur als Text an Stücken stehen (z. B. aus MPF), werden als „ohne Raum“
 angezeigt und lassen sich mit einem Klick als Raum übernehmen.
 """
 

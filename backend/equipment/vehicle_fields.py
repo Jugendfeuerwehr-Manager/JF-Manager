@@ -1,9 +1,9 @@
-"""Fahrzeugdaten (MP-FEUER ``FZG_STAMM``) über die allgemeinen Stammdaten hinaus.
+"""Fahrzeugdaten (MPF ``FZG_STAMM``) über die allgemeinen Stammdaten hinaus.
 
 Gespeichert in ``Asset.details`` (nur bei Fahrzeugen). Die Tank-PIN (``FZG_TANKPIN``) wird bewusst nie übernommen.
 """
 
-# (Schlüssel, Bezeichnung, Spalte in MP-FEUER ohne Präfix, Art, max. Länge / Einheit, Abschnitt)
+# (Schlüssel, Bezeichnung, Spalte in MPF ohne Präfix, Art, max. Länge / Einheit, Abschnitt)
 VEHICLE_FIELDS = [
     ("call_sign", "Funkrufname", "RUFNAME", "text", 30, "Einsatz"),
     ("crew", "Besatzung", "BESATZUNG", "int", None, "Einsatz"),
@@ -62,7 +62,7 @@ def clean_details(value):
             else:
                 text = str(raw).strip()
                 if size and len(text) > size:
-                    raise ValidationError(f"{label}: höchstens {size} Zeichen (wie in MP-FEUER).")
+                    raise ValidationError(f"{label}: höchstens {size} Zeichen (wie in MPF).")
                 cleaned[key] = text
         except (ValueError, InvalidOperation) as exc:
             raise ValidationError(f"{label}: „{raw}“ ist ungültig.") from exc

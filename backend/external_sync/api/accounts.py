@@ -1,4 +1,4 @@
-"""Benutzer & Rechte aus MP-FEUER: Vorschläge ansehen, Konto anlegen/verknüpfen, Rechte freigeben (Phase G)."""
+"""Benutzer & Rechte aus MPF: Vorschläge ansehen, Konto anlegen/verknüpfen, Rechte freigeben (Phase G)."""
 
 from django.contrib.auth import get_user_model
 from django.db.models import Q
@@ -10,8 +10,8 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from external_sync.models import ExternalAccount
-from external_sync.mp_feuer.accounts import approve, diff, enforce
-from external_sync.mp_feuer.apply import ApplyError
+from external_sync.mpf.accounts import approve, diff, enforce
+from external_sync.mpf.apply import ApplyError
 from members.models import Member
 
 User = get_user_model()
@@ -149,7 +149,7 @@ class ExternalAccountViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, v
         if user is None or not account.approved_at:
             raise ValidationError({"detail": "Erst Rechte freigeben und ein Konto verknüpfen."})
         if not account.is_active_source:
-            raise ValidationError({"detail": "Das Konto ist in MP-FEUER gesperrt."})
+            raise ValidationError({"detail": "Das Konto ist in MPF gesperrt."})
         if not user.email:
             raise ValidationError({"detail": "Für die Einladung wird eine E-Mail-Adresse benötigt."})
         if not user.is_active:
@@ -162,7 +162,7 @@ class ExternalAccountViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, v
 
     @action(detail=True, methods=["post"])
     def revoke(self, request, pk=None):
-        """Freigabe zurückziehen: Rollen aus MP-FEUER sofort entziehen (das Konto selbst bleibt)."""
+        """Freigabe zurückziehen: Rollen aus MPF sofort entziehen (das Konto selbst bleibt)."""
         account = self.get_object()
         account.approved_rights = {}
         account.approved_at = None

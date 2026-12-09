@@ -1,6 +1,6 @@
 <template>
   <div class="area">
-    <OverviewHeader title="Geräte & PSA" subtitle="Einzelstücke mit Nummer, Zuteilung und Prüfpflicht – abgeglichen mit MP-FEUER">
+    <OverviewHeader title="Geräte & PSA" subtitle="Einzelstücke mit Nummer, Zuteilung und Prüfpflicht – abgeglichen mit MPF">
       <template #actions>
         <Button
           v-if="canInspect"

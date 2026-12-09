@@ -1,4 +1,4 @@
-"""Stammdaten: Prüfarten je Gerätegruppe mit Intervall und Prüfvorlage (MP-FEUER ``PAR_PRUEF`` + ``PAR_PRUEF_WERTE_L2``)."""
+"""Stammdaten: Prüfarten je Gerätegruppe mit Intervall und Prüfvorlage (MPF ``PAR_PRUEF`` + ``PAR_PRUEF_WERTE_L2``)."""
 
 from django.db.models import Count, Q
 from rest_framework import serializers, viewsets
@@ -9,7 +9,7 @@ from equipment.api import permissions as rights
 from equipment.models import Asset, EquipmentGroup, InspectionType
 
 KINDS = {"numeric", "boolean", "text"}
-# Längen in MP-FEUER (PAR_PRUEF_KURZ / _LANG)
+# Längen in MPF (PAR_PRUEF_KURZ / _LANG)
 CODE_MAX, NAME_MAX = 10, 40
 
 
@@ -81,7 +81,7 @@ class InspectionTypeEditSerializer(serializers.ModelSerializer):
         if not value:
             raise ValidationError("Kurzname fehlt.")
         if len(value) > CODE_MAX:
-            raise ValidationError(f"Höchstens {CODE_MAX} Zeichen (wie in MP-FEUER).")
+            raise ValidationError(f"Höchstens {CODE_MAX} Zeichen (wie in MPF).")
         return value
 
     def validate_name(self, value):
@@ -89,7 +89,7 @@ class InspectionTypeEditSerializer(serializers.ModelSerializer):
         if not value:
             raise ValidationError("Bezeichnung fehlt.")
         if len(value) > NAME_MAX:
-            raise ValidationError(f"Höchstens {NAME_MAX} Zeichen (wie in MP-FEUER).")
+            raise ValidationError(f"Höchstens {NAME_MAX} Zeichen (wie in MPF).")
         return value
 
     def validate_checklist(self, value):

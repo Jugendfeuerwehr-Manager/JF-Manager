@@ -877,13 +877,13 @@ class SpondExternalSyncProvider(BaseExternalSyncProvider):
         return stats
 
 
-class MpFeuerExternalSyncProvider(BaseExternalSyncProvider):
-    """MP-FEUER synchronisiert live über den Connector bei der Wehr; es gibt keinen serverseitigen Lauf."""
+class MpfExternalSyncProvider(BaseExternalSyncProvider):
+    """MPF synchronisiert live über den Connector bei der Wehr; es gibt keinen serverseitigen Lauf."""
 
     ONLINE_WINDOW = timezone.timedelta(minutes=2)
 
     def __init__(self):
-        super().__init__(key="mp_feuer")
+        super().__init__(key="mpf")
 
     def test_connection(self, job):
         recent = timezone.now() - self.ONLINE_WINDOW
@@ -898,13 +898,13 @@ class MpFeuerExternalSyncProvider(BaseExternalSyncProvider):
         }
 
     def run(self, job, triggered_by):
-        raise ProviderNotImplementedError("MP-FEUER synchronisiert live über den Connector; kein manueller Lauf.")
+        raise ProviderNotImplementedError("MPF synchronisiert live über den Connector; kein manueller Lauf.")
 
 
 PROVIDERS = {
     "spond": SpondExternalSyncProvider(),
     "hi_org": BaseExternalSyncProvider(key="hi_org"),
-    "mp_feuer": MpFeuerExternalSyncProvider(),
+    "mpf": MpfExternalSyncProvider(),
 }
 
 

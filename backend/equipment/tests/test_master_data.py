@@ -10,7 +10,7 @@ from rest_framework.test import APIClient
 from departments.models import Department, UserDepartmentRole
 from equipment.models import Asset, EquipmentGroup, GroupAccess
 from external_sync.models import SyncBinding, SyncJob, SyncOutboxEvent
-from external_sync.mp_feuer.apply import _bind
+from external_sync.mpf.apply import _bind
 from members.models import Member
 
 User = get_user_model()
@@ -144,7 +144,7 @@ class MasterDataTests(TestCase):
 
 class MasterDataOutboxTests(TestCase):
     def setUp(self):
-        self.job = SyncJob.objects.create(name="MPF", provider=SyncJob.Provider.MP_FEUER)
+        self.job = SyncJob.objects.create(name="MPF", provider=SyncJob.Provider.MPF)
         self.department = Department.objects.create(name="Einsatz", code="einsatz")
         self.local = Department.objects.create(name="Nur JFM", code="lokal")
         _bind(self.job, SyncBinding.ObjectType.DEPARTMENT, "PER:ABT-1", self.department)

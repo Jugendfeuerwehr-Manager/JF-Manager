@@ -1,4 +1,4 @@
-"""MP-FEUER-Benutzer und ihre Rechte im JF Manager (Phase G).
+"""MPF-Benutzer und ihre Rechte im JF Manager (Phase G).
 
 Ablauf:
 
@@ -8,7 +8,7 @@ Ablauf:
    Gerätegruppen beschränkt (``rights_map``).
 3. Eine Person mit ``departments.can_assign_roles`` gibt den Vorschlag frei (ggf. ohne sensible Rechte) und legt
    dabei das JF-Manager-Konto an oder verknüpft ein vorhandenes. Erst dann entstehen Rollen.
-4. Spätere Änderungen in MP-FEUER: Erweiterungen warten auf eine neue Freigabe, Einschränkungen und Sperren wirken
+4. Spätere Änderungen in MPF: Erweiterungen warten auf eine neue Freigabe, Einschränkungen und Sperren wirken
    sofort (wirksam ist immer die Schnittmenge aus Freigabe und aktuellem Vorschlag).
 
 Rollen: je Konto und Abteilung eine eigene Django-Gruppe ``mpf_rights__<konto>__<abteilung>`` mit genau den
@@ -52,7 +52,7 @@ def _hash(data):
 
 
 def apply_accounts(job, items):
-    """Konten aus MP-FEUER übernehmen bzw. aktualisieren; Einschränkungen sofort anwenden."""
+    """Konten aus MPF übernehmen bzw. aktualisieren; Einschränkungen sofort anwenden."""
     results = []
     for item in items:
         external_id = str(item.get("external_id") or "")
@@ -89,7 +89,7 @@ def apply_accounts(job, items):
 
 
 def delete_account(job, external_id):
-    """In MP-FEUER gelöscht: Rollen aus dieser Quelle sofort entziehen, Konto als inaktiv markieren."""
+    """In MPF gelöscht: Rollen aus dieser Quelle sofort entziehen, Konto als inaktiv markieren."""
     account = ExternalAccount.objects.filter(job=job, external_id=external_id).first()
     if account is None:
         return {"status": "unknown"}
@@ -130,7 +130,7 @@ def proposal(account):
         if translation.can_assign_roles:
             result["organization"]["sensitive"] = ["departments.can_assign_roles"]
         for kind in translation.kinds():
-            # Nur Abteilungen, deren Modul in MP-FEUER freigeschaltet ist (BEN_ABT), sofern Angaben vorliegen.
+            # Nur Abteilungen, deren Modul in MPF freigeschaltet ist (BEN_ABT), sofern Angaben vorliegen.
             department = _department_for(account.job, kind, abt_id)
             if department is None:
                 continue
@@ -239,7 +239,7 @@ def approve(account, approver, *, include_sensitive=(), user=None, create_user=N
         raise ApplyError("Entweder ein vorhandenes Konto verknüpfen oder ein neues anlegen.")
     if user is not None:
         if ExternalAccount.objects.filter(user=user).exclude(pk=account.pk).exists():
-            raise ApplyError("Dieses Konto ist bereits mit einem anderen MP-FEUER-Benutzer verknüpft.")
+            raise ApplyError("Dieses Konto ist bereits mit einem anderen MPF-Benutzer verknüpft.")
         if user.pk == approver.pk:
             raise ApplyError("Eigene Rechte können nicht selbst freigegeben werden.")
         account.user = user
@@ -281,7 +281,7 @@ def _create_user(account, data):
         email=str(data.get("email") or account.email or "").strip(),
         is_active=False,  # erst mit der Einladung aktiv
     )
-    user.set_unusable_password()  # Passwörter aus MP-FEUER werden nie übernommen
+    user.set_unusable_password()  # Passwörter aus MPF werden nie übernommen
     user.save()
     return user
 
@@ -293,7 +293,7 @@ def enforce(account):
         return
     effective = _effective(account.approved_rights or {}, proposal(account)) if account.approved_at else None
     if effective is not None and effective != _normalized(account.approved_rights):
-        # Entzug in MP-FEUER schrumpft auch die Freigabe: kommt ein Recht später wieder, braucht es eine neue Freigabe.
+        # Entzug in MPF schrumpft auch die Freigabe: kommt ein Recht später wieder, braucht es eine neue Freigabe.
         account.approved_rights = effective
         account.save(update_fields=["approved_rights", "updated_at"])
     existing = RoleGrant.objects.filter(user=user, source=SOURCE, source_key=account.external_id)
@@ -355,8 +355,8 @@ def _role_group(account, department_id, permission_names, equipment):
         key=f"mpf_rights_{account.pk}_{suffix}",
         defaults={
             "group": group,
-            "name": f"MP-FEUER-Rechte {account}" + (f" ({department.name})" if department else " (Organisation)"),
-            "description": "Aus MP-FEUER übernommen und freigegeben; wird beim Abgleich angepasst (Einschränkungen sofort).",
+            "name": f"MPF-Rechte {account}" + (f" ({department.name})" if department else " (Organisation)"),
+            "description": "Aus MPF übernommen und freigegeben; wird beim Abgleich angepasst (Einschränkungen sofort).",
             "scope": RoleTemplate.Scope.ORGANIZATION if department_id is None else RoleTemplate.Scope.DEPARTMENT,
         },
     )

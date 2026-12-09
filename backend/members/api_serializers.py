@@ -373,7 +373,7 @@ class EventSerializer(serializers.ModelSerializer):
                 ).values_list("object_id", flat=True)
             }
             self.context["_synced_event_ids"] = cache
-        return "MP-FEUER" if obj.pk in cache else None
+        return "MPF" if obj.pk in cache else None
 
     def validate(self, attrs):
         attrs = super().validate(attrs)

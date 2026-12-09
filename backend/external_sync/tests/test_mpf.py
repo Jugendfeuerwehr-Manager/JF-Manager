@@ -17,10 +17,10 @@ from rest_framework.test import APIClient
 
 from departments.models import Department, UserDepartmentRole
 from external_sync.models import ConnectorDevice, EnrollmentToken, SyncBinding, SyncJob, SyncOutboxEvent
-from external_sync.mp_feuer.apply import ApplyError, apply_delete, apply_upsert, ensure_department, snapshot
-from external_sync.mp_feuer.enrollment import EnrollmentError, create_enrollment_token, enroll
-from external_sync.mp_feuer.gateway_auth import ConnectorCertMiddleware, _cert_from_scope, _device_for_cert
-from external_sync.mp_feuer.origin import sync_origin
+from external_sync.mpf.apply import ApplyError, apply_delete, apply_upsert, ensure_department, snapshot
+from external_sync.mpf.enrollment import EnrollmentError, create_enrollment_token, enroll
+from external_sync.mpf.gateway_auth import ConnectorCertMiddleware, _cert_from_scope, _device_for_cert
+from external_sync.mpf.origin import sync_origin
 from members.models import Member
 
 User = get_user_model()
@@ -64,7 +64,7 @@ def make_csr():
 
 
 def make_job(**kwargs):
-    return SyncJob.objects.create(name="MPF", provider=SyncJob.Provider.MP_FEUER, **kwargs)
+    return SyncJob.objects.create(name="MPF", provider=SyncJob.Provider.MPF, **kwargs)
 
 
 @override_settings(CONNECTOR_CA_DIR=_CA_DIR)
@@ -103,7 +103,7 @@ class EnrollmentTests(TestCase):
         record.refresh_from_db()
         self.assertIsNone(record.used_at)
 
-    def test_token_only_for_mp_feuer_jobs(self):
+    def test_token_only_for_mpf_jobs(self):
         spond = SyncJob.objects.create(name="Spond", provider=SyncJob.Provider.SPOND)
         with self.assertRaises(EnrollmentError):
             create_enrollment_token(spond)
@@ -387,7 +387,7 @@ class ConsumerTests(TestCase):
         from channels.routing import URLRouter
         from django.urls import path
 
-        from external_sync.mp_feuer.consumer import ConnectorConsumer
+        from external_sync.mpf.consumer import ConnectorConsumer
 
         app = ConnectorCertMiddleware(URLRouter([path("ws/connector/", ConnectorConsumer.as_asgi())]))
         return WebsocketCommunicator(app, "/ws/connector/", self.scope_ext if with_cert else {})

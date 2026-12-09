@@ -1,4 +1,4 @@
-"""Prüfeinträge öffnen und Dokumente an Prüfungen und Stücken (wie in MP-FEUER: ``<G>_DOKU`` an ``<G>_PRUEF``/``_STAMM``).
+"""Prüfeinträge öffnen und Dokumente an Prüfungen und Stücken (wie in MPF: ``<G>_DOKU`` an ``<G>_PRUEF``/``_STAMM``).
 
 Rechte wie am Stück: Ansehen mit dem Recht, Prüfungen zu sehen; hochladen/entfernen an Prüfungen mit dem Recht zu
 prüfen, am Stück mit dem Recht zu ändern - jeweils in Abteilung und Gerätegruppe des Stücks.

@@ -91,7 +91,7 @@ export interface InspectionDetail extends Inspection {
   may_attach: boolean
 }
 
-/** One check point of an inspection template (MP-FEUER PAR_PRUEF_WERTE_L2). */
+/** One check point of an inspection template (MPF PAR_PRUEF_WERTE_L2). */
 export interface ChecklistPoint {
   position: number
   label: string

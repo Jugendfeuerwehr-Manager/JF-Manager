@@ -1,6 +1,6 @@
 """Bekannte Auswahllisten: Anzeigename, Bereich, wo sie verwendet werden und (bei Geräten) welches Feld eines Stücks.
 
-Listen, die hier fehlen (neue in MP-FEUER), werden trotzdem gezeigt - mit ihrem Schlüssel als Namen.
+Listen, die hier fehlen (neue in MPF), werden trotzdem gezeigt - mit ihrem Schlüssel als Namen.
 """
 
 GROUPS = {
@@ -12,7 +12,7 @@ GROUPS = {
     "GEL": "Elektrogeräte",
     "GFU": "Funkgeräte",
 }
-# Spalte in MP-FEUER → Feld am Stück, Name, wo verwendet
+# Spalte in MPF → Feld am Stück, Name, wo verwendet
 ASSET_FIELDS = {
     "BEZEICHNUNG": ("name", "Bezeichnungen", "Neues Stück, Bearbeiten (Bezeichnung)"),
     "TYP": ("model", "Typen", "Neues Stück, Bearbeiten (Typ / Modell)"),
@@ -93,7 +93,7 @@ def asset_usage(key: str, values):
 
 
 def rename_on_assets(key: str, old: str, new: str) -> int:
-    """Umbenennen auch an allen Stücken (einzeln gespeichert, damit der Abgleich mit MP-FEUER mitläuft)."""
+    """Umbenennen auch an allen Stücken (einzeln gespeichert, damit der Abgleich mit MPF mitläuft)."""
     info = describe(key)
     if not info["asset_field"] or not old or old == new:
         return 0

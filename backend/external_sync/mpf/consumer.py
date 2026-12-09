@@ -1,4 +1,4 @@
-"""WSS-Consumer für den MP-FEUER-Connector (Protokoll siehe docs/domains/external-sync-mp-feuer.md).
+"""WSS-Consumer für den MPF-Connector (Protokoll siehe docs/domains/external-sync-mpf.md).
 
 Connector → Server: hello, status, request (ensure_department | apply | delete | bind | snapshot |
                    qualification_type | qualification | attachment | attachment_content |
@@ -180,8 +180,8 @@ class ConnectorConsumer(AsyncJsonWebsocketConsumer):
         if not self.device_id:
             await self.close(code=CLOSE_UNAUTHORIZED)
             return
-        if not await sync_to_async(module_enabled)("mp_feuer"):
-            await self.close(code=CLOSE_MODULE_OFF)  # Modul „MP-FEUER-Anbindung“ in den Einstellungen aus
+        if not await sync_to_async(module_enabled)("mpf"):
+            await self.close(code=CLOSE_MODULE_OFF)  # Modul „MPF-Anbindung“ in den Einstellungen aus
             return
         device = await sync_to_async(_load_device)(self.device_id)
         self.job_id = device.job_id

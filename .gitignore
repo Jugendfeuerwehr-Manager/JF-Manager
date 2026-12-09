@@ -179,5 +179,5 @@ backend/dump.rdb
 /.docs-build/
 /.venv-docs/
 
-# MP-FEUER-Connector: CA-Schlüssel nie einchecken
+# MPF-Connector: CA-Schlüssel nie einchecken
 backend/connector_ca/

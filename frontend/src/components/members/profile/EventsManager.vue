@@ -412,7 +412,7 @@ const formatDate = (dateString: string): string => {
 }
 
 /**
- * Ranks replace each other, but MP-FEUER rarely closes the old one: an open rank ends when the next rank starts.
+ * Ranks replace each other, but MPF rarely closes the old one: an open rank ends when the next rank starts.
  * Map of event id → derived end date (ISO), and the id of the current rank.
  */
 const rankPeriods = computed(() => {

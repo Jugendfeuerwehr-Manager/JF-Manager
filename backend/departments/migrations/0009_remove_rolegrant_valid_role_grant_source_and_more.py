@@ -5,25 +5,28 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('auth', '0012_alter_user_first_name_max_length'),
-        ('departments', '0008_alter_department_kind'),
+        ("auth", "0012_alter_user_first_name_max_length"),
+        ("departments", "0008_alter_department_kind"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
         migrations.RemoveConstraint(
-            model_name='rolegrant',
-            name='valid_role_grant_source',
+            model_name="rolegrant",
+            name="valid_role_grant_source",
         ),
         migrations.AlterField(
-            model_name='rolegrant',
-            name='source',
-            field=models.CharField(choices=[('local', 'Lokal'), ('ldap', 'LDAP'), ('oidc', 'OIDC'), ('mpf', 'MP-FEUER')], max_length=10),
+            model_name="rolegrant",
+            name="source",
+            field=models.CharField(
+                choices=[("local", "Lokal"), ("ldap", "LDAP"), ("oidc", "OIDC"), ("mpf", "MPF")], max_length=10
+            ),
         ),
         migrations.AddConstraint(
-            model_name='rolegrant',
-            constraint=models.CheckConstraint(condition=models.Q(('source__in', ['local', 'ldap', 'oidc', 'mpf'])), name='valid_role_grant_source'),
+            model_name="rolegrant",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("source__in", ["local", "ldap", "oidc", "mpf"])), name="valid_role_grant_source"
+            ),
         ),
     ]

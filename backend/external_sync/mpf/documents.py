@@ -1,6 +1,6 @@
-"""Prüfungen und Dokumente zwischen MP-FEUER und JF Manager.
+"""Prüfungen und Dokumente zwischen MPF und JF Manager.
 
-PAR_PRUEF → QualificationType, PER_PRUEF → Qualification (Bestanden-Flag → ``passed``): Spiegel der MP-FEUER-Daten.
+PAR_PRUEF → QualificationType, PER_PRUEF → Qualification (Bestanden-Flag → ``passed``): Spiegel der MPF-Daten.
 Dokumente laufen in beide Richtungen: ``*_DOKU`` + DMS-Datei ↔ Attachment an der Qualification bzw. am Mitglied.
 Ein Upload im JF Manager an einem verknüpften Objekt wird als Ausgangsereignis gemeldet; der Connector holt den
 Inhalt (``attachment_content``) und legt ihn in der DMS-Ablage ab.
@@ -255,7 +255,7 @@ MIRROR_TYPES = (ObjectType.QUALIFICATION_TYPE, ObjectType.QUALIFICATION, ObjectT
 
 
 def delete_mirror(job, object_type, external_id):
-    """In MP-FEUER gelöscht: Prüfung/Anhang im JF Manager entfernen; Prüfarten bleiben (Historie)."""
+    """In MPF gelöscht: Prüfung/Anhang im JF Manager entfernen; Prüfarten bleiben (Historie)."""
     with sync_origin(job.pk), transaction.atomic():
         binding = find_binding(job, object_type, external_id)
         if binding is None:

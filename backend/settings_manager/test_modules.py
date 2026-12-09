@@ -44,7 +44,7 @@ class ModuleSwitchTests(TestCase):
         self.assertEqual(user_client.get("/api/v1/equipment/overview/").status_code, 404)
         self.assertFalse(user_client.get("/api/v1/settings/client-defaults/").data["modules"]["equipment"])
         # Other modules stay untouched.
-        self.assertTrue(user_client.get("/api/v1/settings/client-defaults/").data["modules"]["mp_feuer"])
+        self.assertTrue(user_client.get("/api/v1/settings/client-defaults/").data["modules"]["mpf"])
         self.assertNotEqual(user_client.get("/api/v1/members/").status_code, 404)
 
         self.switch(equipment=True)

@@ -6,7 +6,7 @@
       <div class="head">
         <div>
           <h2 id="rooms-title">Geräteräume</h2>
-          <p class="muted">Wo Stücke liegen, die weder an eine Person ausgegeben noch auf einem Fahrzeug verladen sind. Der Raum steht in MP-FEUER als „Standort“.</p>
+          <p class="muted">Wo Stücke liegen, die weder an eine Person ausgegeben noch auf einem Fahrzeug verladen sind. Der Raum steht in MPF als „Standort“.</p>
         </div>
       </div>
 
@@ -50,7 +50,7 @@
 
         <div v-if="data.unlisted.length" class="unlisted">
           <h3>Standorte ohne Raum</h3>
-          <p class="muted">Diese Standorte stehen nur als Text an Stücken (z. B. aus MP-FEUER). Als Raum übernommen, lassen sie sich pflegen und auswählen.</p>
+          <p class="muted">Diese Standorte stehen nur als Text an Stücken (z. B. aus MPF). Als Raum übernommen, lassen sie sich pflegen und auswählen.</p>
           <ul class="rooms">
             <li v-for="item in data.unlisted" :key="item.name" class="room">
               <i class="pi pi-map-marker room__icon" aria-hidden="true"></i>

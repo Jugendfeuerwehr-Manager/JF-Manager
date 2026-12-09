@@ -15,7 +15,7 @@ from jf_manager_backend.encrypted_fields import StrictEncryptedCharField
 
 
 class EquipmentGroup(models.Model):
-    """Gerätegruppe (in MP-FEUER ein Modul: KLD, GAS, GSO, …)."""
+    """Gerätegruppe (in MPF ein Modul: KLD, GAS, GSO, …)."""
 
     class Kind(models.TextChoices):
         PSA = "psa", "Persönliche Schutzausrüstung"
@@ -40,7 +40,7 @@ class StorageRoom(models.Model):
     """Geräteraum (z. B. „Atemschutzwerkstatt“, „Lager OG Regal 3“) - Stammdaten des JF Managers.
 
     Ein eingelagertes Stück trägt den Raumnamen als Standort (``Asset.location``); so kommt er unverändert als
-    ``<G>_STANDORT`` nach MP-FEUER (dort höchstens 30 Zeichen). Umbenennen zieht den Standort aller Stücke nach.
+    ``<G>_STANDORT`` nach MPF (dort höchstens 30 Zeichen). Umbenennen zieht den Standort aller Stücke nach.
     """
 
     name = models.CharField(max_length=30, unique=True, verbose_name="Name")
@@ -57,7 +57,7 @@ class StorageRoom(models.Model):
 
 
 class GroupAccess(models.Model):
-    """Beschränkt eine Rolle (Django-Gruppe) auf einzelne Gerätegruppen - wie die Modulrechte in MP-FEUER.
+    """Beschränkt eine Rolle (Django-Gruppe) auf einzelne Gerätegruppen - wie die Modulrechte in MPF.
 
     Hat eine Rolle keinen Eintrag, gelten ihre Geräterechte für alle Gerätegruppen. Hat sie Einträge, gelten sie nur
     für die gelisteten Gruppen, jeweils bis zur angegebenen Stufe (ansehen < prüfen < verwalten). Rechte mehrerer
@@ -87,7 +87,7 @@ class GroupAccess(models.Model):
 
 
 class InspectionType(models.Model):
-    """Prüfart einer Gerätegruppe (MP-FEUER ``PAR_PRUEF``) mit optionalem Intervall."""
+    """Prüfart einer Gerätegruppe (MPF ``PAR_PRUEF``) mit optionalem Intervall."""
 
     class Unit(models.TextChoices):
         DAY = "day", "Tag(e)"
@@ -110,7 +110,7 @@ class InspectionType(models.Model):
     interval_unit = models.CharField(
         max_length=5, choices=Unit.choices, blank=True, default="", verbose_name="Intervall-Einheit"
     )
-    # Prüfvorlage (MP-FEUER PAR_PRUEF_WERTE_L2): [{"position", "label", "kind": numeric|boolean|text, "unit",
+    # Prüfvorlage (MPF PAR_PRUEF_WERTE_L2): [{"position", "label", "kind": numeric|boolean|text, "unit",
     # "min", "max", "decimals"}]
     checklist = models.JSONField(default=list, blank=True, verbose_name="Prüfpunkte")
 
@@ -199,9 +199,9 @@ class Asset(models.Model):
     notes = models.TextField(blank=True, default="", verbose_name="Bemerkung")
     # Fahrzeugdaten (Funkrufname, Fahrgestell, Maße …) - siehe equipment.vehicle_fields
     details = models.JSONField(default=dict, blank=True, verbose_name="Weitere Daten")
-    # Tank-PIN (MP-FEUER FZG_TANKPIN): verschlüsselt gespeichert, nur für Berechtigte und nur auf Abruf sichtbar
+    # Tank-PIN (MPF FZG_TANKPIN): verschlüsselt gespeichert, nur für Berechtigte und nur auf Abruf sichtbar
     fuel_pin = StrictEncryptedCharField(max_length=10, blank=True, default="", verbose_name="Tank-PIN")
-    # Neuanlage „wie Stück X“: Vorlage (auch für die Übernahme der MP-FEUER-Merkmale beim Anlegen dort)
+    # Neuanlage „wie Stück X“: Vorlage (auch für die Übernahme der MPF-Merkmale beim Anlegen dort)
     copied_from = models.ForeignKey(
         "self", on_delete=models.SET_NULL, null=True, blank=True, related_name="+", verbose_name="Angelegt wie"
     )
@@ -280,7 +280,7 @@ class AssetInspection(models.Model):
     performed_by = models.CharField(max_length=60, blank=True, default="", verbose_name="Geprüft von")
     place = models.CharField(max_length=100, blank=True, default="", verbose_name="Prüfstelle")
     notes = models.TextField(blank=True, default="", verbose_name="Bemerkung")
-    # Messwerte (MP-FEUER *_PRUEF_WERTE_L2): [{"position", "label", "kind", "unit", "min", "max", "value", "ok"}]
+    # Messwerte (MPF *_PRUEF_WERTE_L2): [{"position", "label", "kind", "unit", "min", "max", "value", "ok"}]
     measurements = models.JSONField(default=list, blank=True, verbose_name="Messwerte")
     report = models.ForeignKey(
         InspectionReport,

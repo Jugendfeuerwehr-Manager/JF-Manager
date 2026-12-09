@@ -1,6 +1,6 @@
-"""MP-FEUER-Zugriffsrechte → JF-Manager-Rechte (Phase G).
+"""MPF-Zugriffsrechte → JF-Manager-Rechte (Phase G).
 
-MP-FEUER speichert je Benutzer, Abteilung, Modul und Bereich ein Recht (``BEN_RECHT``): 0 = kein, 1 = lesen,
+MPF speichert je Benutzer, Abteilung, Modul und Bereich ein Recht (``BEN_RECHT``): 0 = kein, 1 = lesen,
 2 = voll. Module sind Programmbereiche (``PER`` Personal, ``KLD`` Kleidung, ``GAS`` Atemschutz, ``UPE`` Übungen …),
 Bereiche die Reiter bzw. Aktionen (``BASIS``, ``NEU``, ``LOESCHEN``, ``PRUEF`` …).
 
@@ -41,7 +41,7 @@ LATER = {
     "GHR": "Hydranten-Geräte",
     "GMP": "Medizinprodukte",
     "EVT": "Ereignisse",
-    # Programmfunktionen des MP-FEUER-Clients ohne Datenbezug: entfallen im JF Manager
+    # Programmfunktionen des MPF-Clients ohne Datenbezug: entfallen im JF Manager
     "DTP": "Desktop (Programmfunktion, entfällt)",
     "IDT": "Infoterminal (Programmfunktion, entfällt)",
     "PMT": "Programm-Mitteilungen (entfällt)",
@@ -79,7 +79,7 @@ PERSON_AREAS = {
         ),
         False,
     ),
-    # Prüfungen sind in MP-FEUER u. a. G26/Belastungsübung → Gesundheitsdaten
+    # Prüfungen sind in MPF u. a. G26/Belastungsübung → Gesundheitsdaten
     "PRUEF": (
         ("qualifications.view_qualification", "qualifications.view_qualificationtype", "members.view_member_health"),
         (
@@ -196,10 +196,10 @@ def _areas_from_rights(rights):
 
 
 def translate(rights, *, is_admin=False, modules_with_access=None):
-    """MP-FEUER-Rechte eines Benutzers in einer Abteilung übersetzen.
+    """MPF-Rechte eines Benutzers in einer Abteilung übersetzen.
 
     ``rights``: ``[(modul, bereich, recht)]`` aus ``BEN_RECHT``.
-    ``is_admin``: ``BEN_ADMIN`` - in MP-FEUER alle Rechte; hier als volle Rechte der freigeschalteten Module
+    ``is_admin``: ``BEN_ADMIN`` - in MPF alle Rechte; hier als volle Rechte der freigeschalteten Module
     vorgeschlagen (``modules_with_access`` aus ``BEN_ABT``), nie als Superuser.
     """
     by_module = _areas_from_rights(rights)

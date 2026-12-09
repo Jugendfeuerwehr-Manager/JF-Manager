@@ -5,7 +5,7 @@ from rest_framework.throttling import AnonRateThrottle
 from rest_framework.views import APIView
 
 from external_sync.models import ConnectorDevice
-from external_sync.mp_feuer.enrollment import EnrollmentError, enroll
+from external_sync.mpf.enrollment import EnrollmentError, enroll
 
 
 class ConnectorEnrollThrottle(AnonRateThrottle):

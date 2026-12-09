@@ -1,5 +1,5 @@
 """Change-Capture: Änderungen an Mitgliedern, Eltern, Gruppen und Abteilungen werden nach dem Commit
-als ``SyncOutboxEvent`` für jeden aktiven MP-FEUER-Job abgelegt, in dessen Geltungsbereich sie liegen.
+als ``SyncOutboxEvent`` für jeden aktiven MPF-Job abgelegt, in dessen Geltungsbereich sie liegen.
 
 Änderungen, die der Connector selbst anwendet (``sync_origin``), werden nicht erfasst.
 """
@@ -24,7 +24,7 @@ TYPE_BY_MODEL = {model: object_type for object_type, model in MODEL_BY_TYPE.item
 
 
 def _active_jobs():
-    return list(SyncJob.objects.filter(provider=SyncJob.Provider.MP_FEUER, enabled=True))
+    return list(SyncJob.objects.filter(provider=SyncJob.Provider.MPF, enabled=True))
 
 
 def _department_ids(job):
@@ -48,7 +48,7 @@ def _in_scope(job, object_type, obj, external_id):
         from .documents import attachment_owner
 
         return attachment_owner(job, obj) is not None
-    if object_type == ObjectType.ASSET:  # neu im JF Manager angelegt (Phase H): in MP-FEUER anlegen
+    if object_type == ObjectType.ASSET:  # neu im JF Manager angelegt (Phase H): in MPF anlegen
         from .equipment import asset_in_scope
 
         return asset_in_scope(job, obj)
@@ -64,7 +64,7 @@ def _in_scope(job, object_type, obj, external_id):
         from .records import event_in_scope
 
         return event_in_scope(job, obj)
-    if object_type == ObjectType.INSPECTION_TYPE:  # Stammdaten (Phase H): neue Prüfarten in MP-FEUER anlegen
+    if object_type == ObjectType.INSPECTION_TYPE:  # Stammdaten (Phase H): neue Prüfarten in MPF anlegen
         from .catalogs import inspection_type_in_scope
 
         return inspection_type_in_scope(job, obj)
@@ -155,11 +155,11 @@ def _model_deleted(sender, instance, **kwargs):
 
 
 for _model in (Member, Parent, Group, Department):
-    post_save.connect(_model_saved, sender=_model, dispatch_uid=f"mp_feuer_save_{_model.__name__}")
-    post_delete.connect(_model_deleted, sender=_model, dispatch_uid=f"mp_feuer_delete_{_model.__name__}")
+    post_save.connect(_model_saved, sender=_model, dispatch_uid=f"mpf_save_{_model.__name__}")
+    post_delete.connect(_model_deleted, sender=_model, dispatch_uid=f"mpf_delete_{_model.__name__}")
 
 
-@receiver(m2m_changed, sender=Member.departments.through, dispatch_uid="mp_feuer_member_departments")
+@receiver(m2m_changed, sender=Member.departments.through, dispatch_uid="mpf_member_departments")
 def _member_departments_changed(sender, instance, action, reverse, pk_set, **kwargs):
     if action not in {"post_add", "post_remove", "post_clear"}:
         return
@@ -171,7 +171,7 @@ def _member_departments_changed(sender, instance, action, reverse, pk_set, **kwa
 
 
 def _special_task_changed(sender, instance, raw=False, **kwargs):
-    """Sonderaufgaben sind in MP-FEUER die Funktionen der Person: als Änderung des Mitglieds melden."""
+    """Sonderaufgaben sind in MPF die Funktionen der Person: als Änderung des Mitglieds melden."""
     if raw or not instance.member_id:
         return
     _queue(ObjectType.MEMBER, instance.member_id)
@@ -180,8 +180,8 @@ def _special_task_changed(sender, instance, raw=False, **kwargs):
 def _connect_special_tasks():
     from qualifications.models import SpecialTask
 
-    post_save.connect(_special_task_changed, sender=SpecialTask, dispatch_uid="mp_feuer_special_task_save")
-    post_delete.connect(_special_task_changed, sender=SpecialTask, dispatch_uid="mp_feuer_special_task_delete")
+    post_save.connect(_special_task_changed, sender=SpecialTask, dispatch_uid="mpf_special_task_save")
+    post_delete.connect(_special_task_changed, sender=SpecialTask, dispatch_uid="mpf_special_task_delete")
 
 
 _connect_special_tasks()
@@ -207,13 +207,13 @@ def _service_leaders_changed(sender, instance, action, reverse, pk_set, **kwargs
 def _connect_services():
     from servicebook.models import Attendance, Service, StaffAttendance
 
-    post_save.connect(_model_saved, sender=Service, dispatch_uid="mp_feuer_save_Service")
-    post_delete.connect(_model_deleted, sender=Service, dispatch_uid="mp_feuer_delete_Service")
+    post_save.connect(_model_saved, sender=Service, dispatch_uid="mpf_save_Service")
+    post_delete.connect(_model_deleted, sender=Service, dispatch_uid="mpf_delete_Service")
     for model in (Attendance, StaffAttendance):
-        post_save.connect(_service_part_changed, sender=model, dispatch_uid=f"mp_feuer_save_{model.__name__}")
-        post_delete.connect(_service_part_changed, sender=model, dispatch_uid=f"mp_feuer_delete_{model.__name__}")
+        post_save.connect(_service_part_changed, sender=model, dispatch_uid=f"mpf_save_{model.__name__}")
+        post_delete.connect(_service_part_changed, sender=model, dispatch_uid=f"mpf_delete_{model.__name__}")
     m2m_changed.connect(
-        _service_leaders_changed, sender=Service.operations_manager.through, dispatch_uid="mp_feuer_service_leaders"
+        _service_leaders_changed, sender=Service.operations_manager.through, dispatch_uid="mpf_service_leaders"
     )
 
 
@@ -222,7 +222,7 @@ _connect_services()
 
 def _attachment_deleted(sender, instance, **kwargs):
     """Nur gezielt gelöschte Anhänge melden: verschwindet der Besitzer mit (z. B. Prüfung gelöscht), bleibt das
-    Dokument in MP-FEUER an seiner Prüfung/Person hängen."""
+    Dokument in MPF an seiner Prüfung/Person hängen."""
     if current_sync_origin() is not None:
         return
     external = {}
@@ -242,26 +242,26 @@ def _attachment_deleted(sender, instance, **kwargs):
     transaction.on_commit(flush)
 
 
-# Dokumente: Upload/Änderung/Löschen im JF Manager → MP-FEUER-DMS (Phase C)
-post_save.connect(_model_saved, sender=Attachment, dispatch_uid="mp_feuer_save_Attachment")
-post_delete.connect(_attachment_deleted, sender=Attachment, dispatch_uid="mp_feuer_delete_Attachment")
+# Dokumente: Upload/Änderung/Löschen im JF Manager → MPF-DMS (Phase C)
+post_save.connect(_model_saved, sender=Attachment, dispatch_uid="mpf_save_Attachment")
+post_delete.connect(_attachment_deleted, sender=Attachment, dispatch_uid="mpf_delete_Attachment")
 
 
 def _connect_equipment():
-    """Geräte & PSA: Ausgabe/Rücknahme und Pflege im JF Manager → MP-FEUER (Phase D)."""
+    """Geräte & PSA: Ausgabe/Rücknahme und Pflege im JF Manager → MPF (Phase D)."""
     from equipment.models import Asset, AssetInspection
 
-    post_save.connect(_model_saved, sender=Asset, dispatch_uid="mp_feuer_save_Asset")
+    post_save.connect(_model_saved, sender=Asset, dispatch_uid="mpf_save_Asset")
     # Prüfung erfassen (Phase F): Ergebnis und Messwerte → <G>_PRUEF
-    post_save.connect(_model_saved, sender=AssetInspection, dispatch_uid="mp_feuer_save_AssetInspection")
+    post_save.connect(_model_saved, sender=AssetInspection, dispatch_uid="mpf_save_AssetInspection")
 
 
 _connect_equipment()
 
 
 def _record_deleted(sender, instance, **kwargs):
-    """Nachweis/Werdegang gezielt gelöscht → Zeile in MP-FEUER löschen. Wird das Mitglied selbst gelöscht
-    (Kaskade), bleibt MP-FEUER unverändert; dort wird die Person archiviert, nicht ihre Historie gelöscht."""
+    """Nachweis/Werdegang gezielt gelöscht → Zeile in MPF löschen. Wird das Mitglied selbst gelöscht
+    (Kaskade), bleibt MPF unverändert; dort wird die Person archiviert, nicht ihre Historie gelöscht."""
     if current_sync_origin() is not None:
         return
     object_type = TYPE_BY_MODEL[sender]
@@ -282,32 +282,32 @@ def _record_deleted(sender, instance, **kwargs):
 
 
 def _connect_records():
-    """Lehrgänge, Leistungsabzeichen, Prüfungen und Werdegang im JF Manager pflegen → MP-FEUER."""
+    """Lehrgänge, Leistungsabzeichen, Prüfungen und Werdegang im JF Manager pflegen → MPF."""
     from members.models import Event
     from qualifications.models import Qualification
 
     for model in (Qualification, Event):
-        post_save.connect(_model_saved, sender=model, dispatch_uid=f"mp_feuer_save_{model.__name__}")
-        post_delete.connect(_record_deleted, sender=model, dispatch_uid=f"mp_feuer_delete_{model.__name__}")
+        post_save.connect(_model_saved, sender=model, dispatch_uid=f"mpf_save_{model.__name__}")
+        post_delete.connect(_record_deleted, sender=model, dispatch_uid=f"mpf_delete_{model.__name__}")
 
 
 _connect_records()
 
 
 def _connect_catalogs():
-    """Stammdaten (Phase H): Prüfarten und Auswahllisten im JF Manager pflegen → MP-FEUER."""
+    """Stammdaten (Phase H): Prüfarten und Auswahllisten im JF Manager pflegen → MPF."""
     from catalogs.models import ValueListEntry
     from equipment.models import InspectionType
 
     for model in (InspectionType, ValueListEntry):
-        post_save.connect(_model_saved, sender=model, dispatch_uid=f"mp_feuer_save_{model.__name__}")
-        post_delete.connect(_model_deleted, sender=model, dispatch_uid=f"mp_feuer_delete_{model.__name__}")
+        post_save.connect(_model_saved, sender=model, dispatch_uid=f"mpf_save_{model.__name__}")
+        post_delete.connect(_model_deleted, sender=model, dispatch_uid=f"mpf_delete_{model.__name__}")
 
 
 _connect_catalogs()
 
 
-@receiver(m2m_changed, sender=Parent.children.through, dispatch_uid="mp_feuer_parent_children")
+@receiver(m2m_changed, sender=Parent.children.through, dispatch_uid="mpf_parent_children")
 def _parent_children_changed(sender, instance, action, reverse, pk_set, **kwargs):
     if action not in {"post_add", "post_remove", "post_clear"}:
         return

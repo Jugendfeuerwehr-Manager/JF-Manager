@@ -33,7 +33,7 @@
           <i class="pi pi-search" aria-hidden="true"></i>
           <input v-model="freeQuery" type="search" placeholder="Nummer, Barcode, Bezeichnung oder Größe" aria-label="Freie Stücke durchsuchen" @input="searchFreeSoon" />
         </label>
-        <p class="muted">Freie, einsatzbereite Schutzkleidung. Die Ausgabe wird auch in MP-FEUER eingetragen.</p>
+        <p class="muted">Freie, einsatzbereite Schutzkleidung. Die Ausgabe wird auch in MPF eingetragen.</p>
         <ul class="free">
           <li v-for="asset in free" :key="asset.id">
             <button type="button" class="free__item" :disabled="busy" @click="assign(asset)">

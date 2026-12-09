@@ -1,7 +1,7 @@
-"""Auswahllisten (``PAR_VORGABE``) und Prüfarten (``PAR_PRUEF``) zwischen MP-FEUER und JF Manager.
+"""Auswahllisten (``PAR_VORGABE``) und Prüfarten (``PAR_PRUEF``) zwischen MPF und JF Manager.
 
-MP-FEUER → JF Manager: ``value_lists`` (gebündelt), Löschungen über ``delete`` (Objekttyp ``value_list``).
-JF Manager → MP-FEUER: jede Änderung an einem Listenwert oder einer Prüfart als Ausgangsereignis; der Connector legt
+MPF → JF Manager: ``value_lists`` (gebündelt), Löschungen über ``delete`` (Objekttyp ``value_list``).
+JF Manager → MPF: jede Änderung an einem Listenwert oder einer Prüfart als Ausgangsereignis; der Connector legt
 neue Zeilen an und verknüpft sie (``bind``).
 """
 

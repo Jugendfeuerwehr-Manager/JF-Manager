@@ -7,4 +7,4 @@ class ExternalSyncConfig(AppConfig):
     verbose_name = "External Sync"
 
     def ready(self):
-        from external_sync.mp_feuer import signals  # noqa: F401  (registriert Change-Capture)
+        from external_sync.mpf import signals  # noqa: F401  (registriert Change-Capture)

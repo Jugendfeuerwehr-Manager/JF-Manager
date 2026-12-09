@@ -12,7 +12,7 @@ from equipment.inspections import evaluate
 from equipment.models import Asset, AssetInspection, EquipmentGroup, GroupAccess, InspectionType
 from equipment.services import recompute
 from external_sync.models import SyncBinding, SyncJob, SyncOutboxEvent
-from external_sync.mp_feuer.apply import _bind
+from external_sync.mpf.apply import _bind
 
 User = get_user_model()
 CHECKLIST = [
@@ -128,7 +128,7 @@ class InspectTests(TestCase):
 
 class InspectOutboxTests(TestCase):
     def setUp(self):
-        self.job = SyncJob.objects.create(name="MPF", provider=SyncJob.Provider.MP_FEUER)
+        self.job = SyncJob.objects.create(name="MPF", provider=SyncJob.Provider.MPF)
         self.gas = EquipmentGroup.objects.get(code="GAS")
         self.type = InspectionType.objects.create(group=self.gas, code="LU", name="Lungenautomat")
         self.asset = Asset.objects.create(group=self.gas, number="1", name="LA")
@@ -147,5 +147,5 @@ class InspectOutboxTests(TestCase):
         fields = event.payload["fields"]
         self.assertEqual(fields["asset_external_id"], "GAS_STAMM:A1")
         self.assertEqual(fields["type_external_id"], "PAR_PRUEF:T1")
-        self.assertEqual(fields["sign"], "JFM")  # Konto nicht mit MP-FEUER verknüpft
+        self.assertEqual(fields["sign"], "JFM")  # Konto nicht mit MPF verknüpft
         self.assertEqual(fields["result"], "passed")

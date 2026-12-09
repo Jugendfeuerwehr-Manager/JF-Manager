@@ -186,7 +186,7 @@ AUTH_USER_MODEL = "users.CustomUser"
 LOGIN_URL = "/admin/login/"
 
 WSGI_APPLICATION = "jf_manager_backend.wsgi.application"
-# Nur das Connector-Gateway (MP-FEUER) läuft über ASGI, siehe jf_manager_backend/asgi.py.
+# Nur das Connector-Gateway (MPF) läuft über ASGI, siehe jf_manager_backend/asgi.py.
 ASGI_APPLICATION = "jf_manager_backend.asgi.application"
 # CA für Connector-Gerätezertifikate; Verzeichnis nur für den Dienstbenutzer lesbar halten.
 CONNECTOR_CA_DIR = os.environ.get("CONNECTOR_CA_DIR", os.path.join(BASE_DIR, "connector_ca"))

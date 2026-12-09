@@ -13,8 +13,8 @@ get_asgi_application()  # initialisiert Django vor den Imports unten
 from channels.routing import ProtocolTypeRouter, URLRouter  # noqa: E402
 from django.urls import path  # noqa: E402
 
-from external_sync.mp_feuer.consumer import ConnectorConsumer  # noqa: E402
-from external_sync.mp_feuer.gateway_auth import ConnectorCertMiddleware  # noqa: E402
+from external_sync.mpf.consumer import ConnectorConsumer  # noqa: E402
+from external_sync.mpf.gateway_auth import ConnectorCertMiddleware  # noqa: E402
 
 
 async def _http_not_found(scope, receive, send):

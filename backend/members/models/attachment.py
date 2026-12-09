@@ -44,7 +44,7 @@ class Attachment(models.Model):
     )
     file_size = models.PositiveIntegerField(null=True, blank=True, verbose_name="Dateigröße (Bytes)")
     mime_type = models.CharField(max_length=100, blank=True, verbose_name="MIME-Typ")
-    # Sync mit externen Systemen (MP-FEUER-DMS): Inhalts-Hash für Dedup, Referenz der Quelle.
+    # Sync mit externen Systemen (MPF-DMS): Inhalts-Hash für Dedup, Referenz der Quelle.
     sha1 = models.CharField(max_length=40, blank=True, default="", db_default="", db_index=True, verbose_name="SHA-1")
     external_ref = models.CharField(
         max_length=255, blank=True, default="", db_default="", verbose_name="Externe Referenz"
@@ -60,8 +60,8 @@ class Attachment(models.Model):
 
             validate_upload(self.file)
             validate_owner_capacity(self.content_object, self.file, exclude_attachment=self.pk)
-            # Inhalts-Hash für Dedup und Abgleich mit Dokumentablagen (MP-FEUER-DMS).
-            digest = hashlib.sha1()  # Inhaltskennung wie in MP-FEUER, keine Sicherheitsfunktion
+            # Inhalts-Hash für Dedup und Abgleich mit Dokumentablagen (MPF-DMS).
+            digest = hashlib.sha1()  # Inhaltskennung wie in MPF, keine Sicherheitsfunktion
             self.file.seek(0)
             for chunk in self.file.chunks():
                 digest.update(chunk)

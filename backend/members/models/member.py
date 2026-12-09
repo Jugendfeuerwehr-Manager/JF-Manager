@@ -55,7 +55,7 @@ class Member(models.Model):
     )
     # Dienstgrad (Einsatzabteilung); frei, weil die Dienstgrade je Bundesland verschieden sind.
     rank = models.CharField(max_length=60, blank=True, default="", db_default="", verbose_name="Dienstgrad")
-    # Tauglichkeit (Einsatzabteilung, z. B. aus MP-FEUER); Gesundheitsdaten → nur mit members.view_member_health.
+    # Tauglichkeit (Einsatzabteilung, z. B. aus MPF); Gesundheitsdaten → nur mit members.view_member_health.
     fit_for_duty = models.BooleanField(null=True, blank=True, verbose_name="Einsatztauglich")
     fit_for_respiratory = models.BooleanField(null=True, blank=True, verbose_name="Atemschutztauglich")
     fit_for_exercise = models.BooleanField(null=True, blank=True, verbose_name="Übungstauglich")

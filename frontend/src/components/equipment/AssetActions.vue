@@ -58,7 +58,7 @@
           <span>Ausgegeben am</span>
           <InputText v-model="date" type="date" required />
         </label>
-        <p class="hint">Die Ausgabe wird auch in MP-FEUER eingetragen (inkl. Ausrüstungsliste der Person).</p>
+        <p class="hint">Die Ausgabe wird auch in MPF eingetragen (inkl. Ausrüstungsliste der Person).</p>
         <div class="assign__buttons">
           <Button label="Abbrechen" text severity="secondary" type="button" @click="assignOpen = false" />
           <Button label="Ausgeben" type="submit" :disabled="!person?.id" :loading="busy" />
@@ -142,7 +142,7 @@ const today = () => new Date().toISOString().slice(0, 10)
 const date = ref(today())
 const retireDate = ref(today())
 const reason = ref('')
-// Gründe aus der Auswahlliste der Gruppe (MP-FEUER <G>_AKTIV_GRUND), ergänzt um die üblichen
+// Gründe aus der Auswahlliste der Gruppe (MPF <G>_AKTIV_GRUND), ergänzt um die üblichen
 const reasonOptions = ref(['Alter', 'Defekt', 'Verschleiß', 'Verlust'])
 async function loadReasons() {
   const key = `${props.asset.group.code}_AKTIV_GRUND`

@@ -1,10 +1,10 @@
-"""Prüfung erfassen (Phase F) - Ablauf wie in MP-FEUER.
+"""Prüfung erfassen (Phase F) - Ablauf wie in MPF.
 
 * Gibt es für Stück und Prüfart einen geplanten Termin (offener Eintrag), wird **dieser** zum Ergebnis; sonst entsteht
-  ein neuer Eintrag. Den nächsten Termin legt MP-FEUER bzw. der Connector als neuen offenen Eintrag an; ohne
+  ein neuer Eintrag. Den nächsten Termin legt MPF bzw. der Connector als neuen offenen Eintrag an; ohne
   Synchronisation ergibt er sich aus dem Intervall (``services.next_due``).
 * Messwerte folgen der Prüfvorlage der Prüfart (Prüfpunkte mit Soll-Bereich); Abweichungen werden markiert.
-* Handzeichen: das MP-FEUER-Kürzel der prüfenden Person, wenn ihr Konto verknüpft ist (Phase G), sonst ihr Name.
+* Handzeichen: das MPF-Kürzel der prüfenden Person, wenn ihr Konto verknüpft ist (Phase G), sonst ihr Name.
 """
 
 from decimal import Decimal, InvalidOperation
@@ -54,7 +54,7 @@ def evaluate(checklist, values):
 
 
 def inspector_sign(user):
-    """Handzeichen für MP-FEUER (max. 5 Zeichen) bzw. Anzeigename im JF Manager."""
+    """Handzeichen für MPF (max. 5 Zeichen) bzw. Anzeigename im JF Manager."""
     account = getattr(user, "external_account", None) if user else None
     if account is not None and account.short_sign:
         return account.short_sign[:5]

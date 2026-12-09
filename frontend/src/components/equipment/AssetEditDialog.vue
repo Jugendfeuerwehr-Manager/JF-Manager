@@ -33,7 +33,7 @@
             <span>Bezeichnung <em aria-hidden="true">*</em></span>
             <InputText ref="nameInput" v-model="form.name" :maxlength="MPF_LIMITS.name" :invalid="!!errors.name" :list="`${formId}-name`" autocomplete="off" required />
             <small v-if="errors.name" class="error">{{ errors.name }}</small>
-            <small v-else-if="limitHint('name', form.name)" class="hint">{{ limitHint('name', form.name) }} Zeichen (MP-FEUER)</small>
+            <small v-else-if="limitHint('name', form.name)" class="hint">{{ limitHint('name', form.name) }} Zeichen (MPF)</small>
           </label>
           <label v-for="f in describeFields" :key="f.key" class="field">
             <span>{{ f.label }}</span>
@@ -136,7 +136,7 @@
           </div>
         </details>
       </template>
-      <!-- Vorschläge aus den Auswahllisten der Gerätegruppe (MP-FEUER-Vorgabelisten) -->
+      <!-- Vorschläge aus den Auswahllisten der Gerätegruppe (MPF-Vorgabelisten) -->
       <datalist v-for="(column, field) in LIST_COLUMN" :id="`${formId}-${field}`" :key="field">
         <option v-for="value in optionsFor(field, column)" :key="value" :value="value"></option>
       </datalist>
@@ -219,10 +219,10 @@ const moreOpen = computed(() => props.mode === 'edit' && Boolean(form.notes || f
 const header = computed(() =>
   props.mode === 'edit' ? `${source?.name ?? 'Stück'} bearbeiten` : props.mode === 'copy' ? 'Ähnliches Stück anlegen' : 'Neues Stück'
 )
-const syncNote = computed(() => (props.mode === 'edit' ? '' : 'Wird auch in MP-FEUER angelegt, sobald der Abgleich läuft.'))
+const syncNote = computed(() => (props.mode === 'edit' ? '' : 'Wird auch in MPF angelegt, sobald der Abgleich läuft.'))
 
 type TextKey = Extract<keyof AssetForm, 'model' | 'manufacturer' | 'category' | 'size' | 'plate' | 'number' | 'barcode' | 'barcode2' | 'inventory_number' | 'serial_number'>
-// Nur Felder, die es in MP-FEUER für die Gruppe gibt (sonst bliebe die Eingabe einseitig):
+// Nur Felder, die es in MPF für die Gruppe gibt (sonst bliebe die Eingabe einseitig):
 // Größe/Wäschen nur Kleidung, Kennzeichen nur Fahrzeuge, Fahrzeuge ohne Hersteller/Seriennummer.
 const describeFields = computed<{ key: TextKey; label: string }[]>(() => [
   { key: 'model', label: 'Typ / Modell' },
@@ -331,10 +331,10 @@ async function save(another: boolean) {
   }
 }
 
-// Feld → Auswahlliste (Spalte in MP-FEUER); die Liste heißt <Gruppe>_<Spalte>, z. B. GSO_TYP
+// Feld → Auswahlliste (Spalte in MPF); die Liste heißt <Gruppe>_<Spalte>, z. B. GSO_TYP
 const LIST_COLUMN: Partial<Record<keyof AssetForm, string>> = { name: 'BEZEICHNUNG', model: 'TYP', category: 'GRUPPE', location: 'STANDORT' }
 const suggestions = ref<Record<string, string[]>>({})
-/** Geräteräume zuerst, danach die Standort-Vorschläge der Gerätegruppe aus MP-FEUER. */
+/** Geräteräume zuerst, danach die Standort-Vorschläge der Gerätegruppe aus MPF. */
 const roomNames = ref<string[]>([])
 function optionsFor(field: string, column: string | undefined) {
   const listed = suggestions.value[`${groupForLists.value}_${column}`] ?? []

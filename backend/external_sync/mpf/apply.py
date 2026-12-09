@@ -1,7 +1,7 @@
 """Idempotentes Anwenden von Connector-Nachrichten auf die JF-Manager-Daten.
 
 Alle Änderungen laufen unter ``sync_origin``; die Signal-Handler erzeugen dafür keine
-Ausgangsereignisse, damit nichts als Echo zurück nach MP-FEUER läuft.
+Ausgangsereignisse, damit nichts als Echo zurück nach MPF läuft.
 """
 
 from django.contrib.contenttypes.models import ContentType
@@ -67,7 +67,7 @@ def _unique_department_code(name):
 
 
 def ensure_department(job, *, source_key, name, kind, target_department_id=None, auto_create=True):
-    """Ordnet eine MP-FEUER-Quelle (Personenart und Abteilung) einer JF-Manager-Abteilung zu."""
+    """Ordnet eine MPF-Quelle (Personenart und Abteilung) einer JF-Manager-Abteilung zu."""
     if kind not in Department.Kind.values:
         raise ApplyError(f"Unbekannte Abteilungsart '{kind}'.")
     with sync_origin(job.pk), transaction.atomic():
@@ -125,7 +125,7 @@ def _set_member_group(member, group_name, department_id):
 
 
 def _set_member_functions(member, names):
-    """MP-FEUER-Funktionen ↔ aktive Sonderaufgaben: fehlende ab heute beginnen, entfallene heute beenden."""
+    """MPF-Funktionen ↔ aktive Sonderaufgaben: fehlende ab heute beginnen, entfallene heute beenden."""
     from qualifications.models import SpecialTask, SpecialTaskType
 
     from .serialize import member_functions
@@ -230,7 +230,7 @@ def apply_delete(job, object_type, external_id, mode=DeleteMode.ARCHIVE):
 
 
 def bind_existing(job, object_type, jfm_id, external_id):
-    """Verknüpft ein im JF Manager angelegtes Objekt mit dem neu angelegten MP-FEUER-Datensatz."""
+    """Verknüpft ein im JF Manager angelegtes Objekt mit dem neu angelegten MPF-Datensatz."""
     model = MODEL_BY_TYPE.get(object_type)
     if model is None:
         raise ApplyError(f"Unbekannter Objekttyp '{object_type}'.")
@@ -278,7 +278,7 @@ def snapshot(job, object_type, since=None):
         data = serialize(object_type, obj)
         external_id, deleted = bindings.get(obj.pk, ("", False))
         data["external_id"] = external_id
-        # In MP-FEUER gelöscht (archiviert): weder neu verknüpfen noch erneut in MP-FEUER anlegen.
+        # In MPF gelöscht (archiviert): weder neu verknüpfen noch erneut in MPF anlegen.
         data["source_deleted"] = deleted
         items.append(data)
     return items

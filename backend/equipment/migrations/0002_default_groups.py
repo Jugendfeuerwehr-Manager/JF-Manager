@@ -1,6 +1,6 @@
 from django.db import migrations
 
-# Die Gerätegruppen von MP-FEUER als Startwerte; Namen sind im JF Manager änderbar.
+# Die Gerätegruppen von MPF als Startwerte; Namen sind im JF Manager änderbar.
 GROUPS = [
     ("KLD", "Schutzkleidung", "psa", 10),
     ("GAS", "Atemschutz", "device", 20),

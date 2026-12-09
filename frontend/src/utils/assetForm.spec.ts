@@ -57,7 +57,7 @@ describe('assetForm', () => {
     expect(nextNumber('ohne')).toBe('')
   })
 
-  it('warns close to the MP-FEUER length', () => {
+  it('warns close to the MPF length', () => {
     expect(limitHint('name', 'kurz')).toBe('')
     expect(limitHint('name', 'x'.repeat(25))).toBe('25/30')
     expect(limitHint('notes', 'x'.repeat(500))).toBe('')

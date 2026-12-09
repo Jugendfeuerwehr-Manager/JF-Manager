@@ -29,9 +29,9 @@ MODULES = (
         ("/api/v1/equipment/", "/api/v1/catalogs/"),
     ),
     Module(
-        "mp_feuer",
-        "MP-FEUER-Anbindung",
-        "Abgleich mit MP-FEUER über den Connector und Übernahme der MP-FEUER-Benutzer. "
+        "mpf",
+        "MPF-Anbindung",
+        "Abgleich mit MPF über den Connector und Übernahme der MPF-Benutzer. "
         "Ausgeschaltet nimmt der JF Manager keine Connector-Verbindung mehr an.",
         ("/api/v1/sync-accounts/", "/api/v1/connector/"),
     ),

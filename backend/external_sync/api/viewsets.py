@@ -20,7 +20,7 @@ from external_sync.api.serializers import (
     SyncRunSerializer,
 )
 from external_sync.models import ConnectorDevice, SyncJob, SyncRun
-from external_sync.mp_feuer.enrollment import EnrollmentError, create_enrollment_token
+from external_sync.mpf.enrollment import EnrollmentError, create_enrollment_token
 from external_sync.services import ProviderNotImplementedError, ProviderRuntimeError, get_provider
 from jf_manager_backend.permissions import DepartmentRoleModelPermissions
 
@@ -276,7 +276,7 @@ class SyncJobViewSet(ExternalSyncScopeMixin, viewsets.ModelViewSet):
 
     @action(detail=True, methods=["post"], url_path="connector-token")
     def connector_token(self, request, pk=None):
-        """Einmal-Kopplungscode für einen MP-FEUER-Connector; der Klartext wird nur hier einmal ausgegeben."""
+        """Einmal-Kopplungscode für einen MPF-Connector; der Klartext wird nur hier einmal ausgegeben."""
         job = self.get_object()
         try:
             token, record = create_enrollment_token(job, created_by=request.user)

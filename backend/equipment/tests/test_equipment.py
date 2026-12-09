@@ -1,4 +1,4 @@
-"""Geräte & PSA: Fälligkeitsregel (wie MP-FEUER), Abgleich aus MP-FEUER, Fälligkeitsliste, Finden und Ausgabe."""
+"""Geräte & PSA: Fälligkeitsregel (wie MPF), Abgleich aus MPF, Fälligkeitsliste, Finden und Ausgabe."""
 
 from datetime import date
 
@@ -12,8 +12,8 @@ from departments.models import UserDepartmentRole
 from equipment.models import Asset, AssetInspection, EquipmentGroup, InspectionSchedule, InspectionType
 from equipment.services import add_interval, bucket_for, recompute
 from external_sync.models import SyncJob, SyncOutboxEvent
-from external_sync.mp_feuer.apply import apply_upsert, ensure_department
-from external_sync.mp_feuer.equipment import (
+from external_sync.mpf.apply import apply_upsert, ensure_department
+from external_sync.mpf.equipment import (
     apply_assets,
     apply_inspection_types,
     apply_inspections,
@@ -45,7 +45,7 @@ class DueRuleTests(TestCase):
         self.assertEqual(schedule.due_date, date(2027, 1, 24))
         self.assertEqual(schedule.last_date, date(2026, 1, 24))
 
-    def test_codes_are_compared_case_insensitively_like_mp_feuer(self):
+    def test_codes_are_compared_case_insensitively_like_mpf(self):
         self._inspection(date(2015, 5, 5), code="hu")
         self._inspection(date(2024, 5, 5), code="HU")
         self._inspection(date(2026, 5, 5), code="HU", result="planned")
@@ -87,7 +87,7 @@ class DueRuleTests(TestCase):
 
 class EquipmentSyncTests(TestCase):
     def setUp(self):
-        self.job = SyncJob.objects.create(name="MPF", provider=SyncJob.Provider.MP_FEUER, enabled=True)
+        self.job = SyncJob.objects.create(name="MPF", provider=SyncJob.Provider.MPF, enabled=True)
         self.department_id = ensure_department(self.job, source_key="PER:a", name="Einsatz", kind="einsatz")[
             "department_id"
         ]
@@ -206,7 +206,7 @@ class EquipmentSyncTests(TestCase):
         self.assertEqual(delete_equipment(self.job, "asset", "KLD_STAMM:k1")["status"], "archived")
         self.assertFalse(InspectionSchedule.objects.exists())
 
-    def test_handing_out_in_jfm_is_reported_to_mp_feuer(self):
+    def test_handing_out_in_jfm_is_reported_to_mpf(self):
         self._assets()
         jacket = Asset.objects.get(number="0175")
         admin = User.objects.create_superuser("admin", "admin@example.org", "pw")
@@ -230,7 +230,7 @@ class EquipmentSyncTests(TestCase):
 class DueListApiTests(TestCase):
     def setUp(self):
         self.department = ensure_department(
-            SyncJob.objects.create(name="MPF", provider=SyncJob.Provider.MP_FEUER),
+            SyncJob.objects.create(name="MPF", provider=SyncJob.Provider.MPF),
             source_key="PER:a",
             name="Einsatz",
             kind="einsatz",

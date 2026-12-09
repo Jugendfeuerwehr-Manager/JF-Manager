@@ -24,8 +24,8 @@ def _hash(token):
 
 
 def create_enrollment_token(job, created_by=None):
-    if job.provider != SyncJob.Provider.MP_FEUER:
-        raise EnrollmentError("Kopplungscodes gibt es nur für MP-FEUER-Jobs.")
+    if job.provider != SyncJob.Provider.MPF:
+        raise EnrollmentError("Kopplungscodes gibt es nur für MPF-Jobs.")
     token = secrets.token_urlsafe(24)
     record = EnrollmentToken.objects.create(
         job=job, token_hash=_hash(token), expires_at=timezone.now() + TOKEN_VALIDITY, created_by=created_by
@@ -48,7 +48,7 @@ def enroll(token, csr_pem, name, connector_version=""):
             raise EnrollmentError(str(exc)) from exc
         device = ConnectorDevice.objects.create(
             job=record.job,
-            name=(name or "MP-FEUER-Connector")[:200],
+            name=(name or "MPF-Connector")[:200],
             cert_fingerprint=fingerprint(cert),
             cert_serial=format(cert.serial_number, "x"),
             cert_not_after=cert.not_valid_after_utc,

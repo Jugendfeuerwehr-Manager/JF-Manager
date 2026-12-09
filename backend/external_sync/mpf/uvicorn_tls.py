@@ -1,6 +1,6 @@
 """uvicorn-WebSocket-Protokoll, das das geprüfte Client-Zertifikat als ASGI-TLS-Extension weitergibt.
 
-Start: ``uvicorn jf_manager_backend.asgi:application --ws external_sync.mp_feuer.uvicorn_tls:ClientCertWSProtocol
+Start: ``uvicorn jf_manager_backend.asgi:application --ws external_sync.mpf.uvicorn_tls:ClientCertWSProtocol
 --ssl-ca-certs <ca.pem> --ssl-cert-reqs 2 ...`` (``2`` = ``ssl.CERT_REQUIRED``: Kette prüft bereits TLS).
 """
 

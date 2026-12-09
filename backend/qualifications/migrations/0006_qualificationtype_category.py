@@ -4,15 +4,26 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('qualifications', '0005_alter_qualificationtype_is_medical'),
+        ("qualifications", "0005_alter_qualificationtype_is_medical"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='qualificationtype',
-            name='category',
-            field=models.CharField(choices=[('course', 'Lehrgang'), ('exam', 'Prüfung/Untersuchung'), ('award', 'Abzeichen/Wettkampf'), ('other', 'Sonstige')], db_default='other', default='other', help_text='Gruppiert die Nachweise im Profil; bei MP-FEUER bestimmt sie die Zieltabelle (Lehrgang/Prüfung/Wettkampf)', max_length=10, verbose_name='Art'),
+            model_name="qualificationtype",
+            name="category",
+            field=models.CharField(
+                choices=[
+                    ("course", "Lehrgang"),
+                    ("exam", "Prüfung/Untersuchung"),
+                    ("award", "Abzeichen/Wettkampf"),
+                    ("other", "Sonstige"),
+                ],
+                db_default="other",
+                default="other",
+                help_text="Gruppiert die Nachweise im Profil; bei MPF bestimmt sie die Zieltabelle (Lehrgang/Prüfung/Wettkampf)",
+                max_length=10,
+                verbose_name="Art",
+            ),
         ),
     ]

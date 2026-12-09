@@ -2,7 +2,7 @@ from django.db import models
 
 
 class ValueListEntry(models.Model):
-    """Ein Wert einer Auswahlliste. ``list_key`` ist der Schlüssel der Liste (wie in MP-FEUER, z. B. ``GSO_TYP``)."""
+    """Ein Wert einer Auswahlliste. ``list_key`` ist der Schlüssel der Liste (wie in MPF, z. B. ``GSO_TYP``)."""
 
     list_key = models.CharField(max_length=100, db_index=True, verbose_name="Liste")
     value = models.CharField(max_length=200, verbose_name="Wert")

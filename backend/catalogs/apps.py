@@ -4,7 +4,7 @@ from django.apps import AppConfig
 class CatalogsConfig(AppConfig):
     """Auswahllisten (Vorschlagswerte für Felder wie Bezeichnung, Typ, Aussonderungsgrund, Dienstgrad, Einheit).
 
-    Entspricht den Vorgabelisten von MP-FEUER (``PAR_VORGABE``) und wird mit ihnen abgeglichen.
+    Entspricht den Vorgabelisten von MPF (``PAR_VORGABE``) und wird mit ihnen abgeglichen.
     """
 
     name = "catalogs"

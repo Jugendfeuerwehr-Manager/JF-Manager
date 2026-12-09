@@ -30,7 +30,7 @@ class Migration(migrations.Migration):
             model_name="syncjob",
             name="provider",
             field=models.CharField(
-                choices=[("spond", "Spond"), ("hi_org", "Hi-Org"), ("mp_feuer", "MP-FEUER (Connector)")],
+                choices=[("spond", "Spond"), ("hi_org", "Hi-Org"), ("mpf", "MPF (Connector)")],
                 max_length=30,
                 verbose_name="Quelle",
             ),
@@ -73,7 +73,7 @@ class Migration(migrations.Migration):
                         verbose_name="Schema-Status",
                     ),
                 ),
-                ("schema_version", models.CharField(blank=True, max_length=30, verbose_name="MP-FEUER-DB-Version")),
+                ("schema_version", models.CharField(blank=True, max_length=30, verbose_name="MPF-DB-Version")),
                 ("schema_details", models.JSONField(blank=True, default=list, verbose_name="Schema-Befunde")),
                 ("last_seen_at", models.DateTimeField(blank=True, null=True, verbose_name="Zuletzt verbunden")),
                 (

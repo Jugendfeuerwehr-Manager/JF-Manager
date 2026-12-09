@@ -1,6 +1,6 @@
-"""Fälligkeiten berechnen - nach derselben Regel wie MP-FEUER.
+"""Fälligkeiten berechnen - nach derselben Regel wie MPF.
 
-MP-FEUER legt beim Abschluss einer Prüfung den nächsten Termin als offenen Eintrag an (``OK = 0`` ohne Handzeichen).
+MPF legt beim Abschluss einer Prüfung den nächsten Termin als offenen Eintrag an (``OK = 0`` ohne Handzeichen).
 Darum gilt je Stück und Prüfart der jüngste Eintrag:
 
 * offen (geplant) oder nicht bestanden → fällig an dessen Datum,
@@ -50,7 +50,7 @@ def next_due(latest: AssetInspection) -> date | None:
 
 
 def _schedule_key(inspection):
-    """Prüfart wie in MP-FEUER ohne Beachtung von Groß-/Kleinschreibung („hu“ = „HU“)."""
+    """Prüfart wie in MPF ohne Beachtung von Groß-/Kleinschreibung („hu“ = „HU“)."""
     code = (inspection.code or "").strip().upper()
     return code or (f"type:{inspection.type_id}" if inspection.type_id else "")
 

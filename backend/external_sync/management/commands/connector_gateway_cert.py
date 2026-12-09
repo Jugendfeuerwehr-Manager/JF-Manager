@@ -2,7 +2,7 @@ from pathlib import Path
 
 from django.core.management.base import BaseCommand
 
-from external_sync.mp_feuer.pki import issue_server_certificate
+from external_sync.mpf.pki import issue_server_certificate
 
 
 class Command(BaseCommand):

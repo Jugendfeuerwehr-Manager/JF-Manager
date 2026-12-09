@@ -1,4 +1,4 @@
-"""MP-FEUER Phase B: Übungen (UPE/UJU/UKI) ↔ Dienste mit Anwesenheit und Betreuern."""
+"""MPF Phase B: Übungen (UPE/UJU/UKI) ↔ Dienste mit Anwesenheit und Betreuern."""
 
 from datetime import date
 
@@ -7,7 +7,7 @@ from django.test import TestCase
 from django.utils import timezone
 
 from external_sync.models import SyncJob, SyncOutboxEvent
-from external_sync.mp_feuer.apply import ApplyError, apply_delete, apply_upsert, ensure_department, snapshot
+from external_sync.mpf.apply import ApplyError, apply_delete, apply_upsert, ensure_department, snapshot
 from portal.models import AccountLink
 from servicebook.models import Attendance, Service, StaffAttendance
 
@@ -17,7 +17,7 @@ PERSON = {"birthday": "1990-01-01", "gender": "male", "joined": "2010-01-01"}
 
 class ExerciseSyncTests(TestCase):
     def setUp(self):
-        self.job = SyncJob.objects.create(name="MPF", provider=SyncJob.Provider.MP_FEUER)
+        self.job = SyncJob.objects.create(name="MPF", provider=SyncJob.Provider.MPF)
         self.department_id = ensure_department(self.job, source_key="JUG:a", name="Jugend", kind="jugend")[
             "department_id"
         ]
@@ -36,7 +36,7 @@ class ExerciseSyncTests(TestCase):
     def _apply(self, **fields):
         return apply_upsert(self.job, "service", "UJU:u1", fields, department_id=self.department_id)
 
-    def test_exercise_with_attendance_and_staff_from_mp_feuer(self):
+    def test_exercise_with_attendance_and_staff_from_mpf(self):
         result = self._apply(
             start="2026-11-20T18:00",
             end="2026-11-20T20:00",

@@ -13,7 +13,7 @@ from equipment import reports
 from equipment.models import Asset, AssetInspection, EquipmentGroup, InspectionReport, InspectionType
 from equipment.services import recompute
 from external_sync.models import SyncBinding, SyncJob, SyncOutboxEvent
-from external_sync.mp_feuer.apply import _bind
+from external_sync.mpf.apply import _bind
 from members.models import Member
 
 User = get_user_model()
@@ -102,7 +102,7 @@ class AreaTests(TestCase):
         self.assertFalse(self.jacket.schedules.exists())
 
     def test_load_check_failed_stays_due_and_is_not_synced(self):
-        job = SyncJob.objects.create(name="MPF", provider=SyncJob.Provider.MP_FEUER)
+        job = SyncJob.objects.create(name="MPF", provider=SyncJob.Provider.MPF)
         _bind(job, SyncBinding.ObjectType.ASSET, "FZG_STAMM:V1", self.hlf)
         with self.captureOnCommitCallbacks(execute=True):
             response = self.client.post(
@@ -141,7 +141,7 @@ class AreaTests(TestCase):
             self.assertNotIn("4711", cursor.fetchone()[0])
 
     def test_fuel_pin_never_in_outbox(self):
-        job = SyncJob.objects.create(name="MPF", provider=SyncJob.Provider.MP_FEUER)
+        job = SyncJob.objects.create(name="MPF", provider=SyncJob.Provider.MPF)
         _bind(job, SyncBinding.ObjectType.ASSET, "FZG_STAMM:V1", self.hlf)
         with self.captureOnCommitCallbacks(execute=True):
             self.hlf.fuel_pin = "4711"
@@ -150,7 +150,7 @@ class AreaTests(TestCase):
         event = SyncOutboxEvent.objects.get(object_type=SyncBinding.ObjectType.ASSET)
         self.assertNotIn("4711", str(event.payload))
         self.assertEqual(event.payload["fields"]["details"], {"crew": 9})
-        from external_sync.mp_feuer.equipment import asset_secret
+        from external_sync.mpf.equipment import asset_secret
 
         self.assertEqual(asset_secret(job, self.hlf.pk), {"fuel_pin": "4711"})
 

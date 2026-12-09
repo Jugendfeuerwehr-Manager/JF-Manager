@@ -624,10 +624,10 @@ const router = createRouter({
           path: 'roles', name: 'roles', component: () => import('@/views/RoleAssignmentsView.vue'),
         },
         {
-          path: 'roles/mp-feuer',
+          path: 'roles/mpf',
           name: 'mpf-accounts',
           component: () => import('@/views/MpfAccountsView.vue'),
-          meta: { requiresPerm: 'departments.can_assign_roles', module: 'mp_feuer' }
+          meta: { requiresPerm: 'departments.can_assign_roles', module: 'mpf' }
         },
         {
           path: 'role-templates',

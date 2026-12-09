@@ -149,7 +149,7 @@ const placeNote = computed(() => {
 const visibleHistory = computed(() => props.asset.inspections.slice(0, historyLimit.value))
 const openEntry = ref<number | null>(null)
 
-// Dokumente am Stück (MP-FEUER <G>_DOKU an <G>_STAMM)
+// Dokumente am Stück (MPF <G>_DOKU an <G>_STAMM)
 const toast = useToast()
 const files = ref<FileRow[]>([])
 const filesBusy = ref(false)

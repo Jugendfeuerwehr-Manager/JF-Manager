@@ -1,6 +1,6 @@
 import apiClient from './index'
 
-/** Rights proposal for one JF Manager department, derived from the MP-FEUER rights of one account. */
+/** Rights proposal for one JF Manager department, derived from the MPF rights of one account. */
 export interface AccountDepartmentProposal {
   department_id: number
   department: string

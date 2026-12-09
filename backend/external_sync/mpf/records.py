@@ -1,12 +1,12 @@
-"""Personenbezogene Nachweise im JF Manager pflegen und nach MP-FEUER zurückschreiben.
+"""Personenbezogene Nachweise im JF Manager pflegen und nach MPF zurückschreiben.
 
 * ``Qualification`` (Lehrgänge ``PER_LEHRG``, Leistungsabzeichen/Wettkämpfe ``PER_WETTK``, Prüfungen ``PER_PRUEF``):
-  zurückgeschrieben wird, wenn das Mitglied verknüpft ist und der Typ aus einem MP-FEUER-Katalog stammt; die Herkunft
+  zurückgeschrieben wird, wenn das Mitglied verknüpft ist und der Typ aus einem MPF-Katalog stammt; die Herkunft
   des Typs (``PAR_LEHRG``/``PAR_WETTK``/``PAR_PRUEF``) bestimmt die Zieltabelle.
 * ``members.Event`` mit einem Werdegang-Typ (Dienstgrad, Dienststellung, Funktion, Ehrung, Sonstiges) → ``<P>_HIST``.
 
-Neue Einträge legt der Connector in MP-FEUER an und verknüpft sie danach (``bind``); Löschen im JF Manager löscht die
-Zeile in MP-FEUER, aber nur, wenn gezielt der Eintrag gelöscht wurde (nicht, wenn das Mitglied mit entfernt wird).
+Neue Einträge legt der Connector in MPF an und verknüpft sie danach (``bind``); Löschen im JF Manager löscht die
+Zeile in MPF, aber nur, wenn gezielt der Eintrag gelöscht wurde (nicht, wenn das Mitglied mit entfernt wird).
 """
 
 from django.contrib.contenttypes.models import ContentType
@@ -17,8 +17,8 @@ from qualifications.models import QualificationType
 
 ObjectType = SyncBinding.ObjectType
 
-# Kategorien in MP-FEUER (PAR_VORGABE der Personenhistorie); weitere Typen werden übernommen, sobald ein Eintrag
-# mit diesem Typ aus MP-FEUER kommt.
+# Kategorien in MPF (PAR_VORGABE der Personenhistorie); weitere Typen werden übernommen, sobald ein Eintrag
+# mit diesem Typ aus MPF kommt.
 HISTORY_KINDS = {"dienstgrad", "dienststellung", "funktion", "ehrung", "sonstiges", "werdegang"}
 TYPE_PREFIXES = ("PAR_LEHRG:", "LEHRG_NAME:", "PAR_WETTK:", "WETTK_NAME:", "PAR_PRUEF:", "PRUEF_KURZ:")
 
@@ -43,7 +43,7 @@ def type_external_id(job, type_id):
 
 
 def qualification_in_scope(job, qualification):
-    """Nur Nachweise verknüpfter Mitglieder mit einem Typ aus einem MP-FEUER-Katalog."""
+    """Nur Nachweise verknüpfter Mitglieder mit einem Typ aus einem MPF-Katalog."""
     return bool(member_external_id(job, qualification.member_id)) and type_external_id(
         job, qualification.type_id
     ).startswith(TYPE_PREFIXES)

@@ -8,7 +8,7 @@ from rest_framework.test import APIClient
 from catalogs.models import ValueListEntry
 from equipment.models import Asset, AssetInspection, EquipmentGroup, InspectionType
 from external_sync.models import SyncBinding, SyncJob, SyncOutboxEvent
-from external_sync.mp_feuer.catalogs import apply_value_lists, delete_value
+from external_sync.mpf.catalogs import apply_value_lists, delete_value
 
 User = get_user_model()
 
@@ -19,7 +19,7 @@ class InspectionTypeApiTests(TestCase):
         self.admin = User.objects.create_superuser("root", "r@example.org", "x")
         self.client = APIClient(SERVER_NAME="localhost")
         self.client.force_authenticate(self.admin)
-        self.job = SyncJob.objects.create(name="MPF", provider=SyncJob.Provider.MP_FEUER)
+        self.job = SyncJob.objects.create(name="MPF", provider=SyncJob.Provider.MPF)
 
     def test_create_with_checklist_is_cleaned_and_emitted(self):
         with self.captureOnCommitCallbacks(execute=True):
@@ -92,7 +92,7 @@ class ValueListTests(TestCase):
         self.admin = User.objects.create_superuser("root", "r@example.org", "x")
         self.client = APIClient(SERVER_NAME="localhost")
         self.client.force_authenticate(self.admin)
-        self.job = SyncJob.objects.create(name="MPF", provider=SyncJob.Provider.MP_FEUER)
+        self.job = SyncJob.objects.create(name="MPF", provider=SyncJob.Provider.MPF)
 
     def test_add_reorder_list_and_suggestions(self):
         for value in ("Strahler", "Leiter"):

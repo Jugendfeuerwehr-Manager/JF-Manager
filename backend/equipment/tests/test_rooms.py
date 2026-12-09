@@ -20,7 +20,7 @@ class StorageRoomTests(TestCase):
         self.member = Member.objects.create(name="Erika", lastname="Muster")
         self.ladder = Asset.objects.create(group=self.gso, name="Leiter", vehicle=self.hlf, compartment="G4")
         self.lamp = Asset.objects.create(group=self.gso, name="Lampe", member=self.member)
-        self.saw = Asset.objects.create(group=self.gso, name="Säge", location="Keller")  # Text aus MP-FEUER
+        self.saw = Asset.objects.create(group=self.gso, name="Säge", location="Keller")  # Text aus MPF
         self.admin = User.objects.create_superuser("root", "r@example.org", "x")
         self.client = APIClient(SERVER_NAME="localhost")
         self.client.force_authenticate(self.admin)

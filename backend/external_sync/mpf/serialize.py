@@ -69,7 +69,7 @@ def canonical(value):
 
 
 def member_functions(member, today=None):
-    """Aktive Sonderaufgaben (MP-FEUER: Funktionen) als sortierte, eindeutige Namensliste."""
+    """Aktive Sonderaufgaben (MPF: Funktionen) als sortierte, eindeutige Namensliste."""
     from django.db.models import Q
     from django.utils import timezone
 
