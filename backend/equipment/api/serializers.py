@@ -2,7 +2,7 @@ from datetime import date
 
 from rest_framework import serializers
 
-from equipment.models import Asset, AssetInspection, EquipmentGroup, InspectionSchedule, InspectionType
+from equipment.models import Article, Asset, AssetInspection, EquipmentGroup, InspectionSchedule, InspectionType
 from equipment.services import bucket_for
 
 
@@ -43,6 +43,7 @@ class AssetSerializer(serializers.ModelSerializer):
             "id",
             "group",
             "department",
+            "article",
             "number",
             "name",
             "model",
@@ -261,6 +262,20 @@ EDITABLE_FIELDS = [
 ]
 
 
+def _apply_article(attrs, group_id):
+    """Ein Stück mit Artikel übernimmt dessen gemeinsame Felder (sie stehen auch in MPF am Stück)."""
+    article = attrs.get("article")
+    if article is None:
+        return attrs
+    if group_id is not None and article.group_id != group_id:
+        raise serializers.ValidationError({"article": "Der Artikel gehört zu einer anderen Gerätegruppe."})
+    for field in Article.SHARED_FIELDS:
+        value = getattr(article, field)
+        if value not in (None, ""):
+            attrs[field] = value
+    return attrs
+
+
 class AssetUpdateSerializer(serializers.ModelSerializer):
     """Stammdaten pflegen (Phase H); Aussonderung läuft über ``retire``, Ausgabe an Personen über ``assign``/``release``.
     Verladen auf ein Fahrzeug (``vehicle`` + ``compartment``) beendet eine Ausgabe an eine Person."""
@@ -270,10 +285,14 @@ class AssetUpdateSerializer(serializers.ModelSerializer):
     )
     details = serializers.JSONField(required=False)
     fuel_pin = serializers.CharField(required=False, allow_blank=True, max_length=10, write_only=True)
+    article = serializers.PrimaryKeyRelatedField(queryset=Article.objects.all(), required=False, allow_null=True)
 
     class Meta:
         model = Asset
-        fields = [*EDITABLE_FIELDS, "vehicle", "details", "fuel_pin"]
+        fields = [*EDITABLE_FIELDS, "vehicle", "details", "fuel_pin", "article"]
+
+    def validate(self, attrs):
+        return _apply_article(attrs, self.instance.group_id if self.instance else None)
 
     def validate_details(self, value):
         from equipment.vehicle_fields import clean_details
@@ -316,13 +335,18 @@ class AssetCreateSerializer(serializers.ModelSerializer):
     vehicle = serializers.PrimaryKeyRelatedField(
         queryset=Asset.objects.filter(group__kind=EquipmentGroup.Kind.VEHICLE), required=False, allow_null=True
     )
+    article = serializers.PrimaryKeyRelatedField(queryset=Article.objects.all(), required=False, allow_null=True)
 
     class Meta:
         model = Asset
-        fields = ["group", "department", "copy_from", "vehicle", *EDITABLE_FIELDS]
+        fields = ["group", "department", "copy_from", "vehicle", "article", *EDITABLE_FIELDS]
         extra_kwargs = {"name": {"required": False}, "status": {"required": False}}
 
     def validate(self, attrs):
+        if attrs.get("article") is not None and not attrs.get("group") and attrs.get("copy_from") is None:
+            attrs["group"] = attrs["article"].group
+        group = attrs.get("group") or (attrs["copy_from"].group if attrs.get("copy_from") else None)
+        attrs = _apply_article(attrs, group.pk if group else None)
         template = attrs.get("copy_from")
         if template is None and not attrs.get("group"):
             raise serializers.ValidationError({"group": "Gerätegruppe fehlt."})

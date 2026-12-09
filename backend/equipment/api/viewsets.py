@@ -152,6 +152,17 @@ class AssetViewSet(
             qs = qs.filter(member_id=params["member"])
         if params.get("vehicle"):
             qs = qs.filter(vehicle_id=params["vehicle"])
+        # Knoten des Bestandsbaums ("-" = leer bzw. ohne)
+        for param, field in (("article", "article_id"), ("size", "size"), ("compartment", "compartment")):
+            value = params.get(param)
+            if value == "-":
+                qs = qs.filter(**({f"{field}__isnull": True} if field == "article_id" else {field: ""}))
+            elif value and field == "article_id" and not value.isdigit():
+                qs = qs.none()
+            elif value:
+                qs = qs.filter(**{field: value})
+        if params.get("name"):
+            qs = qs.filter(name=params["name"])
         if "group" not in skip and params.get("group"):
             qs = qs.filter(group__code__in=_csv_values(params["group"]))
         if params.get("kind"):
@@ -179,6 +190,19 @@ class AssetViewSet(
         if params.get("q"):
             qs = _search(qs, params["q"].strip())
         return qs
+
+    @action(detail=False, methods=["get"])
+    def tree(self, request):
+        """Bestandsbaum: ``mode`` = article (Gruppe → Artikel → Größe), room oder vehicle (→ Laderaum)."""
+        from equipment.articles import tree
+
+        mode = request.query_params.get("mode", "article")
+        if mode not in {"article", "room", "vehicle"}:
+            raise ValidationError({"mode": "article, room oder vehicle"})
+        qs = rights.filter_visible(Asset.objects.exclude(status=Asset.Status.RETIRED), request.user)
+        if mode != "vehicle":
+            qs = qs.exclude(group__kind=EquipmentGroup.Kind.VEHICLE)
+        return Response(tree(qs, mode))
 
     @action(detail=False, methods=["get"])
     def facets(self, request):

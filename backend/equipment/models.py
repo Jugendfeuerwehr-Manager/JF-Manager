@@ -130,6 +130,40 @@ class InspectionType(models.Model):
         return f"{self.interval_value} {self.get_interval_unit_display()}"
 
 
+class Article(models.Model):
+    """Artikel: Basisdaten, die viele Stücke teilen (z. B. „Atemluftflasche 6 l 300 bar“) - nur im JF Manager.
+
+    MPF kennt nur Einzelstücke. Deshalb werden die geteilten Felder (``SHARED_FIELDS``) beim Speichern in jedes Stück
+    des Artikels geschrieben; jedes Stück bleibt so vollständig in MPF. Was sich je Stück unterscheidet (Nummer,
+    Barcode, Größe, Baujahr, Ort), steht nur am Stück.
+    """
+
+    SHARED_FIELDS = ("name", "model", "manufacturer", "category", "max_washes")
+
+    group = models.ForeignKey(
+        EquipmentGroup, on_delete=models.PROTECT, related_name="articles", verbose_name="Gerätegruppe"
+    )
+    name = models.CharField(max_length=100, verbose_name="Bezeichnung")
+    model = models.CharField(max_length=100, blank=True, default="", verbose_name="Typ/Modell")
+    manufacturer = models.CharField(max_length=100, blank=True, default="", verbose_name="Hersteller")
+    category = models.CharField(max_length=100, blank=True, default="", verbose_name="Kategorie")
+    description = models.TextField(blank=True, default="", verbose_name="Beschreibung")
+    max_washes = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name="Aussonderung nach Wäschen")
+    retire_after_years = models.PositiveSmallIntegerField(
+        null=True, blank=True, verbose_name="Aussonderung nach Jahren"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Artikel"
+        verbose_name_plural = "Artikel"
+        ordering = ["group__sort_order", "name", "model"]
+
+    def __str__(self):
+        return " ".join(filter(None, [self.name, self.model]))
+
+
 class Asset(models.Model):
     """Ein Einzelstück: Einsatzjacke, Atemschutzmaske, Leiter, Fahrzeug …"""
 
@@ -149,6 +183,9 @@ class Asset(models.Model):
         blank=True,
         related_name="assets",
         verbose_name="Abteilung",
+    )
+    article = models.ForeignKey(
+        Article, on_delete=models.SET_NULL, null=True, blank=True, related_name="assets", verbose_name="Artikel"
     )
     number = models.CharField(max_length=30, blank=True, default="", db_index=True, verbose_name="Nummer")
     name = models.CharField(max_length=100, verbose_name="Bezeichnung")

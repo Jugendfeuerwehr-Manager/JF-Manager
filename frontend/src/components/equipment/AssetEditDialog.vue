@@ -171,7 +171,7 @@ import { useToast } from 'primevue/usetoast'
 import { isAxiosError } from 'axios'
 import { equipmentApi } from '@/api/equipment'
 import { useDepartmentsStore } from '@/stores/departments'
-import type { AssetDetail, EquipmentGroup, VehicleFieldSpec } from '@/types/equipment'
+import type { Article, AssetDetail, EquipmentGroup, VehicleFieldSpec } from '@/types/equipment'
 import { getApiErrorMessage } from '@/utils/apiError'
 import {
   MPF_LIMITS,
@@ -186,7 +186,7 @@ import {
 } from '@/utils/assetForm'
 
 type Mode = 'edit' | 'copy' | 'new'
-const props = defineProps<{ visible: boolean; mode: Mode; asset?: AssetDetail | null; presetBarcode?: string }>()
+const props = defineProps<{ visible: boolean; mode: Mode; asset?: AssetDetail | null; presetBarcode?: string; article?: Article | null }>()
 const emit = defineEmits<{ 'update:visible': [value: boolean]; saved: [asset: AssetDetail] }>()
 const toast = useToast()
 const departmentsStore = useDepartmentsStore()
@@ -200,12 +200,20 @@ const form = reactive<AssetForm>(
   props.mode === 'edit' && source ? formFromAsset(source) : props.mode === 'copy' && source ? copyForm(source) : emptyForm()
 )
 if (props.presetBarcode) form.barcode = props.presetBarcode
+// Neues Stück zu einem Artikel: Basisdaten kommen aus dem Artikel (der Server übernimmt sie verbindlich).
+if (props.mode === 'new' && props.article) {
+  form.name = props.article.name
+  form.model = props.article.model
+  form.manufacturer = props.article.manufacturer
+  form.category = props.article.category
+  if (props.article.max_washes != null) form.max_washes = props.article.max_washes
+}
 const errors = reactive<Record<string, string>>({})
 const busy = ref<'' | 'save' | 'next'>('')
 const createdNames = ref<string[]>([])
 const groups = ref<EquipmentGroup[]>([])
 const vehicles = ref<{ id: number; label: string }[]>([])
-const groupCode = ref<string | null>(null)
+const groupCode = ref<string | null>(props.article?.group ?? null)
 const departments = computed(() => departmentsStore.departments)
 const departmentId = ref<number | null>(departmentsStore.activeDepartmentId ?? departmentsStore.departments[0]?.id ?? null)
 const nameInput = ref<ComponentPublicInstance | null>(null)
@@ -217,7 +225,13 @@ const isPsa = computed(() => groupKind.value === 'psa')
 const dirty = computed(() => Object.keys(changedFields(original, form)).length > 0 || vehicleDirty.value || pinDirty.value)
 const moreOpen = computed(() => props.mode === 'edit' && Boolean(form.notes || form.built_year || form.purchase_date || form.retire_by))
 const header = computed(() =>
-  props.mode === 'edit' ? `${source?.name ?? 'Stück'} bearbeiten` : props.mode === 'copy' ? 'Ähnliches Stück anlegen' : 'Neues Stück'
+  props.mode === 'edit'
+    ? `${source?.name ?? 'Stück'} bearbeiten`
+    : props.mode === 'copy'
+      ? 'Ähnliches Stück anlegen'
+      : props.article
+        ? `Neues Stück: ${[props.article.name, props.article.model].filter(Boolean).join(' ')}`
+        : 'Neues Stück'
 )
 const syncNote = computed(() => (props.mode === 'edit' ? '' : 'Wird auch in MPF angelegt, sobald der Abgleich läuft.'))
 
@@ -263,7 +277,7 @@ function payload() {
     // Vorlage liefert den Rest; gesendet wird nur, was vom Vorschlag abweicht (auch bewusst Geleertes)
     return { ...changedFields(copyForm(source!), form), copy_from: source!.id }
   }
-  if (props.mode === 'new') return { ...data, group: groupCode.value ?? undefined, department: departmentId.value }
+  if (props.mode === 'new') return { ...data, group: groupCode.value ?? undefined, department: departmentId.value, ...(props.article ? { article: props.article.id } : {}) }
   const extra: { details?: Record<string, string>; fuel_pin?: string } = {}
   if (vehicleDirty.value) extra.details = { ...vehicleData }
   if (pinDirty.value) extra.fuel_pin = fuelPin.value.trim()

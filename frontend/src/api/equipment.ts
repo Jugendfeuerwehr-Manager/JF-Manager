@@ -15,6 +15,10 @@ import type {
   StockFacets,
   StorageRoom,
   StorageRoomList,
+  Article,
+  ArticleSuggestion,
+  TreeMode,
+  TreeNode,
   VehicleRow,
   FileRow,
   Inspection,
@@ -49,6 +53,18 @@ export interface BatchPayload {
 export const equipmentApi = {
   overview: () => apiClient.get<EquipmentOverview>('/equipment/overview/'),
   rooms: () => apiClient.get<StorageRoomList>('/equipment/rooms/'),
+  tree: (mode: TreeMode) => apiClient.get<TreeNode[]>('/equipment/assets/tree/', { params: { mode } }),
+  articles: (group?: string) => apiClient.get<Article[]>('/equipment/articles/', { params: group ? { group } : {} }),
+  article: (id: number) => apiClient.get<Article>(`/equipment/articles/${id}/`),
+  saveArticle: (article: Partial<Article>) =>
+    article.id
+      ? apiClient.patch<Article & { updated_assets: number }>(`/equipment/articles/${article.id}/`, article)
+      : apiClient.post<Article>('/equipment/articles/', article),
+  deleteArticle: (id: number) => apiClient.delete(`/equipment/articles/${id}/`),
+  articleSuggestions: () => apiClient.get<{ items: ArticleSuggestion[]; may_manage: boolean }>('/equipment/articles/suggestions/'),
+  adoptArticles: (keys?: string[]) => apiClient.post<{ created: number; linked: number }>('/equipment/articles/adopt/', keys ? { keys } : {}),
+  assignArticle: (id: number, assets: number[]) =>
+    apiClient.post<{ results: { asset: number; status: 'done' | 'error'; error?: string }[]; done: number }>(`/equipment/articles/${id}/assign/`, { assets }),
   saveRoom: (room: Partial<StorageRoom>) =>
     room.id ? apiClient.patch<StorageRoom>(`/equipment/rooms/${room.id}/`, room) : apiClient.post<StorageRoom>('/equipment/rooms/', room),
   deleteRoom: (id: number, release = false) => apiClient.delete(`/equipment/rooms/${id}/`, { params: release ? { release: '1' } : {} }),

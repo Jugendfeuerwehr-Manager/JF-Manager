@@ -420,6 +420,12 @@ const router = createRouter({
               meta: { requiresPerm: 'catalogs.view_valuelistentry' }
             },
             {
+              path: 'stammdaten/artikel',
+              name: 'equipment-articles',
+              component: () => import('@/views/equipment/ArticlesView.vue'),
+              meta: { requiresPerm: 'equipment.view_asset' }
+            },
+            {
               path: 'stammdaten/raeume',
               name: 'equipment-rooms',
               component: () => import('@/views/equipment/StorageRoomsView.vue'),

@@ -24,6 +24,7 @@ export interface Asset {
   id: number
   group: EquipmentGroup
   department: number | null
+  article?: number | null
   number: string
   name: string
   model: string
@@ -309,6 +310,45 @@ export interface StockFacets {
   status: FacetOption[]
   place: FacetOption[]
   room: FacetOption[]
+}
+
+export type TreeMode = 'article' | 'room' | 'vehicle'
+/** Knoten des Bestandsbaums; ``filter`` sind die Listenparameter für genau seine Stücke. */
+export interface TreeNode {
+  key: string
+  label: string
+  kind: 'group' | 'article' | 'name' | 'size' | 'room' | 'vehicle' | 'compartment'
+  count: number
+  due: number
+  overdue: number
+  filter: Record<string, string>
+  children: TreeNode[]
+}
+
+/** Artikel: Basisdaten vieler Stücke (nur im JF Manager; wird in die Stücke geschrieben). */
+export interface Article {
+  id: number
+  group: string
+  group_name: string
+  name: string
+  model: string
+  manufacturer: string
+  category: string
+  description: string
+  max_washes: number | null
+  retire_after_years: number | null
+  count: number
+}
+export interface ArticleSuggestion {
+  key: string
+  group: { id: number; code: string; name: string }
+  name: string
+  model: string
+  manufacturer: string
+  category: string
+  count: number
+  sizes: string[]
+  assets: number[]
 }
 
 /** Geräteraum (Stammdaten); am Stück steht der Name als Standort. */

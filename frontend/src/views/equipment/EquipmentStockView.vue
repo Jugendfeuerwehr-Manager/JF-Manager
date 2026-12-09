@@ -1,6 +1,10 @@
 <template>
   <div class="stock" :class="{ 'stock--detail': wide && detailId }">
-    <aside class="filters" aria-label="Filter">
+    <aside class="filters" aria-label="Bestand durchsuchen">
+      <div class="browse" role="tablist" aria-label="Ansicht">
+        <button type="button" role="tab" class="browse__tab" :class="{ 'is-on': browse === 'tree' }" :aria-selected="browse === 'tree'" @click="setBrowse('tree')"><i class="pi pi-sitemap" aria-hidden="true"></i> Baum</button>
+        <button type="button" role="tab" class="browse__tab" :class="{ 'is-on': browse === 'filter' }" :aria-selected="browse === 'filter'" @click="setBrowse('filter')"><i class="pi pi-filter" aria-hidden="true"></i> Filter</button>
+      </div>
       <label class="search">
         <i class="pi pi-search" aria-hidden="true"></i>
         <input v-model="searchText" type="search" placeholder="Nr., Barcode, Name, Person, Fahrzeug" aria-label="Bestand durchsuchen" />
@@ -9,7 +13,8 @@
         <span>{{ special.label }}</span>
         <button type="button" class="text-link" @click="clearSpecial">entfernen</button>
       </div>
-      <fieldset v-for="facet in facetBlocks" :key="facet.key" class="facet">
+      <StockTree v-if="browse === 'tree'" :selected="treeKey" :reload-key="treeReload" @select="pickNode" />
+      <fieldset v-for="facet in browse === 'filter' ? facetBlocks : []" :key="facet.key" class="facet">
         <legend>{{ facet.title }}</legend>
         <label v-for="option in facet.options" :key="option.value" class="facet__option">
           <Checkbox v-model="selected[facet.key]" :value="option.value" :input-id="`f-${facet.key}-${option.value}`" />
@@ -25,12 +30,29 @@
         <span class="bulkbar__count">{{ picked.length === 1 ? '1 Stück' : `${picked.length} Stücke` }} ausgewählt</span>
         <Button v-if="canChange" label="Verladen …" icon="pi pi-truck" size="small" severity="contrast" outlined @click="loadOpen = true" />
         <Button v-if="canChange" label="Einlagern …" icon="pi pi-warehouse" size="small" severity="contrast" outlined @click="storeOpen = true" />
+        <Button v-if="canChange && canMasterData" label="Artikel …" icon="pi pi-tag" size="small" severity="contrast" outlined @click="articleOpen = true" />
         <Button v-if="canChange" label="Status …" size="small" severity="contrast" outlined @click="statusOpen = true" />
         <Button v-if="canInspect" label="Prüfung erfassen" icon="pi pi-check-square" size="small" severity="contrast" outlined @click="openBulkInspect" />
         <Button v-if="canChange" label="Aussondern …" size="small" severity="danger" outlined @click="retireOpen = true" />
         <Button label="Auswahl aufheben" size="small" text severity="secondary" class="bulkbar__clear" @click="picked = []" />
       </div>
 
+      <section v-if="article" class="article" aria-label="Artikel">
+        <div class="article__text">
+          <span class="article__eyebrow">Artikel · {{ article.group_name }}</span>
+          <h2 class="article__name">{{ [article.name, article.model].filter(Boolean).join(' ') }}</h2>
+          <span class="muted">{{ [article.manufacturer, article.category, article.max_washes ? `max. ${article.max_washes} Wäschen` : '', article.retire_after_years ? `Aussonderung nach ${article.retire_after_years} Jahren` : ''].filter(Boolean).join(' · ') || 'Keine weiteren Basisdaten' }}</span>
+        </div>
+        <div class="article__actions">
+          <Button v-if="canCreate" label="Stück hinzufügen" icon="pi pi-plus" size="small" @click="newFromArticle = true" />
+          <RouterLink v-if="canMasterData" :to="{ name: 'equipment-articles', query: { id: String(article.id) } }" class="text-link">Artikel bearbeiten</RouterLink>
+        </div>
+      </section>
+      <p v-else-if="suggestionCount && canMasterData && browse === 'tree'" class="hint">
+        <i class="pi pi-lightbulb" aria-hidden="true"></i>
+        {{ suggestionCount }} Artikel lassen sich aus dem Bestand vorschlagen.
+        <RouterLink :to="{ name: 'equipment-articles' }" class="text-link">Ansehen und übernehmen</RouterLink>
+      </p>
       <p class="summary">
         <strong>{{ total.toLocaleString('de-DE') }}</strong> {{ total === 1 ? 'Stück' : 'Stücke' }}<template v-if="!selected.status.includes('retired')"> · ausgesonderte ausgeblendet</template>
       </p>
@@ -145,6 +167,24 @@
       </form>
     </Dialog>
 
+    <Dialog v-model:visible="articleOpen" modal header="Artikel zuordnen" :style="{ width: 'min(30rem, 96vw)' }">
+      <form class="form" @submit.prevent="runAssignArticle">
+        <p v-if="pickedGroups.length > 1" class="muted">Bitte nur Stücke einer Gerätegruppe auswählen – ein Artikel gehört zu genau einer Gruppe.</p>
+        <template v-else>
+          <label class="field"><span>Artikel</span>
+            <Select v-model="articleChoice" :options="articleOptions" option-label="label" option-value="id" placeholder="Artikel wählen" filter empty-message="Für diese Gruppe gibt es noch keine Artikel" />
+          </label>
+          <p class="muted">Bezeichnung, Typ, Hersteller und Kategorie der Stücke werden aus dem Artikel übernommen – auch in MPF.</p>
+        </template>
+        <RouterLink :to="{ name: 'equipment-articles' }" class="text-link">Artikel verwalten</RouterLink>
+        <div class="form__buttons">
+          <Button label="Abbrechen" text severity="secondary" type="button" @click="articleOpen = false" />
+          <Button :label="`${picked.length} zuordnen`" type="submit" :disabled="!articleChoice || pickedGroups.length > 1" :loading="busy" />
+        </div>
+      </form>
+    </Dialog>
+
+    <AssetEditDialog v-if="newFromArticle && article" v-model:visible="newFromArticle" mode="new" :article="article" @saved="onArticlePieceCreated" />
     <BulkInspectDialog v-if="inspectOpen" v-model:visible="inspectOpen" :assets="pickedRows" @done="afterBulk" />
   </div>
 </template>
@@ -167,7 +207,9 @@ import BulkInspectDialog from '@/components/equipment/BulkInspectDialog.vue'
 import DueBadge from '@/components/equipment/DueBadge.vue'
 import { equipmentApi } from '@/api/equipment'
 import { useAuthStore } from '@/stores/auth'
-import type { Asset, AssetDetail, AssetStatus, StockFacets, StorageRoom } from '@/types/equipment'
+import AssetEditDialog from '@/components/equipment/AssetEditDialog.vue'
+import StockTree from '@/components/equipment/StockTree.vue'
+import type { Article, Asset, AssetDetail, AssetStatus, StockFacets, StorageRoom, TreeNode } from '@/types/equipment'
 import { classifyApiError, getApiErrorMessage } from '@/utils/apiError'
 import { statusSeverity } from '@/utils/equipmentDue'
 
@@ -201,16 +243,78 @@ const loading = ref(false)
 const state = ref<StateKind | null>('loading')
 const picked = ref<number[]>([])
 
+// Feinere Filter aus dem Bestandsbaum ("-" = ohne/leer)
+type NodeKey = 'article' | 'name' | 'size' | 'vehicle' | 'compartment'
+const NODE_KEYS: NodeKey[] = ['article', 'name', 'size', 'vehicle', 'compartment']
+const one = (value: unknown) => (typeof value === 'string' && value ? value : undefined)
+const node = reactive<Record<NodeKey, string | undefined>>(
+  Object.fromEntries(NODE_KEYS.map((k) => [k, one(route.query[k])])) as Record<NodeKey, string | undefined>
+)
+const treeKey = ref<string | null>(one(route.query.node) ?? null)
+const treeReload = ref(0)
+const browse = ref<'tree' | 'filter'>(
+  (() => { try { return localStorage.getItem('equipment.browse') === 'filter' ? 'filter' : 'tree' } catch { return 'tree' } })()
+)
+function setBrowse(value: 'tree' | 'filter') {
+  browse.value = value
+  try { localStorage.setItem('equipment.browse', value) } catch { /* nur Komfort */ }
+}
+
 const filterParams = computed(() => ({
   group: selected.group.join(',') || undefined,
   status: selected.status.join(',') || undefined,
   place: selected.place.join(',') || undefined,
   room: selected.room.join(',') || undefined,
+  ...Object.fromEntries(NODE_KEYS.map((k) => [k, node[k]])),
+  node: treeKey.value ?? undefined,
   q: search.value.trim() || undefined,
   retire_due: retireDue.value ? '1' : undefined,
   stale: stale.value ? '1' : undefined,
 }))
 const hasFilters = computed(() => Object.values(filterParams.value).some(Boolean))
+
+function pickNode(picked: TreeNode) {
+  resetFilters()
+  treeKey.value = picked.key
+  for (const [key, value] of Object.entries(picked.filter)) {
+    if (key === 'group' || key === 'room' || key === 'place') selected[key] = [value]
+    else if ((NODE_KEYS as string[]).includes(key)) node[key as NodeKey] = value
+  }
+}
+
+// Artikel-Kopf über der Liste, wenn ein Artikel gewählt ist
+const canCreate = computed(() => auth.hasPerm('equipment.add_asset'))
+const canMasterData = computed(() => auth.hasPerm('catalogs.change_valuelistentry') || auth.hasPerm('equipment.change_inspectiontype'))
+const article = ref<Article | null>(null)
+const newFromArticle = ref(false)
+watch(
+  () => node.article,
+  async (id) => {
+    article.value = null
+    if (!id || !/^\d+$/.test(id)) return
+    try {
+      article.value = (await equipmentApi.article(Number(id))).data
+    } catch {
+      article.value = null
+    }
+  },
+  { immediate: true }
+)
+const suggestionCount = ref(0)
+onMounted(async () => {
+  if (!canMasterData.value) return
+  try {
+    suggestionCount.value = new Set((await equipmentApi.articleSuggestions()).data.items.map((i) => i.key)).size
+  } catch {
+    suggestionCount.value = 0
+  }
+})
+function onArticlePieceCreated(asset: AssetDetail) {
+  newFromArticle.value = false
+  treeReload.value += 1
+  void reload()
+  void openDetail(asset.id)
+}
 
 const facetBlocks = computed(() => {
   const f = facets.value
@@ -269,6 +373,8 @@ function resetFilters() {
   selected.status = []
   selected.place = []
   selected.room = []
+  for (const key of NODE_KEYS) node[key] = undefined
+  treeKey.value = null
   searchText.value = ''
   search.value = ''
   clearSpecial()
@@ -401,7 +507,42 @@ async function runStore() {
     busy.value = false
   }
 }
+// --- Artikel zuordnen (Mehrfachaktion) -------------------------------------------------------------
+const articleOpen = ref(false)
+const articleChoice = ref<number | null>(null)
+const articleOptions = ref<{ id: number; label: string }[]>([])
+const pickedGroups = computed(() => [...new Set(pickedRows.value.map((r) => r.group.code))])
+watch(articleOpen, async (open) => {
+  if (!open) return
+  articleChoice.value = null
+  const group = pickedGroups.value.length === 1 ? pickedGroups.value[0] : undefined
+  articleOptions.value = group
+    ? (await equipmentApi.articles(group)).data.map((a) => ({ id: a.id, label: `${[a.name, a.model].filter(Boolean).join(' ')} (${a.count})` }))
+    : []
+})
+async function runAssignArticle() {
+  if (!articleChoice.value) return
+  busy.value = true
+  try {
+    const { data } = await equipmentApi.assignArticle(articleChoice.value, picked.value)
+    const failed = data.results.filter((r) => r.status === 'error')
+    toast.add({
+      severity: failed.length ? 'warn' : 'success',
+      summary: `${data.done} ${data.done === 1 ? 'Stück' : 'Stücke'} zugeordnet`,
+      detail: failed.length ? `${failed.length} nicht zugeordnet: ${failed[0]?.error ?? ''}` : 'Bezeichnung, Typ und Hersteller kommen jetzt aus dem Artikel.',
+      life: 4000,
+    })
+    articleOpen.value = false
+    afterBulk()
+  } catch (error) {
+    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
+  } finally {
+    busy.value = false
+  }
+}
+
 function afterBulk() {
+  treeReload.value += 1
   picked.value = []
   void reload()
   if (detailId.value) void openDetail(detailId.value)
@@ -416,9 +557,19 @@ onMounted(() => {
 
 <style scoped>
 .stock { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--jf-space-2); align-items: start; }
-@media (min-width: 900px) { .stock { grid-template-columns: 15rem minmax(0, 1fr); } }
-@media (min-width: 1200px) { .stock--detail { grid-template-columns: 15rem minmax(0, 1fr) minmax(22rem, 26rem); } }
-.filters { display: grid; gap: var(--jf-space-2); }
+@media (min-width: 900px) { .stock { grid-template-columns: 19rem minmax(0, 1fr); } }
+@media (min-width: 1200px) { .stock--detail { grid-template-columns: 19rem minmax(0, 1fr) minmax(22rem, 26rem); } }
+.filters { display: grid; gap: var(--jf-space-2); align-content: start; }
+.browse { display: flex; gap: 2px; padding: 3px; border-radius: var(--jf-radius-md); background: var(--jf-color-ground); }
+.browse__tab { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: var(--jf-space-1); min-height: 2.5rem; border: 0; border-radius: var(--jf-radius-sm, 6px); background: transparent; color: var(--jf-color-text); font: inherit; font-size: var(--jf-text-sm); font-weight: var(--jf-weight-semibold); cursor: pointer; }
+.browse__tab.is-on { background: var(--jf-color-card); box-shadow: 0 0 0 1px var(--jf-color-border); }
+.browse__tab:focus-visible { outline: var(--jf-focus-ring); }
+.article { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--jf-space-1-5); padding: var(--jf-space-1-5) var(--jf-space-2); border: 1px solid var(--jf-color-border); border-radius: var(--jf-radius-lg); background: var(--jf-color-card); }
+.article__text { display: grid; gap: 2px; min-width: 0; }
+.article__eyebrow { font-size: var(--jf-text-xs); font-weight: var(--jf-weight-bold); letter-spacing: 0.06em; text-transform: uppercase; color: var(--jf-color-text-muted); }
+.article__name { margin: 0; font-size: var(--jf-text-lg); }
+.article__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--jf-space-1-5); }
+.hint { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--jf-space-1); padding: var(--jf-space-1) var(--jf-space-1-5); border-radius: var(--jf-radius-md); background: var(--jf-color-ground); font-size: var(--jf-text-sm); }
 .search { display: flex; align-items: center; gap: var(--jf-space-1); min-height: var(--jf-touch-target); padding: 0 var(--jf-space-1-5); border: 1px solid var(--p-form-field-border-color); border-radius: var(--jf-radius-md); background: var(--p-form-field-background); color: var(--jf-color-text-muted); }
 .search input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--jf-color-text); font: inherit; font-size: var(--jf-text-sm); }
 .search input:focus { outline: 0; }

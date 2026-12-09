@@ -69,7 +69,7 @@ const tabs: Tab[] = [
     label: 'Stammdaten',
     icon: 'pi pi-sliders-h',
     perm: ['equipment.change_inspectiontype', 'catalogs.change_valuelistentry'],
-    also: ['equipment-inspection-types', 'equipment-value-lists', 'equipment-rooms'],
+    also: ['equipment-inspection-types', 'equipment-value-lists', 'equipment-rooms', 'equipment-articles'],
   },
 ]
 const visibleTabs = computed(() =>
