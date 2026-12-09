@@ -35,7 +35,7 @@ logger = logging.getLogger(__name__)
 PUMP_INTERVAL_SECONDS = 1.0
 PUMP_BATCH = 100
 # Nur lesend: weder Schreibsperre noch Idempotenz-Cache (Dateiinhalte gehören nicht in ConnectorInbox).
-READ_ACTIONS = {"snapshot", "attachment_content"}
+READ_ACTIONS = {"snapshot", "attachment_content", "asset_secret"}  # Antworten nie im Eingang speichern
 CLOSE_UNAUTHORIZED = 4401
 CLOSE_PROTOCOL = 4400
 
@@ -91,6 +91,10 @@ def _handle_request(device, action, payload):
         return apply_member_events(job, payload.get("items") or [])
     if action == "accounts":
         return apply_accounts(job, payload.get("items") or [])
+    if action == "asset_secret":
+        from .equipment import asset_secret
+
+        return asset_secret(job, int(payload["jfm_id"]))
     if action == "value_lists":
         from .catalogs import apply_value_lists
 

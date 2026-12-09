@@ -115,6 +115,65 @@ class AreaTests(TestCase):
         self.client.post(f"{URL}assets/{self.hlf.pk}/load-check/", {"missing": []}, format="json")
         self.assertFalse(self.hlf.schedules.exists())
 
+    def test_vehicle_details_and_fuel_pin(self):
+        response = self.client.patch(
+            f"{URL}assets/{self.hlf.pk}/",
+            {
+                "details": {"call_sign": "Florian Laudenbach 1/46", "crew": "9", "length": "7,9", "unknown": "x"},
+                "fuel_pin": "4711",
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.hlf.refresh_from_db()
+        self.assertEqual(self.hlf.details, {"call_sign": "Florian Laudenbach 1/46", "crew": 9, "length": 7.9})
+        self.assertTrue(response.json()["has_fuel_pin"])
+        self.assertNotIn("4711", response.content.decode())  # PIN nur auf Abruf
+        pin = self.client.get(f"{URL}assets/{self.hlf.pk}/fuel-pin/")
+        self.assertEqual((pin.json()["fuel_pin"], pin["Cache-Control"]), ("4711", "no-store"))
+        self.assertEqual(
+            self.client.patch(f"{URL}assets/{self.jacket.pk}/", {"fuel_pin": "1"}, format="json").status_code, 400
+        )
+        from django.db import connection
+
+        with connection.cursor() as cursor:  # verschlüsselt in der Datenbank
+            cursor.execute("select fuel_pin from equipment_asset where id = %s", [self.hlf.pk])
+            self.assertNotIn("4711", cursor.fetchone()[0])
+
+    def test_fuel_pin_never_in_outbox(self):
+        job = SyncJob.objects.create(name="MPF", provider=SyncJob.Provider.MP_FEUER)
+        _bind(job, SyncBinding.ObjectType.ASSET, "FZG_STAMM:V1", self.hlf)
+        with self.captureOnCommitCallbacks(execute=True):
+            self.hlf.fuel_pin = "4711"
+            self.hlf.details = {"crew": 9}
+            self.hlf.save()
+        event = SyncOutboxEvent.objects.get(object_type=SyncBinding.ObjectType.ASSET)
+        self.assertNotIn("4711", str(event.payload))
+        self.assertEqual(event.payload["fields"]["details"], {"crew": 9})
+        from external_sync.mp_feuer.equipment import asset_secret
+
+        self.assertEqual(asset_secret(job, self.hlf.pk), {"fuel_pin": "4711"})
+
+    def test_inspection_detail_and_documents(self):
+        inspection = self.jacket.inspections.get()
+        upload = SimpleUploadedFile("protokoll.pdf", b"%PDF-1.4\n%%EOF\n", content_type="application/pdf")
+        with override_settings(MEDIA_ROOT=tempfile.mkdtemp()):
+            created = self.client.post(
+                f"{URL}inspections/{inspection.pk}/attachments/", {"file": upload}, format="multipart"
+            )
+            self.assertEqual(created.status_code, 201, created.content)
+            file_id = created.json()["attachments"][0]["id"]
+            detail = self.client.get(f"{URL}inspections/{inspection.pk}/").json()
+            self.assertEqual((detail["attachments"][0]["name"], detail["may_attach"]), ("protokoll.pdf", True))
+            self.assertEqual(
+                self.client.get(f"{URL}inspections/{inspection.pk}/attachments/{file_id}/").status_code, 200
+            )
+            asset = self.client.get(f"{URL}assets/{self.jacket.pk}/").json()
+            self.assertEqual(asset["inspections"][0]["attachment_count"], 1)
+            self.assertEqual(
+                self.client.delete(f"{URL}inspections/{inspection.pk}/attachments/{file_id}/").status_code, 200
+            )
+
     def test_builtin_pdf_reader(self):
         for compress in (True, False):
             text = reports.extract_text(pdf_with(["Jacke 30001234 i.O.", "Hose 30005678 n.i.O. Riss"], compress))

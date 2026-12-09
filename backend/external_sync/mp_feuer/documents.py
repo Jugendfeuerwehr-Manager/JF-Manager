@@ -113,7 +113,7 @@ def apply_qualification(job, external_id, fields):
 
 
 def _owner(job, owner_type, owner_external_id):
-    if owner_type not in (ObjectType.QUALIFICATION, ObjectType.MEMBER):
+    if owner_type not in (ObjectType.QUALIFICATION, ObjectType.MEMBER, ObjectType.ASSET, ObjectType.ASSET_INSPECTION):
         raise ApplyError(f"Anhänge an '{owner_type}' werden nicht unterstützt.")
     binding = find_binding(job, owner_type, owner_external_id)
     owner = binding.content_object if binding else None
@@ -187,7 +187,14 @@ def apply_attachment(job, external_id, payload):
 
 def attachment_owner(job, attachment):
     """(Objekttyp, externe ID) des verknüpften Besitzers - None, wenn der Anhang nicht im Abgleich liegt."""
-    owner_types = {Qualification: ObjectType.QUALIFICATION, Member: ObjectType.MEMBER}
+    from equipment.models import Asset, AssetInspection
+
+    owner_types = {
+        Qualification: ObjectType.QUALIFICATION,
+        Member: ObjectType.MEMBER,
+        Asset: ObjectType.ASSET,
+        AssetInspection: ObjectType.ASSET_INSPECTION,
+    }
     object_type = owner_types.get(attachment.content_type.model_class())
     if object_type is None:
         return None

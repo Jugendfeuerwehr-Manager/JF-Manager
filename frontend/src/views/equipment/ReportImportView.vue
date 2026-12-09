@@ -51,6 +51,10 @@
         <p v-if="report.report_date && report.report_date === date" class="muted"><i class="pi pi-info-circle" aria-hidden="true"></i> Datum aus dem Bericht übernommen.</p>
       </section>
 
+      <Message v-if="report.duplicate_of" severity="warn" :closable="false">
+        Dieser Bericht wurde schon am {{ formatDay(report.duplicate_of.uploaded_at.slice(0, 10)) }} übernommen ({{ report.duplicate_of.count }} Prüfungen).
+        Bitte nur fortfahren, wenn das Absicht ist.
+      </Message>
       <Message v-if="!report.has_text" severity="warn" :closable="false">
         In diesem PDF steht kein lesbarer Text – vermutlich ein Scan. Bitte die Barcodes unten eingeben oder mit dem Handscanner scannen.
       </Message>
@@ -88,7 +92,7 @@
       </Message>
       <div class="savebar">
         <Button label="Anderen Bericht" text severity="secondary" @click="reset" />
-        <Button :label="`${items.length} Prüfungen speichern`" icon="pi pi-check" :disabled="!items.length || !date" :loading="busy" @click="save" />
+        <Button :label="`${items.length} ${items.length === 1 ? 'Eintrag' : 'Einträge'} speichern`" icon="pi pi-check" :disabled="!items.length || !date" :loading="busy" @click="save" />
       </div>
     </template>
 
@@ -118,7 +122,8 @@ import InspectionBatchTable from '@/components/equipment/InspectionBatchTable.vu
 import { equipmentApi } from '@/api/equipment'
 import type { BatchEntry, EquipmentGroup, ReportScan } from '@/types/equipment'
 import { getApiErrorMessage } from '@/utils/apiError'
-import { entryFor, readyItems } from '@/utils/inspectionBatch'
+import { formatDay } from '@/utils/equipmentDue'
+import { entryFromReport, readyItems } from '@/utils/inspectionBatch'
 
 const PLACE_KEY = 'jf-equipment-report-place'
 const router = useRouter()
@@ -168,7 +173,7 @@ function addMatches(scan: ReportScan) {
   const known = new Set(entries.value.map((e) => e.asset.id))
   for (const m of scan.matches) {
     if (known.has(m.asset.id)) continue
-    entries.value.push(entryFor(m.asset, { code: m.code, line: m.line, result: m.suggest_failed ? 'failed' : 'passed', notes: m.suggest_failed ? m.line.slice(0, 120) : '' }))
+    entries.value.push(entryFromReport(m))
   }
 }
 

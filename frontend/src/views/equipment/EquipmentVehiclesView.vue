@@ -34,8 +34,18 @@
               <span v-for="schedule in detail?.schedules ?? []" :key="schedule.id">{{ schedule.title }} <DueBadge :date="schedule.due_date" :bucket="schedule.bucket" /></span>
               <span>Beladung zuletzt kontrolliert: <strong>{{ vehicle.last_load_check ? formatDay(vehicle.last_load_check) : 'noch nie' }}</strong></span>
             </div>
+            <dl v-if="keyFacts.length" class="facts">
+              <template v-for="fact in keyFacts" :key="fact.label"><dt>{{ fact.label }}</dt><dd>{{ fact.value }}</dd></template>
+            </dl>
+            <div v-if="detail?.has_fuel_pin" class="pin">
+              <span>Tank-PIN:</span>
+              <strong v-if="pin" class="pin__value" aria-live="polite">{{ pin }}</strong>
+              <Button :label="pin ? 'verbergen' : 'anzeigen'" :icon="pin ? 'pi pi-eye-slash' : 'pi pi-eye'" text size="small" @click="togglePin" />
+              <span v-if="detail.details?.fuel_card" class="muted">Karte {{ detail.details.fuel_card }}</span>
+            </div>
           </div>
           <div class="head__actions">
+            <Button v-if="detail?.may?.change && !checking" label="Bearbeiten" icon="pi pi-pencil" severity="secondary" outlined @click="editOpen = true" />
             <Button v-if="canChange && !checking" label="Stück verladen" icon="pi pi-qrcode" severity="secondary" outlined @click="loadOpen = true" />
             <Button v-if="canInspect && !checking" label="Beladung kontrollieren" icon="pi pi-list-check" @click="startCheck" />
             <template v-if="checking">
@@ -72,6 +82,7 @@
       </template>
     </template>
 
+    <AssetEditDialog v-if="editOpen && detail" v-model:visible="editOpen" mode="edit" :asset="detail" @saved="onSaved" />
     <Dialog v-model:visible="loadOpen" modal :header="`Auf ${vehicle?.name ?? 'Fahrzeug'} verladen`" :style="{ width: 'min(28rem, 96vw)' }">
       <form class="form" @submit.prevent="loadByCode">
         <label class="field"><span>Barcode oder Nummer</span><InputText v-model="loadCode" autofocus autocomplete="off" placeholder="scannen oder tippen" /></label>
@@ -96,6 +107,7 @@ import InputText from 'primevue/inputtext'
 import { useToast } from 'primevue/usetoast'
 import StateView, { stateForError, type StateKind } from '@/components/common/StateView.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
+import AssetEditDialog from '@/components/equipment/AssetEditDialog.vue'
 import DueBadge from '@/components/equipment/DueBadge.vue'
 import { equipmentApi } from '@/api/equipment'
 import { useAuthStore } from '@/stores/auth'
@@ -152,6 +164,33 @@ async function select(id: number) {
   currentId.value = id
   checking.value = false
   void router.replace({ query: { id: String(id) } })
+  await loadVehicle()
+}
+
+// --- Fahrzeugdaten, Bearbeiten, Tank-PIN ------------------------------------------------------------
+const editOpen = ref(false)
+const pin = ref('')
+let pinTimer: ReturnType<typeof setTimeout> | undefined
+const keyFacts = computed(() => {
+  const d = detail.value?.details ?? {}
+  const specs = detail.value?.vehicle_fields ?? []
+  return ['call_sign', 'crew', 'licence', 'total_weight', 'fuel']
+    .filter((key) => d[key] !== undefined && d[key] !== '')
+    .map((key) => ({ label: specs.find((s) => s.key === key)?.label ?? key, value: String(d[key]).replace('.', ',') }))
+})
+async function togglePin() {
+  if (pin.value) {
+    pin.value = ''
+    return
+  }
+  if (!currentId.value) return
+  pin.value = (await equipmentApi.fuelPin(currentId.value)).data.fuel_pin
+  clearTimeout(pinTimer)
+  pinTimer = setTimeout(() => (pin.value = ''), 60_000) // nicht dauerhaft offen auf dem Bildschirm stehen lassen
+}
+async function onSaved() {
+  pin.value = ''
+  vehicles.value = (await equipmentApi.vehicles()).data
   await loadVehicle()
 }
 
@@ -234,6 +273,12 @@ onMounted(load)
 .plate { font-family: ui-monospace, Consolas, monospace; font-size: var(--jf-text-sm); border: 1px solid var(--jf-color-border); border-radius: var(--jf-radius-sm, 4px); padding: 2px 8px; }
 .head__dues { display: flex; flex-wrap: wrap; gap: var(--jf-space-1) var(--jf-space-2); font-size: var(--jf-text-sm); }
 .head__dues span { display: inline-flex; align-items: center; gap: var(--jf-space-1); }
+.facts { display: flex; flex-wrap: wrap; gap: 2px var(--jf-space-2); margin: 0; font-size: var(--jf-text-sm); }
+.facts dt { color: var(--jf-color-text-muted); }
+.facts dt::after { content: ':'; }
+.facts dd { margin: 0 var(--jf-space-1) 0 0; font-weight: var(--jf-weight-semibold); }
+.pin { display: flex; flex-wrap: wrap; align-items: center; gap: var(--jf-space-1); font-size: var(--jf-text-sm); }
+.pin__value { font-family: ui-monospace, Consolas, monospace; font-size: var(--jf-text-lg); letter-spacing: 0.15em; }
 .head__actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--jf-space-1); }
 .checkbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--jf-space-1); padding: var(--jf-space-1) var(--jf-space-1-5); border-radius: var(--jf-radius-md); background: var(--jf-color-info-surface, var(--jf-color-selected)); font-size: var(--jf-text-sm); }
 .text-link { border: 0; background: none; padding: 0; color: var(--jf-color-primary); font: inherit; text-decoration: underline; cursor: pointer; }

@@ -192,6 +192,21 @@ def apply_inspection_types(job, items):
     return _result_rows(results)
 
 
+def _vehicle_details(raw):
+    """Fahrzeugdaten aus MP-FEUER: bekannte Felder übernehmen; Ungültiges (z. B. zu lang) weglassen statt abbrechen."""
+    from rest_framework.exceptions import ValidationError as DrfValidationError
+
+    from equipment.vehicle_fields import clean_details
+
+    cleaned = {}
+    for key, value in raw.items():
+        try:
+            cleaned.update(clean_details({key: value}))
+        except DrfValidationError:
+            continue
+    return cleaned
+
+
 def apply_assets(job, items):
     """Stücke anlegen/aktualisieren. Fahrzeuge zuerst senden, damit Zuordnungen auflösbar sind."""
     content_type = ContentType.objects.get_for_model(Asset)
@@ -229,6 +244,10 @@ def apply_assets(job, items):
                         item.get("vehicle_external_id") or ""
                     )
                     obj.vehicle_id = vehicle_binding.object_id if vehicle_binding else None
+                    if isinstance(item.get("details"), dict):  # Fahrzeugdaten (FZG_STAMM)
+                        obj.details = _vehicle_details(item["details"])
+                    if "fuel_pin" in item:  # Tank-PIN: verschlüsselt gespeichert
+                        obj.fuel_pin = str(item.get("fuel_pin") or "").strip()[:10]
                     obj.full_clean(exclude=["group", "department", "member", "vehicle"], validate_unique=False)
                     obj.save()
             except (ValidationError, ApplyError, ValueError, TypeError) as exc:
@@ -358,7 +377,19 @@ def serialize_asset(asset, job):
             "copy_from_external_id": _external(job, ObjectType.ASSET, Asset, asset.copied_from_id),
         }
     )
+    if asset.is_vehicle:
+        # Fahrzeugdaten mitsenden; die Tank-PIN nie (Ausgangsereignisse liegen im Klartext in der Datenbank) -
+        # der Connector holt sie bei Bedarf über die Anfrage ``asset_secret``.
+        fields["details"] = dict(sorted((asset.details or {}).items()))
     return {"jfm_id": asset.pk, "updated_at": canonical(asset.updated_at), "fields": fields}
+
+
+def asset_secret(job, jfm_id):
+    """Tank-PIN eines verknüpften Fahrzeugs für den Connector (nur über die mTLS-Verbindung, nie im Ausgang)."""
+    asset = Asset.objects.filter(pk=jfm_id).select_related("group").first()
+    if asset is None or not asset.is_vehicle or not _external(job, ObjectType.ASSET, Asset, asset.pk):
+        raise ApplyError("Kein verknüpftes Fahrzeug.")
+    return {"fuel_pin": asset.fuel_pin or ""}
 
 
 MPF_GROUPS = ("FZG", "KLD", "GAS", "GSO", "GSL", "GEL", "GFU")

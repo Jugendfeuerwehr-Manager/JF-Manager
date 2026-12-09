@@ -1,5 +1,5 @@
 /** Mehrere Prüfungen auf einmal erfassen (Bestand-Auswahl oder Prüfbericht): Vorbelegung und „für alle“. */
-import type { BatchAsset, BatchEntry } from '@/types/equipment'
+import type { BatchAsset, BatchEntry, ReportMatch } from '@/types/equipment'
 
 /** Prüfart vorbelegen: die fälligste (Liste kommt fälligste zuerst), bevorzugt ein bestimmter Kurzname. */
 export function entryFor(asset: BatchAsset, extra: Partial<BatchEntry> = {}, preferCode?: string): BatchEntry {
@@ -46,9 +46,35 @@ export function setResultForAll(entries: BatchEntry[], result: BatchEntry['resul
 }
 
 export function readyItems(entries: BatchEntry[]) {
-  return entries
-    .filter((e) => e.include && e.typeId)
-    .map((e) => ({ asset: e.asset.id, type: e.typeId as number, result: e.result, notes: e.notes.trim() || undefined }))
+  const items: { asset: number; type: number; result: BatchEntry['result']; notes?: string }[] = []
+  for (const e of entries) {
+    if (!e.include || !e.typeId) continue
+    items.push({ asset: e.asset.id, type: e.typeId, result: e.result, notes: e.notes.trim() || undefined })
+    // Zusatzeintrag aus demselben Bericht (z. B. Wäsche): ausgeführt = bestanden
+    if (e.alsoInclude && e.alsoTypeId && e.alsoTypeId !== e.typeId)
+      items.push({ asset: e.asset.id, type: e.alsoTypeId, result: 'passed', notes: undefined })
+  }
+  return items
+}
+
+/** Zeile aus einem Prüfbericht-Treffer: Vorschläge des Servers übernehmen. */
+export function entryFromReport(match: ReportMatch): BatchEntry {
+  const notes = [
+    match.summary ? `Bericht: ${match.summary}` : '',
+    match.limited ? 'in Ordnung mit Einschränkungen' : '',
+  ].filter(Boolean).join(' · ')
+  const entry = entryFor(match.asset, {
+    code: match.code,
+    line: match.line,
+    result: match.suggest_failed ? 'failed' : 'passed',
+    notes: notes.slice(0, 200),
+    summary: match.summary,
+    holderMismatch: match.holder_mismatch || undefined,
+    alsoTypeId: match.also_type ?? null,
+    alsoInclude: Boolean(match.also_type),
+  })
+  if (match.suggested_type && match.asset.types.some((t) => t.id === match.suggested_type)) entry.typeId = match.suggested_type
+  return entry
 }
 
 export function counts(entries: BatchEntry[]) {
@@ -58,5 +84,6 @@ export function counts(entries: BatchEntry[]) {
     passed: included.filter((e) => e.result === 'passed').length,
     failed: included.filter((e) => e.result === 'failed').length,
     withoutType: included.filter((e) => !e.typeId).length,
+    extra: included.filter((e) => e.alsoInclude && e.alsoTypeId).length,
   }
 }

@@ -11,6 +11,7 @@ from django.shortcuts import get_object_or_404
 from rest_framework import mixins, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
@@ -254,6 +255,34 @@ class AssetViewSet(
             results.append({"asset": asset_id, "status": "done"})
         recompute(changed)
         return Response({"results": results, "done": len(changed)})
+
+    @action(detail=True, methods=["get", "post"], parser_classes=[MultiPartParser, FormParser, JSONParser])
+    def attachments(self, request, pk=None):
+        """Dokumente am Stück (z. B. Kaufbeleg, Konformitätserklärung)."""
+        from equipment.api.documents import asset_attachments
+
+        return asset_attachments(self, request, self.get_object())
+
+    @action(detail=True, methods=["get", "delete"], url_path=r"attachments/(?P<attachment_id>\d+)")
+    def attachment(self, request, pk=None, attachment_id=None):
+        from equipment.api.documents import download, remove
+
+        asset = self.get_object()
+        if request.method == "GET":
+            return download(asset, attachment_id)
+        if not rights.may_change(request.user, asset):
+            raise PermissionDenied("Keine Berechtigung.")
+        return remove(asset, attachment_id)
+
+    @action(detail=True, methods=["get"], url_path="fuel-pin")
+    def fuel_pin(self, request, pk=None):
+        """Tank-PIN eines Fahrzeugs - für alle, die das Fahrzeug sehen dürfen (zum Tanken), nur auf Abruf."""
+        vehicle = self.get_object()
+        if not vehicle.is_vehicle:
+            raise NotFound()
+        response = Response({"fuel_pin": vehicle.fuel_pin})
+        response["Cache-Control"] = "no-store"
+        return response
 
     @action(detail=False, methods=["post"], url_path="batch-rows")
     def batch_rows(self, request):

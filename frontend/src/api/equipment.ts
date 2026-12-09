@@ -14,7 +14,9 @@ import type {
   EquipmentOverview,
   StockFacets,
   VehicleRow,
+  FileRow,
   Inspection,
+  InspectionDetail,
   InspectionTypeOption,
   InspectionTypeRecord,
   InspectPayload,
@@ -31,6 +33,9 @@ function params(filters: DueFilters & Record<string, unknown>) {
   }
   return search
 }
+
+/** Der Client sendet sonst JSON und wandelt FormData dabei um – die Datei käme nicht an. */
+const MULTIPART = { headers: { 'Content-Type': 'multipart/form-data' } }
 
 export interface BatchPayload {
   date: string
@@ -54,7 +59,7 @@ export const equipmentApi = {
     const form = new FormData()
     form.append('file', file)
     if (group) form.append('group', group)
-    return apiClient.post<ReportScan>('/equipment/reports/', form)
+    return apiClient.post<ReportScan>('/equipment/reports/', form, MULTIPART)
   },
   matchReport: (id: number, codes: string[], group?: string) =>
     apiClient.post<ReportScan>(`/equipment/reports/${id}/match/`, { codes, group }),
@@ -66,6 +71,22 @@ export const equipmentApi = {
       ? apiClient.patch<InspectionTypeRecord>(`/equipment/inspection-types/${data.id}/`, data)
       : apiClient.post<InspectionTypeRecord>('/equipment/inspection-types/', data),
   deleteType: (id: number) => apiClient.delete(`/equipment/inspection-types/${id}/`),
+  inspection: (id: number) => apiClient.get<InspectionDetail>(`/equipment/inspections/${id}/`),
+  uploadInspectionFiles: (id: number, files: File[]) => {
+    const form = new FormData()
+    files.forEach((file) => form.append('file', file))
+    return apiClient.post<{ attachments: FileRow[] }>(`/equipment/inspections/${id}/attachments/`, form, MULTIPART)
+  },
+  removeInspectionFile: (id: number, fileId: number) =>
+    apiClient.delete<{ attachments: FileRow[] }>(`/equipment/inspections/${id}/attachments/${fileId}/`),
+  assetFiles: (id: number) => apiClient.get<FileRow[]>(`/equipment/assets/${id}/attachments/`),
+  uploadAssetFiles: (id: number, files: File[]) => {
+    const form = new FormData()
+    files.forEach((file) => form.append('file', file))
+    return apiClient.post<{ attachments: FileRow[] }>(`/equipment/assets/${id}/attachments/`, form, MULTIPART)
+  },
+  removeAssetFile: (id: number, fileId: number) =>
+    apiClient.delete<{ attachments: FileRow[] }>(`/equipment/assets/${id}/attachments/${fileId}/`),
   groups: () => apiClient.get<EquipmentGroup[]>('/equipment/groups/'),
   assets: (filters: Record<string, string | number | undefined> = {}) =>
     apiClient.get<Paginated<Asset>>('/equipment/assets/', { params: params(filters) }),
@@ -74,7 +95,10 @@ export const equipmentApi = {
   assign: (id: number, member: number, date?: string) =>
     apiClient.post<AssetDetail>(`/equipment/assets/${id}/assign/`, { member, ...(date ? { date } : {}) }),
   release: (id: number) => apiClient.post<AssetDetail>(`/equipment/assets/${id}/release/`),
-  update: (id: number, data: Partial<AssetForm> & { status?: AssetStatus }) => apiClient.patch<AssetDetail>(`/equipment/assets/${id}/`, data),
+  update: (id: number, data: Partial<AssetForm> & { status?: AssetStatus; details?: Record<string, unknown>; fuel_pin?: string }) =>
+    apiClient.patch<AssetDetail>(`/equipment/assets/${id}/`, data),
+  /** Tank-PIN nur auf Abruf (wird nicht mit dem Fahrzeug geladen). */
+  fuelPin: (id: number) => apiClient.get<{ fuel_pin: string }>(`/equipment/assets/${id}/fuel-pin/`),
   /** Neues Stück; mit ``copy_from`` „wie Stück X“ (übrige Angaben kommen von der Vorlage). */
   create: (data: Partial<AssetForm> & { group?: string; department?: number | null; copy_from?: number }) =>
     apiClient.post<AssetDetail>('/equipment/assets/', data),

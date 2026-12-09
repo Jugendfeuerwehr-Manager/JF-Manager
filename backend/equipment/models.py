@@ -11,6 +11,8 @@ Abgrenzung zur Kleiderkammer (``inventory``):
 from django.conf import settings
 from django.db import models
 
+from jf_manager_backend.encrypted_fields import StrictEncryptedCharField
+
 
 class EquipmentGroup(models.Model):
     """Gerätegruppe (in MP-FEUER ein Modul: KLD, GAS, GSO, …)."""
@@ -175,6 +177,10 @@ class Asset(models.Model):
     wash_count = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name="Wäschen")
     max_washes = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name="Aussonderung nach Wäschen")
     notes = models.TextField(blank=True, default="", verbose_name="Bemerkung")
+    # Fahrzeugdaten (Funkrufname, Fahrgestell, Maße …) - siehe equipment.vehicle_fields
+    details = models.JSONField(default=dict, blank=True, verbose_name="Weitere Daten")
+    # Tank-PIN (MP-FEUER FZG_TANKPIN): verschlüsselt gespeichert, nur für Berechtigte und nur auf Abruf sichtbar
+    fuel_pin = StrictEncryptedCharField(max_length=10, blank=True, default="", verbose_name="Tank-PIN")
     # Neuanlage „wie Stück X“: Vorlage (auch für die Übernahme der MP-FEUER-Merkmale beim Anlegen dort)
     copied_from = models.ForeignKey(
         "self", on_delete=models.SET_NULL, null=True, blank=True, related_name="+", verbose_name="Angelegt wie"

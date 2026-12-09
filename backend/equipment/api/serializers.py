@@ -173,6 +173,9 @@ class AssetDetailSerializer(AssetSerializer):
             "purchase_date",
             "in_service_since",
             "barcode2",
+            "details",
+            "has_fuel_pin",
+            "vehicle_fields",
             "schedules",
             "inspections",
             "loaded_count",
@@ -180,6 +183,17 @@ class AssetDetailSerializer(AssetSerializer):
             "updated_at",
         ]
         read_only_fields = fields
+
+    has_fuel_pin = serializers.SerializerMethodField()
+    vehicle_fields = serializers.SerializerMethodField()
+
+    def get_has_fuel_pin(self, obj):
+        return bool(obj.fuel_pin)
+
+    def get_vehicle_fields(self, obj):
+        from equipment.vehicle_fields import field_spec
+
+        return field_spec() if obj.is_vehicle else []
 
     def get_schedules(self, obj):
         return ScheduleSerializer(
@@ -189,7 +203,25 @@ class AssetDetailSerializer(AssetSerializer):
     def get_inspections(self, obj):
         if not self.context.get("show_inspections", True):
             return []
-        return InspectionSerializer(obj.inspections.order_by("-date", "-pk")[:200], many=True).data
+        from django.contrib.contenttypes.models import ContentType
+        from django.db.models import Count
+
+        from members.models import Attachment
+
+        rows = InspectionSerializer(
+            obj.inspections.select_related("report").order_by("-date", "-pk")[:200], many=True
+        ).data
+        counts = dict(
+            Attachment.objects.filter(
+                content_type=ContentType.objects.get_for_model(AssetInspection), object_id__in=[r["id"] for r in rows]
+            )
+            .values_list("object_id")
+            .annotate(n=Count("pk"))
+            .order_by()
+        )
+        for row in rows:
+            row["attachment_count"] = counts.get(row["id"], 0)
+        return rows
 
     def get_may(self, obj):
         """Was die angemeldete Person an diesem Stück darf (Abteilung und Gerätegruppe) - steuert die Knöpfe."""
@@ -236,10 +268,24 @@ class AssetUpdateSerializer(serializers.ModelSerializer):
     vehicle = serializers.PrimaryKeyRelatedField(
         queryset=Asset.objects.filter(group__kind=EquipmentGroup.Kind.VEHICLE), required=False, allow_null=True
     )
+    details = serializers.JSONField(required=False)
+    fuel_pin = serializers.CharField(required=False, allow_blank=True, max_length=10, write_only=True)
 
     class Meta:
         model = Asset
-        fields = [*EDITABLE_FIELDS, "vehicle"]
+        fields = [*EDITABLE_FIELDS, "vehicle", "details", "fuel_pin"]
+
+    def validate_details(self, value):
+        from equipment.vehicle_fields import clean_details
+
+        if self.instance is not None and not self.instance.is_vehicle:
+            raise serializers.ValidationError("Weitere Daten gibt es nur bei Fahrzeugen.")
+        return clean_details(value)
+
+    def validate_fuel_pin(self, value):
+        if self.instance is not None and not self.instance.is_vehicle:
+            raise serializers.ValidationError("Eine Tank-PIN gibt es nur bei Fahrzeugen.")
+        return value.strip()
 
     def validate_status(self, value):
         if value == Asset.Status.RETIRED:

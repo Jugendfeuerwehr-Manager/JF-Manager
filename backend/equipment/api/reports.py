@@ -47,6 +47,7 @@ def _asset_row(asset, today):
                 "id": t.pk,
                 "code": t.code,
                 "name": t.name,
+                "kind": t.kind,
                 "due_date": schedules.get(t.code.upper()),
                 "overdue": bool(schedules.get(t.code.upper()) and schedules[t.code.upper()] < today),
             }
@@ -85,20 +86,48 @@ class InspectionReportViewSet(viewsets.GenericViewSet):
     def _result(self, report, text_or_codes, group):
         today = date.today()
         matches, unknown = reports.match(text_or_codes, self._assets(group))
+        rows = []
+        for m in matches:
+            row = _asset_row(m["asset"], today)
+            inspections = [t for t in row["types"] if t["kind"] == "inspection"]
+            # Bericht eines Dienstleisters: eine „Extern“-Prüfart passt am besten, sonst die fälligste Prüfung
+            external = next((t for t in inspections if "extern" in t["name"].lower()), None)
+            suggested = external or (inspections[0] if inspections else (row["types"][0] if row["types"] else None))
+            cleaning = next((t for t in row["types"] if t["kind"] == "cleaning"), None) if m["mentions_wash"] else None
+            rows.append(
+                {
+                    "code": m["code"],
+                    "line": m["line"],
+                    "suggest_failed": m["suggest_failed"],
+                    "limited": m["limited"],
+                    "summary": m["summary"],
+                    "holder_mismatch": m["holder_mismatch"],
+                    "suggested_type": suggested["id"] if suggested else None,
+                    "also_type": cleaning["id"] if cleaning else None,
+                    "asset": row,
+                }
+            )
+        earlier = (
+            InspectionReport.objects.filter(sha1=report.sha1, inspections__isnull=False)
+            .exclude(pk=report.pk)
+            .distinct()
+            .first()
+            if report.sha1
+            else None
+        )
         return {
             "id": report.pk,
             "name": report.name,
             "has_text": bool(report.text.strip()),
             "report_date": reports.report_date(report.text, today),
-            "matches": [
-                {
-                    "code": m["code"],
-                    "line": m["line"],
-                    "suggest_failed": m["suggest_failed"],
-                    "asset": _asset_row(m["asset"], today),
-                }
-                for m in matches
-            ],
+            "duplicate_of": {
+                "name": earlier.name,
+                "uploaded_at": earlier.uploaded_at,
+                "count": earlier.inspections.count(),
+            }
+            if earlier
+            else None,
+            "matches": rows,
             "unknown": unknown,
         }
 

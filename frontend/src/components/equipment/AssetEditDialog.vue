@@ -112,6 +112,30 @@
           </label>
         </div>
       </details>
+
+      <template v-if="mode === 'edit' && isVehicle && vehicleSections.length">
+        <details v-for="section in vehicleSections" :key="section.name" class="block more" :open="section.name === 'Einsatz'">
+          <summary>{{ section.name }}</summary>
+          <div class="grid">
+            <label v-for="spec in section.fields" :key="spec.key" class="field">
+              <span>{{ spec.label }}</span>
+              <InputText
+                v-model="vehicleData[spec.key]"
+                :type="spec.kind === 'date' ? 'date' : 'text'"
+                :inputmode="spec.kind === 'int' ? 'numeric' : spec.kind === 'decimal' ? 'decimal' : undefined"
+                :maxlength="spec.max_length ?? undefined"
+              />
+            </label>
+            <label v-if="section.name === 'Einsatz'" class="field">
+              <span>Tank-PIN</span>
+              <span class="pin">
+                <InputText v-model="fuelPin" :type="showPin ? 'text' : 'password'" maxlength="10" autocomplete="off" inputmode="numeric" :placeholder="source?.has_fuel_pin && !pinLoaded ? '••••' : ''" @focus="loadPin" />
+                <Button :icon="showPin ? 'pi pi-eye-slash' : 'pi pi-eye'" text rounded severity="secondary" :aria-label="showPin ? 'PIN verbergen' : 'PIN anzeigen'" @click="togglePin" />
+              </span>
+            </label>
+          </div>
+        </details>
+      </template>
       <!-- Vorschläge aus den Auswahllisten der Gerätegruppe (MP-FEUER-Vorgabelisten) -->
       <datalist v-for="(column, field) in LIST_COLUMN" :id="`${formId}-${field}`" :key="field">
         <option v-for="value in suggestions[`${groupForLists}_${column}`] ?? []" :key="value" :value="value"></option>
@@ -147,7 +171,7 @@ import { useToast } from 'primevue/usetoast'
 import { isAxiosError } from 'axios'
 import { equipmentApi } from '@/api/equipment'
 import { useDepartmentsStore } from '@/stores/departments'
-import type { AssetDetail, EquipmentGroup } from '@/types/equipment'
+import type { AssetDetail, EquipmentGroup, VehicleFieldSpec } from '@/types/equipment'
 import { getApiErrorMessage } from '@/utils/apiError'
 import {
   MPF_LIMITS,
@@ -190,7 +214,7 @@ const idRefs: Record<string, HTMLInputElement | null> = {}
 const groupKind = computed(() => (props.mode === 'new' ? groups.value.find((g) => g.code === groupCode.value)?.kind : source?.group.kind))
 const isVehicle = computed(() => groupKind.value === 'vehicle')
 const isPsa = computed(() => groupKind.value === 'psa')
-const dirty = computed(() => Object.keys(changedFields(original, form)).length > 0)
+const dirty = computed(() => Object.keys(changedFields(original, form)).length > 0 || vehicleDirty.value || pinDirty.value)
 const moreOpen = computed(() => props.mode === 'edit' && Boolean(form.notes || form.built_year || form.purchase_date || form.retire_by))
 const header = computed(() =>
   props.mode === 'edit' ? `${source?.name ?? 'Stück'} bearbeiten` : props.mode === 'copy' ? 'Ähnliches Stück anlegen' : 'Neues Stück'
@@ -240,7 +264,44 @@ function payload() {
     return { ...changedFields(copyForm(source!), form), copy_from: source!.id }
   }
   if (props.mode === 'new') return { ...data, group: groupCode.value ?? undefined, department: departmentId.value }
-  return data
+  const extra: { details?: Record<string, string>; fuel_pin?: string } = {}
+  if (vehicleDirty.value) extra.details = { ...vehicleData }
+  if (pinDirty.value) extra.fuel_pin = fuelPin.value.trim()
+  return { ...data, ...extra }
+}
+
+// --- Fahrzeugdaten (FZG_STAMM) und Tank-PIN -------------------------------------------------------
+const vehicleData = reactive<Record<string, string>>(
+  Object.fromEntries(Object.entries(source?.details ?? {}).map(([k, v]) => [k, String(v)]))
+)
+const vehicleOriginal = JSON.stringify(vehicleData)
+const vehicleDirty = computed(() => JSON.stringify(vehicleData) !== vehicleOriginal)
+const vehicleSections = computed(() => {
+  const sections = new Map<string, VehicleFieldSpec[]>()
+  for (const spec of source?.vehicle_fields ?? []) sections.set(spec.section, [...(sections.get(spec.section) ?? []), spec])
+  return [...sections.entries()].map(([name, fields]) => ({ name, fields }))
+})
+const fuelPin = ref('')
+const pinOriginal = ref('')
+const pinLoaded = ref(false)
+const showPin = ref(false)
+const pinDirty = computed(() => pinLoaded.value && fuelPin.value.trim() !== pinOriginal.value)
+async function loadPin() {
+  if (pinLoaded.value || !source?.has_fuel_pin) {
+    pinLoaded.value = true
+    return
+  }
+  try {
+    const pin = (await equipmentApi.fuelPin(source.id)).data.fuel_pin
+    fuelPin.value = pin
+    pinOriginal.value = pin
+  } finally {
+    pinLoaded.value = true
+  }
+}
+async function togglePin() {
+  await loadPin()
+  showPin.value = !showPin.value
 }
 
 async function save(another: boolean) {
@@ -315,5 +376,7 @@ onMounted(async () => {
 .hint { font-weight: var(--jf-weight-regular, 400); font-size: var(--jf-text-xs); color: var(--jf-color-text-muted); }
 .hint--warn { margin: 0; display: flex; gap: var(--jf-space-1); align-items: baseline; color: var(--jf-color-warning, var(--jf-color-text-muted)); }
 .error { font-weight: var(--jf-weight-regular, 400); font-size: var(--jf-text-xs); color: var(--jf-color-danger); }
+.pin { display: flex; align-items: center; gap: 4px; }
+.pin :deep(input) { flex: 1; }
 .footer-note { margin-right: auto; align-self: center; font-size: var(--jf-text-xs); color: var(--jf-color-text-muted); }
 </style>

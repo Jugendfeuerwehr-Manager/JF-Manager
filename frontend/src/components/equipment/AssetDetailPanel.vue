@@ -66,14 +66,17 @@
         <li v-for="entry in visibleHistory" :key="entry.id" :class="`timeline__item timeline__item--${entry.result}`">
           <span class="timeline__dot" aria-hidden="true"><i :class="resultIcon[entry.result]"></i></span>
           <span class="timeline__text">
-            <span class="rows__title">{{ entry.title || entry.code || entry.kind_display }}</span>
+            <button type="button" class="entry-open" :aria-label="`${entry.title || entry.code || entry.kind_display} vom ${formatDay(entry.date)} öffnen`" @click="openEntry = entry.id">
+              <span class="rows__title">{{ entry.title || entry.code || entry.kind_display }}</span>
+              <span v-if="entry.attachment_count || entry.report" class="clip" :title="`${(entry.attachment_count ?? 0) + (entry.report ? 1 : 0)} Dokument(e)`">
+                <i class="pi pi-paperclip" aria-hidden="true"></i>{{ (entry.attachment_count ?? 0) + (entry.report ? 1 : 0) }}
+              </span>
+              <i class="pi pi-angle-right entry-open__arrow" aria-hidden="true"></i>
+            </button>
             <span class="rows__meta">
               {{ formatDay(entry.date) }} · {{ entry.result === 'planned' ? 'geplant' : entry.result_display }}<template v-if="entry.performed_by"> · {{ entry.performed_by }}</template><template v-if="entry.place"> · {{ entry.place }}</template>
             </span>
             <span v-if="entry.notes" class="rows__meta">{{ entry.notes }}</span>
-            <button v-if="entry.report" type="button" class="text-link report-link" @click="openReport(entry.report.id)">
-              <i class="pi pi-file-pdf" aria-hidden="true"></i> {{ entry.report.name }}
-            </button>
             <span v-if="entry.measurements?.length" class="measures">
               <span v-for="m in entry.measurements" :key="m.position" class="measure" :class="{ 'measure--bad': m.ok === false }">
                 <i v-if="m.ok === false" class="pi pi-exclamation-triangle" aria-label="außerhalb des Solls"></i>
@@ -88,6 +91,21 @@
       </button>
     </section>
 
+    <section class="asset__block" aria-label="Dokumente am Stück">
+      <h3>Dokumente am Stück</h3>
+      <FileList
+        :files="files"
+        :base-path="`/equipment/assets/${asset.id}/attachments/`"
+        :can-edit="asset.may?.change ?? false"
+        :busy="filesBusy"
+        empty-text="Keine – z. B. Kaufbeleg, Konformitätserklärung, Foto."
+        @upload="uploadFiles"
+        @remove="removeFile"
+      />
+    </section>
+
+    <InspectionDetailDialog v-if="openEntry" :visible="!!openEntry" :inspection-id="openEntry" @update:visible="openEntry = $event ? openEntry : null" />
+
     <dl class="asset__facts">
       <template v-for="fact in facts" :key="fact.label">
         <dt>{{ fact.label }}</dt>
@@ -99,12 +117,16 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
+import { useToast } from 'primevue/usetoast'
 import StatusBadge from '@/components/common/StatusBadge.vue'
 import DueBadge from '@/components/equipment/DueBadge.vue'
+import FileList from '@/components/equipment/FileList.vue'
+import InspectionDetailDialog from '@/components/equipment/InspectionDetailDialog.vue'
 import { equipmentApi } from '@/api/equipment'
-import type { AssetDetail, InspectionResult, Measurement } from '@/types/equipment'
+import type { AssetDetail, FileRow, InspectionResult, Measurement } from '@/types/equipment'
+import { getApiErrorMessage } from '@/utils/apiError'
 import { formatDay, statusSeverity } from '@/utils/equipmentDue'
 
 const props = defineProps<{ asset: AssetDetail }>()
@@ -125,13 +147,40 @@ const placeNote = computed(() => {
   return a.vehicle === null && a.location && a.compartment ? `Laderaum ${a.compartment}` : ''
 })
 const visibleHistory = computed(() => props.asset.inspections.slice(0, historyLimit.value))
-async function openReport(id: number) {
-  const tab = window.open('', '_blank')
-  const { data } = await equipmentApi.reportFile(id)
-  const url = URL.createObjectURL(new Blob([data], { type: 'application/pdf' }))
-  if (tab) tab.location.href = url
-  else window.location.href = url
-  setTimeout(() => URL.revokeObjectURL(url), 60_000)
+const openEntry = ref<number | null>(null)
+
+// Dokumente am Stück (MP-FEUER <G>_DOKU an <G>_STAMM)
+const toast = useToast()
+const files = ref<FileRow[]>([])
+const filesBusy = ref(false)
+watch(
+  () => props.asset.id,
+  async (id) => {
+    files.value = []
+    try {
+      files.value = (await equipmentApi.assetFiles(id)).data
+    } catch {
+      files.value = []
+    }
+  },
+  { immediate: true }
+)
+async function uploadFiles(picked: File[]) {
+  filesBusy.value = true
+  try {
+    files.value = (await equipmentApi.uploadAssetFiles(props.asset.id, picked)).data.attachments
+  } catch (error) {
+    toast.add({ severity: 'error', summary: 'Nicht hochgeladen', detail: getApiErrorMessage(error, 'Format oder Größe prüfen.'), life: 5000 })
+  } finally {
+    filesBusy.value = false
+  }
+}
+async function removeFile(file: FileRow) {
+  try {
+    files.value = (await equipmentApi.removeAssetFile(props.asset.id, file.id)).data.attachments
+  } catch (error) {
+    toast.add({ severity: 'error', summary: 'Nicht entfernt', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 4000 })
+  }
 }
 function measureValue(m: Measurement) {
   if (m.value === null || m.value === '') return '–'
@@ -195,7 +244,11 @@ const facts = computed(() => {
 .measures { display: flex; flex-wrap: wrap; gap: 4px; }
 .measure { padding: 1px 8px; border-radius: 999px; background: var(--surface-hover); font-size: var(--jf-text-xs); }
 .measure--bad { background: var(--jf-color-danger-surface); color: var(--jf-color-danger); }
-.report-link { display: inline-flex; align-items: center; gap: 4px; font-size: var(--jf-text-xs); padding: 0; }
+.entry-open { display: flex; align-items: center; gap: var(--jf-space-1); width: 100%; min-height: 2rem; padding: 0; border: 0; background: none; color: var(--jf-color-text); font: inherit; text-align: left; cursor: pointer; }
+.entry-open:hover .rows__title { text-decoration: underline; }
+.entry-open:focus-visible { outline: var(--jf-focus-ring); outline-offset: 2px; }
+.entry-open__arrow { margin-left: auto; color: var(--jf-color-text-muted); }
+.clip { display: inline-flex; align-items: center; gap: 2px; font-size: var(--jf-text-xs); color: var(--jf-color-primary); }
 .text-link { justify-self: start; border: 0; background: none; padding: var(--jf-space-0-5) 0; color: var(--jf-color-primary); font: inherit; font-size: var(--jf-text-sm); cursor: pointer; text-decoration: underline; }
 .asset__facts { display: grid; grid-template-columns: max-content 1fr; gap: var(--jf-space-0-5) var(--jf-space-2); margin: 0; font-size: var(--jf-text-sm); }
 .asset__facts dt { color: var(--jf-color-text-muted); }

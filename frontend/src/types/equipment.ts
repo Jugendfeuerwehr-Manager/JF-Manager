@@ -79,6 +79,16 @@ export interface Inspection {
   notes: string
   measurements?: Measurement[]
   report?: { id: number; name: string } | null
+  attachment_count?: number
+}
+
+/** Dokument an einer Prüfung oder einem Stück. */
+export interface FileRow { id: number; name: string; description: string; size: number | null; mime: string; uploaded_at: string; from_mpf: boolean }
+
+export interface InspectionDetail extends Inspection {
+  asset: { id: number; name: string; group: string }
+  attachments: FileRow[]
+  may_attach: boolean
 }
 
 /** One check point of an inspection template (MP-FEUER PAR_PRUEF_WERTE_L2). */
@@ -133,7 +143,12 @@ export interface InspectPayload {
   mark_defect?: boolean
 }
 
+export interface VehicleFieldSpec { key: string; label: string; kind: 'text' | 'int' | 'decimal' | 'date'; max_length: number | null; section: string }
+
 export interface AssetDetail extends Asset {
+  details?: Record<string, string | number>
+  has_fuel_pin?: boolean
+  vehicle_fields?: VehicleFieldSpec[]
   built_year: number | null
   purchase_date: string | null
   in_service_since: string | null
@@ -240,7 +255,7 @@ export interface BatchAsset {
   group: { code: string; name: string }
   place_label: string
   status: AssetStatus
-  types: { id: number; code: string; name: string; due_date: string | null; overdue: boolean }[]
+  types: { id: number; code: string; name: string; kind?: 'inspection' | 'cleaning' | 'repair'; due_date: string | null; overdue: boolean }[]
 }
 
 export interface BatchEntry {
@@ -252,6 +267,25 @@ export interface BatchEntry {
   /** Aus dem Prüfbericht: erkannter Code und die Zeile, in der er stand */
   code?: string
   line?: string
+  /** Kurzfassung der Ergebnisse im Bericht, z. B. „14× i.O, 2× ausgeführt“ */
+  summary?: string
+  /** Träger laut JF Manager, der im Bericht nicht vorkommt */
+  holderMismatch?: string
+  /** Zusätzlich mit erfassen (z. B. Wäsche aus demselben Bericht) */
+  alsoTypeId?: number | null
+  alsoInclude?: boolean
+}
+
+export interface ReportMatch {
+  code: string
+  line: string
+  suggest_failed: boolean
+  limited?: boolean
+  summary?: string
+  holder_mismatch?: string
+  suggested_type?: number | null
+  also_type?: number | null
+  asset: BatchAsset
 }
 
 export interface ReportScan {
@@ -259,7 +293,8 @@ export interface ReportScan {
   name: string
   has_text: boolean
   report_date: string | null
-  matches: { code: string; line: string; suggest_failed: boolean; asset: BatchAsset }[]
+  duplicate_of?: { name: string; uploaded_at: string; count: number } | null
+  matches: ReportMatch[]
   unknown: { code: string; line: string }[]
 }
 

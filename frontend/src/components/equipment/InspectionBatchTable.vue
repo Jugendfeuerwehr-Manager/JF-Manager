@@ -16,6 +16,7 @@
       <Button label="Alle Mängel" icon="pi pi-times" size="small" severity="danger" outlined @click="setResultForAll(entries, 'failed')" />
       <span class="batch__counts" aria-live="polite">
         {{ summary.included }} gewählt · <span class="ok">{{ summary.passed }} bestanden</span> · <span class="bad">{{ summary.failed }} Mängel</span>
+        <template v-if="summary.extra"> · + {{ summary.extra }} Zusatzeinträge</template>
         <template v-if="summary.withoutType"> · <span class="bad">{{ summary.withoutType }} ohne Prüfart</span></template>
       </span>
     </div>
@@ -29,6 +30,10 @@
             <template v-if="entry.code">Code {{ entry.code }}</template><template v-else>Barcode {{ entry.asset.barcode || '–' }}</template><template v-if="entry.asset.place_label"> · {{ entry.asset.place_label }}</template>
           </span>
           <span v-if="entry.line" class="row__line" :title="entry.line">„{{ entry.line }}“</span>
+          <span v-if="entry.summary" class="row__summary">Im Bericht: {{ entry.summary }}</span>
+          <span v-if="entry.holderMismatch" class="row__warn">
+            <i class="pi pi-exclamation-triangle" aria-hidden="true"></i> Bei uns ausgegeben an {{ entry.holderMismatch }} – im Bericht steht ein anderer Name
+          </span>
         </label>
         <Select
           v-model="entry.typeId"
@@ -49,6 +54,10 @@
             <i class="pi pi-times" aria-hidden="true"></i>Mängel
           </button>
         </div>
+        <label v-if="entry.alsoTypeId" class="row__also">
+          <Checkbox v-model="entry.alsoInclude" binary :input-id="`also-${entry.asset.id}`" :disabled="!entry.include" />
+          <span>auch {{ typeName(entry, entry.alsoTypeId) }} erfassen (laut Bericht ausgeführt)</span>
+        </label>
         <InputText
           v-if="entry.include && (entry.result === 'failed' || entry.notes)"
           v-model="entry.notes"
@@ -87,6 +96,10 @@ function typeOptions(entry: BatchEntry) {
   }))
 }
 
+function typeName(entry: BatchEntry, id: number) {
+  return entry.asset.types.find((t) => t.id === id)?.name ?? 'Zusatzeintrag'
+}
+
 function applyType(code: string | null) {
   if (!code) return
   const missing = setTypeForAll(entries.value, code)
@@ -110,6 +123,9 @@ function applyType(code: string | null) {
 .row__name { font-weight: var(--jf-weight-semibold); }
 .row__line { font-size: var(--jf-text-xs); color: var(--jf-color-text-muted); font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row__type { width: 100%; }
+.row__summary { font-size: var(--jf-text-xs); color: var(--jf-color-text-muted); }
+.row__warn { display: inline-flex; gap: 4px; align-items: baseline; font-size: var(--jf-text-xs); color: var(--jf-color-warning); font-weight: var(--jf-weight-semibold); }
+.row__also { grid-column: 2 / -1; display: inline-flex; align-items: center; gap: var(--jf-space-1); font-size: var(--jf-text-sm); }
 .row__notes { grid-column: 2 / -1; }
 .mono { font-family: ui-monospace, Consolas, monospace; font-size: var(--jf-text-xs); color: var(--jf-color-text-muted); font-weight: var(--jf-weight-regular, 400); }
 .muted { font-size: var(--jf-text-xs); color: var(--jf-color-text-muted); }
