@@ -2,7 +2,7 @@
 
 Die aktuelle Fassung liegt immer in ``Attachment.file``. Beim Ersetzen wird sie zur ``AttachmentVersion`` (die Datei
 bleibt unverändert in der Ablage, es wird nichts kopiert). Wiederherstellen legt den Inhalt einer alten Fassung als
-neue aktuelle an – der Verlauf wächst nur, er wird nie umgeschrieben. Im MPF-Abgleich wird jede neue aktuelle Fassung
+neue aktuelle an - der Verlauf wächst nur, er wird nie umgeschrieben. Im MPF-Abgleich wird jede neue aktuelle Fassung
 eine neue Revision des Dokuments.
 """
 

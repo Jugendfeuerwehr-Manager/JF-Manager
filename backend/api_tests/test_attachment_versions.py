@@ -1,4 +1,4 @@
-"""Anhang-Versionen: ersetzen, alle Fassungen sehen, eine wiederherstellen – Rechte wie beim Besitzer."""
+"""Anhang-Versionen: ersetzen, alle Fassungen sehen, eine wiederherstellen - Rechte wie beim Besitzer."""
 
 import hashlib
 import tempfile
@@ -47,7 +47,7 @@ class AttachmentVersionTests(APITestCase):
 
     def test_replace_keeps_old_version_and_restore_adds_a_new_one(self):
         self.group.permissions.add(Permission.objects.get(codename="change_member"))
-        old_sha = hashlib.sha1(PDF_1).hexdigest()  # noqa: S324 - Inhaltskennung wie im Modell
+        old_sha = hashlib.sha1(PDF_1).hexdigest()  # Inhaltskennung wie im Modell
         self.assertEqual(self._replace().status_code, 200)
         self.attachment.refresh_from_db()
         self.assertNotEqual(self.attachment.sha1, old_sha)

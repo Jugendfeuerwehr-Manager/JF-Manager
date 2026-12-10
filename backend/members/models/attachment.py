@@ -126,7 +126,7 @@ class AttachmentVersion(models.Model):
     """Frühere Fassung eines Anhangs (z. B. vor dem Ersetzen durch eine markierte PDF).
 
     Die aktuelle Fassung ist immer ``Attachment.file``; hier liegen nur die abgelösten. Wiederherstellen macht eine
-    alte Fassung zur neuen aktuellen (die bisherige wird dabei selbst zur Version) – es geht nichts verloren. In MPF
+    alte Fassung zur neuen aktuellen (die bisherige wird dabei selbst zur Version) - es geht nichts verloren. In MPF
     entspricht jede neue Fassung einer Revision des Dokuments (``SYS_DMS_REV``).
     """
 
