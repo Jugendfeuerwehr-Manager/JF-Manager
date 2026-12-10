@@ -9,7 +9,8 @@
       </template>
     </OverviewHeader>
 
-    <p v-if="store.error" class="forms__error" role="alert">{{ store.error }}</p>
+    <p v-if="contextHint" class="forms__context" role="note">{{ contextHint }}</p>
+    <p v-if="store.error && !removing" class="forms__error" role="alert">{{ store.error }}</p>
     <p v-if="store.loading" class="forms__state">Lade Formulare …</p>
     <p v-else-if="!store.forms.length" class="forms__state">
       Noch kein Formular. Lege eines an. Die Vorlage „Jugendfeuerwehr“ enthält bereits alle üblichen Abschnitte.
@@ -23,11 +24,17 @@
             {{ form.department === null ? 'Ganze Organisation' : departmentName(form.department) }} ·
             {{ form.access === 'public' ? 'öffentlich' : 'nur Voucher' }} ·
             {{ form.current_version ? `Version ${form.current_version.version}` : 'Entwurf' }}
-            <template v-if="form.current_version && form.has_unpublished_changes"> · ungespeicherte Änderungen am Entwurf</template>
+            <!-- Drafts are saved automatically; this only means "not published yet". -->
+            <template v-if="form.current_version && form.has_unpublished_changes"> · Entwurf mit unveröffentlichten Änderungen</template>
             <template v-if="!form.is_active"> · inaktiv</template>
+            <template v-if="form.application_count"> · {{ form.application_count }} {{ form.application_count === 1 ? 'Antrag' : 'Anträge' }}</template>
           </span>
-          <span v-if="form.draft_issues.length" class="forms__issues">{{ form.draft_issues.length }} Hinweise vor dem Veröffentlichen</span>
+          <span v-if="!form.can_edit" class="forms__readonly">Nur lesbar</span>
+          <span v-else-if="form.draft_issues.length" class="forms__issues">{{ form.draft_issues.length }} Hinweise vor dem Veröffentlichen</span>
         </RouterLink>
+        <div v-if="form.can_delete" class="forms__card-actions">
+          <AdmButton variant="ghost" icon="pi pi-trash" :aria-label="`${form.title} löschen`" @click="removing = form">Löschen</AdmButton>
+        </div>
       </li>
     </ul>
 
@@ -43,7 +50,7 @@
           hint="Ein Formular der Organisation gilt für alle Abteilungen; wohin ein Antrag geht, entscheidet der Voucher oder die Auswahl im öffentlichen Formular."
         >
           <select id="new-department" v-model="draft.department" class="adm-input">
-            <option :value="null">Ganze Organisation (alle Abteilungen)</option>
+            <option v-if="auth.isOrgWide" :value="null">Ganze Organisation (alle Abteilungen)</option>
             <option v-for="department in departmentsStore.departments" :key="department.id" :value="department.id">
               {{ department.name }}
             </option>
@@ -59,6 +66,22 @@
         </div>
       </form>
     </dialog>
+
+    <AdmConfirmDialog
+      :open="removing !== null"
+      title="Formular löschen?"
+      :busy="store.saving"
+      :error="removing ? store.error : null"
+      @close="closeRemoval"
+      @confirm="remove"
+    >
+      <p>„{{ removing?.title }}“ wird mit allen Versionen endgültig gelöscht.</p>
+      <p v-if="removing?.voucher_count">
+        {{ removing.voucher_count }} {{ removing.voucher_count === 1 ? 'Voucher wird' : 'Voucher werden' }} damit ungültig.
+        Wer einen Code bekommen hat, kann ihn nicht mehr einlösen.
+      </p>
+      <p v-if="removing?.department === null">Das Formular gilt für alle Abteilungen der Organisation.</p>
+    </AdmConfirmDialog>
   </AppPage>
 </template>
 
@@ -67,17 +90,22 @@ import AppPage from '@/components/layout/AppPage.vue'
 import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { useToast } from 'primevue/usetoast'
 import AdmButton from '@/components/admissions/atoms/AdmButton.vue'
 import AdmField from '@/components/admissions/atoms/AdmField.vue'
+import AdmConfirmDialog from '@/components/admissions/molecules/AdmConfirmDialog.vue'
 import '@/components/admissions/atoms/admInput.css'
 import { useAdmissionFormsStore } from '@/stores/admissionForms'
 import { useAuthStore } from '@/stores/auth'
 import { useDepartmentsStore } from '@/stores/departments'
+import type { AdmissionForm } from '@/types/admissions'
 
 const store = useAdmissionFormsStore()
 const auth = useAuthStore()
 const departmentsStore = useDepartmentsStore()
 const router = useRouter()
+const toast = useToast()
+const removing = ref<AdmissionForm | null>(null)
 
 const createDialog = ref<HTMLDialogElement | null>(null)
 const creating = ref(false)
@@ -87,6 +115,30 @@ const draft = reactive<{ title: string; department: number | null; from_template
   from_template: true
 })
 const canCreate = computed(() => auth.hasPerm('admissions.add_admissionform'))
+// The list follows the department switcher at the top; say which context it shows.
+const contextHint = computed(() => {
+  const active = departmentsStore.activeDepartment
+  if (!active) return ''
+  return `Du siehst die Formulare von „${active.name}“ und die der ganzen Organisation. Für eine andere Abteilung wechsle oben im Abteilungs-Switcher.`
+})
+
+function closeRemoval() {
+  removing.value = null
+  store.clearError()
+}
+
+async function remove() {
+  const form = removing.value
+  if (!form) return
+  try {
+    await store.deleteForm(form.id)
+  } catch {
+    // store.error is shown in the dialog
+    return
+  }
+  removing.value = null
+  toast.add({ severity: 'success', summary: 'Formular gelöscht', detail: form.title, life: 4000 })
+}
 
 function departmentName(id: number) {
   return departmentsStore.departments.find((department) => department.id === id)?.name ?? 'Abteilung'
@@ -163,6 +215,32 @@ onMounted(() => {
 
 .forms__meta {
   font-size: var(--jf-text-sm);
+}
+
+.forms__card {
+  display: flex;
+  flex-direction: column;
+}
+
+.forms__card-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 var(--jf-space-1) var(--jf-space-1);
+}
+
+.forms__context {
+  margin: 0;
+  font-size: var(--jf-text-sm);
+  color: var(--jf-color-text-muted);
+}
+
+.forms__readonly {
+  align-self: flex-start;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--jf-color-surface-muted, var(--jf-color-border));
+  font-size: var(--jf-text-xs);
+  color: var(--jf-color-text-muted);
 }
 
 .forms__issues {

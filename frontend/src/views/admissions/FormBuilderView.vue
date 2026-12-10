@@ -21,6 +21,9 @@
           {{ mode === 'preview' ? 'Bearbeiten' : 'Vorschau' }}
         </AdmButton>
         <AdmButton icon="pi pi-cog" :aria-pressed="mode === 'settings'" @click="toggleMode('settings')">Zugang &amp; Einstellungen</AdmButton>
+        <AdmButton v-if="store.current?.can_delete" variant="danger" icon="pi pi-trash" @click="confirm = { kind: 'form' }">
+          Löschen
+        </AdmButton>
         <AdmButton
           v-if="canPublish"
           variant="primary"
@@ -35,7 +38,14 @@
       </template>
     </OverviewHeader>
 
-    <p v-if="store.error && !publishOpen" class="builder__error" role="alert">{{ store.error }}</p>
+    <p v-if="store.error && !publishOpen && !confirm" class="builder__error" role="alert">{{ store.error }}</p>
+    <p v-if="store.current && !canEdit" class="builder__readonly" role="note">
+      <template v-if="store.current.department === null">
+        Dieses Formular gilt für die ganze Organisation. Ändern dürfen es nur Personen mit organisationsweitem Zugriff,
+        zum Beispiel der Jugendwart. Für deine Abteilung kannst du unter „Formulare“ ein eigenes anlegen.
+      </template>
+      <template v-else>Du darfst dieses Formular ansehen, aber nicht ändern.</template>
+    </p>
     <p v-if="store.loading" class="builder__state">Lade Formular …</p>
 
     <template v-else-if="store.current">
@@ -70,7 +80,13 @@
         </div>
       </section>
 
-      <FormSettingsPanel v-else-if="mode === 'settings'" :form="store.current" :can-edit="canEdit" @save="saveSettings" />
+      <FormSettingsPanel
+        v-else-if="mode === 'settings'"
+        :form="store.current"
+        :can-edit="canEdit"
+        @save="saveSettings"
+        @delete="confirm = { kind: 'form' }"
+      />
 
       <div v-else class="builder__grid">
         <BuilderPalette
@@ -173,6 +189,26 @@
       @close="publishOpen = false"
       @publish="publish"
     />
+    <AdmConfirmDialog
+      :open="confirm !== null"
+      :title="confirmTitle"
+      :busy="store.saving"
+      :error="confirm?.kind === 'form' ? store.error : null"
+      @close="closeConfirm"
+      @confirm="confirmRemoval"
+    >
+      <template v-if="confirm?.kind === 'form'">
+        <p>„{{ store.current?.title }}“ wird mit allen Versionen endgültig gelöscht.</p>
+        <p v-if="store.current?.voucher_count">
+          {{ store.current.voucher_count }} {{ store.current.voucher_count === 1 ? 'Voucher wird' : 'Voucher werden' }}
+          damit ungültig. Wer einen Code bekommen hat, kann ihn nicht mehr einlösen.
+        </p>
+        <p v-if="store.current?.department === null">Das Formular gilt für alle Abteilungen der Organisation.</p>
+      </template>
+      <p v-else-if="confirm?.kind === 'page'">Die Seite wird mit allen Abschnitten und Elementen aus dem Entwurf entfernt.</p>
+      <p v-else-if="confirm?.kind === 'section'">Der Abschnitt wird mit allen Elementen aus dem Entwurf entfernt.</p>
+      <p v-if="confirm && confirm.kind !== 'form'">Mit „Rückgängig“ oben holst du sie zurück, solange du die Seite nicht verlässt.</p>
+    </AdmConfirmDialog>
     <ConsentKindDialog
       :open="consentOpen"
       :references="store.references"
@@ -194,8 +230,10 @@
 import AppPage from '@/components/layout/AppPage.vue'
 import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { onBeforeRouteLeave, useRoute } from 'vue-router'
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
+import { useToast } from 'primevue/usetoast'
 import AdmButton from '@/components/admissions/atoms/AdmButton.vue'
+import AdmConfirmDialog from '@/components/admissions/molecules/AdmConfirmDialog.vue'
 import BuilderCanvas from '@/components/admissions/organisms/BuilderCanvas.vue'
 import BuilderPalette from '@/components/admissions/organisms/BuilderPalette.vue'
 import ConsentKindDialog from '@/components/admissions/organisms/ConsentKindDialog.vue'
@@ -234,6 +272,8 @@ const AUTOSAVE_MS = 1200
 const LEGAL_PENDING = 'Der Rechtstext ist noch nicht veröffentlicht.'
 
 const route = useRoute()
+const router = useRouter()
+const toast = useToast()
 const store = useAdmissionFormsStore()
 const auth = useAuthStore()
 const departmentsStore = useDepartmentsStore()
@@ -245,10 +285,14 @@ const previewAnswers = ref<Record<string, unknown>>({})
 const publishOpen = ref(false)
 const consentOpen = ref(false)
 const extraOpen = ref(false)
+type Removal = { kind: 'form' } | { kind: 'page' } | { kind: 'section'; section: number }
+const confirm = ref<Removal | null>(null)
 let autosaveTimer: ReturnType<typeof setTimeout> | null = null
 
-const canEdit = computed(() => auth.hasPerm('admissions.change_admissionform'))
-const canPublish = computed(() => auth.hasPerm('admissions.publish_admissionform'))
+// The server reports the rights for this form's own department; the global role context
+// (the department switcher) cannot tell whether an organisation form may be changed.
+const canEdit = computed(() => store.current?.can_edit ?? false)
+const canPublish = computed(() => store.current?.can_publish ?? false)
 const canCreateExtra = computed(() => auth.hasPerm('members.add_memberfielddefinition'))
 const canCreateConsent = computed(
   () => auth.hasPerm('settings_manager.change_privacy_settings') || auth.hasPerm('settings_manager.change_all_settings')
@@ -450,17 +494,49 @@ function renameSection(section: number, title: string) {
   store.edit(renameContainer(store.draft, activePage.value, section, title))
 }
 
+// Native confirm() is suppressed in some mobile in-app browsers and then silently returns false.
 function removeSection(section: number) {
-  if (!window.confirm('Soll dieser Abschnitt mit allen Elementen entfernt werden?')) return
-  store.edit(removeContainer(store.draft, activePage.value, section))
-  selectedId.value = null
+  confirm.value = { kind: 'section', section }
 }
 
 function removePage() {
-  if (!window.confirm('Soll diese Seite mit allen Elementen entfernt werden?')) return
-  store.edit(removeContainer(store.draft, activePage.value, null))
+  confirm.value = { kind: 'page' }
+}
+
+const confirmTitle = computed(() => {
+  if (confirm.value?.kind === 'form') return 'Formular löschen?'
+  if (confirm.value?.kind === 'page') return 'Seite entfernen?'
+  return 'Abschnitt entfernen?'
+})
+
+async function deleteForm() {
+  const form = store.current
+  if (!form) return
+  try {
+    await store.deleteForm(form.id)
+  } catch {
+    // store.error is shown in the dialog
+    return
+  }
+  confirm.value = null
+  toast.add({ severity: 'success', summary: 'Formular gelöscht', detail: form.title, life: 4000 })
+  router.push({ name: 'admission-forms' })
+}
+
+function closeConfirm() {
+  if (confirm.value?.kind === 'form') store.clearError()
+  confirm.value = null
+}
+
+function confirmRemoval() {
+  const removal = confirm.value
+  if (!removal) return
+  if (removal.kind === 'form') return deleteForm()
+  const section = removal.kind === 'section' ? removal.section : null
+  store.edit(removeContainer(store.draft, activePage.value, section))
   selectedId.value = null
-  activePage.value = Math.min(activePage.value, Math.max(store.draft.pages.length - 1, 0))
+  if (removal.kind === 'page') activePage.value = Math.min(activePage.value, Math.max(store.draft.pages.length - 1, 0))
+  confirm.value = null
 }
 
 function moveActivePage(step: -1 | 1) {
@@ -478,14 +554,20 @@ function addSection() {
   store.edit(addSectionTo(store.draft, activePage.value))
 }
 
+function saveFailed() {
+  // A toast stays visible on phones, where the header with the error is scrolled away.
+  toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: store.error ?? undefined, life: 6000 })
+}
+
 async function saveSettings(data: AdmissionFormUpdate) {
   try {
     const departmentChanged = data.department !== undefined && data.department !== store.current?.department
     await store.saveSettings(data)
+    toast.add({ severity: 'success', summary: 'Einstellungen gespeichert', life: 3000 })
     // Another scope offers other additional fields.
     if (departmentChanged) await store.refreshReferences()
   } catch {
-    // store.error is shown above
+    saveFailed()
   }
 }
 
@@ -503,7 +585,7 @@ watch(
   () => {
     if (!store.dirty) return
     if (autosaveTimer) clearTimeout(autosaveTimer)
-    autosaveTimer = setTimeout(() => store.saveDraft().catch(() => undefined), AUTOSAVE_MS)
+    autosaveTimer = setTimeout(() => store.saveDraft().catch(saveFailed), AUTOSAVE_MS)
   }
 )
 
@@ -587,6 +669,15 @@ onBeforeUnmount(() => {
   background: var(--jf-color-card);
   color: var(--jf-color-primary);
   font-size: var(--jf-text-xs);
+}
+
+.builder__readonly {
+  margin: 0;
+  padding: var(--jf-space-1) var(--jf-space-1-5);
+  border-radius: var(--jf-radius-md);
+  background: var(--jf-color-warning-surface);
+  color: var(--jf-color-warning);
+  font-size: var(--jf-text-sm);
 }
 
 .builder__error {

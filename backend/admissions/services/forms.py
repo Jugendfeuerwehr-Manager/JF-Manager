@@ -5,7 +5,7 @@ import hashlib
 import json
 
 from django.db import transaction
-from django.db.models import Max, Q
+from django.db.models import Max, ProtectedError, Q
 from rest_framework.exceptions import ValidationError
 
 from admissions.field_catalog import EXTRA_PREFIX, extra_catalog, extra_definitions
@@ -120,6 +120,35 @@ def save_draft(form, schema, *, by=None):
     form.updated_by = by
     form.save(update_fields=["draft_schema", "updated_by", "updated_at"])
     return errors
+
+
+def application_count(form):
+    """Applications submitted on any published version of the form."""
+    from admissions.models import Application
+
+    return Application.objects.filter(form_version__form=form).count()
+
+
+def delete_form(form):
+    """Delete a form nobody has applied with yet, together with its versions and vouchers.
+
+    Submitted applications point at a frozen version and must stay readable, so a form
+    with applications is only deactivated, never deleted.
+    """
+    in_use = ValidationError(
+        {"detail": "Mit diesem Formular wurden schon Anträge gestellt. Deaktiviere es stattdessen."}
+    )
+    try:
+        with transaction.atomic():
+            locked = AdmissionForm.objects.select_for_update().get(pk=form.pk)
+            if application_count(locked):
+                raise in_use
+            vouchers = locked.vouchers.count()
+            locked.delete()
+    except ProtectedError as error:
+        # An application arrived between the check and the delete.
+        raise in_use from error
+    return {"vouchers": vouchers}
 
 
 def snapshot(schema, department_id):

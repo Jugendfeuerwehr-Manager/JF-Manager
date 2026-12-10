@@ -95,6 +95,31 @@ export const useAdmissionFormsStore = defineStore('admissionForms', () => {
     }
   }
 
+  function clearError() {
+    error.value = null
+  }
+
+  async function deleteForm(id: number) {
+    saving.value = true
+    error.value = null
+    try {
+      await admissionFormsApi.remove(id)
+      forms.value = forms.value.filter((form) => form.id !== id)
+      if (current.value?.id === id) {
+        current.value = null
+        draft.value = { pages: [] }
+        past.value = []
+        future.value = []
+        dirty.value = false
+      }
+    } catch (e) {
+      error.value = getApiErrorMessage(e, 'Formular konnte nicht gelöscht werden')
+      throw e
+    } finally {
+      saving.value = false
+    }
+  }
+
   function edit(next: FormSchema) {
     if (next === draft.value) return
     past.value = [...past.value.slice(-HISTORY_LIMIT + 1), draft.value]
@@ -193,6 +218,8 @@ export const useAdmissionFormsStore = defineStore('admissionForms', () => {
     openForm,
     refreshReferences,
     createForm,
+    deleteForm,
+    clearError,
     edit,
     undo,
     redo,

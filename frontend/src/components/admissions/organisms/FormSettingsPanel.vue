@@ -5,10 +5,11 @@
         <h2 id="set-scope-title">Gilt für</h2>
         <div class="settings__options">
           <label class="settings__option" :class="{ 'settings__option--on': local.department === null }">
-            <input v-model="scope" type="radio" value="organisation" class="adm-check" :disabled="!canEdit" />
+            <input v-model="scope" type="radio" value="organisation" class="adm-check" :disabled="!canEdit || !canChooseOrganisation" />
             <span>
               <strong>Ganze Organisation</strong>
               <span class="settings__sub">Ein Formular für alle Abteilungen. Wohin ein Antrag geht, entscheidet der Voucher oder die Auswahl im Formular.</span>
+              <span v-if="canEdit && !canChooseOrganisation" class="settings__sub">Nur mit organisationsweitem Zugriff möglich.</span>
             </span>
           </label>
           <label class="settings__option" :class="{ 'settings__option--on': local.department !== null }">
@@ -91,6 +92,20 @@
       <div>
         <AdmButton variant="primary" type="submit" icon="pi pi-check" :disabled="!canEdit">Einstellungen speichern</AdmButton>
       </div>
+
+      <section v-if="form.can_delete || (canEdit && form.application_count > 0)" class="settings__card" aria-labelledby="set-delete-title">
+        <h2 id="set-delete-title">Formular löschen</h2>
+        <template v-if="form.can_delete">
+          <p class="settings__sub">Möglich, solange niemand mit dem Formular einen Antrag gestellt hat. Versionen und Voucher werden mitgelöscht.</p>
+          <div>
+            <AdmButton variant="danger" icon="pi pi-trash" @click="emit('delete')">Formular löschen …</AdmButton>
+          </div>
+        </template>
+        <p v-else class="settings__sub">
+          Mit diesem Formular {{ form.application_count === 1 ? 'wurde 1 Antrag' : `wurden ${form.application_count} Anträge` }} gestellt.
+          Damit diese lesbar bleiben, lässt es sich nicht löschen. Nimm oben den Haken bei „Aktiv“ heraus, dann kommen keine neuen Anträge mehr.
+        </p>
+      </section>
     </div>
 
     <aside class="settings__aside">
@@ -133,6 +148,7 @@ import { RouterLink } from 'vue-router'
 import QRCode from 'qrcode'
 import AdmButton from '../atoms/AdmButton.vue'
 import AdmField from '../atoms/AdmField.vue'
+import { useAuthStore } from '@/stores/auth'
 import { useDepartmentsStore } from '@/stores/departments'
 import { useMembersStore } from '@/stores/members'
 import type { AdmissionForm, AdmissionFormUpdate } from '@/types/admissions'
@@ -146,9 +162,13 @@ interface Props {
 type Local = Required<Omit<AdmissionFormUpdate, 'draft_schema'>>
 
 const props = defineProps<Props>()
-const emit = defineEmits<{ (e: 'save', data: AdmissionFormUpdate): void }>()
+const emit = defineEmits<{
+  (e: 'save', data: AdmissionFormUpdate): void
+  (e: 'delete'): void
+}>()
 const membersStore = useMembersStore()
 const departmentsStore = useDepartmentsStore()
+const auth = useAuthStore()
 
 const local = reactive<Local>({
   title: '',
@@ -164,6 +184,8 @@ const local = reactive<Local>({
 const qrSvg = ref('')
 const copied = ref(false)
 
+// Organisation forms are written organisation-wide only; the server refuses the rest.
+const canChooseOrganisation = computed(() => auth.isOrgWide || props.form.department === null)
 const departments = computed(() => departmentsStore.departments.filter((department) => department.is_active !== false))
 // Switching to "one department" picks the form's own or the first available one.
 const ownDepartment = computed(() => props.form.department ?? departments.value[0]?.id ?? null)

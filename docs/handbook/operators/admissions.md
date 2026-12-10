@@ -26,6 +26,20 @@
    Datenschutzerklärung, stehen dort mit Link zur passenden Einstellung. Änderungen gelten nur für
    neue Anträge.
 
+Der Entwurf speichert sich beim Bearbeiten von selbst („Entwurf gespeichert“ oben). Antragstellende
+sehen Änderungen erst nach **Veröffentlichen**; bereits eingereichte Anträge behalten ihre Version.
+
+**Welche Formulare du siehst und ändern darfst:** Die Liste folgt dem **Abteilungs-Switcher** oben.
+Sie zeigt die Formulare der gewählten Abteilung und die der ganzen Organisation. Formulare der ganzen
+Organisation ändern nur Personen mit organisationsweitem Zugriff (z. B. Jugendwart); mit einer
+Abteilungsrolle sind sie als **Nur lesbar** markiert. Lege für deine Abteilung dann ein eigenes an.
+
+**Formular löschen:** In der Liste oder im Formular über **Löschen** (auch unter
+**Zugang & Einstellungen**). Das geht, solange niemand mit dem Formular einen Antrag gestellt hat;
+Versionen und ausgegebene Voucher werden mitgelöscht, der Dialog nennt ihre Anzahl. Gibt es schon
+Anträge, nimm unter **Zugang & Einstellungen** den Haken bei **Aktiv** heraus: Dann kommen keine
+neuen Anträge mehr, die vorhandenen bleiben lesbar.
+
 ### Voucher ausgeben
 
 1. **Aufnahme › Voucher › Voucher erstellen**, Formular wählen, optional Vor- und Nachname

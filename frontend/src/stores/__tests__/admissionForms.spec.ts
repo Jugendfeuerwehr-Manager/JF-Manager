@@ -5,7 +5,7 @@ import { admissionFormsApi, admissionTextBlocksApi } from '@/api/admissions'
 import type { AdmissionForm, FormSchema } from '@/types/admissions'
 
 vi.mock('@/api/admissions', () => ({
-  admissionFormsApi: { get: vi.fn(), update: vi.fn(), references: vi.fn(), publish: vi.fn(), list: vi.fn(), create: vi.fn(), versions: vi.fn() },
+  admissionFormsApi: { get: vi.fn(), update: vi.fn(), references: vi.fn(), publish: vi.fn(), list: vi.fn(), create: vi.fn(), versions: vi.fn(), remove: vi.fn() },
   admissionTextBlocksApi: { list: vi.fn() }
 }))
 
@@ -13,7 +13,8 @@ const empty: FormSchema = { pages: [] }
 const withPage: FormSchema = { pages: [{ id: 'p', title: 'Seite', sections: [] }] }
 const form = (draft: FormSchema): AdmissionForm => ({
   id: 3, department: 1, title: 'Antrag', access: 'voucher', public_slug: null, public_departments: [], intro: '', initial_status: null, signature_mode: 'both', decision_body: 'Jugendausschuss',
-  is_active: true, draft_schema: draft, draft_issues: [], has_unpublished_changes: true, current_version: null, updated_at: ''
+  is_active: true, draft_schema: draft, draft_issues: [], has_unpublished_changes: true, current_version: null,
+  application_count: 0, voucher_count: 0, can_edit: true, can_publish: true, can_delete: true, updated_at: ''
 })
 
 describe('admission forms store', () => {
@@ -60,5 +61,36 @@ describe('admission forms store', () => {
     await expect(store.saveDraft()).rejects.toThrow()
     expect(store.dirty).toBe(true)
     expect(store.error).toBeTruthy()
+  })
+
+  it('deletes a form and forgets it everywhere', async () => {
+    const store = useAdmissionFormsStore()
+    vi.mocked(admissionFormsApi.list).mockResolvedValue({ data: { count: 1, results: [form(empty)] } } as never)
+    await store.fetchForms()
+    await store.openForm(3)
+    store.edit(withPage)
+    vi.mocked(admissionFormsApi.remove).mockResolvedValue({ data: null } as never)
+
+    await store.deleteForm(3)
+
+    expect(admissionFormsApi.remove).toHaveBeenCalledWith(3)
+    expect(store.forms).toEqual([])
+    expect(store.current).toBeNull()
+    // Nothing is left to autosave after the form is gone.
+    expect(store.dirty).toBe(false)
+  })
+
+  it('keeps the form when the server refuses to delete it', async () => {
+    const store = useAdmissionFormsStore()
+    vi.mocked(admissionFormsApi.list).mockResolvedValue({ data: { count: 1, results: [form(empty)] } } as never)
+    await store.fetchForms()
+    vi.mocked(admissionFormsApi.remove).mockRejectedValue(new Error('has applications'))
+
+    await expect(store.deleteForm(3)).rejects.toThrow()
+
+    expect(store.forms).toHaveLength(1)
+    expect(store.error).toBeTruthy()
+    store.clearError()
+    expect(store.error).toBeNull()
   })
 })
