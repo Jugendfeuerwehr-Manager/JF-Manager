@@ -60,6 +60,14 @@ class IndividualPermissionTests(APITestCase):
         self.assertEqual(self.post(["members.view_member"], self.north).status_code, 403)
         self.assertFalse(PersonalPermissionSet.objects.exists())
 
+    def test_options_explain_what_each_role_allows(self):
+        self.client.force_authenticate(self.admin)
+        response = self.client.get("/api/v1/role-assignments/options/")
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.data["individual_allowed"])
+        supervisor = next(role for role in response.data["roles"] if role["name"] == "Betreuer")
+        self.assertIn("servicebook.change_attendance", supervisor["permissions"])
+
     def test_department_right_applies_only_in_that_department(self):
         self.client.force_authenticate(self.admin)
         response = self.post(["members.view_member", "members.view_member_health"], self.north)
@@ -143,10 +151,12 @@ class PermissionCatalogTests(APITestCase):
         cls.editor.user_permissions.add(perm("departments.view_roletemplate"))
         cls.plain = User.objects.create_user(username="cat-plain")
 
-    def test_anonymous_and_unrelated_users_are_refused(self):
+    def test_anonymous_is_refused_and_any_signed_in_person_may_read(self):
         self.assertIn(self.client.get(self.URL).status_code, (401, 403))
         self.client.force_authenticate(self.plain)
-        self.assertEqual(self.client.get(self.URL).status_code, 403)
+        response = self.client.get(self.URL)
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn("cat-plain", str(response.data))
 
     def test_catalog_explains_every_permission(self):
         self.client.force_authenticate(self.editor)

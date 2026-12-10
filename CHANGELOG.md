@@ -4,6 +4,23 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+### Hinweise zum Update
+
+Eine Datenbankmigration (`departments.0007_personal_permission_set`) für Einzelrechte je Abteilung; `jfctl update` führt sie aus. Bestehende Rollen, Gruppen und Zuweisungen bleiben unverändert.
+
+### Neu
+
+- **Benutzer & Rechte:** Benutzerverwaltung, Rollenzuweisung und Rollenvorlagen sind in einem Menüpunkt zusammengeführt (Reiter Benutzer · Abteilungen · Rollenvorlagen). Die bisherigen Seiten **Rollen und Rechte** und **Rollenvorlagen** leiten dorthin weiter.
+- **Rollen je Abteilung auf einen Blick:** Bei jeder Person zeigt eine Tabelle alle Rollenvorlagen mal Abteilungen (plus „Ganze Organisation“). Rollen werden per Kästchen gesetzt oder entfernt, gesammelt geprüft und gespeichert. Rollen aus LDAP/OIDC sind erkennbar und bleiben unangetastet.
+- **Einzelrechte:** Zusätzlich zu den Rollen lassen sich einzelne Rechte vergeben, wahlweise nur in einer Abteilung oder in der ganzen Organisation. Wer kein Superuser ist, kann nur eigene, nicht-administrative Rechte weitergeben.
+- **Was darf diese Person?** Eine Übersicht setzt Rollen und Einzelrechte zusammen und zeigt je Recht und Abteilung, woher es kommt – inklusive ungespeicherter Änderungen. Jede Person sieht dort auch ihre eigenen Rechte.
+- **Jedes Recht erklärt:** Ein Rechtekatalog beschreibt jedes Recht in Alltagssprache: was es erlaubt, was nicht, was es voraussetzt und ob es sensible Daten betrifft. Der Rollenvorlagen-Editor und die Einzelrechte nutzen ihn; Voraussetzungen werden automatisch mitgesetzt.
+- **Rollenvorlagen-Editor überarbeitet:** gleiche Bedienung wie bisher (Bereiche aufklappen, Ansehen/Anlegen/Ändern/Löschen/Weitere/Alle), dazu Erklärung des gewählten Rechts, Zählung sensibler Rechte, Änderungsleiste mit Anzahl betroffener Zuweisungen sowie Kopieren, Auf Standard zurücksetzen und Archivieren an einer Stelle.
+
+### Entfernt
+
+- Der Reiter **Berechtigungsgruppen** in der Benutzerverwaltung. Rechte werden über Rollenvorlagen und Einzelrechte gepflegt.
+
 ## [3.6.4] – 2026-12-10
 
 ### Hinweise zum Update

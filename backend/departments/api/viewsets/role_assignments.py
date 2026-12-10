@@ -10,6 +10,7 @@ from rest_framework.exceptions import APIException, PermissionDenied
 from rest_framework.response import Response
 
 from departments.assignment_sources import capture_untracked_local, project_sources
+from departments.delegation import permission_names
 from departments.models import RoleGrant, RoleTemplate
 from departments.role_assignments import (
     assignable_departments,
@@ -85,6 +86,7 @@ class RoleAssignmentViewSet(viewsets.ViewSet):
                         "description": template.description,
                         "scope": template.scope,
                         "department_ids": allowed,
+                        "permissions": permission_names(template.group),
                     }
                 )
         people = (

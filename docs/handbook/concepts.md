@@ -18,7 +18,7 @@ Verwende ein persönliches Konto. Geteilte Konten machen Änderungen und Verantw
 
 Beispiel: Jugendleiter in Mitte plus Inventarverwaltung in Nord erlaubt Mitgliedereinsicht in Mitte und Materialverwaltung in Nord. Daraus entsteht kein Mitgliederschreibrecht in Nord. Organisationssicht allein ersetzt kein globales Fachrecht.
 
-Eine Rolle kann **lokal**, durch **LDAP** oder **OIDC** stammen. Entfernst du nur die lokale Zuweisung, kann dieselbe externe Rolle weiterwirken. [Rollen zuweisen und prüfen](administrators/roles.md) erklärt Wirkungsvorschau und Herkunft. Die Standardrolle Systemadministration verwaltet Konten und Einstellungen; Fachaufgaben benötigen zusätzliche Rollen.
+Eine Rolle kann **lokal**, durch **LDAP** oder **OIDC** stammen. Entfernst du nur die lokale Zuweisung, kann dieselbe externe Rolle weiterwirken. [Rollen zuweisen und prüfen](administrators/roles.md) erklärt Rollentabelle, Einzelrechte und Herkunft. Die Standardrolle Systemadministration verwaltet Konten und Einstellungen; Fachaufgaben benötigen zusätzliche Rollen.
 
 ## Übung und Dienstbuch
 

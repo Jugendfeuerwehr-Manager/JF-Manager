@@ -133,9 +133,12 @@
         />
       </div>
 
-      <UserDepartmentRoles
-        v-if="selectedUserDetail?.is_active && selectedUserId !== null && !showNew && !detailLoading && (authStore.hasPerm('departments.can_assign_roles') || authStore.hasPerm('departments.can_delegate_roles'))"
+      <UserRightsSection
+        v-if="selectedUserDetail && selectedUserId !== null && !showNew && !detailLoading && (authStore.hasPerm('departments.can_assign_roles') || authStore.hasPerm('departments.can_delegate_roles'))"
+        class="mt-4"
         :user-id="selectedUserId"
+        :person-name="selectedUserDetail.first_name || selectedUserDetail.username"
+        :readonly="!selectedUserDetail.is_active"
       />
 
       <!-- Second factor (SEC-11.7) -->
@@ -218,7 +221,7 @@ import Button from 'primevue/button'
 import ProgressSpinner from 'primevue/progressspinner'
 import Avatar from 'primevue/avatar'
 import Tag from 'primevue/tag'
-import UserDepartmentRoles from '@/components/admin/organisms/UserDepartmentRoles.vue'
+import UserRightsSection from '@/components/rights/organisms/UserRightsSection.vue'
 import UserDetailForm from '@/components/admin/molecules/UserDetailForm.vue'
 import type { AdminUserDetail, AdminUser, AccountRemovalPlan } from '@/types/admin'
 import { accountRemovalMessage } from '@/utils/accountRemoval'
