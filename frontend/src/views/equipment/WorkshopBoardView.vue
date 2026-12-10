@@ -29,9 +29,13 @@
         <button type="button" role="tab" class="views__tab" :class="{ 'is-on': view === 'board' }" :aria-selected="view === 'board'" @click="setView('board')">
           <i class="pi pi-th-large" aria-hidden="true"></i> Arbeitsplatz <span class="views__count">{{ openCount }}</span>
         </button>
+        <button type="button" role="tab" class="views__tab" :class="{ 'is-on': view === 'calendar' }" :aria-selected="view === 'calendar'" @click="setView('calendar')">
+          <i class="pi pi-calendar-plus" aria-hidden="true"></i> Kalender
+        </button>
       </div>
 
       <DueListView v-if="view === 'due'" :workshop="id" @taken="load" />
+      <WorkshopCalendar v-else-if="view === 'calendar'" :orders="openOrders" :station-names="stationNames" @changed="load" @open="(o) => openDetail(o.asset.id)" />
 
       <div v-else class="columns" :style="{ '--cols': String(data.columns.length) }">
         <section
@@ -102,6 +106,7 @@ import { useToast } from 'primevue/usetoast'
 import StateView, { stateForError, type StateKind } from '@/components/common/StateView.vue'
 import AssetActions from '@/components/equipment/AssetActions.vue'
 import AssetDetailPanel from '@/components/equipment/AssetDetailPanel.vue'
+import WorkshopCalendar from '@/components/equipment/WorkshopCalendar.vue'
 import WorkshopSettingsDialog from '@/components/equipment/WorkshopSettingsDialog.vue'
 import DueListView from '@/views/equipment/DueListView.vue'
 import { equipmentApi } from '@/api/equipment'
@@ -123,8 +128,17 @@ const statusLabel: Record<string, string> = { ready: 'Einsatzbereit', defect: 'D
 const flowText = computed(() => data.value?.columns.map((c) => c.station.name).join(' → ') ?? '')
 const openCount = computed(() => data.value?.columns.filter((c) => !c.station.is_done).reduce((n, c) => n + c.orders.length, 0) ?? 0)
 // Prüfliste (Was ist fällig?) oder Arbeitsplatz (Was liegt gerade wo?) - je Gerät gemerkt
-const view = ref<'due' | 'board'>((() => { try { return localStorage.getItem('workshop.view') === 'board' ? 'board' : 'due' } catch { return 'due' } })())
-function setView(value: 'due' | 'board') {
+type View = 'due' | 'board' | 'calendar'
+const view = ref<View>((() => {
+  try {
+    const saved = localStorage.getItem('workshop.view')
+    return saved === 'board' || saved === 'calendar' ? saved : 'due'
+  } catch { return 'due' }
+})())
+// Kalender: alle offenen Aufträge (nicht in einer Erledigt-Station) nach Plandatum
+const openOrders = computed(() => data.value?.columns.filter((c) => !c.station.is_done).flatMap((c) => c.orders) ?? [])
+const stationNames = computed(() => Object.fromEntries((data.value?.columns ?? []).map((c) => [c.station.id, c.station.name])))
+function setView(value: View) {
   view.value = value
   try { localStorage.setItem('workshop.view', value) } catch { /* nur Komfort */ }
 }
@@ -235,6 +249,7 @@ onMounted(load)
 .views__tab.is-on { background: var(--jf-color-card); box-shadow: 0 0 0 1px var(--jf-color-border); }
 .views__tab:focus-visible { outline: var(--jf-focus-ring); }
 .views__count { min-width: 1.5rem; padding: 0 6px; border-radius: 999px; background: var(--jf-color-ground); font-size: var(--jf-text-xs); }
+@media (max-width: 480px) { .views { justify-self: stretch; } .views__tab { flex: 1; justify-content: center; padding: 0 var(--jf-space-1); } }
 .columns { display: grid; grid-template-columns: repeat(var(--cols), minmax(15rem, 1fr)); gap: var(--jf-space-1-5); overflow-x: auto; padding-bottom: var(--jf-space-1); align-items: start; }
 .col { display: grid; gap: var(--jf-space-1); align-content: start; min-height: 16rem; padding: var(--jf-space-1-5); border-radius: var(--jf-radius-lg); background: var(--jf-color-ground); border: 2px dashed transparent; }
 .col--over { border-color: var(--jf-color-primary); }
