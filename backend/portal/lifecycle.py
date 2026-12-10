@@ -2,8 +2,9 @@
 
 States of a record's access: none → invited (expired) → active → suspended | ended.
 Suspending or ending revokes every session of the account immediately. Ending
-detaches the record; an account without any linked record is deactivated, never
-deleted (deletion follows the existing member deletion rules).
+detaches the record; an account without any linked record is deactivated and
+releases its sign-in identity (username, e-mail) at once, so the same address can
+be invited again. The row itself is deleted later by the retention job.
 """
 
 import logging
@@ -11,6 +12,7 @@ from datetime import date, timedelta
 
 from django.contrib.sessions.models import Session
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from members.models import Member, Parent
@@ -82,6 +84,39 @@ def _portal_link(record):
     return link
 
 
+def released_username(user):
+    """Placeholder sign-in name of an ended account; ``.invalid`` can never be an address."""
+    return f"ended-{user.pk}@portal.invalid"
+
+
+def release_account(user):
+    """Deactivate a portal account left without any record and free its username and e-mail.
+
+    Nothing is left to sign in with; the name stays for references until the retention
+    job deletes the account (privacy ``portal_account_delete_days``).
+    """
+    if not user.is_portal_account:
+        return
+    if AccountLink.objects.filter(user=user).exists():
+        return
+    user.is_active = False
+    user.username = released_username(user)
+    user.email = ""
+    user.set_unusable_password()
+    user.save(update_fields=["is_active", "username", "email", "password"])
+    revoke_sessions(user)
+    security_log.info("portal account released", extra={"user": user.pk})
+
+
+def release_stale_accounts(email):
+    """Release ended portal accounts still holding ``email`` (ended before ``release_account`` existed)."""
+    stale = User.objects.filter(
+        account_kind=User.AccountKind.PORTAL, is_active=False, account_link__isnull=True
+    ).filter(Q(email__iexact=email) | Q(username__iexact=email))
+    for user in stale:
+        release_account(user)
+
+
 @transaction.atomic
 def suspend(record, actor):
     link = _portal_link(record)
@@ -112,8 +147,7 @@ def end(record, actor):
     revoke_sessions(user)
     if getattr(link, f"{other}_id") is None:
         link.delete()
-        user.is_active = False
-        user.save(update_fields=["is_active"])
+        release_account(user)
     else:
         setattr(link, field, None)
         link.save(update_fields=[field])
@@ -209,9 +243,7 @@ def daily(today=None):
             ended.append(user.pk)
     for user in User.objects.filter(account_kind="portal", is_active=True, account_link__isnull=True):
         # A portal account without any linked record has nothing to see.
-        user.is_active = False
-        user.save(update_fields=["is_active"])
-        revoke_sessions(user)
+        release_account(user)
         security_log.info("portal access ended (no record)", extra={"user": user.pk})
         ended.append(user.pk)
     warn_from = eighteen_years_before(today + timedelta(days=WARNING_DAYS))

@@ -17,7 +17,8 @@ from members.models import Group
 from participation import service
 from participation.models import Registration
 from participation.tests.helpers import configure, make_member, make_session
-from servicebook.models import Attendance, Service
+from portal.models import AccountLink
+from servicebook.models import Attendance, Service, StaffAttendance
 
 User = get_user_model()
 
@@ -237,3 +238,58 @@ class OverviewTests(RegistrationsBase):
         self.assertEqual(soon.pk, body["upcoming"][0]["id"])
         self.assertEqual(today.pk, body["today"][0]["id"])
         self.assertEqual(card["mode"], "opt_out")
+
+
+class CountedAsStaffTests(RegistrationsBase):
+    """A member who moved to the team and is recorded as staff (PORTAL-04.4) is no longer open."""
+
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        cls.trainer = User.objects.create_user("ole-trainer", first_name="Ole", last_name="Test")
+        UserDepartmentRole.objects.create(user=cls.trainer, department=cls.dept)
+        AccountLink.objects.create(user=cls.trainer, member=cls.ole, status="confirmed")
+
+    def record_staff(self, service=None):
+        StaffAttendance.objects.create(service=service or self.service, person=self.trainer, state="A")
+
+    def test_registrations_leave_the_member_out_of_the_counts(self):
+        self.record_staff()
+        Attendance.objects.create(service=self.service, person=self.mia, state="A")
+        body = self.api(self.planner).get(self.reg_url).json()
+        ole = next(p for p in body["people"] if p["member_id"] == self.ole.pk)
+        self.assertTrue(ole["counted_as_staff"])
+        self.assertIsNone(ole["attendance"])
+        self.assertEqual(body["counts"]["expected"], 2)
+        self.assertEqual(body["counts"]["recorded"], 1)
+        self.assertEqual(body["counts"]["counted_as_staff"], 1)
+
+    def test_unconfirmed_link_still_counts_as_participant(self):
+        AccountLink.objects.filter(user=self.trainer).update(status="pending")
+        self.record_staff()
+        body = self.api(self.planner).get(self.reg_url).json()
+        self.assertFalse(next(p for p in body["people"] if p["member_id"] == self.ole.pk)["counted_as_staff"])
+        self.assertEqual(body["counts"]["expected"], 3)
+
+    def test_apply_excused_skips_the_member(self):
+        self.cancel(self.ole)
+        self.record_staff()
+        body = self.api(self.planner).post(self.apply_url, {}, format="json").json()
+        self.assertEqual(body["applied"], 0)
+        self.assertEqual([(s["member_id"], s["reason"]) for s in body["skipped"]], [(self.ole.pk, "counted_as_staff")])
+        self.assertFalse(Attendance.objects.filter(person=self.ole).exists())
+
+    def test_service_is_complete_once_everybody_else_is_recorded(self):
+        self.service.delete()
+        session = make_session(self.dept, day=timezone.localdate() - timedelta(days=3), groups=[self.group])
+        configure(session, mode="opt_out")
+        start = timezone.now() - timedelta(days=3)
+        past = Service.objects.create(
+            start=start, end=start + timedelta(hours=1), department=self.dept, training_session=session, topic="P"
+        )
+        for member in (self.mia, self.eva):
+            Attendance.objects.create(service=past, person=member, state="A")
+        overview = lambda: self.api(self.planner).get("/api/v1/servicebook/services/overview/").json()  # noqa: E731
+        self.assertEqual([c["id"] for c in overview()["open"]], [past.pk])
+        self.record_staff(past)
+        self.assertEqual(overview()["open"], [])

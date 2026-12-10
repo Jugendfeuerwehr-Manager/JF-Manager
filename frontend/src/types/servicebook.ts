@@ -381,6 +381,8 @@ export interface RegistrationCounts {
   conflicts: number
   recorded: number
   guests: number
+  /** Members recorded through their linked staff account; left out of all other counters. */
+  counted_as_staff?: number
 }
 
 export interface RegistrationPerson {
@@ -399,6 +401,8 @@ export interface RegistrationPerson {
   /** false = guest outside the target group. */
   in_target: boolean
   attendance: AttendanceState | null
+  /** Recorded as staff through the linked account (PORTAL-04.4): neither open nor counted here. */
+  counted_as_staff?: boolean
 }
 
 export interface ServiceRegistrations {
@@ -407,6 +411,8 @@ export interface ServiceRegistrations {
   people: RegistrationPerson[]
 }
 
+export type ApplyExcusedSkipReason = 'has_attendance' | 'not_cancelled' | 'counted_as_staff'
+
 export interface ApplyExcusedPerson {
   member_id: number
   name: string
@@ -414,7 +420,7 @@ export interface ApplyExcusedPerson {
 
 export interface ApplyExcusedPreview {
   apply: ApplyExcusedPerson[]
-  skipped: Array<ApplyExcusedPerson & { reason: 'has_attendance' | 'not_cancelled' }>
+  skipped: Array<ApplyExcusedPerson & { reason: ApplyExcusedSkipReason }>
   applied: number
 }
 
