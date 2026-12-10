@@ -150,7 +150,8 @@ export const equipmentApi = {
   lookup: (code: string) => apiClient.get<AssetDetail>('/equipment/assets/lookup/', { params: { code } }),
   assign: (id: number, member: number, date?: string) =>
     apiClient.post<AssetDetail>(`/equipment/assets/${id}/assign/`, { member, ...(date ? { date } : {}) }),
-  release: (id: number) => apiClient.post<AssetDetail>(`/equipment/assets/${id}/release/`),
+  /** ``single``: nur dieses Stück, auch wenn es zu einem Set gehört. */
+  release: (id: number, single = false) => apiClient.post<AssetDetail>(`/equipment/assets/${id}/release/`, single ? { single: true } : {}),
   update: (id: number, data: Partial<AssetForm> & { status?: AssetStatus; details?: Record<string, unknown>; fuel_pin?: string }) =>
     apiClient.patch<AssetDetail>(`/equipment/assets/${id}/`, data),
   /** Tank-PIN nur auf Abruf (wird nicht mit dem Fahrzeug geladen). */
