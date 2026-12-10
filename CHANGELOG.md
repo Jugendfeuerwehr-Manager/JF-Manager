@@ -4,6 +4,21 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+## [3.6.3] – 2026-12-10
+
+### Hinweise zum Update
+
+Keine Datenbankmigration, keine Änderung an Rollenvorlagen. Als root:
+
+```bash
+jfctl backup list
+jfctl update --version 3.6.3
+jfctl doctor
+```
+
+- Wer von einer Version vor 3.6.0 aktualisiert, beachtet zusätzlich die Hinweise zu 3.6.0 und 3.5.1.
+- Die Rechteprüfung für Aufnahmeformulare im Server war schon vorher korrekt: Änderungen ohne ausreichende Rechte wurden immer abgelehnt. Behoben ist die Darstellung in der Oberfläche.
+
 ### Neu
 
 - **Aufnahmeformulare löschen (#44):** Formulare, mit denen noch niemand einen Antrag gestellt hat, lassen sich in der Liste, im Formular und unter „Zugang & Einstellungen“ löschen. Versionen und ausgegebene Voucher gehen mit; der Dialog nennt, wie viele Voucher ungültig werden. Formulare mit Anträgen bleiben erhalten und lassen sich über „Aktiv“ abschalten. Löschen darf, wer das Formular in seiner Abteilung ändern darf; Formulare der Organisation nur mit organisationsweitem Zugriff.
