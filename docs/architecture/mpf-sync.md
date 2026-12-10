@@ -141,14 +141,17 @@ Legende: ↔ beidseitig pflegbar · → nur aus MPF übernommen · – noch nich
 | Funktionen | `*_FUNKTIONEN` | ↔ | – |
 | Tauglichkeit | `PER_*_TAUGLICH` | → | – |
 | Werdegang (Dienstgrad, Ehrung …) | `<P>_HIST` | ↔ | – |
-| Lehrgänge, Prüfungen/Untersuchungen, Leistungsabzeichen | `PER_LEHRG`, `PER_PRUEF`, `PER_WETTK` | ↔ | Kataloge `PAR_LEHRG/WETTK/PRUEF` zurückschreiben |
-| Personendokumente | `<P>_DOKU`, `SYS_DMS*`, ZDA | ↔ | – |
+| Lehrgänge, Prüfungen/Untersuchungen, Leistungsabzeichen | `PER_LEHRG`, `PER_PRUEF`, `PER_WETTK` | ↔ | – |
+| Nachweisarten (Kataloge) | `PAR_LEHRG`, `PAR_WETTK`, `PAR_PRUEF` (PER) | ↔ (Kürzel wird erzeugt; Umbenennen ohne Kürzel benennt die Personen-Einträge mit um; Löschen nur ungenutzt) | Kürzel im JFM pflegbar? |
+| Personendokumente | `<P>_DOKU`, `SYS_DMS*`, ZDA | ↔ (neue Fassung = neue Revision; Versionen im JFM ansehen/wiederherstellen) | Versionen aus MPF-Revisionen übernehmen |
 | Übungen und Anwesenheit | `UPE/UJU/UKI_*` | ↔ | Fahrzeuge, Vergütung |
 | Benutzer und Rechte | `BEN_*` | → (Vorschlag + Freigabe) | Rechte zurückschreiben |
 | Geräte und PSA, Fahrzeuge | `<G>_STAMM`, `FZG_STAMM` | ↔ (inkl. Anlegen, Aussondern, Fahrzeugdaten, Tank-PIN, Standort) | Gruppe `GMP` |
 | Zuteilung inkl. Ausrüstungsliste | `<G>_ZUTEIL_*`, `<G>_HIST`, `<P>_AUSR` | ↔ | Zuteilungshistorie anzeigen |
 | Prüfungen mit Messwerten | `<G>_PRUEF`, `_WERTE_L2` | ↔ | – |
-| Reinigung, Reparatur | `KLD_REIN`, `<G>_REPA` | → (KLD) | übrige Gruppen, Rückschreiben |
+| Reinigung | `KLD_REIN` | → | Rückschreiben |
+| Reparatur | `<G>_REPA` (alle Gruppen) | ↔ (Erfassen im JFM, erledigt = OK 1) | Kosten, Auftragsdaten |
+| Standort / Lagerplatz | `<G>_STANDORT` (Text) | ↔ (Lagerplatz = Lagerort der Inventarverwaltung; Text aus MPF wird verknüpft) | – |
 | Gerätedokumente | `<G>_DOKU` | ↔ | – |
 | Prüfarten mit Prüfvorlage | `PAR_PRUEF`, `PAR_PRUEF_WERTE_L2` | ↔ | – |
 | Auswahllisten | `PAR_VORGABE` | ↔ | – |
