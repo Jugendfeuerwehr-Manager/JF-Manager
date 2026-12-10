@@ -19,6 +19,8 @@ Unter **Einstellungen → Datenschutz → Aufbewahrungsfristen**, Recht `setting
 | Änderungsprotokoll der Stammdaten | 730 Tage | 90 | Alte und neue Werte aus Portal- und Eigenänderungen werden gelöscht |
 | Abmeldegrund „Krankheit“ | 90 Tage nach dem Dienst | 7 | Kategorie wird geleert; die Abmeldung selbst bleibt |
 
+Wer nicht auf die Frist für deaktivierte Benutzerkonten warten will: Superuser entfernen ein Konto in der Benutzerverwaltung über **Entfernen** sofort ([users/services/account_removal.py](../../backend/users/services/account_removal.py), Step-up). Hängt nichts am Konto, wird es mit Rollen, Anmeldedaten und Einstellungen gelöscht. Verweisen Verläufe darauf (Buchungen, Inventuren, Bestellungen, Dienstbuch, Ausbildung, Admin-Protokoll …), wird es anonymisiert: Name „Ehemaliges Konto <ID>“, Kontaktdaten, Bild, Rollen, Gruppen, Zwei-Faktor, Passkeys, Sitzungen, Einstellungen und Einwilligungen werden entfernt, Benutzername und E-Mail werden frei. Das eigene Konto und Portalzugänge, die noch mit einer Person verknüpft sind, lassen sich so nicht entfernen; Letztere beendet man bei der Person. Bei LDAP- oder OIDC-Konten das Konto auch im Verzeichnis entfernen, sonst entsteht bei der nächsten Anmeldung ein neues.
+
 ## Feste Fristen
 
 | Daten | Frist | Auftrag |

@@ -190,13 +190,15 @@
           @click="activateUser"
         />
         <Button
+          v-if="authStore.user?.is_superuser"
           icon="pi pi-trash"
-          label="Benutzer löschen"
+          label="Entfernen"
           severity="danger"
-          :disabled="selectedUserId === usersStore.currentUser?.id"
+          :disabled="selectedUserId === usersStore.currentUser?.id || removing"
+          :loading="removing"
           text
           size="small"
-          @click="confirmDelete"
+          @click="confirmRemove"
         />
       </div>
     </div>
@@ -218,7 +220,8 @@ import Avatar from 'primevue/avatar'
 import Tag from 'primevue/tag'
 import UserDepartmentRoles from '@/components/admin/organisms/UserDepartmentRoles.vue'
 import UserDetailForm from '@/components/admin/molecules/UserDetailForm.vue'
-import type { AdminUserDetail, AdminUser } from '@/types/admin'
+import type { AdminUserDetail, AdminUser, AccountRemovalPlan } from '@/types/admin'
+import { accountRemovalMessage } from '@/utils/accountRemoval'
 import { getApiErrorMessage } from '@/utils/apiError'
 
 const adminStore = useAdminStore()
@@ -362,25 +365,51 @@ function confirmResetMfa() {
   })
 }
 
-function confirmDelete() {
+const removing = ref(false)
+
+/** Superuser only: delete an unused account or anonymize it at once (#46). */
+async function confirmRemove() {
+  const id = selectedUserId.value
+  const username = selectedUserDetail.value?.username
+  if (id === null || !username) return
+  removing.value = true
+  let plan: AccountRemovalPlan
+  try {
+    plan = await adminStore.fetchRemovalPlan(id)
+  } catch (err) {
+    toast.add({ severity: 'error', summary: 'Prüfung fehlgeschlagen', detail: getApiErrorMessage(err, 'Bitte erneut versuchen.'), life: 6000 })
+    return
+  } finally {
+    removing.value = false
+  }
+  if (plan.blocker) {
+    toast.add({ severity: 'warn', summary: 'Entfernen nicht möglich', detail: plan.detail ?? undefined, life: 6000 })
+    return
+  }
+  const anonymize = plan.mode === 'anonymize'
   confirm.require({
-    message: `Benutzer "${selectedUserDetail.value?.username}" wirklich endgültig löschen? Diese Aktion kann nicht rückgängig gemacht werden.`,
-    header: 'Benutzer löschen',
+    message: accountRemovalMessage(plan, username),
+    header: anonymize ? 'Benutzer anonymisieren' : 'Benutzer löschen',
     icon: 'pi pi-trash',
     rejectLabel: 'Abbrechen',
-    acceptLabel: 'Endgültig löschen',
+    acceptLabel: anonymize ? 'Anonymisieren' : 'Endgültig löschen',
     acceptProps: { severity: 'danger' },
-    accept: async () => {
-      try {
-        await adminStore.deleteUser(selectedUserId.value!)
-        toast.add({ severity: 'success', summary: 'Gelöscht', life: 3000 })
-        closeDetail()
-        await adminStore.fetchUsers({ limit: 100 })
-      } catch {
-        toast.add({ severity: 'error', summary: 'Fehler beim Löschen', life: 4000 })
-      }
-    },
+    accept: () => removeUser(id),
   })
+}
+
+async function removeUser(id: number) {
+  removing.value = true
+  try {
+    const result = await adminStore.removeUser(id)
+    toast.add({ severity: 'success', summary: result === 'deleted' ? 'Benutzer gelöscht' : 'Benutzer anonymisiert', life: 4000 })
+    closeDetail()
+    await adminStore.fetchUsers({ limit: 100 })
+  } catch (err) {
+    toast.add({ severity: 'error', summary: 'Entfernen fehlgeschlagen', detail: getApiErrorMessage(err, 'Bitte erneut versuchen.'), life: 6000 })
+  } finally {
+    removing.value = false
+  }
 }
 
 onMounted(async () => {

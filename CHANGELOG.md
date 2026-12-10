@@ -4,6 +4,14 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+### Behoben
+
+- **Benutzer entfernen (#46):** „Benutzer löschen“ in der Benutzerverwaltung hat das Konto nur deaktiviert, obwohl der Dialog „endgültig löschen“ versprach. Der Button heißt jetzt **Entfernen** und steht nur Superusern zur Verfügung (mit Step-up). Hängt nichts am Konto, wird es vollständig gelöscht. Verweisen Buchungen, Inventuren, Bestellungen, Dienstbuch- oder Ausbildungsdaten darauf, wird es sofort anonymisiert statt erst nach der Aufbewahrungsfrist: Name „Ehemaliges Konto“, Kontaktdaten, Rollen und Anmeldedaten sind weg, Benutzername und E-Mail werden frei, die Verläufe bleiben stimmig. Der Dialog sagt vorher, was passiert. Das eigene Konto und noch verknüpfte Portalzugänge sind ausgenommen. „Deaktivieren“ bleibt unverändert.
+
+### Tests
+
+- Entfernen von Benutzern: anonym, Benutzerverwaltung ohne Superuser, fehlender Step-up, eigenes Konto, verknüpfter Portalzugang, Löschen ohne Verweise, Anonymisieren mit Verweisen, freigegebener Benutzername.
+
 ## [3.6.3] – 2026-12-10
 
 ### Hinweise zum Update

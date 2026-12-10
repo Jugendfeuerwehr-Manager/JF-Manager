@@ -90,8 +90,16 @@ export const useAdminStore = defineStore('admin', () => {
     return response.data.mfa
   }
 
-  async function deleteUser(id: number) {
-    await adminUsersApi.delete(id)
+  async function fetchRemovalPlan(id: number) {
+    const response = await adminUsersApi.removalPlan(id)
+    return response.data
+  }
+
+  /** Deletes or anonymizes the account and drops it from the loaded list. */
+  async function removeUser(id: number) {
+    const response = await adminUsersApi.remove(id)
+    users.value = users.value.filter((user) => user.id !== id)
+    return response.data.result
   }
 
   async function setUserGroups(userId: number, groupIds: number[]) {
@@ -154,7 +162,8 @@ export const useAdminStore = defineStore('admin', () => {
     createUser,
     updateUser,
     resetUserMfa,
-    deleteUser,
+    fetchRemovalPlan,
+    removeUser,
     setUserGroups,
 
     // Groups
