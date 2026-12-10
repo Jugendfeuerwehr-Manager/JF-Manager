@@ -30,8 +30,8 @@ Ungültige Teiländerungen werden insgesamt abgewiesen; Eingaben bleiben erhalte
 Die übrigen Stammdaten werden aus dem Assistenten in ihren bestehenden Webverwaltungen
 geöffnet: Gruppen, Anwesenheitsstatus, Ereignisarten, Qualifikations-/Aufgabenarten,
 Übungsvorlagen, Inventar, Bestellartikel und Statusabläufe. Der jeweilige Fachbereich benötigt
-weiterhin seine eigenen Rechte. **Rollen und Rechte** bietet eine Wirkungsvorschau;
-**Rollenvorlagen** unterstützt Neuerstellung und Kopien. Siehe [Rollenhandbuch](roles-and-permissions.md).
+weiterhin seine eigenen Rechte. **Benutzer & Rechte** zeigt je Person Rollen, Einzelrechte und was sie konkret dürfen;
+der Reiter **Rollenvorlagen** unterstützt Neuerstellung und Kopien. Siehe [Rollenhandbuch](roles-and-permissions.md).
 
 ## E-Mail und externe Anmeldung
 

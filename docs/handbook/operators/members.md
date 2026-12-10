@@ -59,7 +59,7 @@ In der Mitgliederübersicht helfen Suche und Filter beim Finden von Personen. Mi
 
 Unter **Gruppen** legst du organisatorische Gruppen an und ordnest Mitglieder zu, zum Beispiel nach Ausbildungsgruppe. Gruppen können auch bei der Auswahl von Empfängern oder Teilnehmern helfen.
 
-**Mitgliedergruppen** und **Berechtigungsgruppen** erfüllen unterschiedliche Aufgaben: Mitgliedergruppen organisieren Jugendliche; Berechtigungsgruppen in der Benutzerverwaltung bestimmen Zugriffsrechte für angemeldete Benutzer.
+**Mitgliedergruppen** und **Berechtigungsgruppen** erfüllen unterschiedliche Aufgaben: Mitgliedergruppen organisieren Jugendliche; Rollen und Einzelrechte unter **Benutzer & Rechte** bestimmen Zugriffsrechte für angemeldete Benutzer.
 
 ## Listen: Rückläufe und Teilnehmer im Blick
 

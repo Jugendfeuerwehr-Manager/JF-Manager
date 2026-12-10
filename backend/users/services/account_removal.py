@@ -23,6 +23,7 @@ security_log = logging.getLogger("security.accounts")
 ACCOUNT_OWN = {
     ("guardian.userobjectpermission", "user"),
     ("departments.rolegrant", "user"),
+    ("departments.personalpermissionset", "user"),
     ("departments.userdepartmentrole", "user"),
     ("users.mfadevice", "user"),
     ("users.mfarecoverycode", "user"),

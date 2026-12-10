@@ -67,9 +67,7 @@ const sections: { label: string; items: NavItem[] }[] = [
   ] },
   { label: 'Verwaltung', items: [
     { label: 'Protokoll', icon: 'pi pi-list', to: '/log', permission: 'members.view_event' },
-    { label: 'Benutzerverwaltung', icon: 'pi pi-shield', to: '/users', permission: 'users.view_customuser' },
-    { label: 'Rollen und Rechte', icon: 'pi pi-user-edit', to: '/roles' },
-    { label: 'Rollenvorlagen', icon: 'pi pi-id-card', to: '/role-templates', permission: 'view_roletemplate' },
+    { label: 'Benutzer & Rechte', icon: 'pi pi-shield', to: '/users' },
     { label: 'Einstellungen', icon: 'pi pi-cog', to: '/settings', permission: 'settings_manager.view_all_settings' },
   ] },
 ]

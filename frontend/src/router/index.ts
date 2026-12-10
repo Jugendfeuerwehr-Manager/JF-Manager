@@ -540,19 +540,21 @@ const router = createRouter({
           ],
         },
         {
+          // Users, roles and role templates in one place. Everyone sees their own
+          // rights here; the tabs and the backend decide what else is shown.
           path: 'users',
           name: 'admin-users',
-          component: () => import('@/components/admin/organisms/UserManagementView.vue'),
-          meta: { requiresPerm: 'users.view_customuser' }
+          component: () => import('@/views/UsersAndRightsView.vue'),
         },
         {
-          path: 'roles', name: 'roles', component: () => import('@/views/RoleAssignmentsView.vue'),
+          path: 'roles',
+          name: 'roles',
+          redirect: { path: '/users' }
         },
         {
           path: 'role-templates',
           name: 'role-templates',
-          component: () => import('@/views/RoleTemplatesAdminView.vue'),
-          meta: { requiresPerm: 'departments.view_roletemplate' }
+          redirect: { path: '/users', query: { tab: 'templates' } }
         },
         {
           path: 'departments',

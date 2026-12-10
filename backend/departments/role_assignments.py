@@ -165,6 +165,19 @@ def explain_roles(user, department_ids=None, *, include_global=True):
             "role_template"
         ):
             template = getattr(group, "role_template", None)
+            if hasattr(group, "personal_permission_set"):
+                rows.append(
+                    {
+                        "kind": "individual",
+                        "role": "Einzelrechte",
+                        "template_id": None,
+                        "department_id": department_id,
+                        "department": Department.objects.get(pk=department_id).name,
+                        "sources": [{"source": "local", "source_key": ""}],
+                        "permissions": permission_names(group),
+                    }
+                )
+                continue
             sources = list(
                 RoleGrant.objects.filter(user=user, department_id=department_id, group=group).values(
                     "source", "source_key"
@@ -174,6 +187,7 @@ def explain_roles(user, department_ids=None, *, include_global=True):
                 sources = [{"source": "local", "source_key": ""}]
             rows.append(
                 {
+                    "kind": "role",
                     "role": template.name if template else group.name,
                     "template_id": template.pk if template else None,
                     "department_id": department_id,
@@ -185,7 +199,8 @@ def explain_roles(user, department_ids=None, *, include_global=True):
     if include_global and user.user_permissions.exists():
         rows.append(
             {
-                "role": "Direkt zugewiesene Berechtigungen",
+                "kind": "individual",
+                "role": "Einzelrechte",
                 "template_id": None,
                 "department_id": None,
                 "department": "Organisation",
@@ -196,6 +211,7 @@ def explain_roles(user, department_ids=None, *, include_global=True):
     if include_global and user.is_superuser:
         rows.append(
             {
+                "kind": "superuser",
                 "role": "Notfallkonto (Superuser)",
                 "template_id": None,
                 "department_id": None,

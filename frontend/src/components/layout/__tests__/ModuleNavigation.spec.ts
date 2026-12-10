@@ -23,26 +23,26 @@ describe('Module navigation', () => {
     auth.isOrgWide = false
     auth.hasPerm.mockImplementation(permission => permission === 'view_member')
     const wrapper = render()
-    expect(wrapper.findAll('a').map(link => link.attributes('href'))).toEqual(['/', '/eingang', '/members', '/roles'])
+    expect(wrapper.findAll('a').map(link => link.attributes('href'))).toEqual(['/', '/eingang', '/members', '/users'])
   })
   it('organization visibility alone does not expose subject or administration modules', () => {
     auth.isOrgWide = true
     auth.hasPerm.mockReturnValue(false)
     const wrapper = render()
-    expect(wrapper.findAll('a').map(link => link.attributes('href'))).toEqual(['/', '/eingang', '/roles'])
+    expect(wrapper.findAll('a').map(link => link.attributes('href'))).toEqual(['/', '/eingang', '/users'])
   })
   it('exposes configuration for a global category right without organization-wide subject access', () => {
     auth.isOrgWide = false
     auth.hasPerm.mockImplementation(permission => permission === 'settings_manager.view_email_settings')
     const wrapper = render()
-    expect(wrapper.findAll('a').map(link => link.attributes('href'))).toEqual(['/', '/eingang', '/roles', '/settings'])
+    expect(wrapper.findAll('a').map(link => link.attributes('href'))).toEqual(['/', '/eingang', '/users', '/settings'])
   })
   it('shows the own area only for confirmed links (PORTAL-04.3)', () => {
     auth.hasPerm.mockReturnValue(false)
     expect(render().find('a[href="/ich/dienste"]').exists()).toBe(false)
     auth.linkedPerson = { member: true, children: false }
     let links = render().findAll('a').map(link => link.attributes('href'))
-    expect(links).toEqual(['/ich/dienste', '/ich/daten', '/', '/eingang', '/roles'])
+    expect(links).toEqual(['/ich/dienste', '/ich/daten', '/', '/eingang', '/users'])
     auth.linkedPerson = { member: false, children: true }
     links = render().findAll('a').map(link => link.attributes('href'))
     expect(links.slice(0, 1)).toEqual(['/ich/kinder'])

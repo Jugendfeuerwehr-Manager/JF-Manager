@@ -74,10 +74,10 @@
           <router-link v-if="auth.hasPerm('users.view_customuser')" to="/users"
             >Konten verwalten →</router-link
           >
-          <router-link v-if="auth.hasPerm('departments.view_roletemplate')" to="/role-templates"
+          <router-link v-if="auth.hasPerm('departments.view_roletemplate')" to="/users?tab=templates"
             >Standardrollen ansehen und kopieren →</router-link
           >
-          <router-link to="/roles">Rollen mit Vorschau zuweisen →</router-link>
+          <router-link to="/users">Rollen bei der Person zuweisen →</router-link>
         </div>
       </article>
       <article v-if="step === 3">
