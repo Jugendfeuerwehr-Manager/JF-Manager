@@ -19,6 +19,7 @@ class Module:
     label: str
     help: str
     api_prefixes: tuple[str, ...]
+    default: bool = True
 
 
 MODULES = (
@@ -41,16 +42,25 @@ MODULES = (
         "Statistik-Jahresmeldung an den Verband (Jugendfeuerwehr).",
         ("/api/v1/membership/annual-reports/", "/api/v1/membership/statistics-profiles/"),
     ),
+    Module(
+        "pdf_annotations",
+        "PDF-Markierungen",
+        "PDF-Dokumente in der Vorschau markieren und kommentieren – nur für Personen, die das Dokument ändern dürfen. "
+        "Gespeichert wird als bearbeitete Kopie oder als neue Version; frühere Versionen bleiben erhalten.",
+        (),
+        default=False,
+    ),
 )
 BY_KEY = {module.key: module for module in MODULES}
 
 
 def is_enabled(key):
-    """Unknown keys count as on; a preference that cannot be read never switches a module off."""
+    """A preference that cannot be read falls back to the module's default (unknown keys count as on)."""
     try:
         return bool(global_preferences_registry.manager()[f"{SECTION}__{key}"])
     except Exception:
-        return True
+        module = BY_KEY.get(key)
+        return module.default if module else True
 
 
 def enabled_modules():

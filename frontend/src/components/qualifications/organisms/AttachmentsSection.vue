@@ -185,7 +185,7 @@ async function submitUpload() {
 // Vorschau immer über die eine Dateivorschau der App (pdf.js), nicht über einen eigenen Dialog.
 function handlePreview(attachment: Attachment) {
   const source = attachment.file_url || attachment.file || attachment.preview_url
-  if (source) void openMediaFile(source, attachment.name)
+  if (source) void openMediaFile(source, attachment.name, attachment.id)
 }
 
 async function handleDownload(attachment: Attachment) {

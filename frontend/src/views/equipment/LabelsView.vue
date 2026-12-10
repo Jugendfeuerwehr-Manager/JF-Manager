@@ -125,7 +125,8 @@ h1 { margin: 0; font-size: var(--jf-text-xl); }
 .field { display: grid; gap: 4px; font-size: var(--jf-text-sm); font-weight: var(--jf-weight-semibold); }
 .field :deep(.skip) { width: 4rem; }
 .sheet { display: grid; grid-template-columns: repeat(var(--cols), var(--label-w)); gap: 2mm; justify-content: start; }
-.label { box-sizing: border-box; width: var(--label-w); height: var(--label-h); display: flex; align-items: center; gap: 2mm; padding: 1.5mm 2mm; overflow: hidden; background: #fff; color: #000; border: 1px dashed #bbb; border-radius: 1mm; break-inside: avoid; }
+/* Etiketten sind Papier: immer schwarz auf weiß, auch im dunklen Design (sonst druckt der QR-Code nicht lesbar). */
+.label { box-sizing: border-box; width: var(--label-w); height: var(--label-h); display: flex; align-items: center; gap: 2mm; padding: 1.5mm 2mm; overflow: hidden; background: white; color: black; border: 1px dashed silver; border-radius: 1mm; break-inside: avoid; }
 .label--empty { border-color: transparent; }
 .label__qr { height: calc(var(--label-h) - 3mm); width: auto; aspect-ratio: 1; flex: none; image-rendering: pixelated; }
 .label__text { display: grid; gap: 0.5mm; min-width: 0; line-height: 1.15; }

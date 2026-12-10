@@ -327,7 +327,7 @@ const closeUploadDialog = () => {
 // Vorschau immer über die eine Dateivorschau der App (pdf.js), nicht über einen eigenen Dialog.
 const viewAttachment = (attachment: Attachment) => {
   const source = attachment.file_url || attachment.preview_url
-  if (source) void openMediaFile(source, attachment.name)
+  if (source) void openMediaFile(source, attachment.name, attachment.id)
   else void downloadAttachment(attachment)
 }
 

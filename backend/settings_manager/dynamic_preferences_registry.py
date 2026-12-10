@@ -6,7 +6,7 @@ from settings_manager.modules import MODULES, SECTION
 
 modules = Section(SECTION)
 
-# One switch per optional module; all on by default so existing installations keep every feature.
+# One switch per optional module; existing features on by default, new opt-in features (e.g. PDF annotations) off.
 for _module in MODULES:
     global_preferences_registry.register(
         type(
@@ -15,7 +15,7 @@ for _module in MODULES:
             {
                 "section": modules,
                 "name": _module.key,
-                "default": True,
+                "default": _module.default,
                 "verbose_name": _module.label,
                 "required": False,
             },

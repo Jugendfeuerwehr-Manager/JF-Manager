@@ -26,9 +26,9 @@ class ModuleSwitchTests(TestCase):
         return response
 
     def test_all_modules_are_on_by_default_and_reported_to_the_client(self):
-        self.assertEqual(self.client.get("/api/v1/settings/modules/").data, {m.key: True for m in MODULES})
+        self.assertEqual(self.client.get("/api/v1/settings/modules/").data, {m.key: m.default for m in MODULES})
         defaults = self.client.get("/api/v1/settings/client-defaults/").data
-        self.assertEqual(defaults["modules"], {m.key: True for m in MODULES})
+        self.assertEqual(defaults["modules"], {m.key: m.default for m in MODULES})
 
     def test_switching_off_hides_the_api_and_switching_on_restores_it(self):
         superuser = get_user_model().objects.create_superuser(username="synthetic-modules-root", password="x")

@@ -3,12 +3,14 @@ AttachmentViewSet — file attachments for members and related objects.
 """
 
 from django.contrib.contenttypes.models import ContentType
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db.models import Q
 from django_filters.rest_framework import DjangoFilterBackend
 from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import filters, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import PermissionDenied
+from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import SAFE_METHODS, IsAuthenticated
 from rest_framework.request import clone_request
 from rest_framework.response import Response
@@ -36,7 +38,11 @@ class AttachmentViewSet(viewsets.ModelViewSet):
 
     # Creation belongs to the owning object's attachment action, which resolves
     # and authorizes the generic relation. Never accept arbitrary content types.
-    http_method_names = ["get", "patch", "put", "delete", "head", "options"]
+    http_method_names = ["get", "post", "patch", "put", "delete", "head", "options"]
+
+    def create(self, request, *args, **kwargs):
+        # POST nur für die Versions-Aktionen (ersetzen, wiederherstellen), nie zum Anlegen.
+        return Response({"detail": "Anhänge werden am jeweiligen Datensatz angelegt."}, status=405)
 
     @staticmethod
     def _owner_views():
@@ -128,6 +134,94 @@ class AttachmentViewSet(viewsets.ModelViewSet):
                 and permission.has_object_permission(owner_view.request, owner_view, owner)
             ):
                 raise PermissionDenied("Keine Berechtigung, diesen Datensatz zu ändern.")
+
+    # --- Versionen (alle Fassungen ansehen, ersetzen, wiederherstellen) ---------------------------------
+
+    def _version_row(self, attachment, number, since, by, note, size, current, version_id=None):
+        return {
+            "id": version_id,
+            "number": number,
+            "since": since,
+            "by": (by.get_full_name() or by.username) if by else "",
+            "note": note,
+            "size": size,
+            "current": current,
+        }
+
+    @extend_schema(summary="All versions of an attachment (current first)")
+    @action(detail=True, methods=["get"])
+    def versions(self, request, pk=None):
+        from members.attachment_versions import current_info
+
+        attachment = self.get_object()
+        info = current_info(attachment)
+        rows = [
+            self._version_row(
+                attachment, info["number"], info["since"], info["by"], info["note"], attachment.file_size, True
+            )
+        ]
+        for version in attachment.versions.select_related("created_by").order_by("-number"):
+            rows.append(
+                self._version_row(
+                    attachment,
+                    version.number,
+                    version.created_at,
+                    version.created_by,
+                    version.note,
+                    version.file_size,
+                    False,
+                    version.pk,
+                )
+            )
+        may_change = True
+        try:
+            self._check_owner_write(attachment)
+        except PermissionDenied:
+            may_change = False
+        return Response({"versions": rows, "may_change": may_change})
+
+    @extend_schema(summary="File of an earlier version")
+    @action(detail=True, methods=["get"], url_path=r"versions/(?P<version_id>\d+)/file")
+    def version_file(self, request, pk=None, version_id=None):
+        from jf_manager_backend.private_media import private_file_response
+
+        attachment = self.get_object()
+        version = attachment.versions.filter(pk=version_id).first()
+        if version is None or not version.file:
+            return Response({"detail": "Version nicht gefunden."}, status=404)
+        return private_file_response(version.file, filename=f"{attachment.name} (Version {version.number})")
+
+    @extend_schema(summary="Replace the file; the current one is kept as a version")
+    @action(detail=True, methods=["post"], parser_classes=[MultiPartParser, FormParser])
+    def replace(self, request, pk=None):
+        from members.attachment_versions import replace
+
+        attachment = self.get_object()  # Schreibrecht am Besitzer
+        upload = request.FILES.get("file")
+        if upload is None:
+            raise ValidationError({"file": "Bitte eine Datei wählen."})
+        try:
+            replace(attachment, upload, request.user, str(request.data.get("note", "")))
+        except DjangoValidationError as exc:
+            raise ValidationError({"file": exc.messages}) from exc
+        attachment.refresh_from_db()
+        return Response(AttachmentSerializer(attachment, context=self.get_serializer_context()).data)
+
+    @extend_schema(summary="Make an earlier version current again (as a new version)")
+    @action(detail=True, methods=["post"], url_path=r"versions/(?P<version_id>\d+)/restore")
+    def restore_version(self, request, pk=None, version_id=None):
+        from members.attachment_versions import restore
+
+        attachment = self.get_object()
+        version = attachment.versions.filter(pk=version_id).first()
+        if version is None:
+            return Response({"detail": "Version nicht gefunden."}, status=404)
+        try:
+            restore(attachment, version, request.user)
+        except DjangoValidationError as exc:
+            raise ValidationError({"file": exc.messages}) from exc
+        attachment.refresh_from_db()
+        return Response(AttachmentSerializer(attachment, context=self.get_serializer_context()).data)
 
     @extend_schema(summary="Download attachment file")
     @action(detail=True, methods=["get"])

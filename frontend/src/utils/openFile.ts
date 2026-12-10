@@ -19,7 +19,38 @@ export const fileViewer = reactive({
   name: '',
   url: '',
   kind: 'other' as ViewerKind,
+  /** Anhang (members.Attachment), wenn die Datei einer ist: dann gibt es Versionen und ggf. Markieren. */
+  attachmentId: null as number | null,
+  /** Angezeigte Fassung, wenn nicht die aktuelle (Nummer). */
+  versionNumber: null as number | null,
+  source: '',
 })
+
+export interface AttachmentVersionRow { id: number | null; number: number; since: string | null; by: string; note: string; size: number | null; current: boolean }
+
+export const attachmentVersions = {
+  list: (id: number) => apiClient.get<{ versions: AttachmentVersionRow[]; may_change: boolean }>(`/attachments/${id}/versions/`),
+  replace: (id: number, file: Blob, name: string, note: string) => {
+    const form = new FormData()
+    form.append('file', file, name)
+    form.append('note', note)
+    return apiClient.post(`/attachments/${id}/replace/`, form)
+  },
+  restore: (id: number, versionId: number) => apiClient.post(`/attachments/${id}/versions/${versionId}/restore/`),
+}
+
+/** Eine frühere Fassung desselben Anhangs in der Vorschau zeigen. */
+export function openAttachmentVersion(row: AttachmentVersionRow): Promise<void> {
+  const id = fileViewer.attachmentId
+  if (!id) return Promise.resolve()
+  const { name, source } = fileViewer
+  if (row.current || row.id === null) return show(name, () => mediaBlob(source), { attachmentId: id, source })
+  return show(
+    name,
+    async () => (await apiClient.get<Blob>(`/attachments/${id}/versions/${row.id}/file/`, { responseType: 'blob' })).data,
+    { attachmentId: id, source, versionNumber: row.number }
+  )
+}
 
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp']
 
@@ -47,7 +78,7 @@ export async function sniff(blob: Blob): Promise<{ kind: ViewerKind; type: strin
 
 export function closeFileViewer(): void {
   if (fileViewer.url) URL.revokeObjectURL(fileViewer.url)
-  Object.assign(fileViewer, { open: false, loading: false, error: '', name: '', url: '', kind: 'other' })
+  Object.assign(fileViewer, { open: false, loading: false, error: '', name: '', url: '', kind: 'other', attachmentId: null, versionNumber: null, source: '' })
 }
 
 export function openApiFile(path: string, _mime = 'application/pdf', name = 'Dokument'): Promise<void> {
@@ -58,13 +89,17 @@ export function openApiFile(path: string, _mime = 'application/pdf', name = 'Dok
  * Anhang über seine Medienadresse (``file_url``/``preview_url`` aus der API) in derselben Vorschau zeigen.
  * Einzige Stelle der App für PDF-/Bild-Vorschauen – keine eigenen Dialoge oder iframes je Seite.
  */
-export function openMediaFile(source: string, name = 'Dokument'): Promise<void> {
-  return show(name, () => mediaBlob(source))
+export function openMediaFile(source: string, name = 'Dokument', attachmentId?: number): Promise<void> {
+  return show(name, () => mediaBlob(source), { attachmentId: attachmentId ?? null, source })
 }
 
-async function show(name: string, load: () => Promise<Blob>): Promise<void> {
+async function show(
+  name: string,
+  load: () => Promise<Blob>,
+  extra: { attachmentId?: number | null; source?: string; versionNumber?: number | null } = {}
+): Promise<void> {
   closeFileViewer()
-  Object.assign(fileViewer, { open: true, loading: true, name })
+  Object.assign(fileViewer, { open: true, loading: true, name, attachmentId: null, versionNumber: null, source: '', ...extra })
   try {
     const data = await load()
     const { kind, type } = await sniff(data)

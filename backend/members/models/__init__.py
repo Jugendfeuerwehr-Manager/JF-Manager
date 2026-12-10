@@ -1,4 +1,4 @@
-from .attachment import Attachment
+from .attachment import Attachment, AttachmentVersion
 from .email_message import EmailAttachment, EmailMessage, EmailRecipient
 from .event import Event, EventType
 from .export_audit import ExportAudit
@@ -12,6 +12,7 @@ from .utils import get_attachment_file_path, get_file_path
 
 __all__ = [
     "Attachment",
+    "AttachmentVersion",
     "EmailAttachment",
     "EmailMessage",
     "EmailRecipient",

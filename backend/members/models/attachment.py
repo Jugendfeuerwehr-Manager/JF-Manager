@@ -122,6 +122,53 @@ class Attachment(models.Model):
         return f"{self.file_size:.1f} TB"
 
 
+class AttachmentVersion(models.Model):
+    """Frühere Fassung eines Anhangs (z. B. vor dem Ersetzen durch eine markierte PDF).
+
+    Die aktuelle Fassung ist immer ``Attachment.file``; hier liegen nur die abgelösten. Wiederherstellen macht eine
+    alte Fassung zur neuen aktuellen (die bisherige wird dabei selbst zur Version) – es geht nichts verloren. In MPF
+    entspricht jede neue Fassung einer Revision des Dokuments (``SYS_DMS_REV``).
+    """
+
+    attachment = models.ForeignKey(Attachment, on_delete=models.CASCADE, related_name="versions")
+    number = models.PositiveIntegerField(verbose_name="Version")
+    file = models.FileField(upload_to=get_attachment_file_path, verbose_name="Datei")
+    file_size = models.PositiveIntegerField(null=True, blank=True, verbose_name="Dateigröße (Bytes)")
+    mime_type = models.CharField(max_length=100, blank=True, verbose_name="MIME-Typ")
+    sha1 = models.CharField(max_length=40, blank=True, default="", verbose_name="SHA-1")
+    created_at = models.DateTimeField(verbose_name="Aktuell seit")
+    created_by = models.ForeignKey(
+        "users.CustomUser", on_delete=models.SET_NULL, null=True, blank=True, related_name="+", verbose_name="von"
+    )
+    note = models.CharField(max_length=200, blank=True, default="", verbose_name="Notiz")
+    replaced_at = models.DateTimeField(verbose_name="Abgelöst am")
+    replaced_by = models.ForeignKey(
+        "users.CustomUser",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name="Abgelöst von",
+    )
+    replaced_note = models.CharField(max_length=200, blank=True, default="", verbose_name="Notiz zur Ablösung")
+
+    class Meta:
+        verbose_name = "Anhang-Version"
+        verbose_name_plural = "Anhang-Versionen"
+        ordering = ["-number"]
+        constraints = [models.UniqueConstraint(fields=["attachment", "number"], name="attachment_version_unique")]
+
+    def __str__(self):
+        return f"{self.attachment} v{self.number}"
+
+
+@receiver(post_delete, sender=AttachmentVersion)
+def _drop_version_file(sender, instance, **kwargs):
+    if instance.file:
+        storage, name = instance.file.storage, instance.file.name
+        transaction.on_commit(lambda: storage.delete(name))
+
+
 @receiver(post_delete, sender=Attachment)
 def _drop_attachment_previews(sender, instance, **kwargs):
     if instance.file and instance.mime_type.startswith("image/"):
