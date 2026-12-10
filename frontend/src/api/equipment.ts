@@ -64,6 +64,8 @@ export const equipmentApi = {
   updateSet: (id: number, data: { name?: string; barcode?: string; notes?: string; add?: number[]; remove?: number[] }) =>
     apiClient.patch<AssetSetData>(`/equipment/sets/${id}/`, data),
   deleteSet: (id: number) => apiClient.delete(`/equipment/sets/${id}/`),
+  swapSetMember: (id: number, data: { out: number; in: number; status?: '' | 'ready' | 'defect' | 'workshop'; location?: string }) =>
+    apiClient.post<AssetSetData>(`/equipment/sets/${id}/swap/`, data),
   setInspect: (id: number, data: { code: string; date: string; result: 'passed' | 'failed'; place?: string; notes?: string }) =>
     apiClient.post<{ results: { asset: number; status: 'recorded' | 'skipped' | 'error'; error?: string }[]; recorded: number }>(`/equipment/sets/${id}/inspect/`, data),
   workshops: () => apiClient.get<{ workshops: Workshop[]; may_manage: boolean }>('/equipment/workshops/'),

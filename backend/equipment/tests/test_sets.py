@@ -6,7 +6,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from rest_framework.test import APIClient
 
-from equipment.models import Asset, AssetInspection, AssetSet, EquipmentGroup, InspectionType
+from equipment.models import Asset, AssetInspection, AssetSet, EquipmentGroup, InspectionType, WorkOrder
 from members.models import Member
 
 User = get_user_model()
@@ -75,6 +75,35 @@ class SetTests(TestCase):
         self.assertEqual(result["recorded"], 3)
         self.assertEqual(AssetInspection.objects.filter(code__iexact="HJ").count(), 3)
         self.assertFalse(AssetInspection.objects.filter(asset=self.other).exists())
+
+    def test_swap_one_component_keeps_the_wearer(self):
+        data = self._create()
+        self.client.post(f"{URL}assets/{self.hms.pk}/assign/", {"member": self.member.pk}, format="json")
+        spare = Asset.objects.create(group=self.gso, name="HMS-Karabiner", number="K9", location="Regal 2")
+        response = self.client.post(
+            f"{URL}sets/{data['id']}/swap/",
+            {"out": self.hms.pk, "in": spare.pk, "status": "workshop", "location": "Werkstatt"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200, response.json())
+        self.assertEqual({m["id"] for m in response.json()["members"]}, {self.loop.pk, self.bsk.pk, spare.pk})
+        spare.refresh_from_db()
+        self.hms.refresh_from_db()
+        self.assertEqual((spare.member, spare.location), (self.member, ""))
+        self.assertEqual((self.hms.member, self.hms.bundle), (None, None))
+        self.assertNotEqual(self.hms.status, "ready")  # Zustand der Annahme-Station der zuständigen Werkstatt
+        self.assertEqual(self.hms.location, "Werkstatt")
+        self.assertTrue(WorkOrder.objects.filter(asset=self.hms, closed_at__isnull=True).exists())
+        # Ein Stück aus einem anderen Set geht nicht
+        other_set = AssetSet.objects.create(name="Anderes")
+        self.other.bundle = other_set
+        self.other.save()
+        self.assertEqual(
+            self.client.post(
+                f"{URL}sets/{data['id']}/swap/", {"out": spare.pk, "in": self.other.pk}, format="json"
+            ).status_code,
+            400,
+        )
 
     def test_edit_and_dissolve_keeps_pieces(self):
         data = self._create()

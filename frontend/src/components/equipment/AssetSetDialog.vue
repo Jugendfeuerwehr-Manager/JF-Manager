@@ -17,9 +17,28 @@
             <span class="muted small">{{ m.place_label || 'ohne Ort' }}</span>
           </span>
           <DueBadge v-if="m.next_due" :date="m.next_due.date" :bucket="m.next_due.bucket" />
+          <Button v-if="canChange" icon="pi pi-arrow-right-arrow-left" text rounded size="small" severity="secondary" :aria-label="`${m.name} gegen ein anderes Stück tauschen`" v-tooltip.top="'Tauschen'" @click="startSwap(m.id)" />
           <Button v-if="canChange && data.members.length > 2" icon="pi pi-times" text rounded size="small" severity="secondary" :aria-label="`${m.name} aus dem Set nehmen`" @click="removeMember(m.id)" />
         </li>
       </ul>
+
+      <form v-if="swapOut" class="swap" aria-labelledby="set-swap-title" @submit.prevent="swap">
+        <h3 id="set-swap-title">{{ swapOutName }} tauschen</h3>
+        <label class="field"><span>Ersatzstück (scannen oder Nummer, z. B. GSO-0012)</span>
+          <InputText ref="swapInput" v-model="swapCode" autocomplete="off" />
+        </label>
+        <div class="row">
+          <label class="field"><span>Das alte Stück …</span>
+            <Select v-model="swapStatus" :options="swapStates" option-label="label" option-value="value" />
+          </label>
+          <label class="field"><span>Lagerort des alten Stücks</span><InputText v-model="swapLocation" maxlength="100" placeholder="unverändert" /></label>
+        </div>
+        <div class="buttons">
+          <Button type="submit" label="Tauschen" icon="pi pi-arrow-right-arrow-left" :disabled="!swapCode.trim()" :loading="busy" />
+          <Button label="Abbrechen" text severity="secondary" @click="swapOut = null" />
+        </div>
+        <p class="muted small">Das Ersatzstück übernimmt Platz und Träger im Set; das alte wird zurückgenommen{{ swapStatus === 'workshop' ? ' und landet in der Annahme der zuständigen Werkstatt' : '' }}.</p>
+      </form>
 
       <section v-if="canInspect" class="inspect" aria-labelledby="set-inspect-title">
         <h3 id="set-inspect-title">Prüfung für alle Stücke</h3>
@@ -44,7 +63,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
@@ -100,6 +119,43 @@ async function update(payload: Parameters<typeof equipmentApi.updateSet>[1]) {
     toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
   }
 }
+const swapOut = ref<number | null>(null)
+const swapCode = ref('')
+const swapStatus = ref<'' | 'workshop'>('workshop')
+const swapLocation = ref('')
+const swapInput = ref<{ $el: HTMLInputElement } | null>(null)
+const swapStates = [
+  { value: 'workshop', label: 'in die Werkstatt geben' },
+  { value: '', label: 'zurück ins Lager' },
+]
+const swapOutName = computed(() => data.value?.members.find((m) => m.id === swapOut.value)?.name ?? '')
+
+async function startSwap(id: number) {
+  swapOut.value = id
+  swapCode.value = ''
+  swapLocation.value = ''
+  await nextTick()
+  swapInput.value?.$el?.focus()
+}
+
+async function swap() {
+  if (!swapOut.value || !swapCode.value.trim()) return
+  busy.value = true
+  try {
+    const { data: replacement } = await equipmentApi.lookup(swapCode.value.trim())
+    const payload: Parameters<typeof equipmentApi.swapSetMember>[1] = { out: swapOut.value, in: replacement.id, status: swapStatus.value }
+    if (swapLocation.value.trim()) payload.location = swapLocation.value.trim()
+    data.value = (await equipmentApi.swapSetMember(props.setId, payload)).data
+    toast.add({ severity: 'success', summary: 'Getauscht', detail: `${replacement.name} ${replacement.number} ist jetzt im Set.`, life: 4000 })
+    swapOut.value = null
+    emit('changed')
+  } catch (error) {
+    toast.add({ severity: 'error', summary: 'Nicht getauscht', detail: getApiErrorMessage(error, 'Stück nicht gefunden.'), life: 5000 })
+  } finally {
+    busy.value = false
+  }
+}
+
 const saveMeta = () => update({ name: name.value.trim(), barcode: barcode.value.trim() })
 const removeMember = (id: number) => update({ remove: [id] })
 
@@ -149,6 +205,8 @@ onMounted(load)
 .member__text { flex: 1; display: grid; min-width: 0; }
 .member__name { font-weight: var(--jf-weight-semibold); font-size: var(--jf-text-sm); }
 .mono { font-family: ui-monospace, Consolas, monospace; font-size: var(--jf-text-xs); color: var(--jf-color-text-muted); }
+.swap { display: grid; gap: var(--jf-space-1); padding: var(--jf-space-1-5); border-radius: var(--jf-radius-md); border: 1px solid var(--jf-color-border); }
+.swap h3 { margin: 0; font-size: var(--jf-text-base); }
 .inspect { display: grid; gap: var(--jf-space-1); padding: var(--jf-space-1-5); border-radius: var(--jf-radius-md); background: var(--jf-color-ground); }
 .inspect h3 { margin: 0; font-size: var(--jf-text-base); }
 .buttons { display: flex; flex-wrap: wrap; gap: var(--jf-space-1); }

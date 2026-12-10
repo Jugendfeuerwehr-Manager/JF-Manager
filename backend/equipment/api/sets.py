@@ -13,8 +13,9 @@ from rest_framework.response import Response
 from equipment.api import permissions as rights
 from equipment.api.serializers import AssetSerializer, InspectRequestSerializer
 from equipment.inspections import InspectionError, record
-from equipment.models import Asset, AssetSet, InspectionType
+from equipment.models import Asset, AssetSet, InspectionType, WorkOrder
 from equipment.services import recompute
+from equipment.workshops import open_order
 from members.models import Member
 
 
@@ -149,6 +150,48 @@ class SetViewSet(viewsets.ModelViewSet):
             except InspectionError as exc:
                 results.append({"asset": asset.pk, "status": "error", "error": str(exc)})
         return Response({"results": results, "recorded": len(done)})
+
+    @action(detail=True, methods=["post"])
+    def swap(self, request, pk=None):
+        """Einen Bestandteil tauschen: ``out`` verlässt das Set, ``in`` übernimmt Platz und Träger.
+
+        Das ausgetauschte Stück wird zurückgenommen und bekommt optional einen neuen Zustand
+        (z. B. Werkstatt) und Lagerort. Beide Stücke bleiben einzeln erhalten (auch in MPF).
+        """
+        bundle = self.get_object()
+        out_id, in_id = request.data.get("out"), request.data.get("in")
+        if not out_id or not in_id or str(out_id) == str(in_id):
+            raise ValidationError({"in": "Bitte ein anderes Stück zum Tauschen wählen."})
+        old, new = (next(a for a in self._members([out_id, in_id]) if a.pk == int(x)) for x in (out_id, in_id))
+        if old.bundle_id != bundle.pk:
+            raise ValidationError({"out": "Dieses Stück gehört nicht zum Set."})
+        if new.bundle_id:
+            raise ValidationError({"in": f"{new.name} gehört schon zum Set „{new.bundle.name}“."})
+        if new.status == Asset.Status.RETIRED:
+            raise ValidationError({"in": "Ausgesonderte Stücke können nicht ins Set."})
+        status = request.data.get("status") or ""
+        if status and status not in (Asset.Status.READY, Asset.Status.DEFECT, Asset.Status.WORKSHOP):
+            raise ValidationError({"status": "Unbekannter Zustand."})
+        with transaction.atomic():
+            new.bundle = bundle
+            new.member, new.vehicle, new.compartment = old.member, old.vehicle, old.compartment
+            new.assigned_since = date.today() if old.member_id else None
+            if old.member_id or old.vehicle_id:
+                new.location = ""
+            new.save()
+            old.bundle = None
+            old.member, old.vehicle, old.compartment, old.assigned_since = None, None, "", None
+            if status:
+                old.status = status
+            if "location" in request.data:
+                old.location = str(request.data["location"]).strip()[:100]
+            old.save()
+            if status in (Asset.Status.WORKSHOP, Asset.Status.DEFECT):
+                # Ausgetauscht wegen Mangel/Prüfung: landet direkt in der Annahme der zuständigen Werkstatt
+                open_order(old, source=WorkOrder.Source.RETURN, title=f"Aus Set „{bundle.name}“ getauscht", user=request.user)
+        recompute([old.pk, new.pk])
+        bundle.refresh_from_db()
+        return Response(SetSerializer(bundle, context=self.get_serializer_context()).data)
 
     @action(detail=True, methods=["post"])
     def assign(self, request, pk=None):
