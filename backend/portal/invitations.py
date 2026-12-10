@@ -23,6 +23,7 @@ from dynamic_preferences.registries import global_preferences_registry
 from jf_manager_backend.email_backend import default_from_email
 from members.models import Member, Parent
 
+from .lifecycle import release_stale_accounts
 from .models import AccountLink, Invitation
 from .policy import member_portal_allowed
 
@@ -148,6 +149,7 @@ def _check_invitable(record):
         )
     if AccountLink.objects.filter(**{"parent" if isinstance(record, Parent) else "member": record}).exists():
         raise InvitationError("already_linked", "Für diesen Datensatz besteht bereits ein Zugang.", 409)
+    release_stale_accounts(email)
     if User.objects.filter(email__iexact=email).exists() or User.objects.filter(username__iexact=email).exists():
         # Linking an existing account needs its confirmation (PORTAL-04); never a second account.
         raise InvitationError("account_exists", "Mit dieser E-Mail-Adresse besteht bereits ein Konto.", 409)
@@ -243,9 +245,11 @@ def accept(raw_token, password, photo_consents=()):
     record = invitation.record
     if invitation.kind == "member" and not member_portal_allowed(record):
         raise InvitationError("member_portal_disabled", "Das Mitgliederportal ist nicht freigegeben.", 422)
+    release_stale_accounts(invitation.email)
     if (
         AccountLink.objects.filter(**{invitation.kind: record}).exists()
         or User.objects.filter(email__iexact=invitation.email).exists()
+        or User.objects.filter(username__iexact=invitation.email).exists()
     ):
         raise InvitationError("account_exists", "Für diese Einladung besteht bereits ein Zugang.", 409)
     user = User(
