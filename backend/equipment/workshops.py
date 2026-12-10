@@ -87,6 +87,46 @@ def move(order, station, position=None):
     return order
 
 
+def done_station(workshop):
+    return workshop.stations.filter(is_done=True).order_by("sort_order", "pk").first()
+
+
+def finish(order):
+    """Auftrag erledigt: in die Fertig-Station der Werkstatt (dort sichtbar), sonst nur schließen."""
+    station = done_station(order.workshop)
+    if station is not None:
+        move(order, station)
+    else:
+        order.closed_at = timezone.now()
+        order.save(update_fields=["closed_at"])
+
+
+def after_inspection(inspection):
+    """Prüfung erfasst → passende offene Aufträge des Stücks erledigen.
+
+    Fälligkeitsaufträge, wenn die Prüfart passt; Annahme-, Mangel- und Hand-Aufträge bei jeder bestandenen Prüfung
+    (das Stück ist durchgesehen). Nicht bestanden: Auftrag bleibt offen.
+    """
+    from .models import AssetInspection
+
+    if inspection.result != AssetInspection.Result.PASSED:
+        return 0
+    done = 0
+    for order in WorkOrder.objects.filter(asset_id=inspection.asset_id, closed_at__isnull=True).select_related(
+        "workshop", "station"
+    ):
+        if order.station.is_done:
+            continue
+        if (
+            order.source == WorkOrder.Source.DUE
+            and (order.inspection_code or "").casefold() != (inspection.code or "").casefold()
+        ):
+            continue
+        finish(order)
+        done += 1
+    return done
+
+
 def sync_due(workshop, today=None):
     """Fällige Prüfungen als Aufträge einplanen und erledigte schließen; gibt (neu, geschlossen) zurück."""
     today = today or date.today()
@@ -98,8 +138,7 @@ def sync_due(workshop, today=None):
             asset_id=order.asset_id, code__iexact=order.inspection_code
         ).first()
         if schedule is None or (order.planned_for and schedule.due_date > order.planned_for):
-            order.closed_at = timezone.now()
-            order.save(update_fields=["closed_at"])
+            finish(order)  # in „Fertig“ sichtbar statt einfach zu verschwinden
             closed += 1
     if not stations:
         return created, closed

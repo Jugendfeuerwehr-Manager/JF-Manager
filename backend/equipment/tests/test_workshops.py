@@ -73,7 +73,29 @@ class WorkshopTests(TestCase):
         AssetInspection.objects.filter(asset=self.mask).update(result="passed", date=date.today())
         recompute([self.mask.pk])
         self.client.get(f"{URL}workshops/{self.as_shop.pk}/board/")
-        self.assertIsNotNone(WorkOrder.objects.get(asset=self.mask).closed_at)
+        order = WorkOrder.objects.get(asset=self.mask)
+        self.assertIsNotNone(order.closed_at)
+        self.assertTrue(order.station.is_done)  # in „Fertig“ sichtbar, nicht einfach verschwunden
+
+    def test_recording_an_inspection_moves_orders_to_done_immediately(self):
+        self.client.get(f"{URL}workshops/{self.as_shop.pk}/board/")  # Fälligkeitsauftrag Maske
+        self.client.post(f"{URL}workshops/intake/", {"assets": [self.flask.pk]}, format="json")  # Annahme Flasche
+        today = str(date.today())
+        failed = self.client.post(
+            f"{URL}assets/{self.flask.pk}/inspect/", {"type": self.type.pk, "date": today, "result": "failed"}
+        )
+        self.assertEqual(failed.status_code, 201, failed.content)
+        self.assertIsNone(WorkOrder.objects.get(asset=self.flask).closed_at)  # nicht bestanden: bleibt offen
+        for asset in (self.mask, self.flask):
+            response = self.client.post(
+                f"{URL}assets/{asset.pk}/inspect/", {"type": self.type.pk, "date": today, "result": "passed"}
+            )
+            self.assertEqual(response.status_code, 201, response.content)
+            order = WorkOrder.objects.get(asset=asset)
+            self.assertEqual((order.station.is_done, order.closed_at is not None), (True, True))
+        board = self.client.get(f"{URL}workshops/{self.as_shop.pk}/board/").json()
+        done = next(c for c in board["columns"] if c["station"]["is_done"])
+        self.assertEqual({o["asset"]["id"] for o in done["orders"]}, {self.mask.pk, self.flask.pk})
 
     def test_intake_pulls_a_planned_order_into_the_intake_station(self):
         self.client.get(f"{URL}workshops/{self.as_shop.pk}/board/")  # plant die fällige Prüfung der Maske ein

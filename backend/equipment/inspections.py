@@ -99,6 +99,10 @@ def record(
         asset.status = Asset.Status.DEFECT
         asset.save(update_fields=["status", "updated_at"])
     recompute([asset.pk])
+    # Werkstatt: passende offene Aufträge rutschen sofort in „Fertig“ (nicht erst beim nächsten Abgleich)
+    from .workshops import after_inspection
+
+    after_inspection(inspection)
     return inspection
 
 
