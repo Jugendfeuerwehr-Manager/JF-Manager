@@ -262,11 +262,11 @@ function setMany(names: string[], on: boolean) {
 .area-body > .hint, .quick { padding: 0 var(--jf-space-2); }
 .quick { display: flex; flex-wrap: wrap; gap: var(--jf-space-1); margin-bottom: var(--jf-space-1); }
 .grid-scroll { overflow-x: auto; }
-.rights-grid { min-width: 36rem; }
+.rights-grid { min-width: 34rem; }
 .row > * { min-width: 0; }
 .row {
   display: grid;
-  grid-template-columns: minmax(10rem, 1fr) repeat(4, 3.5rem) 12rem 3rem;
+  grid-template-columns: minmax(8.5rem, 1fr) repeat(4, 3.25rem) 9.5rem 3rem;
   align-items: center;
   border-top: 1px solid var(--jf-color-border);
 }

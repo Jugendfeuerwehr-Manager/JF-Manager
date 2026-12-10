@@ -103,7 +103,7 @@ const columns = computed(() => {
   if (!list.some(column => column.departmentId === null)) list.unshift({ key: ORGANIZATION, departmentId: null, name: 'Ganze Organisation' })
   return list
 })
-const gridStyle = computed(() => ({ gridTemplateColumns: `minmax(16rem, 2.6fr) repeat(${columns.value.length}, minmax(7rem, 1fr))` }))
+const gridStyle = computed(() => ({ gridTemplateColumns: `minmax(12rem, 2fr) repeat(${columns.value.length}, minmax(6.5rem, 1fr))` }))
 
 const sections = computed(() => {
   const query = search.value.trim().toLocaleLowerCase('de')
@@ -139,6 +139,7 @@ const sections = computed(() => {
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .grid-scroll { overflow-x: auto; border: 1px solid var(--jf-color-border); border-radius: var(--jf-radius-lg); }
 .rights-grid { min-width: 34rem; }
+.row > * { min-width: 0; }
 .row { display: grid; align-items: start; border-top: 1px solid var(--jf-color-border); }
 .row.head { border-top: 0; background: var(--jf-color-ground); font-size: var(--jf-text-xs); font-weight: var(--jf-weight-semibold); color: var(--jf-color-text-muted); }
 .row > span { padding: var(--jf-space-1); }
@@ -147,7 +148,7 @@ const sections = computed(() => {
 .right small { display: block; color: var(--jf-color-text-muted); }
 .sensitive-tag { margin-left: var(--jf-space-1); padding: 0 var(--jf-space-0-5); border-radius: var(--jf-radius-sm); background: var(--jf-color-danger-surface); color: var(--jf-color-danger); font-size: var(--jf-text-xs); }
 .sources { display: flex; flex-wrap: wrap; gap: var(--jf-space-0-5); }
-.chip { padding: 0 var(--jf-space-1); border-radius: 999px; background: var(--jf-color-info-surface); color: var(--jf-color-info); font-size: var(--jf-text-xs); font-weight: var(--jf-weight-medium); }
+.chip { display: inline-block; max-width: 100%; overflow-wrap: break-word; hyphens: auto; padding: 0 var(--jf-space-1); border-radius: 999px; background: var(--jf-color-info-surface); color: var(--jf-color-info); font-size: var(--jf-text-xs); font-weight: var(--jf-weight-medium); }
 .chip.individual { background: var(--jf-color-warning-surface); color: var(--jf-color-text); }
 .none { color: var(--jf-color-text-muted); }
 </style>

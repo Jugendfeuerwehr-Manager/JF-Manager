@@ -283,10 +283,11 @@ onMounted(() => {
 
 <style scoped>
 .template-editor { display: flex; flex-wrap: wrap; gap: var(--jf-space-3); align-items: flex-start; }
-.template-list { flex: 1 1 14rem; max-width: 18rem; display: flex; flex-direction: column; gap: var(--jf-space-0-5); padding: var(--jf-space-2); border: 1px solid var(--jf-color-border); border-radius: var(--jf-radius-lg); background: var(--jf-color-card); }
+.template-list { flex: 1 1 12rem; max-width: 13rem; display: flex; flex-direction: column; gap: var(--jf-space-0-5); padding: var(--jf-space-2); border: 1px solid var(--jf-color-border); border-radius: var(--jf-radius-lg); background: var(--jf-color-card); }
 .new { margin-bottom: var(--jf-space-1); }
 .list-title { margin: var(--jf-space-1-5) 0 var(--jf-space-0-5); font-size: var(--jf-text-xs); letter-spacing: 0.06em; text-transform: uppercase; color: var(--jf-color-text-muted); }
 .list-item { display: flex; flex-direction: column; padding: var(--jf-space-1) var(--jf-space-1-5); border: 1px solid transparent; border-radius: var(--jf-radius-md); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.list-item strong { font-size: var(--jf-text-sm); overflow-wrap: break-word; hyphens: auto; }
 .list-item small { color: var(--jf-color-text-muted); }
 .list-item.active { border-color: var(--jf-color-primary); background: var(--jf-color-selected); color: var(--jf-color-selected-text); }
 .list-item:focus-visible { outline: var(--jf-focus-ring); }
@@ -309,6 +310,6 @@ onMounted(() => {
 .chip { padding: var(--jf-space-0-5) var(--jf-space-1-5); border-radius: 999px; background: var(--jf-color-info-surface); color: var(--jf-color-info); font-weight: var(--jf-weight-semibold); font-size: var(--jf-text-sm); }
 .chip.danger { background: var(--jf-color-danger-surface); color: var(--jf-color-danger); }
 .rights-layout { display: flex; flex-wrap: wrap; gap: var(--jf-space-3); align-items: flex-start; }
-.matrix { flex: 3 1 36rem; }
-.explain { flex: 1 1 16rem; position: sticky; top: var(--jf-space-2); }
+.matrix { flex: 3 1 34rem; min-width: 0; }
+.explain { flex: 1 1 13rem; position: sticky; top: var(--jf-space-2); }
 </style>

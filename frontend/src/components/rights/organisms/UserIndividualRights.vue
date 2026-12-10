@@ -190,7 +190,7 @@ async function remove(area: string, name: string) {
 .scope-select { min-height: var(--jf-touch-target); padding: 0 var(--jf-space-1); border: 1px solid var(--p-form-field-border-color); border-radius: var(--jf-radius-md); background: var(--p-form-field-background); color: var(--jf-color-text); font: inherit; }
 .scope-select:focus-visible { outline: var(--jf-focus-ring); }
 .editor-layout { display: flex; flex-wrap: wrap; gap: var(--jf-space-3); align-items: flex-start; }
-.matrix { flex: 3 1 36rem; }
+.matrix { flex: 3 1 34rem; min-width: 0; }
 .explain { flex: 1 1 16rem; position: sticky; top: 0; }
 .summary { margin-right: auto; color: var(--jf-color-text-muted); font-size: var(--jf-text-sm); align-self: center; }
 </style>
