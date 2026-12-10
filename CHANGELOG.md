@@ -4,6 +4,30 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+## [3.6.2] – 2026-12-10
+
+### Hinweise zum Update
+
+Keine Datenbankmigration. Als root:
+
+```bash
+jfctl backup list
+jfctl update --version 3.6.2
+jfctl doctor
+```
+
+- Wer von einer Version vor 3.6.0 aktualisiert, beachtet zusätzlich die Hinweise zu 3.6.0 und 3.5.1.
+- Elternteile, deren Zugang vor dem Update beendet oder gelöscht wurde, lassen sich ohne weiteren Schritt erneut einladen: Das alte, deaktivierte Konto gibt Benutzername und E-Mail-Adresse beim Einladen frei.
+
+### Behoben
+
+- **Elternkonten löschen:** Nach dem Löschen eines Elternteils oder dem Beenden seines Portalzugangs blieben Benutzername und E-Mail-Adresse am deaktivierten Konto hängen; eine erneute Einladung mit derselben Adresse scheiterte mit „Mit dieser E-Mail-Adresse besteht bereits ein Konto“. Ein Portalkonto ohne verbleibenden Datensatz gibt beides jetzt sofort frei, alle Sitzungen enden, ein Passwort ist nicht mehr gesetzt. Das Konto selbst entfernt weiterhin der Aufbewahrungslauf. Gesperrte Zugänge und Verwaltungskonten behalten ihre Adresse.
+- **Dienstbuch – Mitglieder im Team:** Ein Mitglied, das zugleich als Betreuer/in im Team geführt und dort erfasst ist, galt in der Anwesenheit weiter als offen, sodass der Dienst unter „Anwesenheit offen“ hängen blieb. Die Teilnehmerzeile ist jetzt mit „Als Betreuer/in erfasst – zählt hier nicht“ gesperrt und zählt weder in Fortschritt, offenen Einträgen noch Meldezahlen; die Übersicht und die Übernahme von Abmeldungen überspringen sie.
+
+### Tests
+
+- Browser-Regressionstest `scripts/e2e/regressions.cjs` für beide Fehler gegen die isolierte Demo (`backend/demo.py`), Anleitung in `scripts/e2e/README.md`.
+
 ## [3.6.1] – 2026-12-08
 
 ### Hinweise zum Update
