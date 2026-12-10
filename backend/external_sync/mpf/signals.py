@@ -70,6 +70,10 @@ def _in_scope(job, object_type, obj, external_id):
         return inspection_type_in_scope(job, obj)
     if object_type == ObjectType.VALUE_LIST:
         return True
+    if object_type == ObjectType.QUALIFICATION_TYPE:
+        from .records import qualification_type_in_scope
+
+        return qualification_type_in_scope(job, obj)
     departments = _department_ids(job)
     if not departments:
         return False
@@ -298,8 +302,10 @@ def _connect_catalogs():
     """Stammdaten (Phase H): Prüfarten und Auswahllisten im JF Manager pflegen → MPF."""
     from catalogs.models import ValueListEntry
     from equipment.models import InspectionType
+    from qualifications.models import QualificationType
 
-    for model in (InspectionType, ValueListEntry):
+    # Nachweisarten (Teil 4): Lehrgänge → PAR_LEHRG, Abzeichen/Wettkämpfe → PAR_WETTK, Prüfungen → PAR_PRUEF (PER)
+    for model in (InspectionType, ValueListEntry, QualificationType):
         post_save.connect(_model_saved, sender=model, dispatch_uid=f"mpf_save_{model.__name__}")
         post_delete.connect(_model_deleted, sender=model, dispatch_uid=f"mpf_delete_{model.__name__}")
 

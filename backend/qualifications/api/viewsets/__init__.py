@@ -161,6 +161,25 @@ class QualificationTypeViewSet(viewsets.ModelViewSet):
             return QualificationTypeListSerializer
         return QualificationTypeSerializer
 
+    def perform_destroy(self, instance):
+        # Mit MPF verknüpft und in Gebrauch: Löschen würde alle Nachweise (auch in MPF) mitlöschen.
+        from django.contrib.contenttypes.models import ContentType
+
+        from external_sync.models import SyncBinding
+
+        used = Qualification.objects.filter(type=instance).count()
+        linked = SyncBinding.objects.filter(
+            content_type=ContentType.objects.get_for_model(QualificationType), object_id=instance.pk
+        ).exists()
+        if used and linked:
+            raise ValidationError(
+                {
+                    "detail": f"„{instance.name}“ wird von {used} Nachweis(en) verwendet und ist mit MPF verknüpft. "
+                    "Bitte zuerst die Nachweise einem anderen Typ zuordnen oder einzeln entfernen."
+                }
+            )
+        instance.delete()
+
 
 class QualificationViewSet(PersonDepartmentScopeMixin, viewsets.ModelViewSet):
     """ViewSet for Qualifications with custom actions"""

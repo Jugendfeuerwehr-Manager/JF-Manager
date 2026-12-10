@@ -270,6 +270,43 @@ class RecordOutboxTests(TestCase):
             Member.objects.filter(pk=self.member_id).delete()
         self.assertEqual(self._events("member_event"), [])
 
+    def test_qualification_types_are_written_to_their_catalog(self):
+        from qualifications.models import QualificationType
+
+        self.assertEqual(self._events("qualification_type"), [])  # aus MPF übernommen: kein Echo
+        award = QualificationType.objects.get(pk=self.award["jfm_id"])
+        with self.captureOnCommitCallbacks(execute=True):
+            award.name = "Leistungsabzeichen in Gold"
+            award.save()
+            QualificationType.objects.create(name="Sprechfunk", category="course", expires=True, validity_period=24)
+            QualificationType.objects.create(name="Elterngespräch geführt")  # „Sonstige“: kein MPF-Katalog
+        renamed, created = self._events("qualification_type")
+        self.assertEqual(renamed.external_id, "PAR_WETTK:w1")
+        self.assertEqual(renamed.payload["fields"]["catalog"], "PAR_WETTK")
+        self.assertEqual(created.external_id, "")
+        self.assertEqual(created.payload["fields"], {"catalog": "PAR_LEHRG", "name": "Sprechfunk", "validity_months": 24})
+        device = type("Device", (), {"job": self.job, "accepts_writes": True})()
+        result = _handle_request(
+            device,
+            "bind",
+            {"object_type": "qualification_type", "jfm_id": created.object_id, "external_id": "PAR_LEHRG:new"},
+        )
+        self.assertEqual(result["status"], "bound")
+
+    def test_linked_type_in_use_cannot_be_deleted(self):
+        from qualifications.models import Qualification
+
+        Qualification.objects.create(
+            member_id=self.member_id, type_id=self.award["jfm_id"], date_acquired=date(2024, 9, 14)
+        )
+        admin = User.objects.create_superuser("root", "r@example.org", "x")
+        client = APIClient(SERVER_NAME="localhost")
+        client.force_authenticate(admin)
+        response = client.delete(f"/api/v1/qualifications/types/{self.award['jfm_id']}/")
+        self.assertEqual(response.status_code, 400, response.content)
+        self.assertEqual(Qualification.objects.count(), 1)
+        self.assertEqual(client.delete(f"/api/v1/qualifications/types/{self.local_type.pk}/").status_code, 204)
+
     def test_bind_links_created_record(self):
         from qualifications.models import Qualification
 

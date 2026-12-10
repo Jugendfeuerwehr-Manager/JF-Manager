@@ -7,7 +7,7 @@ from departments.models import Department
 from equipment.models import Asset, AssetInspection, InspectionType
 from external_sync.models import SyncBinding
 from members.models import Attachment, Event, Group, Member, Parent
-from qualifications.models import Qualification
+from qualifications.models import Qualification, QualificationType
 from servicebook.models import Service
 
 MEMBER_FIELDS = (
@@ -45,6 +45,7 @@ MODEL_BY_TYPE = {
     SyncBinding.ObjectType.ASSET: Asset,
     SyncBinding.ObjectType.ASSET_INSPECTION: AssetInspection,
     SyncBinding.ObjectType.QUALIFICATION: Qualification,
+    SyncBinding.ObjectType.QUALIFICATION_TYPE: QualificationType,
     SyncBinding.ObjectType.MEMBER_EVENT: Event,
     SyncBinding.ObjectType.INSPECTION_TYPE: InspectionType,
     SyncBinding.ObjectType.VALUE_LIST: ValueListEntry,
@@ -109,6 +110,10 @@ def serialize(object_type, obj, job=None):
         from .records import serialize_event
 
         return serialize_event(obj, job)
+    if object_type == SyncBinding.ObjectType.QUALIFICATION_TYPE:
+        from .records import serialize_qualification_type
+
+        return serialize_qualification_type(obj, job)
     if object_type == SyncBinding.ObjectType.INSPECTION_TYPE:
         from .catalogs import serialize_inspection_type
 

@@ -49,6 +49,37 @@ def qualification_in_scope(job, qualification):
     ).startswith(TYPE_PREFIXES)
 
 
+# Katalog je Art des Nachweistyps (MPF-Tabelle); „Sonstige“ gibt es in MPF nicht.
+CATALOG_BY_CATEGORY = {"course": "PAR_LEHRG", "award": "PAR_WETTK", "exam": "PAR_PRUEF"}
+CATALOG_PREFIXES = ("PAR_LEHRG:", "PAR_WETTK:", "PAR_PRUEF:")
+
+
+def qualification_type_in_scope(job, qualification_type):
+    """Nachweistyp → MPF-Katalog: verknüpfte Katalogeinträge immer, neue Typen mit passender Art.
+
+    Typen, die nur aus Freitext in MPF entstanden sind (``LEHRG_NAME:`` …), haben dort keinen Katalogeintrag
+    und bleiben außen vor.
+    """
+    external_id = type_external_id(job, qualification_type.pk)
+    if external_id:
+        return external_id.startswith(CATALOG_PREFIXES)
+    return qualification_type.category in CATALOG_BY_CATEGORY
+
+
+def serialize_qualification_type(qualification_type, job):
+    external_id = type_external_id(job, qualification_type.pk) if job else ""
+    catalog = external_id.split(":", 1)[0] if external_id else CATALOG_BY_CATEGORY.get(qualification_type.category, "")
+    return {
+        "jfm_id": qualification_type.pk,
+        "updated_at": None,
+        "fields": {
+            "catalog": catalog,
+            "name": qualification_type.name,
+            "validity_months": qualification_type.validity_period if qualification_type.expires else None,
+        },
+    }
+
+
 def is_history_type(job, event_type):
     if event_type is None:
         return False
