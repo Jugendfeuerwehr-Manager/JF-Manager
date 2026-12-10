@@ -6,9 +6,10 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from rest_framework.test import APIClient
 
-from equipment.models import Article, Asset, AssetInspection, EquipmentGroup, InspectionType, StorageRoom
+from equipment.models import Article, Asset, AssetInspection, EquipmentGroup, InspectionType
 from equipment.services import recompute
 from external_sync.models import SyncOutboxEvent
+from inventory.models import StorageLocation
 
 User = get_user_model()
 URL = "/api/v1/equipment/"
@@ -46,7 +47,7 @@ class ArticleTests(TestCase):
             asset=self.f1, type=itype, code="FLA", date=date.today() - timedelta(days=2), result="planned"
         )
         recompute([self.f1.pk])
-        StorageRoom.objects.create(name="Flaschenlager")
+        StorageLocation.objects.create(name="Flaschenlager")
         self.admin = User.objects.create_superuser("root", "r@example.org", "x")
         self.client = APIClient(SERVER_NAME="localhost")
         self.client.force_authenticate(self.admin)

@@ -34,7 +34,7 @@ erDiagram
     Asset }o--o| Member : "ausgegeben an"
     InspectionType ||--o{ AssetInspection : "Art"
     InspectionReport ||--o{ AssetInspection : "Nachweis (PDF)"
-    StorageRoom ||..o{ Asset : "Name = Asset.location"
+    StorageLocation ||--o{ Asset : "Lagerplatz (Inventar)"
     Asset ||--o{ Attachment : "Dokumente"
     AssetInspection ||--o{ Attachment : "Dokumente"
 ```
@@ -47,16 +47,21 @@ erDiagram
 | `AssetInspection` | Prüfung, Reinigung oder Reparatur mit Ergebnis, Messwerten, Prüfer, optionalem Prüfbericht | `<G>_PRUEF` (+`_WERTE_L2`), `KLD_REIN`, `<G>_REPA` |
 | `InspectionSchedule` | materialisierte Fälligkeit je Stück × Prüfart (`services.recompute`) | – (abgeleitet) |
 | `InspectionReport` | hochgeladener Prüfbericht eines Dienstleisters (PDF) | Dokument an jeder Prüfung |
-| `StorageRoom` | Lagerplatz (Stammdaten, ≤ 30 Zeichen) | Text in `<G>_STANDORT` |
+| `inventory.StorageLocation` | Lagerplatz = Lagerort der Inventarverwaltung (einzige Pflegestelle); am Stück `storage_location` + Bezeichnung als Text `location` (`equipment/locations.py`) | Text in `<G>_STANDORT` (≤ 30 Zeichen) |
+| `AssetSet` | Set/Bundle (z. B. Loop-System): zusammen ausgeben, zurücknehmen, prüfen; Bestandteile tauschbar | – (jedes Stück einzeln in MPF) |
 | `GroupAccess` | beschränkt eine Rolle auf Gerätegruppen bis Stufe ansehen/prüfen/verwalten | Modulrechte `BEN_RECHT` |
 | `catalogs.ValueListEntry` | Auswahllisten (Bezeichnung, Typ, Gruppe, Aussonderungsgrund …) | `PAR_VORGABE` |
 
 **Fälligkeit** wie MPF: Je Stück und Prüfart zählt der jüngste Eintrag. Offen (OK = 0 ohne Handzeichen) oder nicht
 bestanden → dessen Datum; bestanden mit „gültig bis“ → dieses; sonst Prüfdatum + Intervall; ausgesondert → keine.
 
-**Standort-Regel:** Ein Stück ist entweder bei einer Person, auf einem Fahrzeug (mit Laderaum) oder in einem
-Lagerplatz. „Einlagern“ beendet Ausgabe und Verladung; der Raumname wird zum Standort. Umbenennen eines Raums zieht
-den Standort aller Stücke nach (jedes Stück einzeln gespeichert, damit der Abgleich jedes schreibt).
+**Standort-Regel:** Ein Stück ist entweder bei einer Person, auf einem Fahrzeug (mit Geräteraum) oder an einem
+Lagerplatz. Lagerplätze sind die Lagerorte der Inventarverwaltung – es gibt kein zweites Modell und keine zweite
+Pflegestelle. Jeder Lagerort hat eine eindeutige Bezeichnung für MPF (Pfad „Wache / Regal 7“, über 30 Zeichen nur
+der Name, bei Gleichheit „(2)“). „Einlagern“ beendet Ausgabe und Verladung und setzt die Bezeichnung als Standort.
+Umbenennen oder Verschieben im Inventar zieht den Standort aller Stücke nach (einzeln gespeichert → MPF). Kommt aus
+MPF ein Standort-Text, wird er mit dem passenden Lagerort verknüpft; ohne Treffer bleibt er Text und lässt sich unter
+Stammdaten → Lagerplätze als Lagerort anlegen.
 
 ## Rechte
 
@@ -66,7 +71,8 @@ den Standort aller Stücke nach (jedes Stück einzeln gespeichert, damit der Abg
   `filter_visible`, `may_change`, `may_inspect`, `may_create`). Die Detailansicht liefert `may.*` für die Knöpfe.
 - Tank-PIN: lesbar für alle, die das Fahrzeug sehen (zum Tanken), nur auf Abruf (`GET assets/{id}/fuel-pin/`,
   `Cache-Control: no-store`); ändern nur mit `may_change`. Nie in Ausgangsereignissen.
-- Lagerplätze pflegen: Stammdaten-Recht (`catalogs.change_valuelistentry` oder `equipment.change_inspectiontype`).
+- Lagerplätze pflegen: in der Inventarverwaltung (deren Rechte); Text-Standorte als Lagerort anlegen braucht
+  `inventory.add_storagelocation`.
 
 ## Schnittstellen (REST, `/api/v1/`)
 
@@ -79,7 +85,8 @@ den Standort aller Stücke nach (jedes Stück einzeln gespeichert, damit der Abg
 | `equipment/inspections/{id}/` | Prüfeintrag mit Messwerten, Bericht, Dokumenten |
 | `equipment/reports/` | Prüfbericht-Import: PDF lesen → Stücke erkennen → je Stück Prüfart/Ergebnis erfassen |
 | `equipment/inspection-types/` | Prüfarten und Prüfvorlagen pflegen |
-| `equipment/rooms/` (+ `{id}/store/`, `adopt/`) | Lagerplätze pflegen, Stücke einlagern, Text-Standorte übernehmen |
+| `equipment/rooms/` (+ `{id}/store/`, `adopt/`) | Lagerplätze (= Inventar-Lagerorte) mit Zählern, Stücke einlagern, Text-Standorte als Lagerort anlegen |
+| `equipment/sets/` (+ `lookup/`, `{id}/inspect/`, `swap/`, `assign/`, `release/`) | Sets bilden/ändern, gemeinsam prüfen, Bestandteil tauschen |
 | `catalogs/values/` | Auswahllisten |
 
 ## Prüfbericht-Import

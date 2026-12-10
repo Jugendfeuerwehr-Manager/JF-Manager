@@ -36,35 +36,6 @@ class EquipmentGroup(models.Model):
         return self.name
 
 
-class StorageRoom(models.Model):
-    """Lagerplatz (z. B. „Atemschutzwerkstatt“, „Lager OG / Regal 3“) - Stammdaten des JF Managers.
-
-    Ein eingelagertes Stück trägt den Raumnamen als Standort (``Asset.location``); so kommt er unverändert als
-    ``<G>_STANDORT`` nach MPF (dort höchstens 30 Zeichen). Umbenennen zieht den Standort aller Stücke nach.
-    """
-
-    name = models.CharField(max_length=30, unique=True, verbose_name="Name")
-    description = models.CharField(max_length=200, blank=True, default="", verbose_name="Beschreibung")
-    sort_order = models.PositiveSmallIntegerField(default=100, verbose_name="Reihenfolge")
-    # Aus der Inventarverwaltung übernommen: Umbenennen dort zieht den Lagerplatz und die Stücke nach
-    inventory_location = models.OneToOneField(
-        "inventory.StorageLocation",
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="equipment_room",
-        verbose_name="Lagerort im Inventar",
-    )
-
-    class Meta:
-        verbose_name = "Lagerplatz"
-        verbose_name_plural = "Lagerplätze"
-        ordering = ["sort_order", "name"]
-
-    def __str__(self):
-        return self.name
-
-
 class GroupAccess(models.Model):
     """Beschränkt eine Rolle (Django-Gruppe) auf einzelne Gerätegruppen - wie die Modulrechte in MPF.
 
@@ -239,6 +210,15 @@ class Asset(models.Model):
     status_note = models.CharField(max_length=60, blank=True, default="", verbose_name="Statustext")
     condition = models.CharField(max_length=60, blank=True, default="", verbose_name="Zustand")
     location = models.CharField(max_length=100, blank=True, default="", verbose_name="Standort")
+    # Lagerplatz = Lagerort der Inventarverwaltung; aus dem Standort-Text abgeleitet (equipment/locations.py)
+    storage_location = models.ForeignKey(
+        "inventory.StorageLocation",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="equipment_assets",
+        verbose_name="Lagerplatz",
+    )
     vehicle = models.ForeignKey(
         "self",
         on_delete=models.SET_NULL,
@@ -286,6 +266,18 @@ class Asset(models.Model):
 
     def __str__(self):
         return f"{self.name} {self.number}".strip()
+
+    def save(self, *args, **kwargs):
+        update_fields = kwargs.get("update_fields")
+        if update_fields is None or "location" in update_fields:
+            from equipment.locations import match
+
+            location_id = match(self.location)
+            if location_id != self.storage_location_id:
+                self.storage_location_id = location_id
+                if update_fields is not None:
+                    kwargs["update_fields"] = {*update_fields, "storage_location"}
+        super().save(*args, **kwargs)
 
     @property
     def is_vehicle(self):

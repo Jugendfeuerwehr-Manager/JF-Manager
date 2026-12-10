@@ -13,7 +13,6 @@ import type {
   EquipmentGroup,
   EquipmentOverview,
   StockFacets,
-  StorageRoom,
   StorageRoomList,
   Article,
   ArticleSuggestion,
@@ -97,10 +96,8 @@ export const equipmentApi = {
   adoptArticles: (keys?: string[]) => apiClient.post<{ created: number; linked: number }>('/equipment/articles/adopt/', keys ? { keys } : {}),
   assignArticle: (id: number, assets: number[]) =>
     apiClient.post<{ results: { asset: number; status: 'done' | 'error'; error?: string }[]; done: number }>(`/equipment/articles/${id}/assign/`, { assets }),
-  saveRoom: (room: Partial<StorageRoom>) =>
-    room.id ? apiClient.patch<StorageRoom>(`/equipment/rooms/${room.id}/`, room) : apiClient.post<StorageRoom>('/equipment/rooms/', room),
-  deleteRoom: (id: number, release = false) => apiClient.delete(`/equipment/rooms/${id}/`, { params: release ? { release: '1' } : {} }),
-  adoptRooms: (names: string[], locations: number[] = []) => apiClient.post<{ created: number }>('/equipment/rooms/adopt/', { names, locations }),
+  /** Standorte, die nur als Text an Stücken stehen, als Lagerorte der Inventarverwaltung anlegen. */
+  adoptRooms: (names: string[]) => apiClient.post<{ created: number }>('/equipment/rooms/adopt/', { names }),
   storeInRoom: (id: number, assets: number[]) =>
     apiClient.post<{ results: { asset: number; status: 'done' | 'error'; error?: string }[]; done: number }>(`/equipment/rooms/${id}/store/`, { assets }),
   vehicles: () => apiClient.get<VehicleRow[]>('/equipment/vehicles/'),

@@ -9,7 +9,8 @@ from datetime import date, timedelta
 
 from django.db import transaction
 
-from equipment.models import Article, Asset, InspectionSchedule, StorageRoom
+from equipment import locations
+from equipment.models import Article, Asset, InspectionSchedule
 
 DUE_DAYS = 30
 
@@ -237,7 +238,8 @@ def _room_tree(rows, node):
     for r in stored:
         by_room[r["location"]].append(r)
     result = []
-    names = [room.name for room in StorageRoom.objects.all()]
+    # Lagerorte der Inventarverwaltung mit Stücken, danach Standorte, die nur als Text stehen (z. B. aus MPF)
+    names = [n for n in sorted(locations.labels().values(), key=str.casefold) if n in by_room]
     for name in names + sorted(n for n in by_room if n and n not in names):
         members = by_room.get(name, [])
         children = _group_children(members, {"room": name}, f"r:{name}", node)

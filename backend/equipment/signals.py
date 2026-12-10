@@ -1,44 +1,40 @@
-"""Lagerplätze folgen den Lagerorten der Inventarverwaltung (eine Pflegestelle statt zwei)."""
+"""Lagerplätze sind die Lagerorte der Inventarverwaltung: Umbenennen/Verschieben dort zieht die Stücke nach."""
 
-from django.db.models.signals import post_save
+from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
 
 
-def room_name_for(location, exclude_pk=None):
-    """Name des Lagerplatzes (höchstens 30 Zeichen wie <G>_STANDORT in MPF): Pfad, sonst nur der Name."""
-    from equipment.models import StorageRoom
+def relabel_assets():
+    """Standort-Text aller verknüpften Stücke an die aktuelle Bezeichnung ihres Lagerorts angleichen.
 
-    path = location.get_full_path().replace(" > ", " / ")
-    base = path if len(path) <= 30 else location.name[:30]
-    name, n = base, 2
-    others = StorageRoom.objects.exclude(pk=exclude_pk) if exclude_pk else StorageRoom.objects.all()
-    while others.filter(name__iexact=name).exists():
-        suffix = f" ({n})"
-        name = f"{base[: 30 - len(suffix)]}{suffix}"
-        n += 1
-    return name
-
-
-def rename_room(room, new_name):
-    """Lagerplatz umbenennen und den Standort aller seiner Stücke mitziehen (einzeln gespeichert → MPF)."""
+    Einzeln gespeichert, damit der Abgleich jedes geänderte Stück nach MPF schreibt.
+    """
+    from equipment import locations
     from equipment.models import Asset
 
-    old = room.name
-    if new_name == old:
-        return
-    room.name = new_name
-    room.save(update_fields=["name"])
-    for asset in Asset.objects.filter(location=old):
-        asset.location = new_name
-        asset.save(update_fields=["location", "updated_at"])
+    locations.invalidate()
+    labels = locations.labels()
+    for asset in Asset.objects.filter(storage_location__isnull=False):
+        label = labels.get(asset.storage_location_id)
+        if label and asset.location != label:
+            asset.location = label
+            asset.save(update_fields=["location", "updated_at"])
+    # Stücke, deren Standort-Text jetzt zu einem Lagerort passt (z. B. aus MPF), verknüpfen; Text bleibt gleich
+    for asset in Asset.objects.filter(storage_location__isnull=True).exclude(location=""):
+        location_id = locations.match(asset.location)
+        if location_id:
+            Asset.objects.filter(pk=asset.pk).update(storage_location_id=location_id)
 
 
 @receiver(post_save, sender="inventory.StorageLocation")
-def follow_inventory_location(sender, instance, **kwargs):
-    from equipment.models import StorageRoom
+def follow_inventory_location(sender, instance, raw=False, **kwargs):
+    if raw:
+        return
+    relabel_assets()  # auch Unterorte (Pfad) und Namensdopplungen ändern sich mit
 
-    room = StorageRoom.objects.filter(inventory_location=instance).first()
-    if room is not None:
-        rename_room(room, room_name_for(instance, exclude_pk=room.pk))
-    for child in instance.children.all():  # Pfad der Unterorte ändert sich mit, auch ohne eigenen Lagerplatz
-        follow_inventory_location(sender, child)
+
+@receiver(post_delete, sender="inventory.StorageLocation")
+def forget_inventory_location(sender, instance, **kwargs):
+    from equipment import locations
+
+    locations.invalidate()  # Stücke behalten ihren Standort-Text (in MPF unverändert)

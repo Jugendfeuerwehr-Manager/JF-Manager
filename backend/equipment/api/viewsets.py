@@ -15,6 +15,7 @@ from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from equipment import locations
 from equipment.api import permissions as rights
 from equipment.api.area import STALE_DAYS, retire_due
 from equipment.api.serializers import (
@@ -40,7 +41,6 @@ from equipment.models import (
     EquipmentGroup,
     InspectionSchedule,
     InspectionType,
-    StorageRoom,
 )
 from equipment.services import BUCKETS, bucket_for, bucket_range, recompute
 from members.models import Member
@@ -222,9 +222,10 @@ class AssetViewSet(
             .annotate(n=Count("pk"))
             .order_by()
         )
+        # Lagerplätze = Lagerorte der Inventarverwaltung (mit Stücken), danach Standorte nur als Text
+        room_names = sorted(locations.labels().values(), key=str.casefold)
         rooms = [
-            {"value": room.name, "label": room.name, "count": room_counts.pop(room.name, 0)}
-            for room in StorageRoom.objects.all()
+            {"value": name, "label": name, "count": room_counts.pop(name)} for name in room_names if name in room_counts
         ]
         rooms += [{"value": name, "label": name, "count": n} for name, n in sorted(room_counts.items())]
         return Response(
