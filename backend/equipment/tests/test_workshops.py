@@ -97,6 +97,25 @@ class WorkshopTests(TestCase):
         done = next(c for c in board["columns"] if c["station"]["is_done"])
         self.assertEqual({o["asset"]["id"] for o in done["orders"]}, {self.mask.pk, self.flask.pk})
 
+    def test_repair_is_recorded_and_finishes_the_order(self):
+        self.client.post(f"{URL}workshops/intake/", {"assets": [self.flask.pk]}, format="json")
+        Asset.objects.filter(pk=self.flask.pk).update(status=Asset.Status.DEFECT)
+        response = self.client.post(
+            f"{URL}assets/{self.flask.pk}/repair/",
+            {"title": "Ventil getauscht", "date": str(date.today()), "place": "Firma Muster"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 201, response.content)
+        repair = AssetInspection.objects.get(asset=self.flask, kind="repair")
+        self.assertEqual((repair.title, repair.result, repair.place), ("Ventil getauscht", "passed", "Firma Muster"))
+        self.flask.refresh_from_db()
+        self.assertEqual(self.flask.status, Asset.Status.READY)
+        self.assertTrue(WorkOrder.objects.get(asset=self.flask).station.is_done)
+        self.assertEqual(
+            self.client.post(f"{URL}assets/{self.flask.pk}/repair/", {"date": "2026-01-01"}, format="json").status_code,
+            400,  # ohne Bezeichnung
+        )
+
     def test_intake_pulls_a_planned_order_into_the_intake_station(self):
         self.client.get(f"{URL}workshops/{self.as_shop.pk}/board/")  # plant die fällige Prüfung der Maske ein
         planned = WorkOrder.objects.get(asset=self.mask)

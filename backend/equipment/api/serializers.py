@@ -364,6 +364,16 @@ class AssetCreateSerializer(serializers.ModelSerializer):
         return attrs
 
 
+class RepairSerializer(serializers.Serializer):
+    """Reparatur (MPF ``<G>_REPA``): Bezeichnung höchstens 40, Ort/Firma höchstens 60 Zeichen."""
+
+    title = serializers.CharField(max_length=40)
+    date = serializers.DateField()
+    place = serializers.CharField(required=False, allow_blank=True, max_length=60, default="")
+    notes = serializers.CharField(required=False, allow_blank=True, default="")
+    done = serializers.BooleanField(required=False, default=True)
+
+
 class RetireSerializer(serializers.Serializer):
     date = serializers.DateField(required=False)
     reason = serializers.CharField(required=False, allow_blank=True, max_length=30)

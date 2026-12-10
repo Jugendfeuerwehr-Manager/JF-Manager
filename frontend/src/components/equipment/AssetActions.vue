@@ -20,6 +20,14 @@
       :severity="asset.next_due && ['overdue', '7'].includes(asset.next_due.bucket) ? undefined : 'secondary'"
       @click="inspectOpen = true"
     />
+    <Button
+      v-if="asset.may?.inspect && asset.status !== 'retired'"
+      label="Reparatur"
+      icon="pi pi-wrench"
+      :severity="['defect', 'workshop'].includes(asset.status) ? undefined : 'secondary'"
+      :text="!['defect', 'workshop'].includes(asset.status)"
+      @click="openRepair"
+    />
     <Button v-if="canChange && asset.status === 'retired'" label="Reaktivieren" icon="pi pi-replay" severity="secondary" :loading="busy" @click="reactivate" />
     <template v-if="canChange">
       <Button label="Bearbeiten" icon="pi pi-pencil" severity="secondary" text @click="openEdit('edit')" />
@@ -100,6 +108,23 @@
         </div>
       </form>
     </Dialog>
+
+    <Dialog v-model:visible="repairOpen" modal :header="`Reparatur: ${asset.name}`" :style="{ width: 'min(30rem, 96vw)' }">
+      <form class="assign" @submit.prevent="saveRepair">
+        <label class="field"><span>Was wurde gemacht?</span>
+          <InputText v-model="repair.title" maxlength="40" placeholder="z. B. Ventil getauscht" autofocus />
+        </label>
+        <label class="field"><span>Datum</span><InputText v-model="repair.date" type="date" /></label>
+        <label class="field"><span>Wo / Firma</span><InputText v-model="repair.place" maxlength="60" placeholder="optional" /></label>
+        <label class="field"><span>Bemerkung</span><Textarea v-model="repair.notes" rows="2" auto-resize /></label>
+        <label class="repair__done"><Checkbox v-model="repair.done" binary input-id="repair-done" /> <span>Erledigt – Stück ist wieder einsatzbereit</span></label>
+        <p class="muted-text">Wird in MPF als Reparatur eingetragen. Ein offener Werkstattauftrag rutscht nach „Fertig“.</p>
+        <div class="assign__buttons">
+          <Button label="Abbrechen" text severity="secondary" type="button" @click="repairOpen = false" />
+          <Button label="Speichern" type="submit" :disabled="!repair.title.trim()" :loading="busy" />
+        </div>
+      </form>
+    </Dialog>
   </div>
 </template>
 
@@ -107,8 +132,10 @@
 import { computed, ref } from 'vue'
 import AutoComplete from 'primevue/autocomplete'
 import Button from 'primevue/button'
+import Checkbox from 'primevue/checkbox'
 import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
+import Textarea from 'primevue/textarea'
 import Menu from 'primevue/menu'
 import Select from 'primevue/select'
 import { useToast } from 'primevue/usetoast'
@@ -219,6 +246,17 @@ function reactivate() {
   void run(() => equipmentApi.reactivate(props.asset.id), 'Wieder im Bestand')
 }
 
+const repairOpen = ref(false)
+const repair = ref({ title: '', date: today(), place: '', notes: '', done: true })
+function openRepair() {
+  repair.value = { title: '', date: today(), place: '', notes: '', done: true }
+  repairOpen.value = true
+}
+async function saveRepair() {
+  const payload = { ...repair.value, title: repair.value.title.trim(), place: repair.value.place.trim() }
+  if (await run(() => equipmentApi.repair(props.asset.id, payload), 'Reparatur erfasst')) repairOpen.value = false
+}
+
 defineExpose({ openAssign: () => (assignOpen.value = true) })
 </script>
 
@@ -237,6 +275,9 @@ defineExpose({ openAssign: () => (assignOpen.value = true) })
 .chip { min-height: 2.5rem; padding: 0 var(--jf-space-1-5); border: 1px solid var(--jf-color-border); border-radius: 999px; background: var(--jf-color-card); color: var(--jf-color-text); font: inherit; font-size: var(--jf-text-sm); cursor: pointer; }
 .chip:focus-visible { outline: var(--jf-focus-ring); outline-offset: 2px; }
 .chip--on { border-color: var(--jf-color-primary); background: var(--jf-color-selected); color: var(--jf-color-primary); font-weight: var(--jf-weight-semibold); }
+.repair__done { display: flex; align-items: center; gap: var(--jf-space-1); font-size: var(--jf-text-sm); }
+.muted-text { margin: 0; font-size: var(--jf-text-xs); color: var(--jf-color-text-muted); }
+.field :deep(textarea) { width: 100%; }
 .consequences { list-style: none; margin: 0; padding: var(--jf-space-1-5); display: grid; gap: var(--jf-space-1); border-radius: var(--jf-radius-md); background: var(--jf-color-ground); font-size: var(--jf-text-sm); }
 .consequences li { display: flex; gap: var(--jf-space-1); align-items: baseline; }
 .consequences i { color: var(--jf-color-text-muted); }

@@ -446,10 +446,14 @@ def serialize_inspection(inspection, job):
 
 def inspection_in_scope(job, inspection):
     """Nur Einträge an Stücken aus MPF mit einer Prüfart aus dem MPF-Katalog; geplante Termine legt
-    MPF selbst an. Eigene Einträge des JF Managers (z. B. Beladungskontrolle) bleiben hier."""
-    if inspection.result == AssetInspection.Result.PLANNED or not inspection.type_id:
+    MPF selbst an. Eigene Einträge des JF Managers (z. B. Beladungskontrolle) bleiben hier.
+    Reparaturen (→ ``<G>_REPA``) brauchen keine Prüfart."""
+    if inspection.result == AssetInspection.Result.PLANNED:
         return False
-    if not _external(job, ObjectType.INSPECTION_TYPE, InspectionType, inspection.type_id):
+    repair = inspection.kind == InspectionType.Kind.REPAIR
+    if not repair and (
+        not inspection.type_id or not _external(job, ObjectType.INSPECTION_TYPE, InspectionType, inspection.type_id)
+    ):
         return False
     return job.bindings.filter(
         object_type=ObjectType.ASSET,

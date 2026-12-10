@@ -148,6 +148,8 @@ export const equipmentApi = {
   assign: (id: number, member: number, date?: string) =>
     apiClient.post<AssetDetail>(`/equipment/assets/${id}/assign/`, { member, ...(date ? { date } : {}) }),
   /** ``single``: nur dieses Stück, auch wenn es zu einem Set gehört. */
+  repair: (id: number, data: { title: string; date: string; place?: string; notes?: string; done?: boolean }) =>
+    apiClient.post<AssetDetail>(`/equipment/assets/${id}/repair/`, data),
   release: (id: number, single = false) => apiClient.post<AssetDetail>(`/equipment/assets/${id}/release/`, single ? { single: true } : {}),
   update: (id: number, data: Partial<AssetForm> & { status?: AssetStatus; details?: Record<string, unknown>; fuel_pin?: string }) =>
     apiClient.patch<AssetDetail>(`/equipment/assets/${id}/`, data),

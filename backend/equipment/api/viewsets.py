@@ -4,6 +4,7 @@ import csv
 from collections import Counter
 from datetime import date, timedelta
 
+from django.db import transaction
 from django.db.models import Case, Count, IntegerField, Prefetch, Q, Value, When
 from django.db.models.functions import Lower
 from django.http import HttpResponse
@@ -32,6 +33,7 @@ from equipment.api.serializers import (
     InspectionTypeSerializer,
     InspectRequestSerializer,
     LoadCheckSerializer,
+    RepairSerializer,
     RetireSerializer,
 )
 from equipment.inspections import InspectionError, inspector_sign, record, types_for
@@ -546,6 +548,41 @@ class AssetViewSet(
         asset.refresh_from_db()
         payload = AssetDetailSerializer(asset, context=self.get_serializer_context()).data
         payload["recorded"] = InspectionSerializer(inspection).data
+        return Response(payload, status=201)
+
+    @action(detail=True, methods=["post"])
+    def repair(self, request, pk=None):
+        """Reparatur erfassen (MPF ``<G>_REPA``): was, wann, wo/Firma, Bemerkung; erledigt → wieder einsatzbereit."""
+        asset = self.get_object()
+        if not rights.may_inspect(request.user, asset):
+            raise PermissionDenied("Keine Berechtigung, für dieses Stück eine Reparatur zu erfassen.")
+        data = RepairSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        values = data.validated_data
+        if asset.status == Asset.Status.RETIRED:
+            raise ValidationError({"detail": "Ausgesonderte Stücke werden nicht mehr repariert."})
+        with transaction.atomic():
+            repair = AssetInspection.objects.create(
+                asset=asset,
+                kind=InspectionType.Kind.REPAIR,
+                code="REPA",
+                title=values["title"].strip()[:40],
+                date=values["date"],
+                result=AssetInspection.Result.PASSED if values["done"] else AssetInspection.Result.FAILED,
+                performed_by=inspector_sign(request.user),
+                place=values["place"].strip()[:60],
+                notes=values["notes"],
+                created_by=request.user,
+            )
+            if values["done"] and asset.status in (Asset.Status.DEFECT, Asset.Status.WORKSHOP):
+                asset.status = Asset.Status.READY
+                asset.save(update_fields=["status", "updated_at"])
+            from equipment.workshops import after_inspection
+
+            after_inspection(repair)
+        asset.refresh_from_db()
+        payload = AssetDetailSerializer(asset, context=self.get_serializer_context()).data
+        payload["recorded"] = InspectionSerializer(repair).data
         return Response(payload, status=201)
 
     @action(detail=False, methods=["post"], url_path="inspect-bulk")
