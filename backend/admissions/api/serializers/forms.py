@@ -25,6 +25,12 @@ class AdmissionFormSerializer(serializers.ModelSerializer):
     current_version = AdmissionFormVersionSummarySerializer(read_only=True)
     draft_issues = serializers.SerializerMethodField()
     has_unpublished_changes = serializers.SerializerMethodField()
+    application_count = serializers.SerializerMethodField()
+    voucher_count = serializers.SerializerMethodField()
+    # What the current user may do with this form; the frontend only hides, the server decides.
+    can_edit = serializers.SerializerMethodField()
+    can_publish = serializers.SerializerMethodField()
+    can_delete = serializers.SerializerMethodField()
 
     class Meta:
         model = AdmissionForm
@@ -44,6 +50,11 @@ class AdmissionFormSerializer(serializers.ModelSerializer):
             "draft_issues",
             "has_unpublished_changes",
             "current_version",
+            "application_count",
+            "voucher_count",
+            "can_edit",
+            "can_publish",
+            "can_delete",
             "from_template",
             "updated_at",
         ]
@@ -54,6 +65,38 @@ class AdmissionFormSerializer(serializers.ModelSerializer):
             "department": {"required": True, "allow_null": True},
             "public_departments": {"required": False},
         }
+
+    def _has_right(self, permission, department_id):
+        """The view's department rule, cached per list: rights depend only on the department."""
+        view = self.context.get("view")
+        request = self.context.get("request")
+        if view is None or request is None or not hasattr(view, "_has_right_in_department"):
+            return False
+        cache = self.context.setdefault("_department_rights", {})
+        key = (permission, department_id)
+        if key not in cache:
+            cache[key] = view._has_right_in_department(request.user, permission, department_id)
+        return cache[key]
+
+    def get_application_count(self, form):
+        annotated = getattr(form, "application_total", None)
+        return annotated if annotated is not None else form_service.application_count(form)
+
+    def get_voucher_count(self, form):
+        annotated = getattr(form, "voucher_total", None)
+        return annotated if annotated is not None else form.vouchers.count()
+
+    def get_can_edit(self, form):
+        return self._has_right("admissions.change_admissionform", form.department_id)
+
+    def get_can_publish(self, form):
+        return self._has_right("admissions.publish_admissionform", form.department_id)
+
+    def get_can_delete(self, form):
+        if self.get_application_count(form):
+            return False
+        # Same rule as the viewset: whoever may change the form may delete it while it is unused.
+        return self._has_right("admissions.change_admissionform", form.department_id)
 
     def get_draft_issues(self, form):
         return form_service.draft_issues(form)

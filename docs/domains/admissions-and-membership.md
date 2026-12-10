@@ -45,6 +45,13 @@ Both build on the privacy module (`privacy.ConsentRecord`, `privacy.ConsentKind`
 - `department=NULL` is an organisation form for every department (visible to all, changed only
   with the right organisation-wide). The voucher, or on a public link the applicant's choice among
   `public_departments`, decides where an application goes.
+- The API reports `can_edit`, `can_publish` and `can_delete` per form, computed for the form's own
+  department (`_has_right_in_department`). The builder follows these flags instead of the role
+  context of the department switcher, so a department role sees an organisation form read-only.
+- Deleting (`DELETE /admissions/forms/<id>/`, `admissions.services.forms.delete_form`) needs the
+  change right in the form's department and is refused once any version has an application; such a
+  form is deactivated (`is_active`) instead. Versions and vouchers go with the form. Standard roles
+  carry no `delete_*` right, so the change right decides.
 - `access`: `voucher` or `public`. Public forms get a `public_slug` (`/aufnahme/f/<slug>`); vouchers
   keep working for them.
 - Schema: pages → sections → elements. Element types: inputs (`text`, `textarea`, `number`, `date`, `email`,

@@ -4,6 +4,36 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+## [3.6.3] – 2026-12-10
+
+### Hinweise zum Update
+
+Keine Datenbankmigration, keine Änderung an Rollenvorlagen. Als root:
+
+```bash
+jfctl backup list
+jfctl update --version 3.6.3
+jfctl doctor
+```
+
+- Wer von einer Version vor 3.6.0 aktualisiert, beachtet zusätzlich die Hinweise zu 3.6.0 und 3.5.1.
+- Die Rechteprüfung für Aufnahmeformulare im Server war schon vorher korrekt: Änderungen ohne ausreichende Rechte wurden immer abgelehnt. Behoben ist die Darstellung in der Oberfläche.
+
+### Neu
+
+- **Aufnahmeformulare löschen (#44):** Formulare, mit denen noch niemand einen Antrag gestellt hat, lassen sich in der Liste, im Formular und unter „Zugang & Einstellungen“ löschen. Versionen und ausgegebene Voucher gehen mit; der Dialog nennt, wie viele Voucher ungültig werden. Formulare mit Anträgen bleiben erhalten und lassen sich über „Aktiv“ abschalten. Löschen darf, wer das Formular in seiner Abteilung ändern darf; Formulare der Organisation nur mit organisationsweitem Zugriff.
+
+### Behoben
+
+- **Aufnahmeformulare speichern (#44):** Mit einer Abteilungsrolle ließ sich ein Formular der ganzen Organisation scheinbar bearbeiten, jede Änderung wurde aber abgelehnt und blieb „ungespeichert“. Der Server meldet jetzt je Formular, was erlaubt ist; solche Formulare sind als „Nur lesbar“ gekennzeichnet und erklären, wer sie ändern darf. Die Liste zeigt, welche Abteilung im Switcher gewählt ist.
+- **Formularliste:** „ungespeicherte Änderungen am Entwurf“ hieß in Wahrheit „noch nicht veröffentlicht“ – der Entwurf speichert sich selbst. Die Liste sagt jetzt „Entwurf mit unveröffentlichten Änderungen“ und nennt die Zahl der Anträge.
+- **Builder am Handy:** Seite und Abschnitt entfernen fragen über einen eigenen Dialog statt über die Browser-Rückfrage, die manche In-App-Browser unterdrücken (dann passierte nichts). Speicherfehler und „Einstellungen gespeichert“ erscheinen als Meldung, die auch nach dem Scrollen sichtbar ist.
+- Beim Anlegen und in den Einstellungen bietet der Builder „Ganze Organisation“ nur noch Personen mit organisationsweitem Zugriff an.
+
+### Tests
+
+- Browser-Regression `forms` in `scripts/e2e/regressions.cjs`: am Handy mit Touch und abgelehnter Browser-Rückfrage, Abteilungsrolle, Organisationsformular nur lesbar, Abschnitt entfernen, Formular löschen, Formular mit Antrag bleibt.
+
 ## [3.6.2] – 2026-12-10
 
 ### Hinweise zum Update

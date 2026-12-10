@@ -4,6 +4,9 @@
  *    address, invite and accept again, sign in. (Username and e-mail used to stay blocked.)
  * 2. Servicebook: a member who is also in the team and recorded as staff no longer keeps a
  *    past service under "Anwesenheit offen".
+ * 3. Application forms (#44), on a phone: a department role sees an organisation form read-only
+ *    instead of losing its edits, removes a section through the app's own dialog, deletes an
+ *    unused form, and cannot delete a form with applications.
  *
  * Invitation mails stay in the demo's memory; the script mints the link for the open
  * invitation through manage.py shell. The invitation itself goes through the real API.
@@ -30,7 +33,7 @@ if (!['localhost', '127.0.0.1'].includes(new URL(base).hostname)) throw new Erro
 const login = JSON.parse(fs.readFileSync(path.join(demoDir, 'login.json'), 'utf8'));
 const run = Date.now().toString(36);
 const PASSWORD = 'Feuerwehr-Zugang-2026!';
-const scenarios = (process.env.JF_E2E_SCENARIOS || 'parent,servicebook').split(',');
+const scenarios = (process.env.JF_E2E_SCENARIOS || 'parent,servicebook,forms').split(',');
 
 /** Runs Python in the demo backend; the last output line is parsed as JSON. */
 function django(code) {
@@ -214,6 +217,88 @@ async function main() {
       await page.waitForTimeout(1500);
       assert.equal(await openSection.getByText(topic).count(), 0, 'Dienst hängt nicht mehr unter „offen“');
       step('Dienst verschwindet aus „Anwesenheit offen“');
+    }
+
+    // --- 3. application forms: read-only organisation form, delete ---------
+    if (scenarios.includes('forms')) {
+      const setup = django(`
+  import json
+  from django.contrib.auth.models import Group, Permission
+  from django.utils import timezone
+  from admissions.models import Application
+  from admissions.services import forms
+  from departments.models import Department, UserDepartmentRole
+  from privacy.models import LegalPage
+  from privacy.services import legal
+  for kind in LegalPage.Kind.values:
+      if legal.published(kind) is None:
+          page = legal.get_page(kind)
+          legal.save_draft(page, title=kind, body="<p>Demo</p>", user=None)
+          legal.publish(page, user=None)
+  department = Department.objects.order_by("pk").first()
+  own = forms.create_form(department=department, title="E2E Abteilung ${run}")
+  central = forms.create_form(department=None, title="E2E Organisation ${run}")
+  used = forms.create_form(department=department, title="E2E Mit Antrag ${run}")
+  Application.objects.create(form_version=forms.publish(used), department=department, answers={},
+      applicant_name="Mia E2E", submitted_at=timezone.now())
+  group = Group.objects.create(name="E2E Formulare ${run}")
+  # Exactly the standard "admission_editor" block of the department youth director.
+  from departments.role_catalog import PERMISSION_BLOCKS
+  names = [name.split(".") for name in PERMISSION_BLOCKS["admission_editor"]]
+  group.permissions.set([Permission.objects.get(content_type__app_label=app, codename=code) for app, code in names])
+  from users.models import CustomUser
+  user = CustomUser.objects.create_user("e2e.forms.${run}", password="${PASSWORD}", first_name="Fiona", last_name="Form")
+  UserDepartmentRole.objects.create(user=user, department=department).groups.add(group)
+  print(json.dumps({"own": own.pk, "central": central.pk, "used": used.pk, "username": user.username,
+      "sections": len(own.draft_schema["pages"][0]["sections"])}))`);
+
+      const phone = await browser.newContext({viewport: {width: 390, height: 844}, hasTouch: true, isMobile: true});
+      const mobile = await phone.newPage();
+      // Native confirm() must not be needed: refuse it like an in-app browser would.
+      mobile.on('dialog', dialog => dialog.dismiss());
+      await mobile.goto(base + '/login');
+      await mobile.fill('#username', setup.username);
+      await mobile.fill('#password', PASSWORD);
+      await mobile.getByRole('button', {name: 'Anmelden', exact: true}).click();
+      await mobile.waitForURL(url => !url.pathname.startsWith('/login'));
+      step('Anmeldung mit Abteilungsrolle am Handy');
+
+      await mobile.goto(`${base}/aufnahme/formulare/${setup.central}`);
+      await mobile.getByText('Dieses Formular gilt für die ganze Organisation').waitFor();
+      assert.equal(await mobile.getByRole('button', {name: 'Löschen', exact: true}).count(), 0, 'kein Löschen am Organisationsformular');
+      step('Organisationsformular ist für die Abteilungsrolle nur lesbar');
+
+      await mobile.goto(base + '/aufnahme/formulare');
+      await mobile.locator('li', {hasText: `E2E Organisation ${run}`}).getByText('Nur lesbar').waitFor();
+      await mobile.getByText('Abteilungs-Switcher').waitFor();
+      step('Liste: „Nur lesbar“ und Hinweis auf den Abteilungs-Switcher');
+
+      await mobile.goto(`${base}/aufnahme/formulare/${setup.own}`);
+      await mobile.getByRole('button', {name: /^Abschnitt .* entfernen$/}).first().tap();
+      const confirmDialog = mobile.getByRole('dialog');
+      await confirmDialog.getByRole('heading', {name: 'Abschnitt entfernen?'}).waitFor();
+      const autosave = mobile.waitForResponse(response =>
+        response.url().includes(`/admissions/forms/${setup.own}/`) && response.request().method() === 'PATCH');
+      await confirmDialog.getByRole('button', {name: 'Löschen'}).tap();
+      assert.equal((await autosave).status(), 200, 'Autosave nach dem Entfernen');
+      const saved = await mobile.evaluate(async id => (await fetch(`/api/v1/admissions/forms/${id}/`)).json(), setup.own);
+      assert.equal(saved.draft_schema.pages[0].sections.length, setup.sections - 1, 'Abschnitt ist gespeichert entfernt');
+      step('Abschnitt per eigenem Dialog entfernt und gespeichert');
+
+      await mobile.getByRole('button', {name: 'Löschen', exact: true}).tap();
+      await confirmDialog.getByRole('heading', {name: 'Formular löschen?'}).waitFor();
+      await confirmDialog.getByRole('button', {name: 'Löschen'}).tap();
+      await mobile.waitForURL(base + '/aufnahme/formulare');
+      const gone = await mobile.evaluate(async id => (await fetch(`/api/v1/admissions/forms/${id}/`)).status, setup.own);
+      assert.equal(gone, 404, 'Formular ist gelöscht');
+      step('Unbenutztes Formular am Handy gelöscht');
+
+      await mobile.goto(`${base}/aufnahme/formulare/${setup.used}`);
+      await mobile.getByRole('button', {name: /Zugang & Einstellungen/}).tap();
+      await mobile.getByText('lässt es sich nicht löschen').waitFor();
+      assert.equal(await mobile.getByRole('button', {name: /löschen/i}).count(), 0, 'kein Löschen bei Anträgen');
+      step('Formular mit Antrag lässt sich nicht löschen, Hinweis auf „Aktiv“');
+      await phone.close();
     }
   } finally {
     await browser.close();

@@ -123,6 +123,13 @@ export interface AdmissionForm {
   draft_issues: SchemaIssue[]
   has_unpublished_changes: boolean
   current_version: AdmissionFormVersionSummary | null
+  /** applications submitted on any version; a form with applications cannot be deleted */
+  application_count: number
+  voucher_count: number
+  /** what the current user may do; decided by the server for the form's own department */
+  can_edit: boolean
+  can_publish: boolean
+  can_delete: boolean
   updated_at: string
 }
 
