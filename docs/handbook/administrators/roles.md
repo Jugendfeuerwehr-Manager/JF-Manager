@@ -19,6 +19,10 @@ Wer keine Konten verwaltet, sieht nur den Reiter **Benutzer**: oben die eigenen 
 3. Kästchen setzen oder entfernen. Ein Klick auf den Namen einer Vorlage zeigt rechts, was diese Rolle erlaubt und in welchen Abteilungen die Person sie schon hat.
 4. Unten zeigt eine Leiste alle ungespeicherten Änderungen (`+` hinzu, `−` weg). **Speichern** prüft jede Änderung gegen den aktuellen Stand und übernimmt sie; **Verwerfen** setzt alles zurück. Hat sich zwischenzeitlich etwas geändert, bleibt die betroffene Änderung offen und wird gemeldet.
 
+![Rollentabelle einer Person mit Abteilungsspalten und einer ungespeicherten Änderung](../images/rights-roles.png)
+
+*Mira Brandt hat Ausbildungsplanung in zwei Abteilungen und Bibliotheksredaktion für die ganze Organisation. Neu angehakt, aber noch nicht gespeichert: Betreuer in Musterstadt-Mitte. Darunter steht, was die gewählte Rolle erlaubt.*
+
 Gestrichelte Kästchen kommen aus LDAP oder OIDC. Sie lassen sich hier nicht entfernen, sondern nur über das zugehörige Mapping oder den Anbieter. Leitungen sehen und vergeben nur Rollen, die für ihre Abteilungen freigegeben sind.
 
 ## Einzelrechte
@@ -29,15 +33,25 @@ Für Ausnahmen, die keine Rolle abdeckt, gibt es **Einzelrechte**. Ein Einzelrec
 2. Rechte wie in den Rollenvorlagen setzen. Ein Klick auf ein Recht erklärt rechts, was es erlaubt, was es nicht erlaubt, wo es wirkt und welches Recht es voraussetzt. Voraussetzungen werden automatisch mitgesetzt.
 3. **Speichern**. Einzelne Rechte lassen sich in der Liste auch direkt **Entfernen**.
 
+![Einzelrechte für eine Abteilung mit Erklärung des gewählten Rechts](../images/rights-individual.png)
+
+*Einzelrecht „Mitglieder · Ansehen“ nur in Musterstadt-Mitte. Rechts steht, was das Recht erlaubt, was nicht und wo es wirkt.*
+
 Einzelrechte vergibt nur, wer Rollen administrativ zuweist. Wer kein Superuser ist, kann nur Rechte weitergeben, die er selbst hat, und keine Verwaltungsrechte (Konten, Rollen, Einstellungen). Rollenzuweisungen lassen Einzelrechte unberührt.
 
 ## Was darf diese Person?
 
 Der Abschnitt **Was darf …?** setzt Rollen und Einzelrechte zusammen: je Recht eine Zeile mit kurzer Erklärung, je Abteilung eine Spalte mit der Quelle (Rollenname oder **Einzelrechte**). Ungespeicherte Rollenänderungen sind bereits eingerechnet. **Nur sensible** zeigt die Rechte auf besonders geschützte Daten, etwa Gesundheitsangaben. Bei Superusern steht ein Hinweis, dass sie unabhängig von Rollen alles dürfen.
 
+![Übersicht „Was darf Mira?“ mit Quellen je Abteilung](../images/rights-effective.png)
+
+*Gefiltert auf „Ansehen“: Jede Zeile nennt das Recht in Alltagssprache, jede Spalte die Rolle oder das Einzelrecht, aus dem es stammt.*
+
 ## Rollenvorlagen bearbeiten und anlegen
 
 Unter **Rollenvorlagen** stehen links die Standardvorlagen, eigene Vorlagen und archivierte Vorlagen.
+
+![Rollenvorlage Betreuer mit Name, Bereich, Beschreibung und Delegation](../images/role-templates.png)
 
 - **Neue Rollenvorlage**: Name, Beschreibung und Bereich (**je Abteilung** oder **für die ganze Organisation**) eintragen, Rechte setzen, speichern. Der Bereich ist danach fest.
 - **Kopieren** legt eine eigenständige Kopie mit denselben Rechten an, ohne Zuweisungen und ohne Freigabe.
@@ -45,6 +59,10 @@ Unter **Rollenvorlagen** stehen links die Standardvorlagen, eigene Vorlagen und 
 - **Archivieren** verhindert neue Zuweisungen; bestehende bleiben wirksam.
 
 Die Rechte stehen nach Bereichen (Mitglieder, Dienste und Ausbildung, Material, …) mit den Spalten Ansehen, Anlegen, Ändern, Löschen, **Weitere** (Sonderrechte wie Exportieren oder Gesundheit) und **Alle**. Rot markierte Objekte und Rechte betreffen sensible Daten. Die Suche, **Nur gesetzte** und **Systeminterne zeigen** helfen beim Finden. Ein Klick auf ein Recht erklärt es rechts.
+
+![Rechte einer Vorlage mit Erklärung des angeklickten Rechts](../images/role-templates-rights.png)
+
+*Haken für Ansehen, Anlegen, Ändern und Löschen, Sonderrechte wie „Gesundheit“ daneben. Rechts die Erklärung zu „Anwesenheit · Ansehen“.*
 
 Vor dem Speichern zeigt die Leiste unten alle Änderungen und wie viele Zuweisungen betroffen sind. Rechteänderungen wirken nach dem Speichern sofort für alle Personen mit dieser Rolle.
 

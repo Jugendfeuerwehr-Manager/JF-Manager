@@ -22,5 +22,11 @@
     "source_commit": "ef1b2aca99dcd2f63f232e51d0303da064569f2c",
     "script": "scripts/docs/capture-features.cjs",
     "scope": "Stocktaking, leave, DJF card, membership history, annual report, service with training session."
+  },
+  "rights": {
+    "captured_on": "2026-12-10",
+    "source_commit": "8ffd1cbdc9815b9ad46e5c33c544318acbe75e81",
+    "script": "scripts/docs/capture-rights.cjs",
+    "scope": "Benutzer & Rechte: role table, individual rights, effective rights, role template editor."
   }
 }

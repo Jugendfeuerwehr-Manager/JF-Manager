@@ -4,9 +4,22 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+## [3.7.0] – 2026-12-10
+
 ### Hinweise zum Update
 
-Eine Datenbankmigration (`departments.0007_personal_permission_set`) für Einzelrechte je Abteilung; `jfctl update` führt sie aus. Bestehende Rollen, Gruppen und Zuweisungen bleiben unverändert.
+Eine Datenbankmigration (`departments.0007_personal_permission_set`, Einzelrechte je Abteilung); `jfctl update` führt sie aus. Keine Änderung an Rollenvorlagen. Als root:
+
+```bash
+jfctl backup list
+jfctl update --version 3.7.0
+jfctl doctor
+```
+
+- Wer von einer Version vor 3.6.0 aktualisiert, beachtet zusätzlich die Hinweise zu 3.6.0 und 3.5.1.
+- Bestehende Rollen, Gruppen und Zuweisungen bleiben unverändert. Der Menüpunkt heißt jetzt **Benutzer & Rechte**; Lesezeichen auf `/roles` und `/role-templates` leiten dorthin weiter.
+- Der Reiter **Berechtigungsgruppen** entfällt. Rechte, die bisher direkt an einer technischen Gruppe gepflegt wurden, bleiben wirksam; geändert werden sie künftig über die zugehörige Rollenvorlage oder als Einzelrecht.
+- Den Rechtekatalog (Erklärungen zu jedem Recht) darf jede angemeldete Person lesen, damit „Was darf ich?“ auch ohne Verwaltungsrechte verständlich ist. Er enthält keine Personen- oder Abteilungsdaten.
 
 ### Neu
 
@@ -15,7 +28,8 @@ Eine Datenbankmigration (`departments.0007_personal_permission_set`) für Einzel
 - **Einzelrechte:** Zusätzlich zu den Rollen lassen sich einzelne Rechte vergeben, wahlweise nur in einer Abteilung oder in der ganzen Organisation. Wer kein Superuser ist, kann nur eigene, nicht-administrative Rechte weitergeben.
 - **Was darf diese Person?** Eine Übersicht setzt Rollen und Einzelrechte zusammen und zeigt je Recht und Abteilung, woher es kommt – inklusive ungespeicherter Änderungen. Jede Person sieht dort auch ihre eigenen Rechte.
 - **Jedes Recht erklärt:** Ein Rechtekatalog beschreibt jedes Recht in Alltagssprache: was es erlaubt, was nicht, was es voraussetzt und ob es sensible Daten betrifft. Der Rollenvorlagen-Editor und die Einzelrechte nutzen ihn; Voraussetzungen werden automatisch mitgesetzt.
-- **Rollenvorlagen-Editor überarbeitet:** gleiche Bedienung wie bisher (Bereiche aufklappen, Ansehen/Anlegen/Ändern/Löschen/Weitere/Alle), dazu Erklärung des gewählten Rechts, Zählung sensibler Rechte, Änderungsleiste mit Anzahl betroffener Zuweisungen sowie Kopieren, Auf Standard zurücksetzen und Archivieren an einer Stelle.
+- **Rollenvorlagen-Editor überarbeitet:** gleiche Bedienung wie bisher (Bereiche aufklappen, Ansehen/Anlegen/Ändern/Löschen/Weitere/Alle), dazu Erklärung des gewählten Rechts direkt neben der Tabelle, Zählung sensibler Rechte, Änderungsleiste mit Anzahl betroffener Zuweisungen sowie Kopieren, Auf Standard zurücksetzen und Archivieren an einer Stelle.
+- **Handbuch:** Das Kapitel „Rollen und Berechtigungen“ beschreibt die neue Seite mit aktuellen Bildern.
 
 ### Entfernt
 
