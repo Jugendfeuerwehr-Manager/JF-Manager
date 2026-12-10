@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { downloadMedia } from '@/utils/privateMedia'
-import PrivateMedia from '@/components/common/PrivateMedia.vue'
+import { openMediaFile } from '@/utils/openFile'
 import { computed, ref, watch, onMounted } from 'vue'
 import { useQualificationsStore } from '@/stores/qualifications'
 import { useMemberListsStore } from '@/stores/lists'
@@ -12,7 +12,6 @@ import InputText from 'primevue/inputtext'
 import Textarea from 'primevue/textarea'
 import FileUpload, { type FileUploadSelectEvent } from 'primevue/fileupload'
 import ProgressSpinner from 'primevue/progressspinner'
-import Image from '@/components/common/PrivateImage.vue'
 import { useToast } from 'primevue/usetoast'
 import { useConfirm } from 'primevue/useconfirm'
 import { getApiErrorMessage } from '@/utils/apiError'
@@ -37,8 +36,6 @@ const qualificationsStore = useQualificationsStore()
 const memberListsStore = useMemberListsStore()
 
 const showUploadDialog = ref(false)
-const showPreviewDialog = ref(false)
-const previewAttachment = ref<Attachment | null>(null)
 const isDragging = ref(false)
 const uploadForm = ref({
   name: '',
@@ -185,9 +182,10 @@ async function submitUpload() {
 }
 
 
+// Vorschau immer über die eine Dateivorschau der App (pdf.js), nicht über einen eigenen Dialog.
 function handlePreview(attachment: Attachment) {
-  previewAttachment.value = attachment
-  showPreviewDialog.value = true
+  const source = attachment.file_url || attachment.file || attachment.preview_url
+  if (source) void openMediaFile(source, attachment.name)
 }
 
 async function handleDownload(attachment: Attachment) {
@@ -443,40 +441,6 @@ function formatDate(dateString: string): string {
           icon="pi pi-upload"
           :loading="loadingAttachments"
           @click="submitUpload"
-        />
-      </div>
-    </div>
-  </Dialog>
-
-  <!-- Preview Dialog -->
-  <Dialog 
-    v-model:visible="showPreviewDialog" 
-    :header="previewAttachment?.name" 
-    :modal="true"
-    :style="{ width: '70vw' }"
-    :breakpoints="{ '960px': '90vw' }"
-  >
-    <div class="preview-content">
-      <Image 
-        v-if="previewAttachment && isImage(previewAttachment)"
-        :src="previewAttachment.preview_url || previewAttachment.file_url || previewAttachment.file"
-        alt="Preview"
-        width="100%"
-        preview
-      />
-      <PrivateMedia pdf
-        v-else-if="previewAttachment && isPDF(previewAttachment)"
-        :src="previewAttachment.file_url || previewAttachment.file"
-        width="100%"
-        height="600px"
-      ></PrivateMedia>
-      <div v-else class="no-preview">
-        <i class="pi pi-file"></i>
-        <p>Keine Vorschau verfügbar</p>
-        <Button 
-          label="Herunterladen" 
-          icon="pi pi-download" 
-          @click="handleDownload(previewAttachment!)"
         />
       </div>
     </div>

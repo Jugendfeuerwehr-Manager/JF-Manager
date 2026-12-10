@@ -1,5 +1,6 @@
 import { reactive } from 'vue'
 import apiClient from '@/api'
+import { mediaBlob } from '@/utils/privateMedia'
 
 /**
  * Datei aus der API (mit Anmeldung) in der Dateivorschau der App zeigen.
@@ -49,11 +50,23 @@ export function closeFileViewer(): void {
   Object.assign(fileViewer, { open: false, loading: false, error: '', name: '', url: '', kind: 'other' })
 }
 
-export async function openApiFile(path: string, _mime = 'application/pdf', name = 'Dokument'): Promise<void> {
+export function openApiFile(path: string, _mime = 'application/pdf', name = 'Dokument'): Promise<void> {
+  return show(name, async () => (await apiClient.get<Blob>(path, { responseType: 'blob' })).data)
+}
+
+/**
+ * Anhang über seine Medienadresse (``file_url``/``preview_url`` aus der API) in derselben Vorschau zeigen.
+ * Einzige Stelle der App für PDF-/Bild-Vorschauen – keine eigenen Dialoge oder iframes je Seite.
+ */
+export function openMediaFile(source: string, name = 'Dokument'): Promise<void> {
+  return show(name, () => mediaBlob(source))
+}
+
+async function show(name: string, load: () => Promise<Blob>): Promise<void> {
   closeFileViewer()
   Object.assign(fileViewer, { open: true, loading: true, name })
   try {
-    const { data } = await apiClient.get<Blob>(path, { responseType: 'blob' })
+    const data = await load()
     const { kind, type } = await sniff(data)
     if (!fileViewer.open) return
     fileViewer.url = URL.createObjectURL(new Blob([data], { type }))
