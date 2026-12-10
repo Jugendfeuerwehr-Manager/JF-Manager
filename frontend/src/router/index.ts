@@ -458,6 +458,12 @@ const router = createRouter({
           meta: { requiresPerm: 'equipment.view_asset', module: 'equipment' }
         },
         {
+          path: 'geraete/etiketten',
+          name: 'equipment-labels',
+          component: () => import('@/views/equipment/LabelsView.vue'),
+          meta: { requiresPerm: 'equipment.view_asset', module: 'equipment' }
+        },
+        {
           path: 'geraete/laufzettel',
           name: 'equipment-route-sheet',
           component: () => import('@/views/equipment/RouteSheetView.vue'),

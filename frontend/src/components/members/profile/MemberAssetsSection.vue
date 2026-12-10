@@ -14,6 +14,7 @@
       <Button v-if="canChange" label="Zurücknehmen" icon="pi pi-arrow-left" size="small" severity="contrast" outlined :loading="busy" @click="releasePicked" />
       <Button v-if="canChange" label="In die Werkstatt" icon="pi pi-wrench" size="small" severity="contrast" outlined :loading="busy" @click="toWorkshop" />
       <Button v-if="canInspect" label="Prüfung erfassen" icon="pi pi-check-square" size="small" severity="contrast" outlined @click="inspectOpen = true" />
+      <RouterLink :to="{ name: 'equipment-labels', query: { ids: picked.join(',') } }" class="p-button p-button-outlined p-button-contrast p-button-sm label-link"><i class="pi pi-qrcode" aria-hidden="true"></i> Etiketten</RouterLink>
       <Button label="Auswahl aufheben" size="small" text severity="secondary" class="bulkbar__clear" @click="picked = []" />
     </div>
 
@@ -73,6 +74,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { RouterLink } from 'vue-router'
 import Button from 'primevue/button'
 import Checkbox from 'primevue/checkbox'
 import Dialog from 'primevue/dialog'
@@ -244,6 +246,7 @@ onMounted(load)
 .bulkbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--jf-space-1); padding: var(--jf-space-1) var(--jf-space-1-5); border-radius: var(--jf-radius-lg); background: var(--jf-color-card); border: 1px solid var(--jf-color-primary); }
 .bulkbar__count { font-weight: var(--jf-weight-semibold); margin-right: var(--jf-space-1); font-size: var(--jf-text-sm); }
 .bulkbar__clear { margin-left: auto; }
+.label-link { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
 .set-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 2rem; padding: 0 var(--jf-space-1); border: 1px solid var(--jf-color-border); border-radius: 999px; background: var(--jf-color-ground); color: var(--jf-color-text); font: inherit; font-size: var(--jf-text-xs); cursor: pointer; white-space: nowrap; }
 .set-chip:focus-visible { outline: var(--jf-focus-ring); outline-offset: 2px; }
 .field { display: grid; gap: 4px; font-size: var(--jf-text-sm); font-weight: var(--jf-weight-semibold); }

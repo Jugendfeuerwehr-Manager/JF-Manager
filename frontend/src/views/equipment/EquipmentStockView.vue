@@ -34,6 +34,7 @@
         <Button v-if="canChange && canMasterData" label="Artikel …" icon="pi pi-tag" size="small" severity="contrast" outlined @click="articleOpen = true" />
         <Button v-if="canChange" label="Status …" size="small" severity="contrast" outlined @click="statusOpen = true" />
         <Button v-if="canInspect" label="Prüfung erfassen" icon="pi pi-check-square" size="small" severity="contrast" outlined @click="openBulkInspect" />
+        <RouterLink :to="{ name: 'equipment-labels', query: { ids: picked.join(',') } }" class="p-button p-button-outlined p-button-contrast p-button-sm label-link"><i class="pi pi-qrcode" aria-hidden="true"></i> Etiketten</RouterLink>
         <Button v-if="canChange" label="Aussondern …" size="small" severity="danger" outlined @click="retireOpen = true" />
         <Button label="Auswahl aufheben" size="small" text severity="secondary" class="bulkbar__clear" @click="picked = []" />
       </div>
@@ -133,7 +134,7 @@
           <Select v-model="storeRoom" :options="rooms" option-label="name" option-value="id" placeholder="Lagerplatz wählen" filter empty-message="Noch keine Lagerplätze angelegt" />
         </label>
         <p class="muted">Ausgaben an Personen und Verladungen auf Fahrzeuge werden dabei beendet.</p>
-        <RouterLink :to="{ name: 'equipment-rooms' }" class="text-link">Lagerplätze verwalten</RouterLink>
+        <RouterLink :to="{ name: 'inventory-locations' }" class="text-link">Lagerorte im Inventar pflegen</RouterLink>
         <div class="form__buttons">
           <Button label="Abbrechen" text severity="secondary" type="button" @click="storeOpen = false" />
           <Button :label="`${picked.length} einlagern`" type="submit" :disabled="!storeRoom" :loading="busy" />
@@ -617,6 +618,7 @@ onMounted(() => {
 .bulkbar { position: sticky; top: var(--jf-space-1); z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: var(--jf-space-1); padding: var(--jf-space-1) var(--jf-space-1-5); border-radius: var(--jf-radius-lg); background: var(--jf-color-card); border: 1px solid var(--jf-color-primary); }
 .bulkbar__count { font-weight: var(--jf-weight-semibold); margin-right: var(--jf-space-1); }
 .bulkbar__clear { margin-left: auto; }
+.label-link { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
 .table-wrap { overflow-x: auto; border: 1px solid var(--jf-color-border); border-radius: var(--jf-radius-lg); background: var(--jf-color-card); }
 .table { width: 100%; border-collapse: collapse; font-size: var(--jf-text-sm); }
 .table th { text-align: left; padding: var(--jf-space-1) var(--jf-space-1); font-size: var(--jf-text-xs); font-weight: var(--jf-weight-bold); letter-spacing: 0.04em; text-transform: uppercase; color: var(--jf-color-text-muted); border-bottom: 1px solid var(--jf-color-border); }

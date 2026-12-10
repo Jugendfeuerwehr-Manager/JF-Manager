@@ -55,8 +55,11 @@
         <p class="muted small">Erfasst wird bei jedem Stück, das diese Prüfart hat; Messwerte bitte einzeln am Stück.</p>
       </section>
 
-      <div v-if="canChange" class="foot">
-        <Button label="Set auflösen" text severity="danger" size="small" @click="dissolve" />
+      <div class="foot">
+        <RouterLink :to="{ name: 'equipment-labels', query: { ids: data.members.map((m) => m.id).join(','), ...(data.barcode ? { sets: String(data.id) } : {}) } }" class="p-button p-button-text p-button-secondary p-button-sm label-link">
+          <i class="pi pi-qrcode" aria-hidden="true"></i> Etiketten
+        </RouterLink>
+        <Button v-if="canChange" label="Set auflösen" text severity="danger" size="small" @click="dissolve" />
       </div>
     </div>
   </Dialog>
@@ -64,6 +67,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from 'vue'
+import { RouterLink } from 'vue-router'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
@@ -210,5 +214,6 @@ onMounted(load)
 .inspect { display: grid; gap: var(--jf-space-1); padding: var(--jf-space-1-5); border-radius: var(--jf-radius-md); background: var(--jf-color-ground); }
 .inspect h3 { margin: 0; font-size: var(--jf-text-base); }
 .buttons { display: flex; flex-wrap: wrap; gap: var(--jf-space-1); }
-.foot { display: flex; justify-content: flex-end; }
+.foot { display: flex; justify-content: space-between; align-items: center; }
+.label-link { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
 </style>

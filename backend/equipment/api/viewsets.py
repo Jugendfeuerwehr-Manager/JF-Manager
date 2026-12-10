@@ -152,6 +152,8 @@ class AssetViewSet(
             qs = qs.filter(member_id=params["member"])
         if params.get("vehicle"):
             qs = qs.filter(vehicle_id=params["vehicle"])
+        if params.get("ids"):  # z. B. Etiketten für die Auswahl
+            qs = qs.filter(pk__in=[int(i) for i in _csv_values(params["ids"]) if i.isdigit()])
         # Knoten des Bestandsbaums ("-" = leer bzw. ohne)
         for param, field in (("article", "article_id"), ("size", "size"), ("compartment", "compartment")):
             value = params.get(param)
