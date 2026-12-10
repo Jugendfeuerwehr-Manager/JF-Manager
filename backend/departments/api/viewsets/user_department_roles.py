@@ -26,10 +26,14 @@ class UserDepartmentRoleViewSet(viewsets.ModelViewSet):
         from rest_framework.exceptions import PermissionDenied
 
         from departments.assignment_sources import set_local_groups
-        from departments.models import RoleGrant
+        from departments.models import PersonalPermissionSet, RoleGrant
 
         if instance.user_id == self.request.user.pk:
             raise PermissionDenied("Eigene Rollenzuweisungen können nicht geändert werden.")
         set_local_groups(instance.user, instance.department_id, [])
-        if not RoleGrant.objects.filter(user=instance.user, department_id=instance.department_id).exists():
+        scope = {"user": instance.user, "department_id": instance.department_id}
+        if (
+            not RoleGrant.objects.filter(**scope).exists()
+            and not PersonalPermissionSet.objects.filter(**scope).exists()
+        ):
             instance.delete()
