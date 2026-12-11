@@ -4,6 +4,33 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+## [3.7.1] – 2026-12-11
+
+### Hinweise zum Update
+
+Keine Datenbankmigration, keine Änderung an Rollenvorlagen. Als root:
+
+```bash
+jfctl backup list
+jfctl update --version 3.7.1
+jfctl doctor
+```
+
+- Wer von einer Version vor 3.7.0 aktualisiert, beachtet zusätzlich die Hinweise zu 3.7.0 (und ggf. 3.6.0 und 3.5.1).
+- Wessen Push-Mitteilungen nach einem App-Neustart verschwunden waren, aktiviert sie einmal neu im Profil; danach bleiben sie erhalten.
+
+### Behoben
+
+- **Ausgetretene Mitglieder im Dienstbuch (#50):** Bei neu angelegten Diensten standen ausgetretene Mitglieder in der Anwesenheitserfassung und unter den erwarteten Personen. Wer vor dem Diensttag ausgetreten ist (oder ohne Austrittsdatum den Status „Ausgetreten“ bzw. „Übergetreten“ hat), erscheint dort nicht mehr. Bereits erfasste Anwesenheiten bleiben sichtbar; alte Dienste ändern sich nicht.
+- **Push-Mitteilungen nach App-Neustart (#51):** Wurde die App vom System beendet (vor allem unter iOS) oder lief die Sitzung ab, war das Push-Abo beim nächsten Start weg. Das Abo endet jetzt nur noch beim Abmelden. Meldet sich auf einem geteilten Gerät ein anderes Konto an, wird das Abo des vorherigen Kontos verworfen.
+- **Fehlermeldung beim Speichern (#49):** Antwortete der Server mit einer HTML-Fehlerseite, zeigte die Oberfläche einen leeren roten Balken. Jetzt erscheint ein lesbarer Text mit HTTP-Status (z. B. „Formular konnte nicht gespeichert werden (HTTP 500)“); Strukturfehler des Formular-Editors werden ebenfalls angezeigt. Die Ursache des Speicherfehlers in der betroffenen Installation ist damit noch nicht behoben.
+
+### Tests
+
+- Dienstbuch: Austritt vor, am und nach dem Diensttag, Status ohne Austrittsdatum, bereits erfasste Anwesenheit.
+- Push: Start mit noch ladender Sitzung, Abmelden, Sitzungsablauf, fremdes Abo auf geteiltem Gerät.
+- Fehlermeldungen: HTML-Antwort, leere Antwort, Strukturfehler, Netzwerkfehler.
+
 ## [3.7.0] – 2026-12-10
 
 ### Hinweise zum Update
