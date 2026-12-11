@@ -3,11 +3,13 @@
 from django.core.cache import cache
 from django.db import transaction
 from django.db.models import Q
+from django.utils import timezone
 from rest_framework import serializers
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 
 from members.models import Member
+from members.selectors import left_before
 from servicebook.models import Attendance, Service, StaffAttendance
 from users.people import ANONYMOUS_USERNAME, person_accounts
 
@@ -44,9 +46,16 @@ def roster_people(service, departments=None):
         staff = staff.filter(
             Q(department_roles__department_id=service.department_id) | Q(service_attendances__service=service)
         )
+    # Issue #50: members who had left by the service date drop out, unless already recorded.
+    recorded = Attendance.objects.filter(service=service).values("person_id")
+    members = members.exclude(left_before(service_day(service)) & ~Q(pk__in=recorded))
     return members.distinct().order_by("lastname", "name"), staff.distinct().order_by(
         "last_name", "first_name", "username"
     )
+
+
+def service_day(service):
+    return timezone.localdate(service.start)
 
 
 def board_response(service, departments=None):

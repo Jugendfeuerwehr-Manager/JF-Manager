@@ -6,6 +6,7 @@ from django.utils import timezone
 from rest_framework import serializers
 
 from members.models import Member
+from members.selectors import left_before
 from participation import service as participation_service
 from participation.models import Registration
 from participation.staff_views import can_read_notes, display_state
@@ -13,7 +14,7 @@ from participation.views import MAX_TARGET, target_members
 from servicebook.models import Attendance, StaffAttendance
 
 from ..linked_people import CountedAsOther, staff_for_members
-from .attendance_board import set_attendance
+from .attendance_board import service_day, set_attendance
 
 ATTENDING = ("expected", "registered", "assigned")
 OVERVIEW_UPCOMING_DAYS = 14
@@ -43,8 +44,16 @@ def build_people(service, user=None):
                 "cancellation_closes_at": due.cancellation_closes_at,
             },
         }
-        target = target_members(session)
-        for member in list(target)[:MAX_TARGET] if target is not None else []:
+        target = list(target_members(session) or [])[:MAX_TARGET]
+        # Issue #50: members who had left by the service date are not expected any more.
+        gone = set(
+            Member.objects.filter(left_before(service_day(service)), pk__in=[m.pk for m in target]).values_list(
+                "pk", flat=True
+            )
+        )
+        for member in target:
+            if member.pk in gone:
+                continue
             members[member.pk] = member
             in_target.add(member.pk)
         registrations = {r.member_id: r for r in Registration.objects.filter(session=session)}
