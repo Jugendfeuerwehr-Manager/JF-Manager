@@ -109,6 +109,14 @@ class RegistrationsTests(RegistrationsBase):
         self.assertEqual(ole["source"], "staff")
         self.assertTrue(ole["in_target"])
 
+    def test_member_who_left_before_the_service_is_not_expected(self):
+        # Issue #50
+        self.ole.left_at = timezone.localdate() - timedelta(days=1)
+        self.ole.save(update_fields=["left_at"])
+        body = self.api(self.planner).get(self.reg_url).json()
+        self.assertNotIn(self.ole.pk, [p["member_id"] for p in body["people"]])
+        self.assertEqual(body["counts"]["expected"], 2)
+
     def test_reason_note_only_for_responsible_staff(self):
         self.cancel(self.ole, "Grippe")
         ole = lambda body: next(p for p in body["people"] if p["member_id"] == self.ole.pk)  # noqa: E731
