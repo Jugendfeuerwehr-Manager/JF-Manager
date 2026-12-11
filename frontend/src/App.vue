@@ -6,12 +6,15 @@ import ConfirmDialog from 'primevue/confirmdialog'
 import { useAppSettings } from '@/composables/useAppSettings'
 
 import { useAuthStore } from '@/stores/auth'
-import { disableDevicePush } from '@/utils/pwa'
+import { discardForeignDevicePush } from '@/utils/pwa'
 import StepUpDialog from '@/components/security/StepUpDialog.vue'
 
 const auth = useAuthStore()
-watch(() => auth.isAuthenticated, (authenticated) => {
-  if (!authenticated) void disableDevicePush().catch(() => {})
+// The subscription outlives app restarts and expired sessions (#51); only an
+// explicit logout ends it. Another account signing in here drops the old one.
+watch(() => auth.user?.id, (userId) => {
+  if (userId === undefined) return
+  void discardForeignDevicePush(userId).catch(() => {})
 }, { immediate: true })
 
 const { websiteTitle, setDocumentTitle } = useAppSettings()
