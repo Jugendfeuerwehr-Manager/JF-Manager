@@ -9,25 +9,44 @@
 
 type ApiErrorShape = {
   response?: {
-    data?: {
-      detail?: string
-      [key: string]: unknown
-    }
+    status?: number
+    data?: unknown
   }
   message?: string
 }
 
+function readableText(value: unknown): string | null {
+  if (typeof value !== 'string') return null
+  return value.trim() ? value : null
+}
+
+/** First message of a DRF field error: a string, a list of strings or a list of `{path, message}`. */
+function fieldMessage(value: unknown): string | null {
+  const text = readableText(value)
+  if (text) return text
+  if (!Array.isArray(value) || !value.length) return null
+  const first: unknown = value[0]
+  if (first && typeof first === 'object' && 'message' in first) return readableText(first.message)
+  return readableText(first)
+}
+
 export function getApiErrorMessage(error: unknown, fallback: string): string {
   const e = error as ApiErrorShape
-  const data = e.response?.data
-  if (data?.detail) return data.detail
-  if (data) {
-    for (const value of Object.values(data)) {
-      if (typeof value === 'string') return value
-      if (Array.isArray(value) && typeof value[0] === 'string') return value[0]
-    }
+  const response = e.response
+  if (!response) return readableText(e.message) ?? fallback
+  const data = response.data
+  // HTML error pages (Django's 500 page, proxy errors) carry no message for people.
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    return response.status ? `${fallback} (HTTP ${response.status})` : fallback
   }
-  return e.message ?? fallback
+  const record = data as Record<string, unknown>
+  const detail = readableText(record.detail)
+  if (detail) return detail
+  for (const value of Object.values(record)) {
+    const message = fieldMessage(value)
+    if (message) return message
+  }
+  return fallback
 }
 
 export type ApiErrorKind = 'forbidden' | 'unauthorized' | 'not_found' | 'conflict' | 'validation' | 'network' | 'server'
