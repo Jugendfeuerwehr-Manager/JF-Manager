@@ -405,19 +405,38 @@ export interface WorkshopBoard {
 export interface VehicleLogEntry {
   id: number
   vehicle: number
-  kind: 'trip' | 'fuel' | 'hours'
+  kind: VehicleLogKind
   kind_display: string
   date: string
+  time_from: string | null
+  time_to: string | null
+  /** Anlass (Fahrt), Bezeichnung (Betriebsstunden) bzw. der Mangel */
   purpose: string
+  /** Kategorie bzw. Mangelart */
+  category: string
+  /** Fahrer/in bzw. wer den Mangel gemeldet hat */
   driver: string
+  origin: string
+  destination: string
   km_start: number | null
   km_end: number | null
   liters: string | null
   cost: string | null
+  fuel_type: string
+  place: string
+  receipt: string
+  hours_start: string | null
   hours: string | null
+  responsible: string
+  due_date: string | null
+  urgent: boolean
+  state_text: string
+  resolved: boolean
   notes: string
   created_at: string
+  updated_at: string
 }
+export type VehicleLogKind = 'trip' | 'fuel' | 'hours' | 'defect'
 
 /** Lagerplatz (Stammdaten); am Stück steht der Name als Standort. */
 /** Lagerplatz = Lagerort der Inventarverwaltung; ``name`` ist die Bezeichnung am Stück (MPF-Standort, max. 30). */

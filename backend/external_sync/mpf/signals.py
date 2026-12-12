@@ -70,6 +70,10 @@ def _in_scope(job, object_type, obj, external_id):
         return inspection_type_in_scope(job, obj)
     if object_type == ObjectType.VALUE_LIST:
         return True
+    if object_type == ObjectType.VEHICLE_LOG:
+        from .vehicle_log import vehicle_log_in_scope
+
+        return vehicle_log_in_scope(job, obj)
     if object_type == ObjectType.QUALIFICATION_TYPE:
         from .records import qualification_type_in_scope
 
@@ -253,11 +257,14 @@ post_delete.connect(_attachment_deleted, sender=Attachment, dispatch_uid="mpf_de
 
 def _connect_equipment():
     """Geräte & PSA: Ausgabe/Rücknahme und Pflege im JF Manager → MPF (Phase D)."""
-    from equipment.models import Asset, AssetInspection
+    from equipment.models import Asset, AssetInspection, VehicleLogEntry
 
     post_save.connect(_model_saved, sender=Asset, dispatch_uid="mpf_save_Asset")
     # Prüfung erfassen (Phase F): Ergebnis und Messwerte → <G>_PRUEF
     post_save.connect(_model_saved, sender=AssetInspection, dispatch_uid="mpf_save_AssetInspection")
+    # Fahrten, Tanken, Betriebsstunden, Mängel (Punkt 3) → FZG_FAHRT/TANK/BETRIEB/MANGEL; Löschen auch
+    post_save.connect(_model_saved, sender=VehicleLogEntry, dispatch_uid="mpf_save_VehicleLogEntry")
+    post_delete.connect(_model_deleted, sender=VehicleLogEntry, dispatch_uid="mpf_delete_VehicleLogEntry")
 
 
 _connect_equipment()

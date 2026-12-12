@@ -476,28 +476,51 @@ class WorkOrder(models.Model):
 
 
 class VehicleLogEntry(models.Model):
-    """Fahrtenbuch, Tankbuch und Betriebsstunden eines Fahrzeugs."""
+    """Fahrtenbuch, Tankbuch, Betriebsstunden und Mängel eines Fahrzeugs.
+
+    In MPF je Art eine Tabelle: ``FZG_FAHRT``, ``FZG_TANK``, ``FZG_BETRIEB``, ``FZG_MANGEL`` (beidseitig abgeglichen).
+    Felder gelten je nach Art: ``purpose`` ist Anlass (Fahrt), Bezeichnung (Betriebsstunden) bzw. der Mangel selbst;
+    ``driver`` ist Fahrer/in bzw. wer den Mangel gemeldet hat; ``category`` ist Kategorie bzw. Mangelart.
+    """
 
     class Kind(models.TextChoices):
         TRIP = "trip", "Fahrt"
         FUEL = "fuel", "Tanken"
         HOURS = "hours", "Betriebsstunden"
+        DEFECT = "defect", "Mangel"
 
     vehicle = models.ForeignKey(Asset, on_delete=models.CASCADE, related_name="vehicle_log", verbose_name="Fahrzeug")
     kind = models.CharField(max_length=10, choices=Kind.choices, verbose_name="Art")
     date = models.DateField(verbose_name="Datum")
-    purpose = models.CharField(max_length=120, blank=True, default="", verbose_name="Anlass")
-    driver = models.CharField(max_length=80, blank=True, default="", verbose_name="Fahrer/in")
+    time_from = models.TimeField(null=True, blank=True, verbose_name="Uhrzeit von")
+    time_to = models.TimeField(null=True, blank=True, verbose_name="Uhrzeit bis")
+    purpose = models.CharField(max_length=120, blank=True, default="", verbose_name="Anlass / Bezeichnung")
+    category = models.CharField(max_length=60, blank=True, default="", verbose_name="Kategorie / Mangelart")
+    driver = models.CharField(max_length=80, blank=True, default="", verbose_name="Fahrer/in bzw. gemeldet von")
+    origin = models.CharField(max_length=50, blank=True, default="", verbose_name="Start")
+    destination = models.CharField(max_length=50, blank=True, default="", verbose_name="Ziel")
     km_start = models.PositiveIntegerField(null=True, blank=True, verbose_name="km Beginn")
-    km_end = models.PositiveIntegerField(null=True, blank=True, verbose_name="km Ende")
+    km_end = models.PositiveIntegerField(null=True, blank=True, verbose_name="km Ende / km-Stand")
     liters = models.DecimalField(max_digits=7, decimal_places=2, null=True, blank=True, verbose_name="Liter")
     cost = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True, verbose_name="Kosten (EUR)")
+    fuel_type = models.CharField(max_length=25, blank=True, default="", verbose_name="Kraftstoff")
+    place = models.CharField(max_length=60, blank=True, default="", verbose_name="Tankstelle")
+    receipt = models.CharField(max_length=15, blank=True, default="", verbose_name="Beleg-Nr.")
+    hours_start = models.DecimalField(
+        max_digits=8, decimal_places=1, null=True, blank=True, verbose_name="Betriebsstunden Beginn"
+    )
     hours = models.DecimalField(max_digits=8, decimal_places=1, null=True, blank=True, verbose_name="Betriebsstunden")
-    notes = models.CharField(max_length=200, blank=True, default="", verbose_name="Bemerkung")
+    responsible = models.CharField(max_length=30, blank=True, default="", verbose_name="Zuständig")
+    due_date = models.DateField(null=True, blank=True, verbose_name="Erledigen bis")
+    urgent = models.BooleanField(default=False, verbose_name="Dringend")
+    state_text = models.CharField(max_length=30, blank=True, default="", verbose_name="Bearbeitungsstand")
+    resolved = models.BooleanField(default=False, verbose_name="Behoben")
+    notes = models.TextField(blank=True, default="", verbose_name="Bemerkung / Erläuterung")
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
     )
     created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         verbose_name = "Fahrzeug-Logbucheintrag"

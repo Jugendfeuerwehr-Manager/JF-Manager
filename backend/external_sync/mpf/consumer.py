@@ -93,6 +93,10 @@ def _handle_request(device, action, payload):
         return apply_assets(job, payload.get("items") or [])
     if action == "asset_inspections":
         return apply_inspections(job, payload.get("items") or [])
+    if action == "vehicle_log":
+        from .vehicle_log import apply_vehicle_log
+
+        return apply_vehicle_log(job, payload.get("items") or [])
     if action == "member_events":
         return apply_member_events(job, payload.get("items") or [])
     if action == "accounts":
@@ -112,6 +116,10 @@ def _handle_request(device, action, payload):
             from .catalogs import delete_value
 
             return delete_value(job, payload["external_id"])
+        if payload["object_type"] == "vehicle_log":
+            from .vehicle_log import delete_vehicle_log
+
+            return delete_vehicle_log(job, payload["external_id"])
         if payload["object_type"] in HISTORY_TYPES:
             return delete_history(job, payload["external_id"])
         if payload["object_type"] in EQUIPMENT_TYPES:

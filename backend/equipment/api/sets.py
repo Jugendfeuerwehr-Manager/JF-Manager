@@ -188,7 +188,9 @@ class SetViewSet(viewsets.ModelViewSet):
             old.save()
             if status in (Asset.Status.WORKSHOP, Asset.Status.DEFECT):
                 # Ausgetauscht wegen Mangel/Prüfung: landet direkt in der Annahme der zuständigen Werkstatt
-                open_order(old, source=WorkOrder.Source.RETURN, title=f"Aus Set „{bundle.name}“ getauscht", user=request.user)
+                open_order(
+                    old, source=WorkOrder.Source.RETURN, title=f"Aus Set „{bundle.name}“ getauscht", user=request.user
+                )
         recompute([old.pk, new.pk])
         bundle.refresh_from_db()
         return Response(SetSerializer(bundle, context=self.get_serializer_context()).data)

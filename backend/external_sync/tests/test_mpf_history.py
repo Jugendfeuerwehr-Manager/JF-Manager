@@ -284,7 +284,9 @@ class RecordOutboxTests(TestCase):
         self.assertEqual(renamed.external_id, "PAR_WETTK:w1")
         self.assertEqual(renamed.payload["fields"]["catalog"], "PAR_WETTK")
         self.assertEqual(created.external_id, "")
-        self.assertEqual(created.payload["fields"], {"catalog": "PAR_LEHRG", "name": "Sprechfunk", "validity_months": 24})
+        self.assertEqual(
+            created.payload["fields"], {"catalog": "PAR_LEHRG", "name": "Sprechfunk", "validity_months": 24}
+        )
         device = type("Device", (), {"job": self.job, "accepts_writes": True})()
         result = _handle_request(
             device,

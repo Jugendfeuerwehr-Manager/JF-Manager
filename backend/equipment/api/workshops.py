@@ -310,16 +310,32 @@ class VehicleLogSerializer(serializers.ModelSerializer):
             "kind",
             "kind_display",
             "date",
+            "time_from",
+            "time_to",
             "purpose",
+            "category",
             "driver",
+            "origin",
+            "destination",
             "km_start",
             "km_end",
             "liters",
             "cost",
+            "fuel_type",
+            "place",
+            "receipt",
+            "hours_start",
             "hours",
+            "responsible",
+            "due_date",
+            "urgent",
+            "state_text",
+            "resolved",
             "notes",
             "created_at",
+            "updated_at",
         ]
+        read_only_fields = ["created_at", "updated_at"]
 
     def validate(self, attrs):
         vehicle = attrs.get("vehicle") or getattr(self.instance, "vehicle", None)
@@ -328,15 +344,29 @@ class VehicleLogSerializer(serializers.ModelSerializer):
         start, end = attrs.get("km_start"), attrs.get("km_end")
         if start is not None and end is not None and end < start:
             raise serializers.ValidationError({"km_end": "Der Endstand liegt unter dem Anfangsstand."})
-        if attrs.get("kind") == VehicleLogEntry.Kind.FUEL and not attrs.get("liters"):
+        kind = attrs.get("kind") or getattr(self.instance, "kind", None)
+        liters = attrs["liters"] if "liters" in attrs else getattr(self.instance, "liters", None)
+        if kind == VehicleLogEntry.Kind.FUEL and not liters:
             raise serializers.ValidationError({"liters": "Bitte die getankten Liter angeben."})
+        purpose = attrs["purpose"] if "purpose" in attrs else getattr(self.instance, "purpose", "")
+        if kind == VehicleLogEntry.Kind.DEFECT and not (purpose or "").strip():
+            raise serializers.ValidationError({"purpose": "Bitte den Mangel kurz beschreiben."})
+        h_start = attrs["hours_start"] if "hours_start" in attrs else getattr(self.instance, "hours_start", None)
+        h_end = attrs["hours"] if "hours" in attrs else getattr(self.instance, "hours", None)
+        if h_start is not None and h_end is not None and h_end < h_start:
+            raise serializers.ValidationError({"hours": "Der Endstand liegt unter dem Anfangsstand."})
         return attrs
 
 
 class VehicleLogViewSet(
-    mixins.ListModelMixin, mixins.CreateModelMixin, mixins.DestroyModelMixin, viewsets.GenericViewSet
+    mixins.ListModelMixin,
+    mixins.CreateModelMixin,
+    mixins.UpdateModelMixin,
+    mixins.DestroyModelMixin,
+    viewsets.GenericViewSet,
 ):
-    """Fahrten- und Tankbuch; eintragen darf, wer das Fahrzeug sieht (Fahrer/innen), löschen nur mit Änderungsrecht."""
+    """Fahrten, Tanken, Betriebsstunden und Mängel; eintragen darf, wer das Fahrzeug sieht (Fahrer/innen).
+    Ändern: eigene Einträge oder mit Änderungsrecht am Fahrzeug; löschen nur mit Änderungsrecht."""
 
     permission_classes = [IsAuthenticated]
     serializer_class = VehicleLogSerializer
@@ -353,6 +383,15 @@ class VehicleLogViewSet(
         if not rights.filter_visible(Asset.objects.filter(pk=vehicle.pk), self.request.user).exists():
             raise PermissionDenied("Keine Berechtigung für dieses Fahrzeug.")
         serializer.save(created_by=self.request.user)
+
+    def perform_update(self, serializer):
+        entry = serializer.instance
+        if entry.created_by_id != self.request.user.pk and not rights.may_change(self.request.user, entry.vehicle):
+            raise PermissionDenied("Nur eigene Einträge oder mit Änderungsrecht am Fahrzeug.")
+        vehicle = serializer.validated_data.get("vehicle")
+        if vehicle is not None and vehicle.pk != entry.vehicle_id:
+            raise PermissionDenied("Das Fahrzeug eines Eintrags lässt sich nicht ändern.")
+        serializer.save()
 
     def perform_destroy(self, instance):
         if not rights.may_change(self.request.user, instance.vehicle):

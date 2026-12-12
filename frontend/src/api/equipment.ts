@@ -87,6 +87,7 @@ export const equipmentApi = {
   deleteOrder: (id: number) => apiClient.delete(`/equipment/work-orders/${id}/`),
   vehicleLog: (vehicle: number) => apiClient.get<VehicleLogEntry[]>('/equipment/vehicle-log/', { params: { vehicle } }),
   addVehicleLog: (entry: Partial<VehicleLogEntry>) => apiClient.post<VehicleLogEntry>('/equipment/vehicle-log/', entry),
+  updateVehicleLog: (id: number, entry: Partial<VehicleLogEntry>) => apiClient.patch<VehicleLogEntry>(`/equipment/vehicle-log/${id}/`, entry),
   deleteVehicleLog: (id: number) => apiClient.delete(`/equipment/vehicle-log/${id}/`),
   tree: (mode: TreeMode) => apiClient.get<TreeNode[]>('/equipment/assets/tree/', { params: { mode } }),
   articles: (group?: string) => apiClient.get<Article[]>('/equipment/articles/', { params: group ? { group } : {} }),
