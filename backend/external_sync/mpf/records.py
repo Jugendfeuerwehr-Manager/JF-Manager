@@ -75,6 +75,7 @@ def serialize_qualification_type(qualification_type, job):
         "fields": {
             "catalog": catalog,
             "name": qualification_type.name,
+            "short_name": qualification_type.short_name,
             "validity_months": qualification_type.validity_period if qualification_type.expires else None,
         },
     }

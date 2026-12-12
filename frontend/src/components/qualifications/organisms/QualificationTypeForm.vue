@@ -28,6 +28,7 @@ const qualificationsStore = useQualificationsStore()
 // Form state
 const formData = ref<QualificationTypeCreate>({
   name: '',
+  short_name: '',
   expires: false,
   validity_period: null,
   description: '',
@@ -45,6 +46,7 @@ onMounted(async () => {
   if (props.initialData) {
     formData.value = {
       name: props.initialData.name,
+      short_name: props.initialData.short_name ?? '',
       expires: props.initialData.expires,
       validity_period: props.initialData.validity_period,
       description: props.initialData.description || '',
@@ -57,6 +59,7 @@ onMounted(async () => {
     if (type) {
       formData.value = {
         name: type.name,
+        short_name: type.short_name ?? '',
         expires: type.expires,
         validity_period: type.validity_period,
         description: type.description || '',
@@ -125,6 +128,23 @@ const handleCancel = () => {
             :disabled="loading"
             class="w-full"
           />
+        </div>
+
+        <!-- Kürzel (MPF-Katalog) -->
+        <div class="flex flex-column gap-2">
+          <label for="short_name" class="font-semibold">Kürzel</label>
+          <InputText
+            id="short_name"
+            v-model="formData.short_name"
+            maxlength="10"
+            placeholder="leer = wird erzeugt"
+            :disabled="loading"
+            class="w-full"
+            aria-describedby="short_name-help"
+          />
+          <small id="short_name-help" class="text-color-secondary">
+            Kürzel im MPF-Katalog (max. 10 Zeichen). Ändern stellt dort auch die Einträge der Personen um; ein schon vergebenes Kürzel wird nicht übernommen.
+          </small>
         </div>
 
         <!-- Expires -->

@@ -18,6 +18,8 @@ export const QUALIFICATION_CATEGORY_LABELS: Record<QualificationCategory, string
 export interface QualificationType {
   id: number
   name: string
+  /** Kürzel im MPF-Katalog (leer = erzeugt) */
+  short_name?: string
   category?: QualificationCategory
   expires: boolean
   validity_period: number | null
@@ -154,6 +156,7 @@ export interface SpecialTaskUpdate {
 
 export interface QualificationTypeCreate {
   name: string
+  short_name?: string
   expires: boolean
   validity_period?: number | null
   description?: string
@@ -163,6 +166,7 @@ export interface QualificationTypeCreate {
 
 export interface QualificationTypeUpdate {
   name?: string
+  short_name?: string
   expires?: boolean
   validity_period?: number | null
   description?: string

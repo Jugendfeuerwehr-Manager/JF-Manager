@@ -23,6 +23,13 @@ class QualificationType(models.Model):
         OTHER = "other", "Sonstige"
 
     name = models.CharField(max_length=200, verbose_name="Name", help_text="z.B. 'Grundlehrgang', 'Sprechfunk'")
+    short_name = models.CharField(
+        max_length=10,
+        blank=True,
+        default="",
+        verbose_name="Kürzel",
+        help_text="Kürzel im MPF-Katalog (max. 10 Zeichen); leer = wird beim Anlegen erzeugt",
+    )
     category = models.CharField(
         max_length=10,
         choices=Category.choices,

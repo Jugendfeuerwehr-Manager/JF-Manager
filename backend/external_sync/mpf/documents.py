@@ -68,6 +68,8 @@ def apply_qualification_type(job, external_id, fields):
             obj.description = str(fields.get("description") or "")
         if fields.get("category") in QualificationType.Category.values:
             obj.category = fields["category"]
+        if "short_name" in fields:
+            obj.short_name = str(fields.get("short_name") or "").strip()[:10]
         obj.save()
         if binding is None:
             _bind(job, ObjectType.QUALIFICATION_TYPE, external_id, obj, name)

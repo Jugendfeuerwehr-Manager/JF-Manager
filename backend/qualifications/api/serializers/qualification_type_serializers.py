@@ -23,6 +23,7 @@ class QualificationTypeSerializer(serializers.ModelSerializer):
         fields = [
             "id",
             "name",
+            "short_name",
             "category",
             "expires",
             "validity_period",
@@ -34,6 +35,9 @@ class QualificationTypeSerializer(serializers.ModelSerializer):
 
     def get_includes_detail(self, obj) -> list[dict]:
         return [{"id": t.pk, "name": t.name} for t in sorted(obj.includes.all(), key=lambda t: t.name)]
+
+    def validate_short_name(self, value):
+        return (value or "").strip()[:10]
 
     def validate_includes(self, value):
         own_id = self.instance.pk if self.instance else None
@@ -51,4 +55,4 @@ class QualificationTypeListSerializer(QualificationTypeSerializer):
 
     class Meta:
         model = QualificationType
-        fields = ["id", "name", "category", "expires", "is_medical", "includes", "includes_detail"]
+        fields = ["id", "name", "short_name", "category", "expires", "is_medical", "includes", "includes_detail"]
