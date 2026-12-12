@@ -385,6 +385,12 @@ const router = createRouter({
               meta: { requiresPerm: 'equipment.view_asset' }
             },
             {
+              path: 'sets',
+              name: 'equipment-sets',
+              component: () => import('@/views/equipment/SetsView.vue'),
+              meta: { requiresPerm: 'equipment.view_asset' }
+            },
+            {
               path: 'pruefungen',
               name: 'equipment-due',
               component: () => import('@/views/equipment/DueListView.vue'),

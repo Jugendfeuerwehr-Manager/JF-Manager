@@ -22,6 +22,30 @@
         </li>
       </ul>
 
+      <form v-if="canChange && !swapOut" class="row" @submit.prevent="addMember">
+        <label class="field"><span>Stück hinzufügen (scannen oder Nummer)</span>
+          <InputText v-model="addCode" autocomplete="off" placeholder="z. B. GSO-0012" />
+        </label>
+        <Button type="submit" label="Hinzufügen" icon="pi pi-plus" size="small" severity="secondary" :disabled="!addCode.trim()" :loading="busy" />
+      </form>
+
+      <section v-if="canChange" class="carrier" aria-labelledby="set-carrier-title">
+        <h3 id="set-carrier-title">Träger</h3>
+        <p v-if="carrier" class="muted">Ausgegeben an <strong>{{ carrier }}</strong></p>
+        <p v-else class="muted">Nicht ausgegeben.</p>
+        <div class="row">
+          <template v-if="carrier">
+            <Button label="Ganzes Set zurücknehmen" icon="pi pi-arrow-left" size="small" severity="secondary" :loading="busy" @click="releaseAll" />
+          </template>
+          <form v-else-if="canPickMember" class="row grow" @submit.prevent="assignAll">
+            <label class="field"><span>Ausgeben an</span>
+              <AutoComplete v-model="person" :suggestions="suggestions" option-label="full_name" placeholder="Name eingeben" force-selection :delay="250" @complete="searchMembers" />
+            </label>
+            <Button type="submit" label="Ausgeben" icon="pi pi-arrow-right" size="small" :disabled="!person || typeof person !== 'object'" :loading="busy" />
+          </form>
+        </div>
+      </section>
+
       <form v-if="swapOut" class="swap" aria-labelledby="set-swap-title" @submit.prevent="swap">
         <h3 id="set-swap-title">{{ swapOutName }} tauschen</h3>
         <label class="field"><span>Ersatzstück (scannen oder Nummer, z. B. GSO-0012)</span>
@@ -68,6 +92,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
+import AutoComplete from 'primevue/autocomplete'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
@@ -77,6 +102,7 @@ import { useToast } from 'primevue/usetoast'
 import StateView, { stateForError, type StateKind } from '@/components/common/StateView.vue'
 import DueBadge from '@/components/equipment/DueBadge.vue'
 import { equipmentApi } from '@/api/equipment'
+import { membersApi } from '@/api/members'
 import { useAuthStore } from '@/stores/auth'
 import type { AssetSetData } from '@/types/equipment'
 import { classifyApiError, getApiErrorMessage } from '@/utils/apiError'
@@ -160,6 +186,56 @@ async function swap() {
   }
 }
 
+const addCode = ref('')
+async function addMember() {
+  if (!addCode.value.trim()) return
+  busy.value = true
+  try {
+    const { data: piece } = await equipmentApi.lookup(addCode.value.trim())
+    if (piece.bundle) throw new Error(`${piece.name} gehört schon zum Set „${piece.bundle.name}“.`)
+    await update({ add: [piece.id] })
+    addCode.value = ''
+  } catch (error) {
+    const detail = error instanceof Error && !('isAxiosError' in error) ? error.message : getApiErrorMessage(error, 'Stück nicht gefunden.')
+    toast.add({ severity: 'error', summary: 'Nicht hinzugefügt', detail, life: 5000 })
+  } finally {
+    busy.value = false
+  }
+}
+
+// Träger: normalerweise eine Person für alle Stücke; uneinheitliche Ausgabe zeigt alle Namen
+const carrier = computed(() => {
+  const names = [...new Set((data.value?.members ?? []).map((m) => m.member?.name).filter(Boolean))]
+  return names.join(', ')
+})
+const canPickMember = auth.hasPerm('members.view_member')
+const person = ref<{ id: number; full_name: string } | string | null>(null)
+const suggestions = ref<{ id: number; full_name: string }[]>([])
+async function searchMembers(event: { query: string }) {
+  const response = await membersApi.list({ search: event.query, limit: 10 })
+  suggestions.value = response.data.results.map((member) => ({ id: member.id, full_name: member.full_name }))
+}
+async function runCarrier(call: () => Promise<{ data: { changed: number[]; skipped: number[] } }>, done: string) {
+  busy.value = true
+  try {
+    const { data: res } = await call()
+    toast.add({ severity: res.skipped.length ? 'warn' : 'success', summary: done, detail: res.skipped.length ? `${res.skipped.length} Stück(e) ohne Recht übersprungen` : undefined, life: 4000 })
+    person.value = null
+    await load()
+    emit('changed')
+  } catch (error) {
+    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
+  } finally {
+    busy.value = false
+  }
+}
+function assignAll() {
+  const p = person.value
+  if (!p || typeof p !== 'object') return
+  void runCarrier(() => equipmentApi.assignSet(props.setId, p.id), `Set an ${p.full_name} ausgegeben`)
+}
+const releaseAll = () => runCarrier(() => equipmentApi.releaseSet(props.setId), 'Set zurückgenommen')
+
 const saveMeta = () => update({ name: name.value.trim(), barcode: barcode.value.trim() })
 const removeMember = (id: number) => update({ remove: [id] })
 
@@ -211,6 +287,10 @@ onMounted(load)
 .mono { font-family: ui-monospace, Consolas, monospace; font-size: var(--jf-text-xs); color: var(--jf-color-text-muted); }
 .swap { display: grid; gap: var(--jf-space-1); padding: var(--jf-space-1-5); border-radius: var(--jf-radius-md); border: 1px solid var(--jf-color-border); }
 .swap h3 { margin: 0; font-size: var(--jf-text-base); }
+.carrier { display: grid; gap: var(--jf-space-1); }
+.carrier h3 { margin: 0; font-size: var(--jf-text-base); }
+.grow { flex: 1 1 100%; }
+.field :deep(.p-autocomplete) { width: 100%; }
 .inspect { display: grid; gap: var(--jf-space-1); padding: var(--jf-space-1-5); border-radius: var(--jf-radius-md); background: var(--jf-color-ground); }
 .inspect h3 { margin: 0; font-size: var(--jf-text-base); }
 .buttons { display: flex; flex-wrap: wrap; gap: var(--jf-space-1); }

@@ -48,7 +48,9 @@ class AttachmentVersionTests(APITestCase):
     def test_replace_keeps_old_version_and_restore_adds_a_new_one(self):
         self.group.permissions.add(Permission.objects.get(codename="change_member"))
         old_sha = hashlib.sha1(PDF_1).hexdigest()  # Inhaltskennung wie im Modell
-        self.assertEqual(self._replace().status_code, 200)
+        # Commit-Hooks ausführen: django_cleanup löscht dabei die abgelöste Datei - die Version braucht eine eigene
+        with self.captureOnCommitCallbacks(execute=True):
+            self.assertEqual(self._replace().status_code, 200)
         self.attachment.refresh_from_db()
         self.assertNotEqual(self.attachment.sha1, old_sha)
         listing = self.client.get(f"{self.url}versions/").json()
@@ -59,12 +61,25 @@ class AttachmentVersionTests(APITestCase):
         self.assertEqual(file_response.status_code, 200)
         self.assertEqual(b"".join(file_response.streaming_content), PDF_1)
 
-        self.assertEqual(self.client.post(f"{self.url}versions/{old['id']}/restore/").status_code, 200)
+        with self.captureOnCommitCallbacks(execute=True):
+            self.assertEqual(self.client.post(f"{self.url}versions/{old['id']}/restore/").status_code, 200)
         self.attachment.refresh_from_db()
         self.assertEqual(self.attachment.sha1, old_sha)  # Inhalt von Version 1 ist wieder aktuell
         listing = self.client.get(f"{self.url}versions/").json()
         self.assertEqual([v["number"] for v in listing["versions"]], [3, 2, 1])
         self.assertIn("Version 1 wiederhergestellt", listing["versions"][0]["note"])
+        for version in AttachmentVersion.objects.all():  # jede Fassung ist weiter lesbar
+            with version.file.open("rb") as handle:
+                self.assertTrue(handle.read().startswith(b"%PDF"))
+
+    def test_restore_of_a_lost_file_is_refused_clearly(self):
+        self.group.permissions.add(Permission.objects.get(codename="change_member"))
+        self._replace()
+        version = AttachmentVersion.objects.get()
+        version.file.delete(save=True)
+        response = self.client.post(f"{self.url}versions/{version.pk}/restore/")
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("nicht mehr vorhanden", str(response.json()))
 
     def test_replace_needs_a_file(self):
         self.group.permissions.add(Permission.objects.get(codename="change_member"))

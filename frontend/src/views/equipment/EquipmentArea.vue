@@ -62,6 +62,7 @@ interface Tab { name: string; label: string; icon: string; perm?: string | strin
 const tabs: Tab[] = [
   { name: 'equipment-overview', label: 'Übersicht', icon: 'pi pi-home' },
   { name: 'equipment-stock', label: 'Bestand', icon: 'pi pi-list' },
+  { name: 'equipment-sets', label: 'Sets', icon: 'pi pi-link' },
   { name: 'equipment-due', label: 'Prüffristen', icon: 'pi pi-calendar', perm: 'equipment.view_assetinspection' },
   { name: 'equipment-vehicles', label: 'Fahrzeuge', icon: 'pi pi-truck' },
   {

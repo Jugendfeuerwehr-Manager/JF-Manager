@@ -34,7 +34,8 @@ export const attachmentVersions = {
     const form = new FormData()
     form.append('file', file, name)
     form.append('note', note)
-    return apiClient.post(`/attachments/${id}/replace/`, form)
+    // Standard-Header des Clients ist JSON - ohne Umstellung kommt die Datei als kaputtes JSON an.
+    return apiClient.post(`/attachments/${id}/replace/`, form, { headers: { 'Content-Type': 'multipart/form-data' } })
   },
   restore: (id: number, versionId: number) => apiClient.post(`/attachments/${id}/versions/${versionId}/restore/`),
 }
