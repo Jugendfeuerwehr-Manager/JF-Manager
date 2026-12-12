@@ -14,6 +14,10 @@
           <dd>{{ result.kind }}</dd>
           <dt>Versiegelt am</dt>
           <dd>{{ new Date(result.sealed_at).toLocaleString('de-DE') }}</dd>
+          <template v-if="result.revoked">
+            <dt>Aufgehoben</dt>
+            <dd>Ja, dieser Beschluss wurde später aufgehoben. Das Siegel selbst bleibt gültig.</dd>
+          </template>
           <dt>Inhalt geprüft</dt>
           <dd>{{ result.content_checked ? 'Ja, mit dem gespeicherten Datensatz verglichen' : 'Nein, nur Signatur und Kette (Datensatz nicht mehr vorhanden oder Export)' }}</dd>
         </dl>

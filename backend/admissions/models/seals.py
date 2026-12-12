@@ -16,6 +16,7 @@ class Seal(models.Model):
         DECISION = "decision", "Beschluss"
         EXPORT = "export", "Export"
         ANNUAL_REPORT = "annual_report", "Jahresmeldung"
+        DECISION_REVOKED = "decision_revoked", "Beschluss aufgehoben"
 
     subject_type = models.CharField(max_length=50)
     subject_id = models.PositiveBigIntegerField()
@@ -28,6 +29,10 @@ class Seal(models.Model):
     public_key = models.CharField(max_length=64)
     key_id = models.CharField(max_length=16)
     created_at = models.DateTimeField()
+    # A revocation seal names the decision seal it lifts; its content carries that seal's hash.
+    revokes = models.ForeignKey(
+        "self", on_delete=models.PROTECT, null=True, blank=True, related_name="revocations", editable=False
+    )
 
     class Meta:
         verbose_name = "Siegel"

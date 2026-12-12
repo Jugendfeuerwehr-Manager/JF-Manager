@@ -49,6 +49,7 @@
                 {{ new Date(seal.sealed_at).toLocaleString('de-DE') }}
                 <code class="detail__hash" :title="seal.seal_hash">{{ seal.public_id }}</code>
                 <span v-if="!seal.current_key" class="detail__hint">älterer Schlüssel</span>
+                <span v-if="seal.revoked" class="detail__hint">aufgehoben</span>
               </li>
             </ul>
             <AdmButton v-if="canExport" icon="pi pi-file-pdf" :loading="exporting" @click="exportPdf">Versiegelter Export (PDF)</AdmButton>
@@ -142,7 +143,8 @@ const SEAL_LABELS: Record<SealCheck['kind'], string> = {
   submission: 'Eingereicht',
   decision: 'Beschluss',
   export: 'Export',
-  annual_report: 'Jahresmeldung'
+  annual_report: 'Jahresmeldung',
+  decision_revoked: 'Beschluss aufgehoben'
 }
 
 const route = useRoute()

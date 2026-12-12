@@ -4,6 +4,18 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+### Hinweise zum Update
+
+- Datenbankmigration `admissions.0006` (neue Siegelart „Beschluss aufgehoben“); läuft mit `jfctl update` automatisch. Keine Änderung an Rollenvorlagen.
+
+### Behoben
+
+- **Sitzungen bearbeiten und löschen (#52):** Aufnahmesitzungen ließen sich nach dem Anlegen weder ändern noch löschen. Wer Sitzungen der Abteilung ändern darf (Jugendwart, Abteilungsjugendwart, Superuser), findet in der Sitzungsliste jetzt „Bearbeiten“ und „Löschen“. Hat eine Sitzung schon Beschlüsse, bleiben Abteilung, Datum und Protokoll fest, weil sie in den Beschlüssen versiegelt sind; Gremium und Notiz lassen sich weiter ändern. Beim Löschen einer Sitzung mit Beschlüssen zeigt ein Hinweis vorher, welche Beschlüsse aufgehoben werden und welchen Stand die Anträge danach haben. Die Anträge sind dann wieder offen, erscheinen erneut als Aufgabe und können neu beschlossen werden; die Aufhebung wird im Siegel des Antrags vermerkt. Ist ein Antrag schon als Mitglied übernommen oder danach erneut beschlossen, bleibt die Sitzung bestehen.
+
+### Tests
+
+- Sitzungen: anonym, ohne Änderungsrecht, fremde Abteilung, Abteilungsjugendwart und Superuser; versiegelte Felder, Aufhebung mit Siegelprüfung, wiederhergestellte Zurückstellung, übernommener Antrag.
+
 ## [3.7.1] – 2026-12-11
 
 ### Hinweise zum Update

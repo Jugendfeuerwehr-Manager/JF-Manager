@@ -6,7 +6,7 @@
       <p v-if="error" class="adm-confirm__error" role="alert">{{ error }}</p>
       <div class="adm-confirm__actions">
         <AdmButton variant="ghost" @click="close">Abbrechen</AdmButton>
-        <AdmButton variant="danger" type="submit" icon="pi pi-trash" :loading="busy">{{ confirmLabel }}</AdmButton>
+        <AdmButton variant="danger" type="submit" icon="pi pi-trash" :loading="busy" :disabled="disabled">{{ confirmLabel }}</AdmButton>
       </div>
     </form>
   </dialog>
@@ -22,9 +22,11 @@ interface Props {
   confirmLabel?: string
   busy?: boolean
   error?: string | null
+  /** Keeps the confirm button inactive, e.g. while the consequences load or when they block. */
+  disabled?: boolean
 }
 
-const props = withDefaults(defineProps<Props>(), { confirmLabel: 'Löschen', busy: false, error: null })
+const props = withDefaults(defineProps<Props>(), { confirmLabel: 'Löschen', busy: false, error: null, disabled: false })
 const emit = defineEmits<{
   (e: 'close'): void
   (e: 'confirm'): void

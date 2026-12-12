@@ -7,6 +7,7 @@
 | `parent` | Elternteil einladen, Zugang im Browser einrichten, Elternteil löschen, mit derselben E-Mail-Adresse neu anlegen, erneut einladen und registrieren, im Portal anmelden. |
 | `servicebook` | Vergangener Dienst mit Ausbildungstermin; ein Mitglied ist zugleich im Team. Nach der Erfassung im Team ist die Teilnehmerzeile gesperrt und der Dienst verschwindet aus „Anwesenheit offen“. |
 | `forms` | Am Handy (Touch, native `confirm()` wird abgelehnt) mit einer Abteilungsrolle: Organisationsformular ist nur lesbar, Liste nennt den Abteilungs-Switcher, Abschnitt entfernen über den eigenen Dialog, unbenutztes Formular löschen, Formular mit Antrag bleibt und verweist auf „Aktiv“ (#44). |
+| `meetings` | Als Abteilungsjugendwart (Standardvorlage): leere Sitzung bearbeiten; bei einer Sitzung mit Beschlüssen sind Abteilung, Datum und Protokoll gesperrt, die Notiz bleibt änderbar; Sitzung mit übernommenem Antrag lässt sich nicht löschen; Sitzung nach Hinweis löschen, Beschlüsse werden aufgehoben, Anträge sind wieder offen und die Siegelkette bleibt gültig (#52). |
 
 Das Skript läuft **nur gegen die isolierte Demo** aus `backend/demo.py` (prüft Demo-Verzeichnis, Einstellungen und `localhost`). Es legt bei jedem Lauf eigene Datensätze an; wiederholte Läufe sind möglich. Einladungsmails bleiben im Speicher der Demo, daher erzeugt das Skript den Link der offenen Einladung über `manage.py shell`; die Einladung selbst läuft über die echte API.
 
@@ -31,4 +32,4 @@ CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
 node scripts/e2e/regressions.cjs
 ```
 
-`JF_E2E_SCENARIOS=parent`, `=servicebook` oder `=forms` beschränkt den Lauf. Der Anmeldecode der Demo gilt nur einmal; lehnt die Demo ihn ab, wartet das Skript auf das nächste 30-Sekunden-Fenster.
+`JF_E2E_SCENARIOS=parent`, `=servicebook`, `=forms` oder `=meetings` beschränkt den Lauf. Der Anmeldecode der Demo gilt nur einmal; lehnt die Demo ihn ab, wartet das Skript auf das nächste 30-Sekunden-Fenster.

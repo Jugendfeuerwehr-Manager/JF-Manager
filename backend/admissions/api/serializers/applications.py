@@ -113,8 +113,32 @@ class TakeOverSerializer(serializers.Serializer):
 
 class CommitteeMeetingSerializer(serializers.ModelSerializer):
     decision_count = serializers.IntegerField(source="decisions.count", read_only=True)
+    can_edit = serializers.SerializerMethodField()
 
     class Meta:
         model = CommitteeMeeting
-        fields = ["id", "department", "body", "date", "protocol_ref", "note", "decision_count", "created_at"]
-        read_only_fields = ["id", "decision_count", "created_at"]
+        fields = [
+            "id",
+            "department",
+            "body",
+            "date",
+            "protocol_ref",
+            "note",
+            "decision_count",
+            "can_edit",
+            "created_at",
+        ]
+        read_only_fields = ["id", "decision_count", "can_edit", "created_at"]
+
+    def get_can_edit(self, meeting):
+        """Change right in the meeting's department; covers editing and deleting. Cached per list."""
+        view = self.context.get("view")
+        request = self.context.get("request")
+        if view is None or request is None or not hasattr(view, "_has_right_in_department"):
+            return False
+        cache = self.context.setdefault("_meeting_rights", {})
+        if meeting.department_id not in cache:
+            cache[meeting.department_id] = view._has_right_in_department(
+                request.user, "admissions.change_committeemeeting", meeting.department_id
+            )
+        return cache[meeting.department_id]
