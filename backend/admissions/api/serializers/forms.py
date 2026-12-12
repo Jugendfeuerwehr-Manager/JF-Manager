@@ -159,10 +159,25 @@ class PublishSerializer(serializers.Serializer):
 
 
 class AdmissionTextBlockSerializer(serializers.ModelSerializer):
+    can_edit = serializers.SerializerMethodField()
+
     class Meta:
         model = AdmissionTextBlock
-        fields = ["id", "department", "title", "body", "updated_at"]
-        read_only_fields = ["id", "updated_at"]
+        fields = ["id", "department", "title", "body", "can_edit", "updated_at"]
+        read_only_fields = ["id", "can_edit", "updated_at"]
+
+    def get_can_edit(self, block):
+        """Change right in the block's department (central: organisation-wide); covers deleting."""
+        view = self.context.get("view")
+        request = self.context.get("request")
+        if view is None or request is None or not hasattr(view, "_has_right_in_department"):
+            return False
+        cache = self.context.setdefault("_text_block_rights", {})
+        if block.department_id not in cache:
+            cache[block.department_id] = view._has_right_in_department(
+                request.user, "admissions.change_admissiontextblock", block.department_id
+            )
+        return cache[block.department_id]
 
     def validate_body(self, body):
         return sanitize_rich_html(body)

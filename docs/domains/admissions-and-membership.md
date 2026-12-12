@@ -70,6 +70,11 @@ Both build on the privacy module (`privacy.ConsentRecord`, `privacy.ConsentKind`
   `check_schema`). Draft rich text is sanitised on save.
 - Publishing copies text blocks, the published legal text and the consent wording into the
   version and stores a canonical SHA-256 (`schema_hash`).
+- Text blocks are managed under "Aufnahme → Textbausteine" (`views/admissions/TextBlocksView.vue`).
+  Changing and deleting needs `admissions.change_admissiontextblock` in the block's department;
+  central blocks (`department=NULL`) are visible to every department but only changeable
+  organisation-wide. Deleting (preview: `GET /text-blocks/{id}/deletion-impact/`) writes the block's
+  text into every draft that points to it; published versions already hold their own copy.
 - The builder (`views/admissions/FormBuilderView.vue`) uses no PrimeVue components: own controls on
   the `--jf-*` tokens, drag & drop with interact.js plus click-to-add and arrow buttons. The palette
   offers blocks by destination (member data, additional fields, people & legal, content); used
@@ -131,6 +136,13 @@ Both build on the privacy module (`privacy.ConsentRecord`, `privacy.ConsentKind`
   decision seal as `revoked` instead of comparing it with a record that no longer exists.
   `GET /meetings/{id}/deletion-impact/` lists what would be lifted for the confirmation dialog.
   Deleting is refused while an application is already taken over or was decided again later.
+- Applications can be deleted (`DELETE /applications/{id}/`, preview in
+  `GET /applications/{id}/deletion-impact/`) by whoever holds `admissions.take_over_application`
+  in its department (Jugendwart, Abteilungsjugendwart, superuser; not the committee alone). Answers,
+  files, decisions and inbox entries go; the voucher stays redeemed, a member created from it stays.
+  Seals stay as well: the public check of an old printout answers without comparing content. The
+  dialog warns that the signed application is the evidence for the member's consents
+  (`admissions/services/removal.py`).
 - `POST /applications/{id}/take-over/` (rights `admissions.take_over_application` and
   `members.add_member`) creates the member (mapped fields, photo, status from the form, join date
   from the decision), creates guardians or links chosen existing parents of the department, logs

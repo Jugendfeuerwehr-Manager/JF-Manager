@@ -15,6 +15,7 @@ from admissions.api.serializers.forms import (
 from admissions.field_catalog import as_payload
 from admissions.models import AdmissionForm, AdmissionTextBlock
 from admissions.services import forms as form_service
+from admissions.services import removal as removal_service
 from departments.mixins import DepartmentScopeViewSetMixin
 from jf_manager_backend.mixins import BasePermissionedViewSet
 
@@ -95,13 +96,41 @@ class AdmissionFormViewSet(DepartmentScopeViewSetMixin, BasePermissionedViewSet,
         return Response(AdmissionFormVersionSerializer(form.versions.all(), many=True).data)
 
 
-@extend_schema_view(list=extend_schema(summary="Text blocks (own department and central)"))
+@extend_schema_view(
+    list=extend_schema(summary="Text blocks (own department and central)"),
+    destroy=extend_schema(summary="Delete a text block; drafts that use it keep its text"),
+)
 class AdmissionTextBlockViewSet(DepartmentScopeViewSetMixin, BasePermissionedViewSet, viewsets.ModelViewSet):
     queryset = AdmissionTextBlock.objects.all()
     serializer_class = AdmissionTextBlockSerializer
     search_fields = ["title"]
     # Central blocks are offered to every department; writing stays with the owner.
     include_central_records = True
+
+    def get_permissions(self):
+        # Like forms: deleting is part of editing, decided by the change right in the block's
+        # department (central blocks: organisation-wide). Standard roles carry no delete_* rights.
+        if self.action == "destroy":
+            return [IsAuthenticated()]
+        return super().get_permissions()
+
+    def _require_change_right(self, block):
+        if not self._has_right_in_department(
+            self.request.user, "admissions.change_admissiontextblock", block.department_id
+        ):
+            raise PermissionDenied("Keine Berechtigung, diesen Textbaustein zu ändern oder zu löschen.")
+
+    def perform_destroy(self, instance):
+        self._require_change_right(instance)
+        removal_service.delete_text_block(instance)
+
+    @extend_schema(summary="Form drafts that use the text block")
+    # Same rule as deleting (checked below).
+    @action(detail=True, methods=["get"], url_path="deletion-impact", permission_classes=[IsAuthenticated])
+    def deletion_impact(self, request, pk=None):
+        block = self.get_object()
+        self._require_change_right(block)
+        return Response(removal_service.text_block_deletion_impact(block))
 
     def perform_create(self, serializer):
         self._validate_target_department(serializer)

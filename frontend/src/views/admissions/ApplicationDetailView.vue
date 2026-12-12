@@ -9,6 +9,9 @@
       <template v-if="application" #badge>
         <span class="adm-badge" :data-state="application.status">{{ application.status_label }}</span>
       </template>
+      <template v-if="application?.can_delete" #actions>
+        <AdmButton variant="ghost" icon="pi pi-trash" @click="openRemoval">Antrag löschen</AdmButton>
+      </template>
     </OverviewHeader>
     <p v-if="store.error" class="adm-page__error" role="alert">{{ store.error }}</p>
     <p v-if="store.loading && !application" class="adm-page__lead">Lade Antrag …</p>
@@ -120,6 +123,40 @@
         </aside>
       </div>
     </template>
+    <AdmConfirmDialog
+      :open="removing"
+      title="Antrag löschen?"
+      confirm-label="Endgültig löschen"
+      :busy="store.saving"
+      :disabled="!removalImpact"
+      :error="removing ? store.error : null"
+      @close="closeRemoval"
+      @confirm="removeApplication"
+    >
+      <p>Der Antrag von {{ application?.applicant_name }} wird mit allen Angaben, Unterschriften und Dateien endgültig gelöscht.</p>
+      <p v-if="!removalImpact && !store.error">Prüfe Auswirkungen …</p>
+      <template v-else-if="removalImpact">
+        <ul class="detail__impact">
+          <li>Stand: {{ removalImpact.status_label }}</li>
+          <li v-if="removalImpact.file_count">{{ removalImpact.file_count }} {{ removalImpact.file_count === 1 ? 'Datei' : 'Dateien' }} (Passbild, Unterschriften, Anlagen)</li>
+          <li v-if="removalImpact.decision_count">
+            {{ removalImpact.decision_count === 1 ? 'Ein Beschluss' : `${removalImpact.decision_count} Beschlüsse` }}
+            <template v-if="removalImpact.meetings.length">(Sitzung {{ removalImpact.meetings.join(', ') }})</template>
+            wird mitgelöscht.
+          </li>
+          <li v-if="removalImpact.voucher">Der Voucher „{{ removalImpact.voucher }}“ bleibt eingelöst.</li>
+        </ul>
+        <p v-if="removalImpact.member" class="detail__warning" role="note">
+          <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+          <span>
+            Der Antrag ist schon als Mitglied {{ removalImpact.member.name }} übernommen. Das Mitglied, die Eltern und die
+            Einwilligungen bleiben bestehen, aber der unterschriebene Antrag als Nachweis der Einwilligungen ist danach weg.
+            Vorher bei Bedarf den versiegelten Export (PDF) sichern.
+          </span>
+        </p>
+        <p>Die Siegel bleiben erhalten; ein ausgedruckter Antrag lässt sich weiter prüfen, aber nicht mehr mit den Daten vergleichen.</p>
+      </template>
+    </AdmConfirmDialog>
   </AppPage>
 </template>
 
@@ -130,13 +167,14 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AdmButton from '@/components/admissions/atoms/AdmButton.vue'
 import AdmField from '@/components/admissions/atoms/AdmField.vue'
+import AdmConfirmDialog from '@/components/admissions/molecules/AdmConfirmDialog.vue'
 import FormRenderer from '@/components/admissions/organisms/FormRenderer.vue'
 import '@/components/admissions/atoms/admInput.css'
 import '@/components/admissions/atoms/admPage.css'
 import { useAdmissionsStore } from '@/stores/admissions'
 import { useAuthStore } from '@/stores/auth'
 import { useDepartmentsStore } from '@/stores/departments'
-import type { AdmissionDecision, DecisionOutcome, SealCheck } from '@/types/admissions'
+import type { AdmissionDecision, ApplicationDeletionImpact, DecisionOutcome, SealCheck } from '@/types/admissions'
 import { buildApplicationPdf, downloadPdf, imageAsDataUrl } from '@/utils/admissionPdf'
 
 const SEAL_LABELS: Record<SealCheck['kind'], string> = {
@@ -156,6 +194,8 @@ const id = Number(route.params.id)
 const today = new Date().toISOString().slice(0, 10)
 const exporting = ref(false)
 const images = ref<Record<string, string>>({})
+const removing = ref(false)
+const removalImpact = ref<ApplicationDeletionImpact | null>(null)
 
 const decision = reactive({ outcome: 'approved' as DecisionOutcome, decided_on: today, votes_yes: null as number | null, votes_no: null as number | null, note: '' })
 const takeover = reactive({ joined: today, links: [] as (number | null)[], invite: false })
@@ -185,6 +225,32 @@ const attachments = computed(() => {
 })
 // Files are referenced by key in the answers; show the loaded images instead.
 const displayAnswers = computed(() => ({ ...(application.value?.answers ?? {}), ...images.value }))
+
+async function openRemoval() {
+  removing.value = true
+  removalImpact.value = null
+  try {
+    removalImpact.value = await store.fetchApplicationDeletionImpact(id)
+  } catch {
+    // store.error is shown in the dialog
+  }
+}
+
+function closeRemoval() {
+  removing.value = false
+  removalImpact.value = null
+  store.error = null
+}
+
+async function removeApplication() {
+  try {
+    await store.deleteApplication(id)
+    removing.value = false
+    await router.push({ name: 'admission-applications' })
+  } catch {
+    // store.error is shown in the dialog
+  }
+}
 
 async function loadImages() {
   const files = application.value?.files ?? {}
@@ -261,6 +327,21 @@ onMounted(() => store.openApplication(id))
 </script>
 
 <style scoped>
+.detail__impact {
+  margin: 0;
+  padding-left: var(--jf-space-2);
+  color: var(--jf-color-text);
+}
+
+.detail__warning {
+  display: flex;
+  gap: var(--jf-space-1);
+  padding: var(--jf-space-1) var(--jf-space-1-5);
+  border-radius: var(--jf-radius-md);
+  background: var(--jf-color-warning-surface);
+  color: var(--jf-color-text);
+}
+
 .detail__grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 22rem;

@@ -10,6 +10,9 @@
  * 4. Committee meetings (#52): a department youth director edits a meeting (sealed fields locked
  *    once it has decisions), deletes a meeting after the impact warning, which lifts its decisions
  *    and reopens the applications, and cannot delete a meeting whose application was taken over.
+ * 5. Deleting applications and text blocks: a department youth director deletes a decided and a
+ *    taken-over application after the warning (the member stays), manages text blocks and
+ *    deletes one a form draft uses (the draft keeps its text); central blocks stay read-only.
  *
  * Invitation mails stay in the demo's memory; the script mints the link for the open
  * invitation through manage.py shell. The invitation itself goes through the real API.
@@ -36,7 +39,7 @@ if (!['localhost', '127.0.0.1'].includes(new URL(base).hostname)) throw new Erro
 const login = JSON.parse(fs.readFileSync(path.join(demoDir, 'login.json'), 'utf8'));
 const run = Date.now().toString(36);
 const PASSWORD = 'Feuerwehr-Zugang-2026!';
-const scenarios = (process.env.JF_E2E_SCENARIOS || 'parent,servicebook,forms,meetings').split(',');
+const scenarios = (process.env.JF_E2E_SCENARIOS || 'parent,servicebook,forms,meetings,removal').split(',');
 
 /** Runs Python in the demo backend; the last output line is parsed as JSON. */
 function django(code) {
@@ -58,6 +61,54 @@ from portal.models import Invitation
 inv = Invitation.objects.get(parent_id=${parentId}, accepted_at__isnull=True, revoked_at__isnull=True)
 raw = _new_token(inv); inv.save(update_fields=["token_hash", "expires_at"])
 print(json.dumps(raw))`);
+}
+
+/** Publishes every legal text once, so demo forms can be published. */
+const PUBLISH_LEGAL_TEXTS = `
+from privacy.models import LegalPage
+from privacy.services import legal
+for kind in LegalPage.Kind.values:
+    if legal.published(kind) is None:
+        page = legal.get_page(kind)
+        legal.save_draft(page, title=kind, body="<p>Demo</p>", user=None)
+        legal.publish(page, user=None)`;
+
+/** Account with exactly the standard "Abteilungsjugendwart" template in the first department, with MFA. */
+function youthDirector(tag) {
+  return django(`
+  import json
+  from django.contrib.auth.models import Group, Permission
+  from django.utils import timezone
+  from departments.models import Department, UserDepartmentRole
+  from departments.role_catalog import ROLE_SPECS
+  from users.mfa import generate_secret
+  from users.models import CustomUser, MFADevice
+  department = Department.objects.order_by("pk").first()
+  spec = next(spec for spec in ROLE_SPECS if spec.key == "department_youth_director")
+  group = Group.objects.create(name="E2E Abteilungsjugendwart ${tag} ${run}")
+  group.permissions.set([Permission.objects.get(content_type__app_label=name.split(".")[0], codename=name.split(".")[1])
+      for name in spec.permissions])
+  user = CustomUser.objects.create_user("e2e.${tag}.${run}", password="${PASSWORD}", first_name="Jana", last_name="Jugendwart")
+  UserDepartmentRole.objects.create(user=user, department=department).groups.add(group)
+  # The role needs MFA; give the account an authenticator like seed_demo does.
+  MFADevice.objects.create(user=user, secret=generate_secret(), confirmed_at=timezone.now())
+  print(json.dumps(user.username))`);
+}
+
+/** Signs in with password and the account's current authenticator code. */
+async function signInWithMfa(tab, username) {
+  await tab.goto(base + '/login');
+  await tab.fill('#username', username);
+  await tab.fill('#password', PASSWORD);
+  await tab.getByRole('button', {name: 'Anmelden', exact: true}).click();
+  await tab.locator('#mfa-code').waitFor();
+  await tab.fill('#mfa-code', django(`
+  import json
+  from users.mfa import current_step, totp_at
+  from users.models import MFADevice
+  print(json.dumps(totp_at(MFADevice.objects.get(user__username="${username}").secret, current_step())))`));
+  await tab.getByRole('button', {name: 'Bestätigen', exact: true}).click();
+  await tab.waitForURL(url => !url.pathname.startsWith('/login'));
 }
 
 async function main() {
@@ -308,20 +359,11 @@ async function main() {
     if (scenarios.includes('meetings')) {
       const setup = django(`
   import json
-  from django.contrib.auth.models import Group, Permission
   from django.utils import timezone
   from admissions.models import Application, CommitteeMeeting
   from admissions.services import decisions, forms
-  from departments.models import Department, UserDepartmentRole
-  from departments.role_catalog import ROLE_SPECS
-  from privacy.models import LegalPage
-  from privacy.services import legal
-  from users.models import CustomUser
-  for kind in LegalPage.Kind.values:
-      if legal.published(kind) is None:
-          page = legal.get_page(kind)
-          legal.save_draft(page, title=kind, body="<p>Demo</p>", user=None)
-          legal.publish(page, user=None)
+  from departments.models import Department
+  ${PUBLISH_LEGAL_TEXTS.trim().split('\n').join('\n  ')}
   department = Department.objects.order_by("pk").first()
   version = forms.publish(forms.create_form(department=department, title="E2E Sitzungen ${run}"))
   today = timezone.localdate()
@@ -336,34 +378,12 @@ async function main() {
   decisions.record_decision(apps[1], outcome="rejected", decided_on=today, meeting=decided)
   decisions.record_decision(apps[2], outcome="approved", decided_on=today, meeting=blocked)
   Application.objects.filter(pk=apps[2].pk).update(status="taken_over")
-  # Exactly the standard "Abteilungsjugendwart" role template.
-  spec = next(spec for spec in ROLE_SPECS if spec.key == "department_youth_director")
-  group = Group.objects.create(name="E2E Abteilungsjugendwart ${run}")
-  group.permissions.set([Permission.objects.get(content_type__app_label=name.split(".")[0], codename=name.split(".")[1])
-      for name in spec.permissions])
-  user = CustomUser.objects.create_user("e2e.meetings.${run}", password="${PASSWORD}", first_name="Jana", last_name="Jugendwart")
-  UserDepartmentRole.objects.create(user=user, department=department).groups.add(group)
-  # The role needs MFA; give the account an authenticator like seed_demo does.
-  from users.mfa import generate_secret
-  from users.models import MFADevice
-  MFADevice.objects.create(user=user, secret=generate_secret(), confirmed_at=timezone.now())
   print(json.dumps({"decided": decided.pk, "empty": empty.pk, "blocked": blocked.pk,
-      "applications": [item.pk for item in apps], "username": user.username, "department": department.pk}))`);
+      "applications": [item.pk for item in apps], "department": department.pk}))`);
 
       const warden = await browser.newContext({viewport: {width: 1280, height: 900}});
       const tab = await warden.newPage();
-      await tab.goto(base + '/login');
-      await tab.fill('#username', setup.username);
-      await tab.fill('#password', PASSWORD);
-      await tab.getByRole('button', {name: 'Anmelden', exact: true}).click();
-      await tab.locator('#mfa-code').waitFor();
-      await tab.fill('#mfa-code', django(`
-  import json
-  from users.mfa import current_step, totp_at
-  from users.models import MFADevice
-  print(json.dumps(totp_at(MFADevice.objects.get(user__username="${setup.username}").secret, current_step())))`));
-      await tab.getByRole('button', {name: 'Bestätigen', exact: true}).click();
-      await tab.waitForURL(url => !url.pathname.startsWith('/login'));
+      await signInWithMfa(tab, youthDirector('meetings'));
       const get = route => tab.evaluate(async url => (await fetch(url)).json(), '/api/v1' + route);
       step('Anmeldung als Abteilungsjugendwart');
 
@@ -432,6 +452,101 @@ async function main() {
       const gone = await tab.evaluate(async id => (await fetch(`/api/v1/admissions/meetings/${id}/`)).status, setup.empty);
       assert.equal(gone, 404, 'leere Sitzung gelöscht');
       step('Leere Sitzung gelöscht');
+      await warden.close();
+    }
+
+    // --- 5. deleting applications and text blocks -------------------------
+    if (scenarios.includes('removal')) {
+      const setup = django(`
+  import json
+  from django.utils import timezone
+  from admissions.models import AdmissionTextBlock, Application, CommitteeMeeting
+  from admissions.services import decisions, forms
+  from departments.models import Department
+  from members.models import Member
+  ${PUBLISH_LEGAL_TEXTS.trim().split('\n').join('\n  ')}
+  department = Department.objects.order_by("pk").first()
+  form = forms.create_form(department=department, title="E2E Löschen ${run}")
+  version = forms.publish(form)
+  today = timezone.localdate()
+  def application(name):
+      return Application.objects.create(form_version=version, department=department, answers={},
+          applicant_name=f"{name} E2E-${run}", submitted_at=timezone.now())
+  decided, taken = application("Ole"), application("Tim")
+  meeting = CommitteeMeeting.objects.create(department=department, body="E2E Ausschuss ${run}", date=today)
+  decisions.record_decision(decided, outcome="approved", decided_on=today, meeting=meeting)
+  member = Member.objects.create(name="Tim", lastname="E2E-${run}")
+  member.departments.add(department)
+  Application.objects.filter(pk=taken.pk).update(status="taken_over", member=member)
+  used = AdmissionTextBlock.objects.create(department=department, title="E2E Hinweis ${run}", body="<p>Bitte Passbild ${run}</p>")
+  central = AdmissionTextBlock.objects.create(department=None, title="E2E Zentral ${run}", body="<p>Für alle</p>")
+  schema = form.draft_schema
+  hint = next(el for page in schema["pages"] for section in page["sections"] for el in section["elements"] if el["type"] == "richtext")
+  hint.update({"text_block": used.pk, "html": ""})
+  forms.save_draft(form, schema)
+  print(json.dumps({"decided": decided.pk, "taken": taken.pk, "member": member.pk, "meeting": meeting.pk,
+      "form": form.pk, "element": hint["id"], "used": used.pk, "central": central.pk}))`);
+
+      const warden = await browser.newContext({viewport: {width: 1280, height: 900}});
+      const tab = await warden.newPage();
+      await signInWithMfa(tab, youthDirector('removal'));
+      const status = route => tab.evaluate(async url => (await fetch(url)).status, '/api/v1' + route);
+      const dialog = tab.getByRole('dialog');
+      step('Anmeldung als Abteilungsjugendwart');
+
+      await tab.goto(`${base}/aufnahme/antraege/${setup.decided}`);
+      await tab.getByRole('button', {name: 'Antrag löschen'}).click();
+      await dialog.getByRole('heading', {name: 'Antrag löschen?'}).waitFor();
+      await dialog.getByText(`Sitzung E2E Ausschuss ${run}`).waitFor();
+      await dialog.getByRole('button', {name: 'Endgültig löschen'}).click();
+      await tab.waitForURL(base + '/aufnahme/antraege');
+      assert.equal(await status(`/admissions/applications/${setup.decided}/`), 404, 'Antrag gelöscht');
+      const meeting = await tab.evaluate(async id => (await fetch(`/api/v1/admissions/meetings/${id}/`)).json(), setup.meeting);
+      assert.equal(meeting.decision_count, 0, 'Beschluss mitgelöscht, Sitzung bleibt');
+      step('Beschlossenen Antrag nach Hinweis gelöscht, Sitzung bleibt ohne Beschluss');
+
+      await tab.goto(`${base}/aufnahme/antraege/${setup.taken}`);
+      await tab.getByRole('button', {name: 'Antrag löschen'}).click();
+      await dialog.getByText(`schon als Mitglied Tim E2E-${run} übernommen`).waitFor();
+      await dialog.getByRole('button', {name: 'Endgültig löschen'}).click();
+      await tab.waitForURL(base + '/aufnahme/antraege');
+      assert.equal(await status(`/admissions/applications/${setup.taken}/`), 404, 'übernommener Antrag gelöscht');
+      assert.equal(await status(`/members/${setup.member}/`), 200, 'Mitglied bleibt');
+      step('Übernommenen Antrag mit Warnung gelöscht, Mitglied bleibt');
+
+      await tab.goto(base + '/aufnahme/textbausteine');
+      const row = title => tab.locator('tbody tr', {hasText: title});
+      await row(`E2E Zentral ${run}`).getByText('Nur lesbar').waitFor();
+      step('Zentraler Textbaustein ist für die Abteilung nur lesbar');
+
+      await tab.getByRole('button', {name: 'Textbaustein anlegen'}).click();
+      await dialog.locator('#tb-title').fill(`E2E Neu ${run}`);
+      await dialog.locator('#tb-body').fill('<p>Neu</p>');
+      await dialog.getByRole('button', {name: 'Anlegen'}).click();
+      await row(`E2E Neu ${run}`).getByRole('button', {name: /bearbeiten$/}).click();
+      await dialog.locator('#tb-title').fill(`E2E Neu geändert ${run}`);
+      await dialog.getByRole('button', {name: 'Speichern'}).click();
+      await row(`E2E Neu geändert ${run}`).waitFor();
+      await row(`E2E Neu geändert ${run}`).getByRole('button', {name: /löschen$/}).click();
+      await dialog.getByText('Bereits veröffentlichte Formularversionen').waitFor();
+      await dialog.getByRole('button', {name: 'Löschen', exact: true}).click();
+      await row(`E2E Neu geändert ${run}`).waitFor({state: 'detached'});
+      step('Textbaustein angelegt, bearbeitet und gelöscht');
+
+      await row(`E2E Hinweis ${run}`).getByRole('button', {name: /löschen$/}).click();
+      await dialog.getByText('Ein Formularentwurf verwendet').waitFor();
+      await dialog.getByText(`E2E Löschen ${run}`).waitFor();
+      await dialog.getByRole('button', {name: 'Löschen', exact: true}).click();
+      await row(`E2E Hinweis ${run}`).waitFor({state: 'detached'});
+      const draft = django(`
+  import json
+  from admissions.models import AdmissionForm
+  form = AdmissionForm.objects.get(pk=${setup.form})
+  print(json.dumps(next(el for page in form.draft_schema["pages"] for section in page["sections"]
+      for el in section["elements"] if el["id"] == "${setup.element}")))`);
+      assert.equal(draft.text_block, undefined, 'Entwurf verweist nicht mehr auf den Baustein');
+      assert.equal(draft.html, `<p>Bitte Passbild ${run}</p>`, 'Entwurf behält den Text');
+      step('Verwendeten Textbaustein nach Hinweis gelöscht, Entwurf behält den Text');
       await warden.close();
     }
   } finally {

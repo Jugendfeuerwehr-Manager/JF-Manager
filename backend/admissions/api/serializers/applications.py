@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from admissions.models import AdmissionDecision, Application, CommitteeMeeting
+from admissions.services.removal import DELETE_APPLICATION_RIGHT
 from jf_manager_backend.private_media import private_media_url
 
 
@@ -58,6 +59,7 @@ class ApplicationDetailSerializer(ApplicationListSerializer):
     decision_body = serializers.CharField(source="form_version.form.decision_body", read_only=True)
     decisions = AdmissionDecisionSerializer(many=True, read_only=True)
     files = serializers.SerializerMethodField()
+    can_delete = serializers.SerializerMethodField()
 
     class Meta(ApplicationListSerializer.Meta):
         fields = [
@@ -69,8 +71,16 @@ class ApplicationDetailSerializer(ApplicationListSerializer):
             "decisions",
             "files",
             "taken_over_at",
+            "can_delete",
         ]
         read_only_fields = fields
+
+    def get_can_delete(self, application):
+        view = self.context.get("view")
+        request = self.context.get("request")
+        if view is None or request is None or not hasattr(view, "_has_right_in_department"):
+            return False
+        return view._has_right_in_department(request.user, DELETE_APPLICATION_RIGHT, application.department_id)
 
     def get_files(self, application):
         request = self.context.get("request")

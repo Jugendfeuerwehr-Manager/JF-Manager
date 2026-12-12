@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { admissionVouchersApi, applicationsApi, meetingsApi } from '@/api/admissions'
 import type {
   AdmissionVoucher,
+  ApplicationDeletionImpact,
   ApplicationDetail,
   ApplicationListItem,
   ApplicationStatus,
@@ -83,6 +84,26 @@ export const useAdmissionsStore = defineStore('admissions', () => {
       verification.value = (await applicationsApi.verify(id)).data
       return data
     }, 'Export fehlgeschlagen', saving)
+  }
+
+  async function fetchApplicationDeletionImpact(id: number): Promise<ApplicationDeletionImpact> {
+    return run(
+      async () => (await applicationsApi.deletionImpact(id)).data,
+      'Auswirkungen des Löschens konnten nicht geladen werden',
+      saving
+    )
+  }
+
+  /** Deletes the application with its files and decisions; its seals stay. */
+  async function deleteApplication(id: number) {
+    return run(async () => {
+      await applicationsApi.remove(id)
+      applications.value = applications.value.filter((application) => application.id !== id)
+      if (current.value?.id === id) {
+        current.value = null
+        verification.value = null
+      }
+    }, 'Antrag konnte nicht gelöscht werden', saving)
   }
 
   async function fetchVouchers(form?: number) {
@@ -168,6 +189,8 @@ export const useAdmissionsStore = defineStore('admissions', () => {
     decide,
     takeOver,
     exportSealed,
+    fetchApplicationDeletionImpact,
+    deleteApplication,
     fetchVouchers,
     createVoucher,
     revokeVoucher,

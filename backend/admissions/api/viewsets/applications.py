@@ -17,8 +17,10 @@ from admissions.api.serializers.applications import (
 from admissions.models import Application, CommitteeMeeting, Seal
 from admissions.services import decisions as decision_service
 from admissions.services import meetings as meeting_service
+from admissions.services import removal as removal_service
 from admissions.services import seal as seal_service
 from admissions.services import takeover as takeover_service
+from admissions.services.removal import DELETE_APPLICATION_RIGHT
 from admissions.services.submission import SUBJECT, submission_content
 from admissions.services.verification import verify_application
 from departments.mixins import DepartmentScopeViewSetMixin
@@ -41,6 +43,7 @@ def _decide(application, data, user):
 @extend_schema_view(
     list=extend_schema(summary="Applications of the visible departments"),
     retrieve=extend_schema(summary="Application with answers, decisions and files"),
+    destroy=extend_schema(summary="Delete an application with its files and decisions (seals stay)"),
 )
 class ApplicationViewSet(
     ExportAuditMixin,
@@ -48,6 +51,7 @@ class ApplicationViewSet(
     BasePermissionedViewSet,
     mixins.ListModelMixin,
     mixins.RetrieveModelMixin,
+    mixins.DestroyModelMixin,
     viewsets.GenericViewSet,
 ):
     queryset = Application.objects.select_related("form_version__form").prefetch_related("decisions", "files")
@@ -63,6 +67,24 @@ class ApplicationViewSet(
     def _require(self, application, permission, message):
         if not self._has_right_in_department(self.request.user, permission, application.department_id):
             raise PermissionDenied(message)
+
+    def get_permissions(self):
+        # Checked against the application's department in perform_destroy (DELETE_APPLICATION_RIGHT).
+        if self.action == "destroy":
+            return [IsAuthenticated()]
+        return super().get_permissions()
+
+    def perform_destroy(self, instance):
+        self._require(instance, DELETE_APPLICATION_RIGHT, "Keine Berechtigung, diesen Antrag zu löschen.")
+        removal_service.delete_application(instance, by=self.request.user)
+
+    @extend_schema(summary="What deleting the application removes or leaves behind")
+    # Same rule as deleting (checked below).
+    @action(detail=True, methods=["get"], url_path="deletion-impact", permission_classes=[IsAuthenticated])
+    def deletion_impact(self, request, pk=None):
+        application = self.get_object()
+        self._require(application, DELETE_APPLICATION_RIGHT, "Keine Berechtigung, diesen Antrag zu löschen.")
+        return Response(removal_service.application_deletion_impact(application))
 
     @extend_schema(summary="Re-check all seals of the application")
     @action(detail=True, methods=["get"])

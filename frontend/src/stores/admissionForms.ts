@@ -8,6 +8,7 @@ import type {
   AdmissionFormVersion,
   AdmissionTextBlock,
   BuilderReferences,
+  TextBlockDeletionImpact,
   FormSchema
 } from '@/types/admissions'
 import { getApiErrorMessage } from '@/utils/apiError'
@@ -192,6 +193,66 @@ export const useAdmissionFormsStore = defineStore('admissionForms', () => {
     }
   }
 
+  async function fetchTextBlocks() {
+    loading.value = true
+    error.value = null
+    try {
+      textBlocks.value = (await admissionTextBlocksApi.list()).data.results
+    } catch (e) {
+      error.value = getApiErrorMessage(e, 'Textbausteine konnten nicht geladen werden')
+    } finally {
+      loading.value = false
+    }
+  }
+
+  async function saveTextBlock(data: Pick<AdmissionTextBlock, 'title' | 'body' | 'department'>, id?: number) {
+    saving.value = true
+    error.value = null
+    try {
+      if (id === undefined) {
+        const created = (await admissionTextBlocksApi.create(data)).data
+        textBlocks.value = [...textBlocks.value, created].sort((a, b) => a.title.localeCompare(b.title, 'de'))
+        return created
+      }
+      const updated = (await admissionTextBlocksApi.update(id, { title: data.title, body: data.body })).data
+      textBlocks.value = textBlocks.value.map((block) => (block.id === id ? updated : block))
+      return updated
+    } catch (e) {
+      error.value = getApiErrorMessage(e, 'Textbaustein konnte nicht gespeichert werden')
+      throw e
+    } finally {
+      saving.value = false
+    }
+  }
+
+  async function fetchTextBlockDeletionImpact(id: number): Promise<TextBlockDeletionImpact> {
+    saving.value = true
+    error.value = null
+    try {
+      return (await admissionTextBlocksApi.deletionImpact(id)).data
+    } catch (e) {
+      error.value = getApiErrorMessage(e, 'Auswirkungen des Löschens konnten nicht geladen werden')
+      throw e
+    } finally {
+      saving.value = false
+    }
+  }
+
+  /** Deletes the block; drafts that use it keep its text as fixed text (server side). */
+  async function deleteTextBlock(id: number) {
+    saving.value = true
+    error.value = null
+    try {
+      await admissionTextBlocksApi.remove(id)
+      textBlocks.value = textBlocks.value.filter((block) => block.id !== id)
+    } catch (e) {
+      error.value = getApiErrorMessage(e, 'Textbaustein konnte nicht gelöscht werden')
+      throw e
+    } finally {
+      saving.value = false
+    }
+  }
+
   async function fetchVersions() {
     if (!current.value) return
     try {
@@ -226,6 +287,10 @@ export const useAdmissionFormsStore = defineStore('admissionForms', () => {
     saveSettings,
     saveDraft,
     publish,
-    fetchVersions
+    fetchVersions,
+    fetchTextBlocks,
+    saveTextBlock,
+    fetchTextBlockDeletionImpact,
+    deleteTextBlock
   }
 })
