@@ -24,6 +24,7 @@ from orders.models import OrderableItem, OrderStatus
 from orders.services.inventory_sync import sync_orderable_item
 
 from .access import (
+    can_issue_item_to_member,
     can_manage_department,
     filter_item_department_queryset_for_user,
     get_user_department_ids,
@@ -202,7 +203,7 @@ class TransactionViewSet(
             missing_lines = []
             for line in data["items"]:
                 inventory_item = line.get("item") or line["item_variant"].parent_item
-                if not can_manage_department(request.user, inventory_item.department_id, "inventory.add_transaction"):
+                if not can_issue_item_to_member(request.user, inventory_item.department_id, member):
                     raise PermissionDenied("Kein Inventar-Ausgaberecht für diesen Artikel.")
                 if (
                     line.get("source")
@@ -213,6 +214,11 @@ class TransactionViewSet(
                 stock_filter = {"item": line.get("item"), "item_variant": line.get("item_variant")}
                 if line.get("source"):
                     stock_filter["location"] = line["source"]
+                if inventory_item.department_id is None and not can_manage_department(
+                    request.user, None, "inventory.add_transaction"
+                ):
+                    # A department hands out central articles only from central storage locations.
+                    stock_filter["location__department__isnull"] = True
                 stocks = list(
                     Stock.objects.select_for_update()
                     .filter(**stock_filter, quantity__gt=0, location__is_member=False)
