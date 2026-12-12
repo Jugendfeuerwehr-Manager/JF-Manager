@@ -4,23 +4,42 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+## [3.8.0] – 2026-12-12
+
 ### Hinweise zum Update
 
-- Datenbankmigration `admissions.0006` (neue Siegelart „Beschluss aufgehoben“); läuft mit `jfctl update` automatisch. Keine Änderung an Rollenvorlagen.
+Eine Datenbankmigration (`admissions.0006_seal_decision_revoked`, neue Siegelart „Beschluss aufgehoben“); `jfctl update` führt sie aus. Keine Änderung an Rollenvorlagen. Als root:
 
-### Behoben
+```bash
+jfctl backup list
+jfctl update --version 3.8.0
+jfctl doctor
+```
 
-- **Sitzungen bearbeiten und löschen (#52):** Aufnahmesitzungen ließen sich nach dem Anlegen weder ändern noch löschen. Wer Sitzungen der Abteilung ändern darf (Jugendwart, Abteilungsjugendwart, Superuser), findet in der Sitzungsliste jetzt „Bearbeiten“ und „Löschen“. Hat eine Sitzung schon Beschlüsse, bleiben Abteilung, Datum und Protokoll fest, weil sie in den Beschlüssen versiegelt sind; Gremium und Notiz lassen sich weiter ändern. Beim Löschen einer Sitzung mit Beschlüssen zeigt ein Hinweis vorher, welche Beschlüsse aufgehoben werden und welchen Stand die Anträge danach haben. Die Anträge sind dann wieder offen, erscheinen erneut als Aufgabe und können neu beschlossen werden; die Aufhebung wird im Siegel des Antrags vermerkt. Ist ein Antrag schon als Mitglied übernommen oder danach erneut beschlossen, bleibt die Sitzung bestehen.
+- Wer von einer Version vor 3.7.0 aktualisiert, beachtet zusätzlich die Hinweise zu 3.7.0 (und ggf. 3.6.0 und 3.5.1).
+- Native Installationen in einem Debian-LXC haben teils eine Datenbank mit dem Zeichensatz SQL_ASCII statt UTF8. Nach dem Update meldet `jfctl doctor` das, macht einen Probelauf und bietet die Umstellung an (vorher wird automatisch gesichert, die Anwendung ist einige Minuten nicht erreichbar). Docker-Installationen sind nicht betroffen.
 
 ### Neu
 
 - **Anträge löschen:** Jugendwart, Abteilungsjugendwart und Superuser können einen Antrag in der Antragsansicht mit „Antrag löschen“ entfernen, etwa Testanträge oder Doppelungen. Der Hinweis vorher nennt Stand, Dateien, mitgelöschte Beschlüsse und den Voucher. Ist der Antrag schon übernommen, bleiben Mitglied, Eltern und Einwilligungen bestehen; der Dialog warnt, dass der unterschriebene Antrag als Nachweis der Einwilligungen danach fehlt, und empfiehlt vorher den versiegelten Export. Die Siegel bleiben erhalten; ein ausgedruckter Antrag lässt sich weiter prüfen, aber nicht mehr mit den Daten vergleichen.
 - **Textbausteine verwalten:** Unter „Aufnahme → Textbausteine“ lassen sich Bausteine anlegen, bearbeiten und löschen (bisher nur per Schnittstelle). Bausteine der ganzen Organisation sind für Abteilungen nur lesbar. Verwendet ein Formularentwurf den gelöschten Baustein, behält er dessen Text als festen Text; veröffentlichte Versionen und eingereichte Anträge ändern sich nicht.
 
+### Behoben
+
+- **Speichern von Formularen mit „Straße, Hausnr.“ (#49):** Auf nativen Installationen mit einer Datenbank im Zeichensatz SQL_ASCII schlug das Speichern und Veröffentlichen von Aufnahmeformularen mit Umlauten fehl, ebenso die Suche nach Umlauten ohne Rücksicht auf Groß- und Kleinschreibung. `jfctl` legt Datenbanken jetzt immer als UTF8 an. `jfctl doctor` erkennt betroffene Installationen und stellt sie nach einem Probelauf auf UTF8 um; die alte Datenbank bleibt als Rückfall erhalten.
+- **Sitzungen bearbeiten und löschen (#52):** Aufnahmesitzungen ließen sich nach dem Anlegen weder ändern noch löschen. Wer Sitzungen der Abteilung ändern darf (Jugendwart, Abteilungsjugendwart, Superuser), findet in der Sitzungsliste jetzt „Bearbeiten“ und „Löschen“. Hat eine Sitzung schon Beschlüsse, bleiben Abteilung, Datum und Protokoll fest, weil sie in den Beschlüssen versiegelt sind; Gremium und Notiz lassen sich weiter ändern. Beim Löschen einer Sitzung mit Beschlüssen zeigt ein Hinweis vorher, welche Beschlüsse aufgehoben werden und welchen Stand die Anträge danach haben. Die Anträge sind dann wieder offen, erscheinen erneut als Aufgabe und können neu beschlossen werden; die Aufhebung wird im Siegel des Antrags vermerkt. Ist ein Antrag schon als Mitglied übernommen oder danach erneut beschlossen, bleibt die Sitzung bestehen.
+- **Ausgabe zentraler Artikel (#56):** Artikel, die für alle Abteilungen angelegt sind, ließen sich nur mit organisationsweitem Recht ausgeben; alle anderen bekamen „Kein Inventar-Ausgaberecht für diesen Artikel“. Wer in seiner Abteilung Ausgaben buchen darf, gibt zentrale Artikel jetzt aus zentralen Lagerorten an Mitglieder der eigenen Abteilung aus und nimmt sie wieder zurück. Zugang, Abgang, Umlagern und Aussortieren des zentralen Bestands sowie das Bearbeiten der Artikel bleiben bei der Organisation.
+
+### Sicherheit
+
+- Django auf 5.2.20 aktualisiert, um neun bekannte Sicherheitslücken zu schließen (dazu `sqlparse` 0.6.1).
+
 ### Tests
 
+- Zeichensatz: Umstellung durch `jfctl doctor` gegen ein echtes PostgreSQL mit SQL_ASCII (neuer CI-Job), Probelauf, Abbruch und Rückfall; Umlaute und deutsche Straßennamen in Formularen, Anträgen, Übernahme und Mitgliedersuche.
 - Anträge und Textbausteine löschen: anonym, fehlendes Recht, fremde Abteilung, zentrale Bausteine, Abteilungsjugendwart und Superuser; Dateien, Beschlüsse und Aufgaben gehen mit, Siegel und Mitglied bleiben, Entwürfe behalten den Text. Browserszenario `removal`.
 - Sitzungen: anonym, ohne Änderungsrecht, fremde Abteilung, Abteilungsjugendwart und Superuser; versiegelte Felder, Aufhebung mit Siegelprüfung, wiederhergestellte Zurückstellung, übernommener Antrag.
+- Zentrale Artikel: Ausgabe und Rücknahme durch die Abteilung, anonym, fehlendes Buchungsrecht, Mitglied einer fremden Abteilung (auch mit Organisationssicht), Bestand auf Abteilungslagerorten, andere Buchungsarten.
 
 ## [3.7.1] – 2026-12-11
 
