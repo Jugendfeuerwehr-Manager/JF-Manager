@@ -287,7 +287,9 @@ export interface SealCheck {
   chain: boolean
   current_key: boolean
   content_checked: boolean
-  kind: 'submission' | 'decision' | 'export' | 'annual_report'
+  /** A decision seal whose decision was lifted later (a decision_revoked seal follows). */
+  revoked: boolean
+  kind: 'submission' | 'decision' | 'export' | 'annual_report' | 'decision_revoked'
   sealed_at: string
   public_id: string
   seal_hash: string
@@ -333,7 +335,28 @@ export interface CommitteeMeeting {
   protocol_ref: string
   note: string
   decision_count: number
+  /** Change right in the meeting's department; covers editing and deleting. */
+  can_edit: boolean
   created_at: string
+}
+
+export type CommitteeMeetingInput = Pick<CommitteeMeeting, 'department' | 'body' | 'date' | 'protocol_ref' | 'note'>
+
+/** One decision that deleting the meeting would lift. */
+export interface MeetingDeletionEntry {
+  application: number
+  applicant_name: string
+  outcome: DecisionOutcome
+  outcome_label: string
+  restores_to: ApplicationStatus
+  restores_to_label: string
+  /** Why the decision can no longer be lifted; empty if it can. */
+  blocker: string
+}
+
+export interface MeetingDeletionImpact {
+  decisions: MeetingDeletionEntry[]
+  can_delete: boolean
 }
 
 // ── Public form ─────────────────────────────────────────────────────────────
@@ -368,6 +391,7 @@ export interface PublicSealCheck {
   kind: string
   sealed_at: string
   content_checked: boolean
+  revoked: boolean
   signature: boolean
   chain: boolean
 }

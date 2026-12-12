@@ -105,7 +105,8 @@ Both build on the privacy module (`privacy.ConsentRecord`, `privacy.ConsentKind`
 - `admissions/services/seal.py`: canonical JSON → SHA-256 → Ed25519 signature with
   `ADMISSIONS_SEAL_KEY` (derived from `DJANGO_SECRET_KEY` if unset; `jfctl` creates the key on
   install). Each `Seal` stores its public key, so seals made with an earlier key still verify.
-- Seals of a subject form a chain (`prev_hash`): submission → decisions → every export. The
+- Seals of a subject form a chain (`prev_hash`): submission → decisions (and their revocations,
+  see below) → every export. The
   annual report is sealed when finalized.
 - Sealed rows (`Application` content, `ApplicationFile`, `AdmissionDecision`, `Seal`) refuse
   changes in `save()`.
@@ -118,6 +119,18 @@ Both build on the privacy module (`privacy.ConsentRecord`, `privacy.ConsentKind`
 - `CommitteeMeeting` and `AdmissionDecision` (`approved`, `rejected`, `deferred`, optional votes).
   Only `submitted` or `deferred` applications can be decided; `POST /meetings/{id}/decide/` decides
   several at once. Right: `admissions.record_decision`.
+- Meetings can be changed and deleted with `admissions.change_committeemeeting` in the meeting's
+  department (Jugendwart, Abteilungsjugendwart, superuser); deleting uses this change right like
+  deleting a form, since standard roles carry no `delete_*` rights. Once a meeting has decisions,
+  department, date and protocol reference are part of their seals and stay fixed; body and note
+  can still change (`admissions/services/meetings.py`).
+- Deleting a meeting with decisions lifts them: each decision is removed, its application returns
+  to the status before it (`submitted`, or `deferred` after an earlier deferral) and gets a new
+  inbox task, and a `decision_revoked` seal joins the application's chain. That seal points to the
+  lifted decision seal (`Seal.revokes`) and covers its content; verification then reports the
+  decision seal as `revoked` instead of comparing it with a record that no longer exists.
+  `GET /meetings/{id}/deletion-impact/` lists what would be lifted for the confirmation dialog.
+  Deleting is refused while an application is already taken over or was decided again later.
 - `POST /applications/{id}/take-over/` (rights `admissions.take_over_application` and
   `members.add_member`) creates the member (mapped fields, photo, status from the form, join date
   from the decision), creates guardians or links chosen existing parents of the department, logs

@@ -19,8 +19,10 @@ import type {
   ApplicationVerification,
   BuilderReferences,
   CommitteeMeeting,
+  CommitteeMeetingInput,
   CreatedVoucher,
   DecisionInput,
+  MeetingDeletionImpact,
   ParentSuggestion,
   PublicAdmissionForm,
   PublicSealCheck,
@@ -76,8 +78,11 @@ export const applicationsApi = {
 export const meetingsApi = {
   list: (params?: { department?: number; limit?: number }) =>
     apiClient.get<PaginatedResponse<CommitteeMeeting>>('/admissions/meetings/', { params }),
-  create: (data: Pick<CommitteeMeeting, 'department' | 'body' | 'date' | 'protocol_ref' | 'note'>) =>
-    apiClient.post<CommitteeMeeting>('/admissions/meetings/', data),
+  create: (data: CommitteeMeetingInput) => apiClient.post<CommitteeMeeting>('/admissions/meetings/', data),
+  update: (id: number, data: Partial<CommitteeMeetingInput>) =>
+    apiClient.patch<CommitteeMeeting>(`/admissions/meetings/${id}/`, data),
+  remove: (id: number) => apiClient.delete(`/admissions/meetings/${id}/`),
+  deletionImpact: (id: number) => apiClient.get<MeetingDeletionImpact>(`/admissions/meetings/${id}/deletion-impact/`),
   decide: (id: number, data: DecisionInput & { applications: number[] }) =>
     apiClient.post<{ decided: number[] }>(`/admissions/meetings/${id}/decide/`, data)
 }

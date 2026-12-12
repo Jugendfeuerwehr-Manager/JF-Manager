@@ -16,11 +16,21 @@ def _content_for(stored):
     if stored.kind == Seal.Kind.SUBMISSION:
         return submission_content(application)
     if stored.kind == Seal.Kind.DECISION:
+        if stored.revocations.exists():
+            return None  # the decision was lifted; its revocation seal carries the content hash
         decisions = AdmissionDecision.objects.filter(application=application).select_related("meeting")
-        # The decision recorded right before the seal; decisions are never edited or removed.
+        # The decision recorded right before the seal; decisions are never edited, only lifted.
         decision = decisions.filter(recorded_at__lte=stored.created_at).order_by("-recorded_at").first()
         return decision_content(decision) if decision else None
     return None
+
+
+# Seals whose content is never rebuilt from records: exports and revocations (the lifted decision is gone).
+UNCHECKED_KINDS = (Seal.Kind.EXPORT, Seal.Kind.DECISION_REVOKED)
+
+
+def _is_revoked(stored):
+    return stored.kind == Seal.Kind.DECISION and stored.revocations.exists()
 
 
 def verify_application(application):
@@ -29,7 +39,8 @@ def verify_application(application):
     for stored in seal_service.chain(SUBJECT, application.pk):
         content = _content_for(stored)
         result = seal_service.verify(stored, content)
-        result["content_checked"] = content is not None or stored.kind == Seal.Kind.EXPORT
+        result["content_checked"] = content is not None or stored.kind in UNCHECKED_KINDS
+        result["revoked"] = _is_revoked(stored)
         results.append(result)
     return {"valid": all(result["valid"] for result in results) and bool(results), "seals": results}
 
@@ -46,6 +57,7 @@ def verify_public(public_id):
         "kind": stored.get_kind_display(),
         "sealed_at": stored.created_at,
         "content_checked": content is not None,
+        "revoked": _is_revoked(stored),
         "signature": result["signature"],
         "chain": result["chain"],
     }

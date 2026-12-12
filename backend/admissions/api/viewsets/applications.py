@@ -16,6 +16,7 @@ from admissions.api.serializers.applications import (
 )
 from admissions.models import Application, CommitteeMeeting, Seal
 from admissions.services import decisions as decision_service
+from admissions.services import meetings as meeting_service
 from admissions.services import seal as seal_service
 from admissions.services import takeover as takeover_service
 from admissions.services.submission import SUBJECT, submission_content
@@ -118,11 +119,29 @@ class ApplicationViewSet(
         return Response(body)
 
 
-@extend_schema_view(list=extend_schema(summary="Committee meetings of the visible departments"))
+@extend_schema_view(
+    list=extend_schema(summary="Committee meetings of the visible departments"),
+    partial_update=extend_schema(summary="Change a meeting; date, protocol and department stay once it has decisions"),
+    destroy=extend_schema(summary="Delete a meeting and lift its decisions (applications become open again)"),
+)
 class CommitteeMeetingViewSet(DepartmentScopeViewSetMixin, BasePermissionedViewSet, viewsets.ModelViewSet):
     queryset = CommitteeMeeting.objects.prefetch_related("decisions")
     serializer_class = CommitteeMeetingSerializer
     filterset_fields = ["department"]
+
+    def get_permissions(self):
+        # Deleting a meeting is part of managing it: the change right in the meeting's department
+        # decides (perform_destroy). Standard roles carry no delete_* rights on purpose
+        # (role-permission-manifest), yet department youth directors must be able to clean up.
+        if self.action == "destroy":
+            return [IsAuthenticated()]
+        return super().get_permissions()
+
+    def _require_change_right(self, meeting):
+        if not self._has_right_in_department(
+            self.request.user, "admissions.change_committeemeeting", meeting.department_id
+        ):
+            raise PermissionDenied("Keine Berechtigung, diese Sitzung zu ändern oder zu löschen.")
 
     def perform_create(self, serializer):
         self._validate_target_department(serializer)
@@ -130,12 +149,21 @@ class CommitteeMeetingViewSet(DepartmentScopeViewSetMixin, BasePermissionedViewS
 
     def perform_update(self, serializer):
         self._validate_target_department(serializer)
+        meeting_service.check_update(serializer.instance, serializer.validated_data)
         serializer.save()
 
     def perform_destroy(self, instance):
-        if instance.decisions.exists():
-            raise ValidationError({"detail": "Eine Sitzung mit Beschlüssen kann nicht gelöscht werden."})
-        instance.delete()
+        self._require_change_right(instance)
+        meeting_service.delete_meeting(instance, by=self.request.user)
+
+    @extend_schema(summary="What deleting the meeting would lift, for the confirmation")
+    # Same rule as deleting: the change right in the meeting's department (checked below).
+    @action(detail=True, methods=["get"], url_path="deletion-impact", permission_classes=[IsAuthenticated])
+    def deletion_impact(self, request, pk=None):
+        meeting = self.get_object()
+        # Names applicants, so only for those who may delete the meeting.
+        self._require_change_right(meeting)
+        return Response(meeting_service.deletion_impact(meeting))
 
     @extend_schema(summary="Decide several applications in this meeting at once", request=BulkDecisionSerializer)
     @action(detail=True, methods=["post"], permission_classes=[IsAuthenticated])
