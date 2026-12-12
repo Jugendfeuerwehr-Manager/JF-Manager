@@ -112,6 +112,7 @@ class VehicleLogSyncTests(TestCase):
             self.assertEqual(self.client.delete(f"/api/v1/equipment/vehicle-log/{entry_id}/").status_code, 204)
         deleted = SyncOutboxEvent.objects.filter(object_type="vehicle_log").latest("id")
         self.assertEqual((deleted.operation, deleted.external_id), ("delete", "FZG_MANGEL:new"))
+        self.assertFalse(SyncBinding.objects.filter(object_type="vehicle_log").exists())  # keine verwaiste Bindung
 
     def test_deleted_in_mpf(self):
         self._incoming()

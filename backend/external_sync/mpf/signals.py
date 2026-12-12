@@ -265,6 +265,15 @@ def _connect_equipment():
     # Fahrten, Tanken, Betriebsstunden, Mängel (Punkt 3) → FZG_FAHRT/TANK/BETRIEB/MANGEL; Löschen auch
     post_save.connect(_model_saved, sender=VehicleLogEntry, dispatch_uid="mpf_save_VehicleLogEntry")
     post_delete.connect(_model_deleted, sender=VehicleLogEntry, dispatch_uid="mpf_delete_VehicleLogEntry")
+    post_delete.connect(_drop_log_bindings, sender=VehicleLogEntry, dispatch_uid="mpf_unbind_VehicleLogEntry")
+
+
+def _drop_log_bindings(sender, instance, **kwargs):
+    """Gelöschter Fahrzeugbuch-Eintrag: Verknüpfung nach dem Löschereignis entfernen (keine verwaisten Bindungen)."""
+    entry_id = instance.pk
+    transaction.on_commit(
+        lambda: SyncBinding.objects.filter(object_type=ObjectType.VEHICLE_LOG, object_id=entry_id).delete()
+    )
 
 
 _connect_equipment()
