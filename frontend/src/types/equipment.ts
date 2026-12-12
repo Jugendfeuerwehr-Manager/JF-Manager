@@ -12,6 +12,7 @@ export interface EquipmentGroup {
   name: string
   kind: EquipmentKind
   kind_display: string
+  sort_order?: number
   asset_count: number | null
 }
 

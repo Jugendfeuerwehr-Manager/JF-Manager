@@ -432,6 +432,12 @@ const router = createRouter({
               meta: { requiresPerm: 'equipment.view_asset' }
             },
             {
+              path: 'stammdaten/gruppen',
+              name: 'equipment-groups',
+              component: () => import('@/views/equipment/EquipmentGroupsView.vue'),
+              meta: { requiresPerm: 'equipment.view_asset' }
+            },
+            {
               path: 'stammdaten/raeume',
               name: 'equipment-rooms',
               component: () => import('@/views/equipment/StorageRoomsView.vue'),

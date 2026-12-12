@@ -146,6 +146,8 @@ export const equipmentApi = {
   removeAssetFile: (id: number, fileId: number) =>
     apiClient.delete<{ attachments: FileRow[] }>(`/equipment/assets/${id}/attachments/${fileId}/`),
   groups: () => apiClient.get<EquipmentGroup[]>('/equipment/groups/'),
+  updateGroup: (id: number, data: { name?: string; sort_order?: number }) => apiClient.patch<EquipmentGroup>(`/equipment/groups/${id}/`, data),
+  reorderGroups: (ids: number[]) => apiClient.post('/equipment/groups/reorder/', { ids }),
   assets: (filters: Record<string, string | number | undefined> = {}) =>
     apiClient.get<Paginated<Asset>>('/equipment/assets/', { params: params(filters) }),
   asset: (id: number) => apiClient.get<AssetDetail>(`/equipment/assets/${id}/`),

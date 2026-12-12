@@ -12,7 +12,7 @@ class EquipmentGroupSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = EquipmentGroup
-        fields = ["id", "code", "name", "kind", "kind_display", "asset_count"]
+        fields = ["id", "code", "name", "kind", "kind_display", "sort_order", "asset_count"]
 
 
 def _member(member):

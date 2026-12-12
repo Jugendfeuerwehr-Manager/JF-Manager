@@ -20,6 +20,7 @@ import { RouterLink, useRoute } from 'vue-router'
 
 const route = useRoute()
 const items = computed(() => [
+  { label: 'Gerätegruppen', hint: 'Namen und Reihenfolge', to: { name: 'equipment-groups' }, active: route.name === 'equipment-groups' },
   { label: 'Prüfarten', hint: 'Intervalle und Prüfvorlagen', to: { name: 'equipment-inspection-types' }, active: route.name === 'equipment-inspection-types' },
   { label: 'Artikel', hint: 'Basisdaten vieler Stücke', to: { name: 'equipment-articles' }, active: route.name === 'equipment-articles' },
   { label: 'Auswahllisten', hint: 'Bezeichnungen, Typen, Gründe', to: { name: 'equipment-value-lists' }, active: route.name === 'equipment-value-lists' },

@@ -101,9 +101,39 @@ def _search(qs, text, prefix=""):
 
 
 class EquipmentGroupViewSet(viewsets.ReadOnlyModelViewSet):
+    """Gerätegruppen; Anzeigename und Reihenfolge sind im JF Manager pflegbar (MPF kennt nur das Kürzel/Modul,
+    der Abgleich legt Gruppen nur an und überschreibt den Namen nicht)."""
+
     permission_classes = [IsAuthenticated]
     serializer_class = EquipmentGroupSerializer
     pagination_class = None
+
+    def partial_update(self, request, pk=None):
+        if not request.user.has_perm("equipment.change_equipmentgroup"):
+            raise PermissionDenied("Keine Berechtigung, Gerätegruppen zu ändern.")
+        group = get_object_or_404(EquipmentGroup, pk=pk)
+        if "name" in request.data:
+            name = str(request.data["name"]).strip()[:100]
+            if not name:
+                raise ValidationError({"name": "Bitte einen Namen eingeben."})
+            group.name = name
+        if "sort_order" in request.data:
+            try:
+                group.sort_order = max(0, min(32767, int(request.data["sort_order"])))
+            except (TypeError, ValueError) as exc:
+                raise ValidationError({"sort_order": "Bitte eine Zahl angeben."}) from exc
+        group.save(update_fields=["name", "sort_order"])
+        return Response(EquipmentGroupSerializer(group).data)
+
+    @action(detail=False, methods=["post"])
+    def reorder(self, request):
+        """Reihenfolge setzen: ``ids`` in gewünschter Reihenfolge."""
+        if not request.user.has_perm("equipment.change_equipmentgroup"):
+            raise PermissionDenied("Keine Berechtigung, Gerätegruppen zu ändern.")
+        ids = [int(i) for i in request.data.get("ids") or [] if str(i).isdigit()]
+        for position, group_id in enumerate(ids):
+            EquipmentGroup.objects.filter(pk=group_id).update(sort_order=(position + 1) * 10)
+        return Response({"ok": True})
 
     def get_queryset(self):
         if not rights.may_view(self.request.user):
