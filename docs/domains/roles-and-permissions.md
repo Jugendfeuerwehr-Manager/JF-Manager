@@ -87,7 +87,7 @@ Gesundheitsangaben werden nie mit dem Mitglied ausgeliefert. Sie kommen nur übe
 | E-Mail senden | Separate E-Mail-Kommunikation; keine SMTP-/SSO-Konfiguration. |
 | Konten und Integrationen verwalten | Systemadministration; Fachmodule zusätzlich zuweisen. |
 
-Beispiel: Jugendleiter in Abteilung A plus Inventarverwaltung in B erlaubt Mitgliederdaten in A und Inventaränderungen in B. Eine zusätzliche Organisationssicht erweitert das Inventarschreibrecht aus B nicht. Zentrale Artikelkataloge sind fachlich lesbar, Änderungen verlangen ein globales Fachrecht.
+Beispiel: Jugendleiter in Abteilung A plus Inventarverwaltung in B erlaubt Mitgliederdaten in A und Inventaränderungen in B. Eine zusätzliche Organisationssicht erweitert das Inventarschreibrecht aus B nicht. Zentrale Artikelkataloge sind fachlich lesbar, Änderungen verlangen ein globales Fachrecht. Ausgeben und Zurücknehmen zentraler Artikel aus zentralen Lagerorten an Mitglieder der eigenen Abteilung erlaubt bereits das Buchungsrecht der Abteilung.
 
 ## Installation und bestehende Gruppen
 
