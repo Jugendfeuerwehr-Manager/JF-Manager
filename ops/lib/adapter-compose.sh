@@ -162,7 +162,8 @@ ad_db_dump() { # file (custom format)
 
 ad_db_restore_into() { # database file
     ad_psql "DROP DATABASE IF EXISTS \"$1\"" >/dev/null
-    ad_psql "CREATE DATABASE \"$1\" OWNER jf_manager" >/dev/null
+    # UTF8 explicitly; the locale stays the cluster default of the postgres image.
+    ad_psql "CREATE DATABASE \"$1\" OWNER jf_manager TEMPLATE template0 ENCODING 'UTF8'" >/dev/null
     dc exec -T db pg_restore -U jf_manager -d "$1" --no-owner --no-acl --exit-on-error <"$2"
 }
 

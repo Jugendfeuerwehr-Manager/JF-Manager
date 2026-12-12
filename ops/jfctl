@@ -13,7 +13,7 @@ JFCTL_VERSION=$(jq -r '.version // empty' "$JFCTL_HOME/../MANIFEST.json" 2>/dev/
 . "$JFCTL_HOME/lib/common.sh"
 # shellcheck source=lib/release.sh
 . "$JFCTL_HOME/lib/release.sh"
-for _lib in basic maintenance restic backup restore update install migrate departments menu; do
+for _lib in basic maintenance restic backup restore update install migrate departments database menu; do
     # shellcheck source=/dev/null
     [ -f "$JFCTL_HOME/lib/$_lib.sh" ] && . "$JFCTL_HOME/lib/$_lib.sh"
 done

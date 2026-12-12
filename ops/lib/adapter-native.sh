@@ -143,6 +143,12 @@ ad_render() {
 
 ad_db_start() { systemctl start postgresql.service redis-server.service; }
 
+# UTF-8 regardless of the cluster's locale: Debian LXC templates often set none,
+# PostgreSQL then initialises the cluster as SQL_ASCII and jsonb refuses every
+# escaped umlaut ("Straße" in a form label, issue #49). C.UTF-8 ships with glibc
+# and sorts like the C locale the cluster would have used.
+NATIVE_DB_CREATE_OPTS="TEMPLATE template0 ENCODING 'UTF8' LC_COLLATE 'C.UTF-8' LC_CTYPE 'C.UTF-8'"
+
 # Creates the database role/database (idempotent); password from secrets.env.
 ad_db_init() {
     local pw
@@ -154,7 +160,7 @@ ad_db_init() {
     # Password via stdin, never as process argument.
     printf "ALTER ROLE jf_manager PASSWORD '%s';\n" "$pw" | _pg >/dev/null
     if [ "$(_pg -tAc "SELECT 1 FROM pg_database WHERE datname='jf_manager'")" != 1 ]; then
-        _pg -c "CREATE DATABASE jf_manager OWNER jf_manager" >/dev/null
+        _pg -c "CREATE DATABASE jf_manager OWNER jf_manager $NATIVE_DB_CREATE_OPTS" >/dev/null
     fi
 }
 
@@ -251,8 +257,8 @@ ad_pg_major() { _pg -tAc 'SHOW server_version_num' | awk '{print int($1/10000)}'
 ad_db_dump() { runuser -u postgres -- pg_dump -d jf_manager -Fc --no-owner --no-acl >"$1"; }
 
 ad_db_restore_into() { # database file
-    ad_psql "DROP DATABASE IF EXISTS \"$1\"" >/dev/null
-    ad_psql "CREATE DATABASE \"$1\" OWNER jf_manager" >/dev/null
+    ad_psql "DROP DATABASE IF EXISTS \"$1\"" >/dev/null 2>&1
+    ad_psql "CREATE DATABASE \"$1\" OWNER jf_manager $NATIVE_DB_CREATE_OPTS" >/dev/null
     # Objects belong to the application role, as in the Compose installation.
     runuser -u postgres -- pg_restore -d "$1" --no-owner --no-acl --role=jf_manager --exit-on-error <"$2"
 }
