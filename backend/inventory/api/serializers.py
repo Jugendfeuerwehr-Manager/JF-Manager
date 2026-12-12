@@ -10,6 +10,7 @@ from inventory.models import (
 )
 
 from .access import (
+    can_hand_out_central_item,
     can_manage_department,
     is_location_allowed_for_item_department,
     is_org_wide_user,
@@ -361,6 +362,16 @@ class TransactionSerializer(serializers.ModelSerializer):
 
         if user:
             permission = "inventory.change_transaction" if self.instance else "inventory.add_transaction"
+            if item_department_id is None and not self.instance and not can_manage_department(user, None, permission):
+                # Departments may hand out central articles to their members, nothing more.
+                if not can_hand_out_central_item(user, transaction_type, source, target):
+                    raise serializers.ValidationError(
+                        {
+                            "item": "Zentrale Artikel kann eine Abteilung nur aus zentralen Lagerorten an eigene "
+                            "Mitglieder ausgeben und von ihnen zurücknehmen."
+                        }
+                    )
+                return attrs
             if not can_manage_department(user, item_department_id, permission):
                 raise serializers.ValidationError(
                     {"item": "Transaktionen sind nur für Artikel der eigenen Abteilung erlaubt."}
