@@ -184,7 +184,14 @@ export interface AdmissionTextBlock {
   department: number | null
   title: string
   body: string
+  /** Change right in the block's department (central: organisation-wide); covers deleting. */
+  can_edit: boolean
   updated_at: string
+}
+
+/** Form drafts that point to a text block; they keep its text when it is deleted. */
+export interface TextBlockDeletionImpact {
+  forms: { id: number; title: string }[]
 }
 
 export type AdmissionFormPage = PaginatedResponse<AdmissionForm>
@@ -278,6 +285,18 @@ export interface ApplicationDetail extends ApplicationListItem {
   decisions: AdmissionDecision[]
   files: Record<string, ApplicationFileRef>
   taken_over_at: string | null
+  can_delete: boolean
+}
+
+/** What deleting an application removes or leaves behind. */
+export interface ApplicationDeletionImpact {
+  status: ApplicationStatus
+  status_label: string
+  decision_count: number
+  meetings: string[]
+  file_count: number
+  member: { id: number; name: string } | null
+  voucher: string | null
 }
 
 export interface SealCheck {

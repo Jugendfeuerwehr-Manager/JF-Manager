@@ -12,8 +12,14 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 - **Sitzungen bearbeiten und löschen (#52):** Aufnahmesitzungen ließen sich nach dem Anlegen weder ändern noch löschen. Wer Sitzungen der Abteilung ändern darf (Jugendwart, Abteilungsjugendwart, Superuser), findet in der Sitzungsliste jetzt „Bearbeiten“ und „Löschen“. Hat eine Sitzung schon Beschlüsse, bleiben Abteilung, Datum und Protokoll fest, weil sie in den Beschlüssen versiegelt sind; Gremium und Notiz lassen sich weiter ändern. Beim Löschen einer Sitzung mit Beschlüssen zeigt ein Hinweis vorher, welche Beschlüsse aufgehoben werden und welchen Stand die Anträge danach haben. Die Anträge sind dann wieder offen, erscheinen erneut als Aufgabe und können neu beschlossen werden; die Aufhebung wird im Siegel des Antrags vermerkt. Ist ein Antrag schon als Mitglied übernommen oder danach erneut beschlossen, bleibt die Sitzung bestehen.
 
+### Neu
+
+- **Anträge löschen:** Jugendwart, Abteilungsjugendwart und Superuser können einen Antrag in der Antragsansicht mit „Antrag löschen“ entfernen, etwa Testanträge oder Doppelungen. Der Hinweis vorher nennt Stand, Dateien, mitgelöschte Beschlüsse und den Voucher. Ist der Antrag schon übernommen, bleiben Mitglied, Eltern und Einwilligungen bestehen; der Dialog warnt, dass der unterschriebene Antrag als Nachweis der Einwilligungen danach fehlt, und empfiehlt vorher den versiegelten Export. Die Siegel bleiben erhalten; ein ausgedruckter Antrag lässt sich weiter prüfen, aber nicht mehr mit den Daten vergleichen.
+- **Textbausteine verwalten:** Unter „Aufnahme → Textbausteine“ lassen sich Bausteine anlegen, bearbeiten und löschen (bisher nur per Schnittstelle). Bausteine der ganzen Organisation sind für Abteilungen nur lesbar. Verwendet ein Formularentwurf den gelöschten Baustein, behält er dessen Text als festen Text; veröffentlichte Versionen und eingereichte Anträge ändern sich nicht.
+
 ### Tests
 
+- Anträge und Textbausteine löschen: anonym, fehlendes Recht, fremde Abteilung, zentrale Bausteine, Abteilungsjugendwart und Superuser; Dateien, Beschlüsse und Aufgaben gehen mit, Siegel und Mitglied bleiben, Entwürfe behalten den Text. Browserszenario `removal`.
 - Sitzungen: anonym, ohne Änderungsrecht, fremde Abteilung, Abteilungsjugendwart und Superuser; versiegelte Felder, Aufhebung mit Siegelprüfung, wiederhergestellte Zurückstellung, übernommener Antrag.
 
 ## [3.7.1] – 2026-12-11

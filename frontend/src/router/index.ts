@@ -115,6 +115,12 @@ const router = createRouter({
           meta: { requiresPerm: 'admissions.view_admissionform' }
         },
         {
+          path: 'aufnahme/textbausteine',
+          name: 'admission-text-blocks',
+          component: () => import('@/views/admissions/TextBlocksView.vue'),
+          meta: { requiresPerm: 'admissions.view_admissiontextblock' }
+        },
+        {
           path: 'aufnahme/formulare/:id(\\d+)',
           name: 'admission-form-builder',
           component: () => import('@/views/admissions/FormBuilderView.vue'),
