@@ -88,6 +88,51 @@ def is_location_allowed_for_item_department(location, item_department_id: int | 
     return location.shared_with.filter(pk=item_department_id).exists()
 
 
+CENTRAL_ITEM_HAND_OUT_TYPES = ("LOAN", "RETURN")
+
+
+def can_issue_item_to_member(user, item_department_id: int | None, member) -> bool:
+    """
+    Whether the user may issue an article to the member.
+
+    Department articles need the booking right for their own department.
+    Central articles (``department=NULL``) are managed organisation-wide, but
+    every department may hand them out to its own members: the right then
+    comes from a department the member belongs to.
+    """
+    permission = "inventory.add_transaction"
+    if can_manage_department(user, item_department_id, permission):
+        return True
+    if item_department_id is not None:
+        return False
+    member_department_ids = member.departments.values_list("id", flat=True)
+    return any(can_manage_department(user, department_id, permission) for department_id in member_department_ids)
+
+
+def can_hand_out_central_item(user, transaction_type: str | None, source, target) -> bool:
+    """
+    Whether a department may book this movement of a central article.
+
+    Only issuing from a central storage location to a member's personal
+    location and taking it back there is allowed, and only for members of a
+    department where the user has the booking right. Every other movement of
+    central stock stays organisation-wide.
+    """
+    if transaction_type not in CENTRAL_ITEM_HAND_OUT_TYPES:
+        return False
+    store, personal = (source, target) if transaction_type == "LOAN" else (target, source)
+    if store is None or personal is None:
+        return False
+    if store.is_member or store.department_id is not None:
+        return False
+    if not personal.is_member:
+        return False
+    return any(
+        can_manage_department(user, department_id, "inventory.add_transaction")
+        for department_id in personal_location_department_ids(personal)
+    )
+
+
 def personal_location_department_ids(location) -> set[int]:
     """Departments a personal location serves: its own and every department of its member."""
     ids = {location.department_id} if location.department_id is not None else set()
