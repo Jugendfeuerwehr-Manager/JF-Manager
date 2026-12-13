@@ -3,7 +3,7 @@
 Rechte je Abteilung (``scoped_permission``): ``operations.view/add/change/delete_operation``,
 ``operations.finalize_operation`` (abschließen, Atemschutz bestätigen, nach dem Abschluss ändern),
 ``operations.view/add/change/delete_briefing``. Selbst einbuchen bzw. Einweisung bestätigen darf jedes Mitglied mit
-bestätigter Kontoverknüpfung – nur für sich selbst.
+bestätigter Kontoverknüpfung - nur für sich selbst.
 """
 
 from datetime import timedelta

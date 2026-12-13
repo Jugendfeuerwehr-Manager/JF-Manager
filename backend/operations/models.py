@@ -187,7 +187,7 @@ class DiaryEntry(models.Model):
 
 
 class OperationChange(models.Model):
-    """Änderung nach dem Abschluss (mit Begründung) – Nachvollziehbarkeit wie die MPF-Sperre."""
+    """Änderung nach dem Abschluss (mit Begründung) - Nachvollziehbarkeit wie die MPF-Sperre."""
 
     operation = models.ForeignKey(Operation, on_delete=models.CASCADE, related_name="changes")
     at = models.DateTimeField(auto_now_add=True)
