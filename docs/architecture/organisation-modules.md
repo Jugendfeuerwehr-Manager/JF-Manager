@@ -89,7 +89,7 @@ stateDiagram-v2
   `/operations/open-for-me/`, `/operations/{id}/check-in/`, `/operations/briefings/` (+ `due/`, `{id}/answer/`).
 - **Oberfläche:** `/einsaetze` (Liste + Detail, „Einsatz anlegen“ in drei Feldern), `/einsatz-einbuchen` (Handy, im
   Bereich „Mein Bereich“), `/einweisungen` (Liste mit fälligen Wiederholungen, Dialog mit Teilnehmenden und Antworten).
-- **MPF:** In MPF waren beim PoC keine Einsätze/Einweisungen erfasst (`EIN_*`/`EIW_*` leer). Das Zurückschreiben ist
+- **MPF:** Einweisungen gehen vollständig nach MPF (`EIW_STAMM` mit `EIW_PERS` inkl. Rückmeldung und `EIW_MAT`;
+  Objekttyp `briefing`; Teilnehmende/Geräte ohne MPF-Gegenstück werden ausgelassen). Einsätze: Das Zurückschreiben ist
   vorbereitet (Feldzuordnung oben), aber noch nicht gebaut: Für `EIN_STAMM` müssen die Codes von `EIN_KATEGORIE`/
-  `EIN_TYP` und die Tagebuch-Codes am MPF-Client gegen die Kopie bestimmt werden; `EIW_*` hat keine Codes und kommt
-  als Nächstes.
+  `EIN_TYP` und die Tagebuch-Codes am MPF-Client gegen die Kopie bestimmt werden.

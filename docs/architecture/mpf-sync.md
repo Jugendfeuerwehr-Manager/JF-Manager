@@ -164,4 +164,4 @@ Legende: ↔ beidseitig pflegbar · → nur aus MPF übernommen · – noch nich
 | Ehrungen/Beförderungen mit Regeln | `PAR_EHR*`, `PAR_BEFOERD*` | → Regeln; Vorschlagsliste im JFM, Eintragen → `PER_HIST` | Regeln im JFM pflegen |
 | Fristen-Vorwarnzeiten, Mehrfachwert-Index | `BEN_TERMIN`, `SYS_MEMO` | – (`SYS_MEMO` ist ein Suchindex, keine Notizen) | Vorwarnzeiten je Benutzer |
 | Orte | `PAR_ORT` | ↔ (PLZ-Vorschlag im Adressbuch) | – |
-| Einsätze, Einweisungen | `EIN_*`, `EIW_*` | im JFM vollständig (Phase K); nach MPF noch nicht | Schreiben nach `EIW_*`, Codes für `EIN_*` am Client bestimmen |
+| Einsätze, Einweisungen | `EIN_*`, `EIW_*` | im JFM vollständig (Phase K); Einweisungen → `EIW_*` | Einsätze nach `EIN_*` (Codes am Client bestimmen) |

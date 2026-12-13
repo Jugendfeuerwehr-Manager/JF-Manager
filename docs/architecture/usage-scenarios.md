@@ -45,7 +45,7 @@ Feld, entscheidet die Konfliktregel; offene Konflikte sieht die Verwaltung unter
 - **Wer:** Gerätewart als Leitung. **Ablauf:** *Einweisungen → Neu*: Titel, Inhalt, Teilnehmende, „Wiederholung fällig
   am“. Teilnehmende bestätigen am Handy „verstanden“ oder stellen eine Rückfrage. Vor Ablauf erscheint die Einweisung
   unter „Wiederholung fällig“.
-- **MPF:** noch nicht übertragen (siehe offene Punkte); Feldzuordnung `EIW_STAMM`/`EIW_PERS` steht.
+- **MPF:** `EIW_STAMM` mit Teilnehmenden und Rückmeldung (`EIW_PERS`) und behandelten Geräten (`EIW_MAT`).
 
 ## Einsatz
 
@@ -137,6 +137,6 @@ Feld, entscheidet die Konfliktregel; offene Konflikte sieht die Verwaltung unter
 
 ## Offene Punkte (Stand 2026-12-13)
 
-- Einsätze/Einweisungen nach MPF schreiben (S6, S8).
+- Einsätze nach MPF schreiben (S8) – Codes der Einsatzkategorien am MPF-Client bestimmen.
 - Fristen-Vorwarnzeiten je Benutzer (`BEN_TERMIN`) – im JF Manager gibt es feste Fälligkeitsstufen (7/30/90 Tage).
 - Rechte zurückschreiben und Ablösung (S21).
