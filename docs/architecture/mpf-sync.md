@@ -147,7 +147,7 @@ Legende: ↔ beidseitig pflegbar · → nur aus MPF übernommen · – noch nich
 | Nachweisarten (Kataloge) | `PAR_LEHRG`, `PAR_WETTK`, `PAR_PRUEF` (PER) | ↔ (Kürzel wird erzeugt; Umbenennen ohne Kürzel benennt die Personen-Einträge mit um; Löschen nur ungenutzt) | Kürzel im JFM pflegbar? |
 | Personendokumente | `<P>_DOKU`, `SYS_DMS*`, ZDA | ↔ (neue Fassung = neue Revision; frühere MPF-Revisionen als Versionen) | – |
 | Übungen und Anwesenheit | `UPE/UJU/UKI_*` | ↔ | Fahrzeuge, Vergütung |
-| Benutzer und Rechte | `BEN_*` | → (Vorschlag + Freigabe) | Rechte zurückschreiben |
+| Benutzer und Rechte | `BEN_*` | → (Vorschlag + Freigabe); Ablösung je Modul: führende Module in MPF auf „nur lesen“ (`BEN_RECHT`, umkehrbar) | Benutzer/Rollen aus dem JFM nach MPF schreiben |
 | Geräte und PSA, Fahrzeuge, Medizinprodukte | `<G>_STAMM` inkl. `GMP_STAMM` | ↔ (inkl. Anlegen, Aussondern, Fahrzeugdaten, Tank-PIN, Standort, Medizinprodukt-Angaben, Hersteller/Lieferant aus dem Adressbuch) | – |
 | Zuteilung inkl. Ausrüstungsliste | `<G>_ZUTEIL_*`, `<G>_HIST`, `<P>_AUSR` | ↔ | – |
 | Prüfungen mit Messwerten | `<G>_PRUEF`, `_WERTE_L2` | ↔ | – |

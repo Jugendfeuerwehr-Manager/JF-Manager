@@ -353,6 +353,27 @@ class SyncJobViewSet(ExternalSyncScopeMixin, viewsets.ModelViewSet):
             }
         )
 
+    @action(detail=True, methods=["get", "post"], url_path="leading-modules")
+    def leading_modules(self, request, pk=None):
+        """Ablösung (Phase J): MPF-Module, die im JF Manager führend sind. In MPF setzt der Connector sie für alle
+        Benutzer außer Administratoren auf „nur lesen“ (Recht 1) und merkt sich die vorherigen Rechte; ein entferntes
+        Modul bekommt sie zurück."""
+        from external_sync.mpf.leading import MODULES, clean_modules
+
+        job = self.get_object()
+        if request.method == "POST":
+            modules = clean_modules(request.data.get("modules"))
+            job.config = {**(job.config or {}), "leading_modules": modules}
+            job.save(update_fields=["config", "updated_at"])
+        config = job.config or {}
+        return Response(
+            {
+                "modules": config.get("leading_modules", []),
+                "applied": config.get("leading_applied", {}),
+                "available": [{"code": code, "label": label} for code, label in MODULES],
+            }
+        )
+
     @action(detail=True, methods=["post"], url_path=r"conflicts/(?P<conflict_id>\d+)/decide")
     def connector_decide(self, request, pk=None, conflict_id=None):
         """Konflikt entscheiden: ``take`` = mpf | jfm. Der Connector setzt es beim nächsten Abgleich um."""

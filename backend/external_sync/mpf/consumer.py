@@ -37,7 +37,14 @@ logger = logging.getLogger(__name__)
 PUMP_INTERVAL_SECONDS = 1.0
 PUMP_BATCH = 100
 # Nur lesend: weder Schreibsperre noch Idempotenz-Cache (Dateiinhalte gehören nicht in ConnectorInbox).
-READ_ACTIONS = {"snapshot", "attachment_content", "asset_secret", "conflicts"}  # Antworten nie im Eingang speichern
+READ_ACTIONS = {
+    "snapshot",
+    "attachment_content",
+    "asset_secret",
+    "conflicts",
+    "leading_modules",
+    "leading_applied",
+}  # Antworten nie im Eingang speichern
 CLOSE_UNAUTHORIZED = 4401
 CLOSE_PROTOCOL = 4400
 CLOSE_MODULE_OFF = 4404
@@ -121,6 +128,14 @@ def _handle_request(device, action, payload):
         from .contacts import apply_contacts
 
         return apply_contacts(job, payload.get("items") or [])
+    if action == "leading_modules":  # Ablösung: im JF Manager führende Module (nur lesen)
+        from .leading import leading_modules
+
+        return leading_modules(job)
+    if action == "leading_applied":
+        from .leading import report_applied
+
+        return report_applied(job, payload)
     if action == "award_rules":  # Regeln für Ehrungen/Beförderungen (nur MPF → JFM, vollständiger Satz)
         from .awards import apply_award_rules
 

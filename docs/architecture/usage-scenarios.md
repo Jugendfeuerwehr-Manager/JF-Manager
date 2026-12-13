@@ -130,8 +130,13 @@ Feld, entscheidet die Konfliktregel; offene Konflikte sieht die Verwaltung unter
 - **Ablauf:** Beide Seiten arbeiten weiter. Nach dem Wiederverbinden holt der Connector die Änderungen beider Seiten
   nach; im Admin-Bereich steht die Zeit ohne Verbindung.
 
-### S21 – Ablösung von MPF (Phase J, geplant)
-- **Ablauf:** Bereich für Bereich wird der JF Manager führend; Rechte werden aus dem JF Manager nach MPF
+### S21 – Ablösung von MPF (Phase J)
+- **Wer:** Verwaltung (Recht MPF-Anbindung). **Ablauf:** *Verwaltung → MPF-Anbindung → Ablösung*: Bereiche anhaken, die
+  nur noch im JF Manager gepflegt werden (z. B. Kleiderkammer). Beim nächsten Vollabgleich stehen sie in MPF für alle
+  Benutzer außer MPF-Administratoren auf „nur lesen“ (`BEN_RECHT = 1`, `BEN_RIGHTS_IS_DIRTY = 1`); die Seite zeigt, wie
+  viele Rechte bei wie vielen Benutzern umgestellt sind. Haken entfernen stellt die gemerkten Rechte wieder her
+  (gegen die Kopie getestet: 40 Rechte eines Benutzers gesenkt und wieder hergestellt).
+- **Später:** Bereich für Bereich wird der JF Manager führend; Rechte werden aus dem JF Manager nach MPF
   zurückgeschrieben, dort führende Module auf „nur lesen“ gesetzt. Zum Schluss Abschalten des Connectors und
   Archivierung der MPF-Datenbank.
 
@@ -139,4 +144,5 @@ Feld, entscheidet die Konfliktregel; offene Konflikte sieht die Verwaltung unter
 
 - Einsätze nach MPF schreiben (S8) – Codes der Einsatzkategorien am MPF-Client bestimmen.
 - Fristen-Vorwarnzeiten je Benutzer (`BEN_TERMIN`) – im JF Manager gibt es feste Fälligkeitsstufen (7/30/90 Tage).
-- Rechte zurückschreiben und Ablösung (S21).
+- Im JF Manager angelegte Benutzer und Rollen nach MPF schreiben (`BEN_STAMM`/`BEN_RECHT`/`BEN_ABT`), Abschalten des
+  Connectors (S21).

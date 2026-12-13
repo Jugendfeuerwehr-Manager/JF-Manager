@@ -60,4 +60,13 @@ export const mpfConnectionApi = {
   decide: (jobId: number, conflictId: number, take: 'mpf' | 'jfm') =>
     apiClient.post<SyncConflictRow>(`/sync-jobs/${jobId}/conflicts/${conflictId}/decide/`, { take }),
   revoke: (jobId: number, deviceId: number) => apiClient.post(`/sync-jobs/${jobId}/connector-devices/${deviceId}/revoke/`, {}),
+  leading: (jobId: number) => apiClient.get<LeadingModules>(`/sync-jobs/${jobId}/leading-modules/`),
+  setLeading: (jobId: number, modules: string[]) => apiClient.post<LeadingModules>(`/sync-jobs/${jobId}/leading-modules/`, { modules }),
+}
+
+/** Ablösung: im JF Manager führende MPF-Module (dort nur noch lesen). */
+export interface LeadingModules {
+  modules: string[]
+  applied: { modules?: Record<string, { rows: number; users: number }>; at?: string }
+  available: { code: string; label: string }[]
 }

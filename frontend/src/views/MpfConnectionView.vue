@@ -76,6 +76,8 @@
         </details>
       </section>
 
+      <LeadingModulesCard :job-id="jobId" />
+
       <section class="card" aria-labelledby="pair-title">
         <h2 id="pair-title">Connector koppeln</h2>
         <ol class="steps">
@@ -126,6 +128,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import LeadingModulesCard from '@/components/mpf/LeadingModulesCard.vue'
 import { RouterLink } from 'vue-router'
 import Button from 'primevue/button'
 import { useConfirm } from 'primevue/useconfirm'
