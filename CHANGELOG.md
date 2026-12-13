@@ -4,9 +4,21 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+## [3.9.0] – 2026-12-13
+
 ### Hinweise zum Update
 
+Als root:
+
+```bash
+jfctl backup list
+jfctl update --version 3.9.0
+jfctl doctor
+```
+
 Migrationen `members.0042_parent_notes`, `members.0043_encrypt_event_notes` (vorhandene Eintragstexte werden als Absätze übernommen und verschlüsselt) und `orders.0020_email_template_parent_note`. Rollenvorlagen Jugendwart und Abteilungsjugendwart auf Version 12: Bestehende Gruppen erhalten Einträge und das neue Recht „Elternrückmeldungen“ erst nach **Auf Standard zurücksetzen** und **Speichern** in den Rollenvorlagen. Für Rückmeldungen am Dienst je Abteilung einen Eintragstyp mit **Für Eltern** anlegen (z. B. „Rückmeldung Eltern“).
+
+- Wer von einer Version vor 3.8.0 aktualisiert, beachtet zusätzlich die Hinweise zu 3.8.0 (und ggf. 3.7.0, 3.6.0 und 3.5.1).
 
 ### Neu
 
