@@ -1,16 +1,15 @@
 <template>
   <div class="awards">
-    <section class="card" aria-labelledby="awards-title">
-      <div class="head">
-        <div>
-          <h1 id="awards-title">Ehrungen und Beförderungen</h1>
-          <p class="muted">Wer im Jahr {{ year }} fällig ist – berechnet aus den Regeln in MPF. Eintragen schreibt den Werdegang (auch in MPF).</p>
-        </div>
+    <OverviewHeader eyebrow="Mitglieder" title="Ehrungen & Beförderungen" :subtitle="`Wer im Jahr ${year} fällig ist – berechnet aus den Regeln. Eintragen schreibt den Werdegang.`">
+      <template #badge><MpfSyncedBadge /></template>
+      <template #actions>
         <label class="year">
           <span>Jahr</span>
           <InputNumber v-model="year" :use-grouping="false" :min="2000" :max="2100" show-buttons input-id="awards-year" @update:model-value="load" />
         </label>
-      </div>
+      </template>
+    </OverviewHeader>
+    <section class="card" aria-label="Fällige Ehrungen und Beförderungen">
 
       <StateView v-if="state" :kind="state" @retry="load" />
       <template v-else>
@@ -122,6 +121,8 @@ import { useAuthStore } from '@/stores/auth'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
 import StateView, { stateForError, type StateKind } from '@/components/common/StateView.vue'
+import OverviewHeader from '@/components/layout/OverviewHeader.vue'
+import MpfSyncedBadge from '@/components/layout/MpfSyncedBadge.vue'
 import { awardsApi, describeRule, type AwardProposal, type AwardRule } from '@/api/awards'
 import { classifyApiError, getApiErrorMessage } from '@/utils/apiError'
 
@@ -232,11 +233,10 @@ onMounted(load)
 </script>
 
 <style scoped>
-.awards { display: grid; gap: var(--jf-space-2); max-width: 64rem; }
+.awards { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--jf-space-2); }
+.awards :deep(.overview-header) { margin-bottom: 0; }
+.awards > .card { max-width: 64rem; }
 .card { display: grid; gap: var(--jf-space-1-5); padding: var(--jf-space-2); border: 1px solid var(--jf-color-border); border-radius: var(--jf-radius-lg); background: var(--jf-color-card); min-width: 0; }
-.card h1 { margin: 0; font-size: var(--jf-text-xl); }
-.head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--jf-space-1-5); align-items: flex-end; }
-.head > div { flex: 1 1 20rem; }
 .year { display: grid; gap: 4px; font-size: var(--jf-text-sm); font-weight: var(--jf-weight-semibold); width: 9rem; }
 .muted { margin: 0; color: var(--jf-color-text-muted); font-size: var(--jf-text-sm); }
 .tabs { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--jf-color-border); border-radius: var(--jf-radius-md); overflow: hidden; justify-self: start; }
