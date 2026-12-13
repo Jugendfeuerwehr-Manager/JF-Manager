@@ -575,6 +575,10 @@ class AssetViewSet(
             )
         except InspectionError as exc:
             raise ValidationError({"detail": str(exc)}) from exc
+        if values.get("place_contact") is not None:  # Prüfstelle aus dem Adressbuch
+            inspection.place_contact = values["place_contact"]
+            inspection.place = inspection.place or values["place_contact"].display_name[:100]
+            inspection.save(update_fields=["place_contact", "place", "updated_at"])
         asset.refresh_from_db()
         payload = AssetDetailSerializer(asset, context=self.get_serializer_context()).data
         payload["recorded"] = InspectionSerializer(inspection).data

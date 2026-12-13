@@ -2,8 +2,22 @@ from datetime import date
 
 from rest_framework import serializers
 
+from contacts.models import Contact
 from equipment.models import Article, Asset, AssetInspection, EquipmentGroup, InspectionSchedule, InspectionType
 from equipment.services import bucket_for
+
+
+def contact_ref(contact):
+    """Adresse aus dem Adressbuch als Verweis (Name, Ort, Telefon) für Anzeigen am Stück."""
+    if contact is None:
+        return None
+    return {
+        "id": contact.pk,
+        "name": contact.display_name,
+        "city": contact.city,
+        "phone": contact.phone_work or contact.mobile_work,
+        "email": contact.email_work,
+    }
 
 
 class EquipmentGroupSerializer(serializers.ModelSerializer):
@@ -102,9 +116,13 @@ class InspectionSerializer(serializers.ModelSerializer):
     result_display = serializers.CharField(source="get_result_display", read_only=True)
     kind_display = serializers.CharField(source="get_kind_display", read_only=True)
     report = serializers.SerializerMethodField()
+    place_contact = serializers.SerializerMethodField()
 
     def get_report(self, obj):
         return {"id": obj.report_id, "name": obj.report.name} if obj.report_id else None
+
+    def get_place_contact(self, obj):
+        return contact_ref(obj.place_contact)
 
     class Meta:
         model = AssetInspection
@@ -120,6 +138,7 @@ class InspectionSerializer(serializers.ModelSerializer):
             "valid_until",
             "performed_by",
             "place",
+            "place_contact",
             "notes",
             "measurements",
             "report",
@@ -139,6 +158,9 @@ class InspectRequestSerializer(serializers.Serializer):
     date = serializers.DateField()
     result = serializers.ChoiceField(choices=["passed", "failed"])
     place = serializers.CharField(required=False, allow_blank=True, default="")
+    place_contact = serializers.PrimaryKeyRelatedField(
+        queryset=Contact.objects.all(), required=False, allow_null=True, default=None
+    )
     notes = serializers.CharField(required=False, allow_blank=True, default="")
     values = serializers.DictField(required=False, default=dict)
     mark_defect = serializers.BooleanField(required=False, default=False)
@@ -184,6 +206,8 @@ class AssetDetailSerializer(AssetSerializer):
             "details",
             "has_fuel_pin",
             "vehicle_fields",
+            "manufacturer_contact",
+            "supplier_contact",
             "schedules",
             "inspections",
             "allocation_log",
@@ -195,6 +219,14 @@ class AssetDetailSerializer(AssetSerializer):
 
     has_fuel_pin = serializers.SerializerMethodField()
     allocation_log = serializers.SerializerMethodField()
+    manufacturer_contact = serializers.SerializerMethodField()
+    supplier_contact = serializers.SerializerMethodField()
+
+    def get_manufacturer_contact(self, obj):
+        return contact_ref(obj.manufacturer_contact)
+
+    def get_supplier_contact(self, obj):
+        return contact_ref(obj.supplier_contact)
 
     def get_allocation_log(self, obj):
         """Zuteilungsprotokoll aus MPF (``<G>_PROTO``), neueste zuerst."""
@@ -210,15 +242,17 @@ class AssetDetailSerializer(AssetSerializer):
             }
             for e in obj.log_entries.all()[:200]
         ]
+
     vehicle_fields = serializers.SerializerMethodField()
 
     def get_has_fuel_pin(self, obj):
         return bool(obj.fuel_pin)
 
     def get_vehicle_fields(self, obj):
-        from equipment.vehicle_fields import field_spec
+        from equipment.vehicle_fields import field_spec, fields_for
 
-        return field_spec() if obj.is_vehicle else []
+        fields = fields_for(obj)
+        return field_spec(fields) if fields else []
 
     def get_schedules(self, obj):
         return ScheduleSerializer(
@@ -234,7 +268,7 @@ class AssetDetailSerializer(AssetSerializer):
         from members.models import Attachment
 
         rows = InspectionSerializer(
-            obj.inspections.select_related("report").order_by("-date", "-pk")[:200], many=True
+            obj.inspections.select_related("report", "place_contact").order_by("-date", "-pk")[:200], many=True
         ).data
         counts = dict(
             Attachment.objects.filter(
@@ -310,20 +344,35 @@ class AssetUpdateSerializer(serializers.ModelSerializer):
     details = serializers.JSONField(required=False)
     fuel_pin = serializers.CharField(required=False, allow_blank=True, max_length=10, write_only=True)
     article = serializers.PrimaryKeyRelatedField(queryset=Article.objects.all(), required=False, allow_null=True)
+    manufacturer_contact = serializers.PrimaryKeyRelatedField(
+        queryset=Contact.objects.all(), required=False, allow_null=True
+    )
+    supplier_contact = serializers.PrimaryKeyRelatedField(
+        queryset=Contact.objects.all(), required=False, allow_null=True
+    )
 
     class Meta:
         model = Asset
-        fields = [*EDITABLE_FIELDS, "vehicle", "details", "fuel_pin", "article"]
+        fields = [
+            *EDITABLE_FIELDS,
+            "vehicle",
+            "details",
+            "fuel_pin",
+            "article",
+            "manufacturer_contact",
+            "supplier_contact",
+        ]
 
     def validate(self, attrs):
         return _apply_article(attrs, self.instance.group_id if self.instance else None)
 
     def validate_details(self, value):
-        from equipment.vehicle_fields import clean_details
+        from equipment.vehicle_fields import clean_details, fields_for
 
-        if self.instance is not None and not self.instance.is_vehicle:
-            raise serializers.ValidationError("Weitere Daten gibt es nur bei Fahrzeugen.")
-        return clean_details(value)
+        fields = fields_for(self.instance) if self.instance is not None else None
+        if self.instance is not None and not fields:
+            raise serializers.ValidationError("Weitere Daten gibt es nur bei Fahrzeugen und Medizinprodukten.")
+        return clean_details(value, fields)
 
     def validate_fuel_pin(self, value):
         if self.instance is not None and not self.instance.is_vehicle:
@@ -348,6 +397,9 @@ class AssetUpdateSerializer(serializers.ModelSerializer):
             else:
                 validated_data["compartment"] = ""
                 validated_data["assigned_since"] = None
+        maker = validated_data.get("manufacturer_contact")
+        if maker is not None and maker != instance.manufacturer_contact and "manufacturer" not in validated_data:
+            validated_data["manufacturer"] = maker.display_name[:100]  # Herstellertext wie in MPF mitführen
         return super().update(instance, validated_data)
 
 

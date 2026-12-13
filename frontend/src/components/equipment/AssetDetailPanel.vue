@@ -132,7 +132,10 @@
     <dl class="asset__facts">
       <template v-for="fact in facts" :key="fact.label">
         <dt>{{ fact.label }}</dt>
-        <dd>{{ fact.value }}</dd>
+        <dd>
+          <RouterLink v-if="fact.contact && mayViewContacts" :to="{ name: 'contacts', query: { id: String(fact.contact) } }">{{ fact.value }}</RouterLink>
+          <template v-else>{{ fact.value }}</template>
+        </dd>
       </template>
     </dl>
     <p v-if="asset.notes" class="asset__notes">{{ asset.notes }}</p>
@@ -149,11 +152,14 @@ import FileList from '@/components/equipment/FileList.vue'
 import InspectionDetailDialog from '@/components/equipment/InspectionDetailDialog.vue'
 import AssetSetDialog from '@/components/equipment/AssetSetDialog.vue'
 import { equipmentApi } from '@/api/equipment'
+import { useAuthStore } from '@/stores/auth'
 import type { AssetDetail, FileRow, InspectionResult, Measurement } from '@/types/equipment'
 import { getApiErrorMessage } from '@/utils/apiError'
 import { formatDay, statusSeverity } from '@/utils/equipmentDue'
 
 const props = defineProps<{ asset: AssetDetail }>()
+const auth = useAuthStore()
+const mayViewContacts = computed(() => auth.hasPerm('contacts.view_contact'))
 const setOpen = ref(false)
 const historyLimit = ref(6)
 
@@ -224,12 +230,15 @@ const facts = computed(() => {
   return [
     { label: 'Gerätegruppe', value: a.group.name },
     { label: 'Kategorie', value: a.category },
-    { label: 'Hersteller', value: a.manufacturer },
+    { label: 'Hersteller', value: a.manufacturer_contact?.name || a.manufacturer, contact: a.manufacturer_contact?.id },
+    { label: 'Lieferant', value: a.supplier_contact?.name ?? '', contact: a.supplier_contact?.id },
     { label: 'Seriennummer', value: a.serial_number },
     { label: 'Inventarnummer', value: a.inventory_number },
     { label: 'Baujahr', value: a.built_year ? String(a.built_year) : '' },
     { label: 'In Dienst seit', value: a.in_service_since ? formatDay(a.in_service_since) : '' },
     { label: 'Zustand', value: a.condition },
+    // Zusatzangaben ohne eigene Seite (z. B. Medizinprodukt); Fahrzeugdaten stehen in der Fahrzeugakte
+    ...(a.group.kind === 'vehicle' ? [] : (a.vehicle_fields ?? []).map((spec) => ({ label: spec.label, value: String(a.details?.[spec.key] ?? ''), contact: undefined }))),
   ].filter((fact) => fact.value)
 })
 </script>

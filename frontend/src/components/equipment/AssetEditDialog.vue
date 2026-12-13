@@ -40,6 +40,15 @@
             <InputText v-model="form[f.key] as string" :maxlength="MPF_LIMITS[f.key]" :list="LIST_COLUMN[f.key] ? `${formId}-${f.key}` : undefined" autocomplete="off" />
             <small v-if="limitHint(f.key, form[f.key] as string)" class="hint">{{ limitHint(f.key, form[f.key] as string) }}</small>
           </label>
+          <!-- Adressbuch: Hersteller und Lieferant verknüpfen (MPF *_HERSTELLER_INDEX / *_LIEFERANT_INDEX) -->
+          <label v-if="mode === 'edit' && !isVehicle && contactOptions.length" class="field">
+            <span>Hersteller im Adressbuch</span>
+            <Select v-model="manufacturerContact" :options="contactOptions" option-label="label" option-value="id" filter placeholder="Wählen" show-clear @change="onMakerPicked" />
+          </label>
+          <label v-if="mode === 'edit' && supplierOptions.length" class="field">
+            <span>Lieferant</span>
+            <Select v-model="supplierContact" :options="supplierOptions" option-label="label" option-value="id" filter placeholder="Wählen" show-clear />
+          </label>
         </div>
       </fieldset>
 
@@ -113,8 +122,9 @@
         </div>
       </details>
 
-      <template v-if="mode === 'edit' && isVehicle && vehicleSections.length">
-        <details v-for="section in vehicleSections" :key="section.name" class="block more" :open="section.name === 'Einsatz'">
+      <!-- Zusatzdaten der Gruppe: Fahrzeugdaten bzw. Angaben zum Medizinprodukt -->
+      <template v-if="mode === 'edit' && vehicleSections.length">
+        <details v-for="section in vehicleSections" :key="section.name" class="block more" :open="section.name === 'Einsatz' || section.name === 'Medizinprodukt'">
           <summary>{{ section.name }}</summary>
           <div class="grid">
             <label v-for="spec in section.fields" :key="spec.key" class="field">
@@ -126,7 +136,7 @@
                 :maxlength="spec.max_length ?? undefined"
               />
             </label>
-            <label v-if="section.name === 'Einsatz'" class="field">
+            <label v-if="isVehicle && section.name === 'Einsatz'" class="field">
               <span>Tank-PIN</span>
               <span class="pin">
                 <InputText v-model="fuelPin" :type="showPin ? 'text' : 'password'" maxlength="10" autocomplete="off" inputmode="numeric" :placeholder="source?.has_fuel_pin && !pinLoaded ? '••••' : ''" @focus="loadPin" />
@@ -169,8 +179,11 @@ import Select from 'primevue/select'
 import Textarea from 'primevue/textarea'
 import { useToast } from 'primevue/usetoast'
 import { isAxiosError } from 'axios'
+import { contactsApi } from '@/api/contacts'
 import { equipmentApi } from '@/api/equipment'
+import { useAuthStore } from '@/stores/auth'
 import { useDepartmentsStore } from '@/stores/departments'
+import type { ContactListRow } from '@/types/contacts'
 import type { Article, AssetDetail, EquipmentGroup, VehicleFieldSpec } from '@/types/equipment'
 import { getApiErrorMessage } from '@/utils/apiError'
 import {
@@ -222,7 +235,30 @@ const idRefs: Record<string, HTMLInputElement | null> = {}
 const groupKind = computed(() => (props.mode === 'new' ? groups.value.find((g) => g.code === groupCode.value)?.kind : source?.group.kind))
 const isVehicle = computed(() => groupKind.value === 'vehicle')
 const isPsa = computed(() => groupKind.value === 'psa')
-const dirty = computed(() => Object.keys(changedFields(original, form)).length > 0 || vehicleDirty.value || pinDirty.value)
+const dirty = computed(() => Object.keys(changedFields(original, form)).length > 0 || vehicleDirty.value || pinDirty.value || contactsDirty.value)
+
+// --- Adressbuch: Hersteller und Lieferant --------------------------------------------------------
+const auth = useAuthStore()
+const contacts = ref<ContactListRow[]>([])
+const contactOptions = computed(() => contacts.value.map((c) => ({ id: c.id, label: [c.display_name, c.city].filter(Boolean).join(' · '), name: c.display_name })))
+const supplierOptions = computed(() => contactOptions.value.filter((o) => contacts.value.find((c) => c.id === o.id)?.is_supplier))
+const manufacturerContact = ref<number | null>(source?.manufacturer_contact?.id ?? null)
+const supplierContact = ref<number | null>(source?.supplier_contact?.id ?? null)
+const contactsDirty = computed(
+  () => manufacturerContact.value !== (source?.manufacturer_contact?.id ?? null) || supplierContact.value !== (source?.supplier_contact?.id ?? null)
+)
+function onMakerPicked() {
+  const picked = contactOptions.value.find((o) => o.id === manufacturerContact.value)
+  if (picked) form.manufacturer = picked.name.slice(0, MPF_LIMITS.manufacturer ?? 100) // Herstellertext wie in MPF mitführen
+}
+async function loadContacts() {
+  if (props.mode !== 'edit' || !auth.hasPerm('contacts.view_contact')) return
+  try {
+    contacts.value = (await contactsApi.list()).data
+  } catch {
+    contacts.value = [] // Auswahl ist eine Hilfe, kein Muss
+  }
+}
 const moreOpen = computed(() => props.mode === 'edit' && Boolean(form.notes || form.built_year || form.purchase_date || form.retire_by))
 const header = computed(() =>
   props.mode === 'edit'
@@ -278,9 +314,11 @@ function payload() {
     return { ...changedFields(copyForm(source!), form), copy_from: source!.id }
   }
   if (props.mode === 'new') return { ...data, group: groupCode.value ?? undefined, department: departmentId.value, ...(props.article ? { article: props.article.id } : {}) }
-  const extra: { details?: Record<string, string>; fuel_pin?: string } = {}
+  const extra: { details?: Record<string, string>; fuel_pin?: string; manufacturer_contact?: number | null; supplier_contact?: number | null } = {}
   if (vehicleDirty.value) extra.details = { ...vehicleData }
   if (pinDirty.value) extra.fuel_pin = fuelPin.value.trim()
+  if (manufacturerContact.value !== (source?.manufacturer_contact?.id ?? null)) extra.manufacturer_contact = manufacturerContact.value
+  if (supplierContact.value !== (source?.supplier_contact?.id ?? null)) extra.supplier_contact = supplierContact.value
   return { ...data, ...extra }
 }
 
@@ -371,6 +409,7 @@ watch(
 
 onMounted(async () => {
   focusFirst()
+  void loadContacts()
   const [groupResponse, vehicleResponse] = await Promise.all([
     props.mode === 'new' ? equipmentApi.groups() : Promise.resolve(null),
     equipmentApi.assets({ kind: 'vehicle', limit: 200 }),

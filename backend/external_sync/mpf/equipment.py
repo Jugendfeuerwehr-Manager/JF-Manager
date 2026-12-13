@@ -21,6 +21,7 @@ from equipment.services import recompute
 from external_sync.models import SyncBinding
 
 from .apply import ApplyError
+from .contacts import contact_external_id, contact_ids
 from .origin import sync_origin
 from .serialize import canonical
 
@@ -69,6 +70,7 @@ INSPECTION_FIELDS = (
 DEFAULT_GROUP_NAMES = {
     "KLD": ("Schutzkleidung", EquipmentGroup.Kind.PSA),
     "FZG": ("Fahrzeuge", EquipmentGroup.Kind.VEHICLE),
+    "GMP": ("Medizinprodukte", EquipmentGroup.Kind.DEVICE),
 }
 OUTBOUND_FIELDS = (
     "number",
@@ -192,16 +194,17 @@ def apply_inspection_types(job, items):
     return _result_rows(results)
 
 
-def _vehicle_details(raw):
-    """Fahrzeugdaten aus MPF: bekannte Felder übernehmen; Ungültiges (z. B. zu lang) weglassen statt abbrechen."""
+def _vehicle_details(raw, group_code="FZG"):
+    """Zusatzdaten aus MPF (Fahrzeug bzw. Medizinprodukt): bekannte Felder übernehmen; Ungültiges weglassen statt abbrechen."""
     from rest_framework.exceptions import ValidationError as DrfValidationError
 
-    from equipment.vehicle_fields import clean_details
+    from equipment.vehicle_fields import clean_details, fields_for
 
+    fields = fields_for(group_code)
     cleaned = {}
     for key, value in raw.items():
         try:
-            cleaned.update(clean_details({key: value}))
+            cleaned.update(clean_details({key: value}, fields))
         except DrfValidationError:
             continue
     return cleaned
@@ -216,6 +219,10 @@ def apply_assets(job, items):
         bindings = _bindings(job, ObjectType.ASSET, [i.get("external_id") for i in items])
         vehicles = _bindings(job, ObjectType.ASSET, [i.get("vehicle_external_id") for i in items])
         members = _bindings(job, ObjectType.MEMBER, [i.get("member_external_id") for i in items])
+        contacts = contact_ids(
+            job,
+            [i.get(k) for i in items for k in ("manufacturer_contact_external_id", "supplier_contact_external_id")],
+        )
         existing = Asset.objects.in_bulk([b.object_id for b in bindings.values()])
         new_bindings = []
         for item in items:
@@ -244,8 +251,14 @@ def apply_assets(job, items):
                         item.get("vehicle_external_id") or ""
                     )
                     obj.vehicle_id = vehicle_binding.object_id if vehicle_binding else None
-                    if isinstance(item.get("details"), dict):  # Fahrzeugdaten (FZG_STAMM)
-                        obj.details = _vehicle_details(item["details"])
+                    for key, attr in (
+                        ("manufacturer_contact", "manufacturer_contact_id"),
+                        ("supplier_contact", "supplier_contact_id"),
+                    ):
+                        if f"{key}_external_id" in item:  # Adressbuch (Hersteller/Lieferant)
+                            setattr(obj, attr, contacts.get(item.get(f"{key}_external_id") or ""))
+                    if isinstance(item.get("details"), dict):  # Fahrzeugdaten (FZG) bzw. Medizinprodukt (GMP)
+                        obj.details = _vehicle_details(item["details"], obj.group.code)
                     if "fuel_pin" in item:  # Tank-PIN: verschlüsselt gespeichert
                         obj.fuel_pin = str(item.get("fuel_pin") or "").strip()[:10]
                     obj.full_clean(exclude=["group", "department", "member", "vehicle"], validate_unique=False)
@@ -275,6 +288,7 @@ def apply_inspections(job, items):
         bindings = _bindings(job, ObjectType.ASSET_INSPECTION, [i.get("external_id") for i in items])
         assets = _bindings(job, ObjectType.ASSET, [i.get("asset_external_id") for i in items])
         types = _bindings(job, ObjectType.INSPECTION_TYPE, [i.get("type_external_id") for i in items])
+        places = contact_ids(job, [i.get("place_contact_external_id") for i in items])
         existing = AssetInspection.objects.in_bulk([b.object_id for b in bindings.values()])
         new_bindings = []
         for item in items:
@@ -297,6 +311,8 @@ def apply_inspections(job, items):
             except ApplyError as exc:
                 results.append({"external_id": external_id, "status": "error", "error": str(exc)})
                 continue
+            if "place_contact_external_id" in item:  # Prüfstelle aus dem Adressbuch
+                obj.place_contact_id = places.get(item.get("place_contact_external_id") or "")
             if obj.date is None:
                 results.append({"external_id": external_id, "status": "error", "error": "Prüfdatum fehlt."})
                 continue
@@ -375,11 +391,15 @@ def serialize_asset(asset, job):
             # Person/Fahrzeug ohne MPF-Gegenstück: Zuteilung dort nicht anfassen (statt sie zu löschen)
             "placement_unknown": bool((asset.member_id and not member) or (asset.vehicle_id and not vehicle)),
             "copy_from_external_id": _external(job, ObjectType.ASSET, Asset, asset.copied_from_id),
+            "manufacturer_contact_external_id": contact_external_id(job, asset.manufacturer_contact_id),
+            "supplier_contact_external_id": contact_external_id(job, asset.supplier_contact_id),
         }
     )
     if asset.is_vehicle:
         # Fahrzeugdaten mitsenden; die Tank-PIN nie (Ausgangsereignisse liegen im Klartext in der Datenbank) -
         # der Connector holt sie bei Bedarf über die Anfrage ``asset_secret``.
+        fields["details"] = dict(sorted((asset.details or {}).items()))
+    elif asset.group.code == "GMP":  # Medizinprodukt-Angaben
         fields["details"] = dict(sorted((asset.details or {}).items()))
     return {"jfm_id": asset.pk, "updated_at": canonical(asset.updated_at), "fields": fields}
 
@@ -392,7 +412,7 @@ def asset_secret(job, jfm_id):
     return {"fuel_pin": asset.fuel_pin or ""}
 
 
-MPF_GROUPS = ("FZG", "KLD", "GAS", "GSO", "GSL", "GEL", "GFU")
+MPF_GROUPS = ("FZG", "KLD", "GAS", "GSO", "GSL", "GEL", "GFU", "GMP")
 
 
 def asset_in_scope(job, asset):
@@ -438,6 +458,7 @@ def serialize_inspection(inspection, job):
             "valid_until": canonical(inspection.valid_until),
             "sign": (sign if len(sign) <= 5 else "JFM") or "JFM",
             "place": inspection.place,
+            "place_contact_external_id": contact_external_id(job, inspection.place_contact_id),
             "notes": inspection.notes,
             "measurements": inspection.measurements or [],
         },

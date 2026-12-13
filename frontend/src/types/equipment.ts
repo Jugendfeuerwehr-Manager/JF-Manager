@@ -1,5 +1,7 @@
 /** Geräte & PSA: Einzelstücke mit Prüfpflicht (getrennt von der Kleiderkammer). */
 
+import type { ContactRef } from './contacts'
+
 export type EquipmentKind = 'psa' | 'device' | 'vehicle'
 export type AssetStatus = 'ready' | 'defect' | 'workshop' | 'retired'
 export type DueBucket = 'overdue' | '7' | '30' | '90' | 'later'
@@ -80,6 +82,7 @@ export interface Inspection {
   valid_until: string | null
   performed_by: string
   place: string
+  place_contact?: ContactRef | null
   notes: string
   measurements?: Measurement[]
   report?: { id: number; name: string } | null
@@ -173,6 +176,8 @@ export interface AssetDetail extends Asset {
   inspections: Inspection[]
   /** Zuteilungsprotokoll aus MPF (<G>_PROTO), neueste zuerst. */
   allocation_log?: AllocationLogEntry[]
+  manufacturer_contact?: ContactRef | null
+  supplier_contact?: ContactRef | null
   loaded_count: number
   /** What the signed-in person may do with this piece (department and equipment-group rights). */
   may?: { change: boolean; inspect: boolean }

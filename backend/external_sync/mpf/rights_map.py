@@ -17,13 +17,11 @@ READ, FULL = 1, 2
 # Modul → Abteilungsart der Ziel-Abteilung im JF Manager
 PERSON_MODULES = {"PER": "PER", "JUG": "JUG", "KIN": "KIN"}
 EXERCISE_MODULES = {"UPE": "PER", "UJU": "JUG", "UKI": "KIN"}
-EQUIPMENT_MODULES = ("KLD", "GAS", "GSO", "GSL", "GEL", "GFU", "FZG")
+EQUIPMENT_MODULES = ("KLD", "GAS", "GSO", "GSL", "GEL", "GFU", "GMP", "FZG")
 # Module, die erst mit späteren Phasen eine Entsprechung bekommen
 LATER = {
     "EIN": "Einsätze (Phase K)",
     "EIW": "Einweisungen (Phase K)",
-    "ADR": "Adressen (Phase I)",
-    "LIF": "Lieferanten (Phase I)",
     "TER": "Termine (Phase I)",
     "BES": "Bestellungen",
     "INV": "Inventar (allgemein)",
@@ -39,7 +37,6 @@ LATER = {
     "ZAP": "Zahlungen",
     "WAS": "Wasserentnahme",
     "GHR": "Hydranten-Geräte",
-    "GMP": "Medizinprodukte",
     "EVT": "Ereignisse",
     # Programmfunktionen des MPF-Clients ohne Datenbezug: entfallen im JF Manager
     "DTP": "Desktop (Programmfunktion, entfällt)",
@@ -157,6 +154,11 @@ CATALOG_PERMISSIONS = {
     **{module: ("equipment.add_inspectiontype", "equipment.change_inspectiontype") for module in EQUIPMENT_MODULES},
 }
 ADMIN_LEVEL = FULL
+CONTACT_MODULES = ("ADR", "LIF")
+CONTACT_PERMISSIONS = {
+    READ: ("contacts.view_contact",),
+    FULL: ("contacts.add_contact", "contacts.change_contact", "contacts.delete_contact", "contacts.change_place"),
+}
 
 
 @dataclass
@@ -237,6 +239,11 @@ def translate(rights, *, is_admin=False, modules_with_access=None):
             _apply(result, PERSON_MODULES[base], PERSON_AREAS, areas, module)
         elif base in EXERCISE_MODULES:
             _apply(result, EXERCISE_MODULES[base], EXERCISE_AREAS, areas, module)
+        elif base in CONTACT_MODULES:  # Adressen, Lieferanten → Adressbuch (organisationsweit)
+            if any(level >= READ for level in areas.values()):
+                result.add("PER", CONTACT_PERMISSIONS[READ])
+            if any(level >= FULL for level in areas.values()):
+                result.add("PER", CONTACT_PERMISSIONS[FULL])
         elif base in EQUIPMENT_MODULES:
             for area, level in areas.items():
                 if level < READ:

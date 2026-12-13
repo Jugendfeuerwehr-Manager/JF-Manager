@@ -11,6 +11,7 @@ GROUPS = {
     "GSL": "Schläuche",
     "GEL": "Elektrogeräte",
     "GFU": "Funkgeräte",
+    "GMP": "Medizinprodukte",
 }
 # Spalte in MPF → Feld am Stück, Name, wo verwendet
 ASSET_FIELDS = {

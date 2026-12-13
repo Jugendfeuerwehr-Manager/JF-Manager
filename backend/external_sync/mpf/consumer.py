@@ -117,7 +117,23 @@ def _handle_request(device, action, payload):
         from .catalogs import apply_value_lists
 
         return apply_value_lists(job, payload.get("items") or [])
+    if action == "contacts":  # Adressbuch: ADR_STAMM/LIF_STAMM (Phase I)
+        from .contacts import apply_contacts
+
+        return apply_contacts(job, payload.get("items") or [])
+    if action == "places":  # Orte: PAR_ORT
+        from .contacts import apply_places
+
+        return apply_places(job, payload.get("items") or [])
     if action == "delete":
+        if payload["object_type"] == "contact":
+            from .contacts import delete_contact
+
+            return delete_contact(job, payload["external_id"])
+        if payload["object_type"] == "place":
+            from .contacts import delete_place
+
+            return delete_place(job, payload["external_id"])
         if payload["object_type"] == "account":
             return delete_account(job, payload["external_id"])
         if payload["object_type"] == "value_list":

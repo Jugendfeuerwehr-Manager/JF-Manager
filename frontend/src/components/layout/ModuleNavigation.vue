@@ -67,6 +67,7 @@ const sections: { label: string; items: NavItem[] }[] = [
   { label: 'Kommunikation', items: [
     { label: 'E-Mails schreiben', icon: 'pi pi-envelope', to: '/emails/compose', permission: 'view_emailmessage' },
     { label: 'E-Mail-Verlauf', icon: 'pi pi-history', to: '/emails/history', permission: 'view_emailmessage' },
+    { label: 'Adressbuch', icon: 'pi pi-address-book', to: '/adressbuch', permission: 'contacts.view_contact' },
   ] },
   { label: 'Verwaltung', items: [
     { label: 'Protokoll', icon: 'pi pi-list', to: '/log', permission: 'members.view_event' },

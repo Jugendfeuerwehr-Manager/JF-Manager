@@ -68,8 +68,8 @@ def _in_scope(job, object_type, obj, external_id):
         from .catalogs import inspection_type_in_scope
 
         return inspection_type_in_scope(job, obj)
-    if object_type == ObjectType.VALUE_LIST:
-        return True
+    if object_type in (ObjectType.VALUE_LIST, ObjectType.CONTACT, ObjectType.PLACE):
+        return True  # organisationsweite Stammdaten
     if object_type == ObjectType.VEHICLE_LOG:
         from .vehicle_log import vehicle_log_in_scope
 
@@ -342,6 +342,27 @@ def _connect_catalogs():
 
 
 _connect_catalogs()
+
+
+def _contact_person_changed(sender, instance, raw=False, **kwargs):
+    """Ansprechpersonen gehören zur Adresse: Adresse als geändert melden."""
+    if raw or not instance.contact_id:
+        return
+    _queue(ObjectType.CONTACT, instance.contact_id)
+
+
+def _connect_contacts():
+    """Adressbuch (Phase I): Adressen/Lieferanten → ADR_STAMM/LIF_STAMM, Orte → PAR_ORT."""
+    from contacts.models import Contact, ContactPerson, Place
+
+    for model in (Contact, Place):
+        post_save.connect(_model_saved, sender=model, dispatch_uid=f"mpf_save_{model.__name__}")
+        post_delete.connect(_model_deleted, sender=model, dispatch_uid=f"mpf_delete_{model.__name__}")
+    post_save.connect(_contact_person_changed, sender=ContactPerson, dispatch_uid="mpf_save_ContactPerson")
+    post_delete.connect(_contact_person_changed, sender=ContactPerson, dispatch_uid="mpf_delete_ContactPerson")
+
+
+_connect_contacts()
 
 
 @receiver(m2m_changed, sender=Parent.children.through, dispatch_uid="mpf_parent_children")

@@ -140,6 +140,32 @@ class AreaTests(TestCase):
             cursor.execute("select fuel_pin from equipment_asset where id = %s", [self.hlf.pk])
             self.assertNotIn("4711", cursor.fetchone()[0])
 
+    def test_medical_device_details(self):
+        gmp = EquipmentGroup.objects.get(code="GMP")  # Startwert aus der Migration
+        board = Asset.objects.create(group=gmp, name="Rettungsbrett")
+        response = self.client.patch(
+            f"{URL}assets/{board.pk}/",
+            {"details": {"ce_number": "0123", "device_class": "I", "call_sign": "nur Fahrzeug"}},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        board.refresh_from_db()
+        self.assertEqual(board.details, {"ce_number": "0123", "device_class": "I"})
+        self.assertIn("ce_number", [f["key"] for f in response.json()["vehicle_fields"]])
+        too_long = self.client.patch(f"{URL}assets/{board.pk}/", {"details": {"ce_number": "12345"}}, format="json")
+        self.assertEqual(too_long.status_code, 400)
+        self.assertEqual(
+            self.client.patch(f"{URL}assets/{self.ladder.pk}/", {"details": {"crew": 1}}, format="json").status_code,
+            400,
+        )
+        job = SyncJob.objects.create(name="MPF", provider=SyncJob.Provider.MPF)
+        _bind(job, SyncBinding.ObjectType.ASSET, "GMP_STAMM:M1", board)
+        with self.captureOnCommitCallbacks(execute=True):
+            board.details = {"ce_number": "0124"}
+            board.save()
+        event = SyncOutboxEvent.objects.get(object_type=SyncBinding.ObjectType.ASSET)
+        self.assertEqual(event.payload["fields"]["details"], {"ce_number": "0124"})
+
     def test_fuel_pin_never_in_outbox(self):
         job = SyncJob.objects.create(name="MPF", provider=SyncJob.Provider.MPF)
         _bind(job, SyncBinding.ObjectType.ASSET, "FZG_STAMM:V1", self.hlf)

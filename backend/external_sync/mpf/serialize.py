@@ -3,6 +3,7 @@
 from datetime import date, datetime
 
 from catalogs.models import ValueListEntry
+from contacts.models import Contact, Place
 from departments.models import Department
 from equipment.models import Asset, AssetInspection, InspectionType, VehicleLogEntry
 from external_sync.models import SyncBinding
@@ -50,6 +51,8 @@ MODEL_BY_TYPE = {
     SyncBinding.ObjectType.INSPECTION_TYPE: InspectionType,
     SyncBinding.ObjectType.VALUE_LIST: ValueListEntry,
     SyncBinding.ObjectType.VEHICLE_LOG: VehicleLogEntry,
+    SyncBinding.ObjectType.CONTACT: Contact,
+    SyncBinding.ObjectType.PLACE: Place,
 }
 FIELDS_BY_TYPE = {
     SyncBinding.ObjectType.MEMBER: MEMBER_FIELDS,
@@ -127,6 +130,14 @@ def serialize(object_type, obj, job=None):
         from .vehicle_log import serialize_vehicle_log
 
         return serialize_vehicle_log(obj, job)
+    if object_type == SyncBinding.ObjectType.CONTACT:
+        from .contacts import serialize_contact
+
+        return serialize_contact(obj, job)
+    if object_type == SyncBinding.ObjectType.PLACE:
+        from .contacts import serialize_place
+
+        return serialize_place(obj, job)
     fields = {name: canonical(getattr(obj, name)) for name in FIELDS_BY_TYPE[object_type]}
     if object_type == SyncBinding.ObjectType.MEMBER:
         fields["group"] = obj.group.name if obj.group_id else ""

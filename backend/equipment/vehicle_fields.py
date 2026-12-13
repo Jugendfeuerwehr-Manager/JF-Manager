@@ -1,6 +1,6 @@
-"""Fahrzeugdaten (MPF ``FZG_STAMM``) über die allgemeinen Stammdaten hinaus.
+"""Fahrzeugdaten (MPF ``FZG_STAMM``) und Medizinprodukt-Angaben (``GMP_STAMM``) über die allgemeinen Stammdaten hinaus.
 
-Gespeichert in ``Asset.details`` (nur bei Fahrzeugen). Die Tank-PIN (``FZG_TANKPIN``) wird bewusst nie übernommen.
+Gespeichert in ``Asset.details`` (nur bei Fahrzeugen und Medizinprodukten). Die Tank-PIN (``FZG_TANKPIN``) wird bewusst nie übernommen.
 """
 
 # (Schlüssel, Bezeichnung, Spalte in MPF ohne Präfix, Art, max. Länge / Einheit, Abschnitt)
@@ -36,8 +36,32 @@ VEHICLE_FIELDS = [
 ]
 KEYS = {key for key, *_ in VEHICLE_FIELDS}
 
+# Medizinprodukte (MPF-Gruppe ``GMP``): Angaben für das Bestandsverzeichnis nach Medizinprodukte-Betreiberverordnung.
+MEDICAL_FIELDS = [
+    ("ce_number", "CE-Kennnummer (benannte Stelle)", "CE_NUMMER", "text", 4, "Medizinprodukt"),
+    ("device_class", "Risikoklasse", "KLASSE", "text", 30, "Medizinprodukt"),
+    ("norm", "Norm", "NORM", "text", 30, "Medizinprodukt"),
+    ("umdns", "Nomenklatur (UMDNS)", "UMDNS", "text", 100, "Medizinprodukt"),
+    ("firmware", "Firmware / Software", "FIRMWARE", "text", 30, "Medizinprodukt"),
+    ("intended_use", "Verwendung", "VERWENDUNG", "text", 30, "Medizinprodukt"),
+]
+MEDICAL_GROUP = "GMP"
 
-def clean_details(value):
+
+def fields_for(asset_or_code):
+    """Zusatzfelder einer Gerätegruppe: Fahrzeuge bzw. Medizinprodukte, sonst keine."""
+    code = (
+        asset_or_code if isinstance(asset_or_code, str) else getattr(getattr(asset_or_code, "group", None), "code", "")
+    )
+    kind = "" if isinstance(asset_or_code, str) else getattr(getattr(asset_or_code, "group", None), "kind", "")
+    if kind == "vehicle" or code == "FZG":
+        return VEHICLE_FIELDS
+    if (code or "").upper() == MEDICAL_GROUP:
+        return MEDICAL_FIELDS
+    return []
+
+
+def clean_details(value, fields=None):
     """Nur bekannte Felder; Zahlen als Zahl, Datum als ISO-Text, leere Werte weg."""
     from datetime import date
     from decimal import Decimal, InvalidOperation
@@ -45,9 +69,9 @@ def clean_details(value):
     from rest_framework.exceptions import ValidationError
 
     if not isinstance(value, dict):
-        raise ValidationError("Fahrzeugdaten müssen ein Objekt sein.")
+        raise ValidationError("Weitere Daten müssen ein Objekt sein.")
     cleaned = {}
-    spec = {key: (label, kind, size) for key, label, _col, kind, size, _sec in VEHICLE_FIELDS}
+    spec = {key: (label, kind, size) for key, label, _col, kind, size, _sec in (fields or VEHICLE_FIELDS)}
     for key, raw in value.items():
         if key not in spec or raw in (None, ""):
             continue
@@ -69,8 +93,8 @@ def clean_details(value):
     return cleaned
 
 
-def field_spec():
+def field_spec(fields=None):
     return [
         {"key": key, "label": label, "kind": kind, "max_length": size if kind == "text" else None, "section": section}
-        for key, label, _col, kind, size, section in VEHICLE_FIELDS
+        for key, label, _col, kind, size, section in (VEHICLE_FIELDS if fields is None else fields)
     ]

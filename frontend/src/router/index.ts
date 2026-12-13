@@ -366,6 +366,13 @@ const router = createRouter({
           component: () => import('@/views/stocktaking/StockCountPrintView.vue'),
           meta: { requiresPerm: 'stocktaking.count_stockcount' }
         },
+        // Adressbuch (Behörden, Firmen, Hersteller, Prüfstellen, Lieferanten) - mit MPF abgeglichen
+        {
+          path: 'adressbuch',
+          name: 'contacts',
+          component: () => import('@/views/contacts/ContactsView.vue'),
+          meta: { requiresPerm: 'contacts.view_contact' }
+        },
         // Geräte & PSA: Einzelstücke mit Prüfpflicht (getrennt von der Kleiderkammer)
         {
           path: 'geraete',

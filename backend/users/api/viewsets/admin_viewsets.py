@@ -144,6 +144,7 @@ RELEVANT_APP_LABELS = [
     "users",
     "auth",
     "settings_manager",
+    "contacts",
 ]
 
 

@@ -204,6 +204,23 @@ class Asset(models.Model):
     model = models.CharField(max_length=100, blank=True, default="", verbose_name="Typ/Modell")
     category = models.CharField(max_length=100, blank=True, default="", verbose_name="Kategorie")
     manufacturer = models.CharField(max_length=100, blank=True, default="", verbose_name="Hersteller")
+    # Adressbuch (MPF *_HERSTELLER_INDEX → ADR_STAMM, *_LIEFERANT_INDEX → LIF_STAMM)
+    manufacturer_contact = models.ForeignKey(
+        "contacts.Contact",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="manufactured_assets",
+        verbose_name="Hersteller (Adressbuch)",
+    )
+    supplier_contact = models.ForeignKey(
+        "contacts.Contact",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="supplied_assets",
+        verbose_name="Lieferant (Adressbuch)",
+    )
     serial_number = models.CharField(max_length=60, blank=True, default="", verbose_name="Seriennummer")
     size = models.CharField(max_length=30, blank=True, default="", verbose_name="Größe")
     barcode = models.CharField(max_length=60, blank=True, default="", db_index=True, verbose_name="Barcode")
@@ -349,6 +366,15 @@ class AssetInspection(models.Model):
     valid_until = models.DateField(null=True, blank=True, verbose_name="Gültig bis")
     performed_by = models.CharField(max_length=60, blank=True, default="", verbose_name="Geprüft von")
     place = models.CharField(max_length=100, blank=True, default="", verbose_name="Prüfstelle")
+    # Prüfstelle aus dem Adressbuch (MPF *_PRUEF_ORT_INDEX → ADR_STAMM)
+    place_contact = models.ForeignKey(
+        "contacts.Contact",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="inspections",
+        verbose_name="Prüfstelle (Adressbuch)",
+    )
     notes = models.TextField(blank=True, default="", verbose_name="Bemerkung")
     # Messwerte (MPF *_PRUEF_WERTE_L2): [{"position", "label", "kind", "unit", "min", "max", "value", "ok"}]
     measurements = models.JSONField(default=list, blank=True, verbose_name="Messwerte")
