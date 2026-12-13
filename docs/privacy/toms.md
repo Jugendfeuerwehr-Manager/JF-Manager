@@ -6,11 +6,11 @@ Links die Maßnahme, rechts, wo sie umgesetzt ist. Der Abschnitt „Ergänzen im
 
 | Ziel | Maßnahme |
 | --- | --- |
-| Zugangskontrolle | Sitzungen mit Secure/HttpOnly/SameSite-Cookies, CSRF, Drosselung von Anmeldeversuchen; MFA Pflicht für Admins, Leitung und alle Konten mit Zugriff auf Mitgliederdaten; Passwörter ab 10 Zeichen; erneute Bestätigung für Exporte, Datenauskunft und Gesundheitsangaben ([session-auth.md](../operations/session-auth.md)) |
+| Zugangskontrolle | Sitzungen mit Secure/HttpOnly/SameSite-Cookies, CSRF, Drosselung von Anmeldeversuchen; MFA Pflicht für Admins, Leitung und alle Konten mit Zugriff auf Mitgliederdaten; Passwörter ab 10 Zeichen; erneute Bestätigung für Exporte, Datenauskunft, Gesundheitsangaben und Texte von Rückmeldungen für Eltern ([session-auth.md](../operations/session-auth.md)) |
 | Zugriffskontrolle | Rechte serverseitig je Abteilung; Feldrechte für Kontakt-, vertrauliche und Gesundheitsdaten; Portal nur für eigene Kinder ([Rollen](../domains/roles-and-permissions.md)) |
 | Trennung | Strikte Abteilungstrennung; Kontenliste nur für gemeinsame Abteilungen |
-| Verschlüsselung | HTTPS mit HSTS; Gesundheitsangaben, TOTP-Geheimnisse und Zugangsdaten verschlüsselt in der Datenbank; Sicherungen mit restic verschlüsselt |
-| Eingabe- und Weitergabekontrolle | Export-Audit für Excel, CSV, Datenauskunft und jeden Abruf von Gesundheitsangaben; Änderungsprotokoll für Portaländerungen; Uploads nur über geprüfte, nicht zwischenspeicherbare Links |
+| Verschlüsselung | HTTPS mit HSTS; Gesundheitsangaben, Texte von Einträgen für Eltern (interne Einträge einstellbar), TOTP-Geheimnisse und Zugangsdaten verschlüsselt in der Datenbank; Sicherungen mit restic verschlüsselt |
+| Eingabe- und Weitergabekontrolle | Export-Audit für Excel, CSV, Datenauskunft und jeden Abruf von Gesundheitsangaben; Schreiben, Einblenden und Löschen von Rückmeldungen für Eltern; Änderungsprotokoll für Portaländerungen; Uploads nur über geprüfte, nicht zwischenspeicherbare Links |
 | Datenminimierung | Keine Drittanbieter im Browser (Schriften, CDN, Analyse); nur technisch notwendige Cookies, daher kein Cookie-Banner; E-Mails nennen keine Abmeldegründe; Logs ohne Tokens und Abfrageparameter, E-Mail-Adressen maskiert |
 | Speicherbegrenzung | Einstellbare Fristen mit nächtlicher Bereinigung, Anonymisierung ehemaliger Mitglieder ([data-retention.md](../operations/data-retention.md)) |
 | Sicherheitsheader | CSP, X-Frame-Options, Referrer-Policy, Permissions-Policy ([production-security.md](../operations/production-security.md)) |

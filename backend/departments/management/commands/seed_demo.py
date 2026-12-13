@@ -194,6 +194,8 @@ class Command(BaseCommand):
             self.groups[code] = [Group.objects.create(name=group, department=department) for group in groups]
             for event in ("Jugendflamme abgelegt", "Leistungsspange abgelegt", "Zeltlager teilgenommen"):
                 EventType.objects.create(name=event, department=department)
+            # Issue #58: entries of this type are shown to parents by default.
+            EventType.objects.create(name="Rückmeldung Eltern", department=department, parent_visible=True)
         self.statuses = {
             name: Status.objects.create(name=name, color=color)
             for name, color in (

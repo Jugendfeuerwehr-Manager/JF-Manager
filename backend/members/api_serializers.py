@@ -160,6 +160,7 @@ class MemberDetailSerializer(MemberFieldAccessMixin, serializers.ModelSerializer
     full_name = serializers.CharField(source="get_full_name", read_only=True)
     avatar_url = serializers.SerializerMethodField()
     has_health_notes = serializers.SerializerMethodField()
+    can_manage_parent_notes = serializers.SerializerMethodField()
     anonymize_due = serializers.SerializerMethodField()
     movement = serializers.SerializerMethodField()
 
@@ -195,6 +196,7 @@ class MemberDetailSerializer(MemberFieldAccessMixin, serializers.ModelSerializer
             "avatar_url",
             "departments",
             "has_health_notes",
+            "can_manage_parent_notes",
             "anonymize_due",
             "movement",
             "extra_fields",
@@ -210,6 +212,12 @@ class MemberDetailSerializer(MemberFieldAccessMixin, serializers.ModelSerializer
 
     def get_has_health_notes(self, obj) -> bool:
         return bool(obj.health_notes)
+
+    def get_can_manage_parent_notes(self, obj) -> bool:
+        from members.services.parent_notes import may_manage
+
+        request = self.context.get("request")
+        return bool(request) and may_manage(request.user, obj, self.context.setdefault("_member_field_rights", {}))
 
     def get_anonymize_due(self, obj):
         from members.services.membership_leave import anonymize_due
@@ -363,16 +371,32 @@ class EventTypeSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = EventType
-        fields = ["id", "name", "department", "event_count"]
+        fields = ["id", "name", "department", "parent_visible", "event_count"]
+
+
+class EventNoteField(serializers.CharField):
+    """Rich text of an entry: formatting, lists and links, never images (issue #58)."""
+
+    def to_internal_value(self, data):
+        from jf_manager_backend.html_safety import sanitize_note_html
+
+        return sanitize_note_html(super().to_internal_value(data))
 
 
 class EventSerializer(serializers.ModelSerializer):
+    """An entry; the text of entries shown to parents never travels here (own endpoint, step-up)."""
+
     event_type = EventTypeSerializer(source="type", read_only=True)
     type_id = serializers.PrimaryKeyRelatedField(
         queryset=EventType.objects.all(), source="type", write_only=True, required=False
     )
     member_name = serializers.CharField(source="member.get_full_name", read_only=True)
     created_by_name = serializers.StringRelatedField(source="created_by", read_only=True)
+    updated_by_name = serializers.StringRelatedField(source="updated_by", read_only=True)
+    notes = EventNoteField(source="text", required=False, allow_blank=True, max_length=20000)
+    service_label = serializers.SerializerMethodField()
+    concealed = serializers.SerializerMethodField()
+    parent_visible = serializers.BooleanField(required=False)
 
     class Meta:
         model = Event
@@ -385,26 +409,63 @@ class EventSerializer(serializers.ModelSerializer):
             "type_id",
             "datetime",
             "notes",
+            "concealed",
+            "service",
+            "service_label",
+            "parent_visible",
+            "published_at",
             "created_by_name",
             "created_at",
+            "updated_by_name",
+            "updated_at",
         ]
-        read_only_fields = ["id", "created_at"]
+        read_only_fields = ["id", "created_at", "published_at", "updated_at"]
+
+    def get_service_label(self, obj) -> str | None:
+        service = obj.service
+        if service is None:
+            return None
+        from django.utils import timezone
+
+        day = timezone.localtime(service.start).strftime("%d.%m.%Y") if service.start else ""
+        return " · ".join(part for part in (day, service.topic or "") if part)
+
+    def get_concealed(self, obj) -> bool:
+        return bool(obj.parent_visible)
+
+    def to_representation(self, instance):
+        from jf_manager_backend.html_safety import sanitize_note_html
+
+        data = super().to_representation(instance)
+        data["notes"] = sanitize_note_html(instance.text)
+        if instance.parent_visible:
+            # Only whether there is a text; it has its own endpoint with confirmation and log.
+            data["notes"] = None
+            data["has_text"] = bool(instance.text)
+        return data
 
     def validate(self, attrs):
         attrs = super().validate(attrs)
 
         member = attrs.get("member", self.instance.member if self.instance else None)
         event_type = attrs.get("type", self.instance.type if self.instance else None)
-
-        if not member or not event_type or event_type.department_id is None:
+        service = attrs.get("service", self.instance.service if self.instance else None)
+        if self.instance is None and "parent_visible" not in attrs:
+            attrs["parent_visible"] = bool(event_type and event_type.parent_visible)
+        if not member:
             return attrs
 
         member_department_ids = set(member.departments.values_list("id", flat=True))
-        if event_type.department_id not in member_department_ids:
+        if (
+            event_type
+            and event_type.department_id is not None
+            and event_type.department_id not in member_department_ids
+        ):
             raise serializers.ValidationError(
                 {"type": "Der gewählte Ereignistyp gehört nicht zu den Abteilungen des Mitglieds."}
             )
-
+        if service and service.department_id is not None and service.department_id not in member_department_ids:
+            raise serializers.ValidationError({"service": "Der Dienst gehört nicht zu den Abteilungen des Mitglieds."})
         return attrs
 
 

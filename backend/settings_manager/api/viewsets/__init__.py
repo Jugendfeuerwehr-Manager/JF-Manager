@@ -89,7 +89,7 @@ class SettingsViewSet(viewsets.ViewSet):
         "security": {"prefix": "security", "fields": []},
         "push": {"prefix": "push", "fields": []},
         # Retention periods; the legal texts live in the privacy app.
-        "privacy": {"prefix": "privacy", "fields": list(RETENTION_FIELDS)},
+        "privacy": {"prefix": "privacy", "fields": [*RETENTION_FIELDS, "encrypt_entry_notes"]},
         "training": {
             "prefix": "training",
             "fields": ["training_start_time", "training_end_time", "default_block_duration_minutes"],
@@ -406,6 +406,12 @@ class SettingsViewSet(viewsets.ViewSet):
             serializer = serializer_class(data=merged)
             serializer.is_valid(raise_exception=True)
             self._save_category_settings(category, {name: serializer.validated_data[name] for name in request.data})
+            if category == "privacy" and "encrypt_entry_notes" in request.data:
+                from members.services.parent_notes import encryption_setting_saved
+
+                encryption_setting_saved(
+                    current.get("encrypt_entry_notes"), serializer.validated_data["encrypt_entry_notes"]
+                )
             # Never let a failed write populate preference caches with partial state.
             result = self._get_category_settings(category, tolerate_email_secret_error=True)
         return Response(serializer_class(result).data)

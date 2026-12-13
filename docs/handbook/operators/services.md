@@ -31,6 +31,16 @@ Ein Antippen speichert die Auswahl sofort. Tippe denselben Status erneut an, um 
 
 Während des Speicherns ist die betroffene Zeile kurz beschäftigt. Andere Personen können weiter bearbeitet werden. Du musst nach jedem Eintrag keine vollständige Liste speichern.
 
+### Rückmeldung an Eltern schreiben
+
+Mit dem Recht **Elternrückmeldungen** zeigt jede Person in der Teilnehmerliste ein Sprechblasen-Symbol. Antippen öffnet das Formular direkt am Handy:
+
+1. Der Eintragstyp „Rückmeldung Eltern“ (oder ein anderer Typ mit der Voreinstellung **Für Eltern**) ist schon gewählt; Datum und Dienst übernimmt das Formular.
+2. Text schreiben. Fett, kursiv, Listen und Links sind möglich, Bilder nicht.
+3. **Für Eltern sichtbar** bleibt an: **Speichern und Eltern informieren**. Ausgeschaltet bleibt die Notiz intern.
+
+Eltern bekommen Push und E-Mail ohne den Text und lesen ihn im Elternportal. Die Zahl am Symbol zeigt, wie viele Rückmeldungen es zu diesem Dienst schon gibt; **Im Verlauf ansehen** führt ins Profil. Schreibe sachlich und so, dass du den Text auch vorlesen würdest: Eltern sehen ihn wörtlich.
+
 ### Jugendleiter und Ausbilder erfassen
 
 Wechsle zu **Team** und verwende dieselben Schaltflächen. Die Teamliste basiert auf aktiven Benutzerkonten. Bei einem Dienst mit Abteilung werden zugehörige Benutzer dieser Abteilung berücksichtigt; bereits erfasste aktive Teammitglieder bleiben in der Dienstliste sichtbar.

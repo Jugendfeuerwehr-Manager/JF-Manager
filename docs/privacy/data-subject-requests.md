@@ -4,7 +4,7 @@ Anfragen dokumentieren (Eingang, Identitätsprüfung, Antwort) und innerhalb ein
 
 | Recht | So geht es in JF-Manager | Recht in der Anwendung |
 | --- | --- | --- |
-| Auskunft / Datenübertragbarkeit (Art. 15, 20) | Mitglied, Elternteil oder Konto öffnen → **Einwilligungen → Datenauskunft**. Lädt ein ZIP mit `daten.json` und Dateien; erneute Bestätigung nötig, wird protokolliert. | `members.export_member` bzw. Benutzerverwaltung |
+| Auskunft / Datenübertragbarkeit (Art. 15, 20) | Mitglied, Elternteil oder Konto öffnen → **Einwilligungen → Datenauskunft**. Lädt ein ZIP mit `daten.json` und Dateien, einschließlich der Einträge im Klartext und der Zugriffe auf Rückmeldungen für Eltern; erneute Bestätigung nötig, wird protokolliert. | `members.export_member` bzw. Benutzerverwaltung |
 | Berichtigung (Art. 16) | Datensatz bearbeiten; Eltern können Änderungen auch über das Portal beantragen. | `members.change_member` / `change_parent` |
 | Löschung (Art. 17) | **Anonymisieren** (behält Statistik) oder **Löschen** (vollständig) im Mitgliederprofil. Vorher die Person in Spond/Hi-Org entfernen, sonst legt der Abgleich sie neu an. | `members.anonymize_member` bzw. `delete_member` |
 | Einschränkung (Art. 18) | Austrittsdatum setzen und Datensatz nicht weiter nutzen; Portalzugang beenden. | `members.change_member` |

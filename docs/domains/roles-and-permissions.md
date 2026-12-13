@@ -74,6 +74,10 @@ Gesundheitsangaben werden nie mit dem Mitglied ausgeliefert. Sie kommen nur übe
 
 **Update bestehender Installationen:** Die Migration erhält zunächst den bisherigen Stand. Gruppen und Konten mit Leserecht behalten Kontakt- und vertrauliche Felder, Gruppen mit Änderungsrecht bekommen das Gesundheitsrecht. Für die strengeren Standardrollen (Vorlagenversionen: Jugendwart/Abteilungsjugendwart 8, Jugendleiter/Betreuer 2) die Abweichungen unter **Rollenvorlagen** prüfen und angleichen, z. B. mit `python manage.py reconcile_role_groups --template-key supervisor --group-id <ID>`.
 
+## Einträge und Elternrückmeldungen (#58)
+
+`members.manage_parent_notes` („Kann Elternrückmeldungen lesen und schreiben“) ist sensibel und setzt `members.view_event` voraus. Es entscheidet, ob Einträge mit `parent_visible` überhaupt sichtbar sind, ob Einträge für Eltern freigegeben und Eintragstypen so voreingestellt werden dürfen und ob der Klartext abrufbar ist (zusätzlich Step-up, `ExportAudit`). Blöcke `entry_editor` (Einträge und Typen ohne Löschen) und `parent_note_writer` gehören ab Version 12 zu `youth_director` und `department_youth_director`. `members.delete_event` bleibt wie alle `delete_`-Rechte außerhalb der Standardrollen. Details: [parent-feedback.md](parent-feedback.md).
+
 ## Fachliche Bereiche
 
 | Aufgabe | Passende Rolle und Grenze |

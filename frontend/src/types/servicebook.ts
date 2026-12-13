@@ -108,6 +108,8 @@ export interface ServiceDetail {
   attendees_with_status: AttendeeWithStatus[]
   has_events: boolean
   duration_minutes: number | null
+  /** Feedback for parents can be written in the attendance (issue #58). */
+  can_write_parent_notes?: boolean
 }
 
 /**

@@ -22,6 +22,7 @@ async function mountAt(name: string) {
     path: '/portal', component: PortalLayout, children: [
       { path: '', name: 'portal-home', component: stub },
       { path: 'termine', name: 'portal-sessions', component: PortalPlaceholderView, props },
+      { path: 'rueckmeldungen', name: 'portal-feedback', component: stub },
       { path: 'daten', name: 'portal-data', component: PortalDataView },
       { path: 'einwilligungen', name: 'portal-consents', component: stub },
       { path: 'profil', name: 'portal-profile', component: stub },
@@ -50,7 +51,7 @@ describe('PortalLayout', () => {
     expect(wrapper.text()).toContain('Hallo Anna')
     expect(wrapper.text()).toContain('Jugendfeuerwehr Musterstadt')
     const links = wrapper.findAll('nav a')
-    expect(links.map(l => l.text())).toEqual(['Übersicht', 'Termine', 'Daten', 'Einwilligungen', 'Profil'])
+    expect(links.map(l => l.text())).toEqual(['Übersicht', 'Termine', 'Rückmeldungen', 'Daten', 'Einwilligungen', 'Profil'])
     expect(links.filter(l => l.attributes('aria-current') === 'page').map(l => l.text())).toEqual(['Daten'])
     expect(names).toHaveLength(4)
   })

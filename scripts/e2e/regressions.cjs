@@ -13,6 +13,10 @@
  * 5. Deleting applications and text blocks: a department youth director deletes a decided and a
  *    taken-over application after the warning (the member stays), manages text blocks and
  *    deletes one a form draft uses (the draft keeps its text); central blocks stay read-only.
+ * 6. Feedback for parents (#58), on a phone: a department youth director writes feedback at the
+ *    attendance of a service; the parent is told by mail and inbox without the text and reads it
+ *    in the portal; the director reveals the encrypted text in the child's profile after a
+ *    step-up (logged), edits it without a new message and deletes it, and the portal is empty.
  *
  * Invitation mails stay in the demo's memory; the script mints the link for the open
  * invitation through manage.py shell. The invitation itself goes through the real API.
@@ -39,7 +43,7 @@ if (!['localhost', '127.0.0.1'].includes(new URL(base).hostname)) throw new Erro
 const login = JSON.parse(fs.readFileSync(path.join(demoDir, 'login.json'), 'utf8'));
 const run = Date.now().toString(36);
 const PASSWORD = 'Feuerwehr-Zugang-2026!';
-const scenarios = (process.env.JF_E2E_SCENARIOS || 'parent,servicebook,forms,meetings,removal').split(',');
+const scenarios = (process.env.JF_E2E_SCENARIOS || 'parent,servicebook,forms,meetings,removal,feedback').split(',');
 
 /** Runs Python in the demo backend; the last output line is parsed as JSON. */
 function django(code) {
@@ -111,6 +115,16 @@ async function signInWithMfa(tab, username) {
   await tab.waitForURL(url => !url.pathname.startsWith('/login'));
 }
 
+/** A code the account has not used yet (sign-in already spent the current one). */
+function freshCode(username) {
+  return django(`
+  import json
+  from users.mfa import current_step, totp_at
+  from users.models import MFADevice
+  device = MFADevice.objects.get(user__username="${username}")
+  print(json.dumps(totp_at(device.secret, max(current_step(), device.last_used_step + 1))))`);
+}
+
 async function main() {
   const browser = await chromium.launch({headless: true,
     ...(process.env.CHROME_PATH ? {executablePath: process.env.CHROME_PATH} : {})});
@@ -128,6 +142,19 @@ async function main() {
         throw new Error(`${method} ${route}: ${response.status()} ${body}`);
       }
       return body ? JSON.parse(body) : null;
+    };
+    /** Accepts the parent's open invitation in a fresh phone browser. */
+    const acceptInBrowser = async parentId => {
+      const raw = invitationLink(parentId);
+      const visitor = await browser.newContext({viewport: {width: 390, height: 844}});
+      const tab = await visitor.newPage();
+      await tab.goto(`${base}/passwort-festlegen#token=${raw}`);
+      await tab.locator('#accept-password input, input#accept-password').first().fill(PASSWORD);
+      await tab.locator('#accept-password-confirm input, input#accept-password-confirm').first().fill(PASSWORD);
+      await tab.locator('label[for="accept-privacy"]').click();
+      await tab.getByRole('button', {name: 'Zugang einrichten'}).click();
+      await tab.getByText('Dein Zugang ist eingerichtet.').waitFor();
+      await visitor.close();
     };
 
     // --- staff login ------------------------------------------------------
@@ -165,18 +192,6 @@ async function main() {
       const createParent = () => api('POST', '/parents/', {
         name: 'Erika', lastname: `E2E-${run}`, email, children: [setup.child],
       }, 201);
-      const acceptInBrowser = async parentId => {
-        const raw = invitationLink(parentId);
-        const visitor = await browser.newContext({viewport: {width: 390, height: 844}});
-        const tab = await visitor.newPage();
-        await tab.goto(`${base}/passwort-festlegen#token=${raw}`);
-        await tab.locator('#accept-password input, input#accept-password').first().fill(PASSWORD);
-        await tab.locator('#accept-password-confirm input, input#accept-password-confirm').first().fill(PASSWORD);
-        await tab.locator('label[for="accept-privacy"]').click();
-        await tab.getByRole('button', {name: 'Zugang einrichten'}).click();
-        await tab.getByText('Dein Zugang ist eingerichtet.').waitFor();
-        await visitor.close();
-      };
 
       const parent = await createParent();
       await api('POST', '/portal/invitations/', {parent: parent.id}, 201);
@@ -548,6 +563,160 @@ async function main() {
       assert.equal(draft.html, `<p>Bitte Passbild ${run}</p>`, 'Entwurf behält den Text');
       step('Verwendeten Textbaustein nach Hinweis gelöscht, Entwurf behält den Text');
       await warden.close();
+    }
+
+    // --- 6. feedback for parents: write at the service, read in the portal --
+    if (scenarios.includes('feedback')) {
+      const director = youthDirector('feedback');
+      // Deleting entries is not part of any standard role; administrators grant it explicitly.
+      django(`
+  import json
+  from django.contrib.auth.models import Group, Permission
+  Group.objects.get(name="E2E Abteilungsjugendwart feedback ${run}").permissions.add(
+      Permission.objects.get(content_type__app_label="members", codename="delete_event"))
+  print(json.dumps(True))`);
+      const marker = `Lea hat heute beim Knotenkunde-Dienst toll geholfen ${run}`;
+      const edited = `Lea hat heute beim Knotenkunde-Dienst sehr toll geholfen ${run}`;
+      const setup = django(`
+  import json
+  from datetime import timedelta
+  from django.utils import timezone
+  from departments.models import Department
+  from members.models import Member
+  from servicebook.models import Attendance, Service
+  department = Department.objects.order_by("pk").first()
+  child = Member.objects.create(name="Lea", lastname="E2E-${run}")
+  child.departments.add(department)
+  start = timezone.now() - timedelta(hours=3)
+  service = Service.objects.create(start=start, end=start + timedelta(hours=2), department=department,
+      topic="E2E Knotenkunde ${run}")
+  Attendance.objects.create(service=service, person=child, state="A")
+  print(json.dumps({"child": child.pk, "service": service.pk, "name": child.get_full_name() if hasattr(child, "get_full_name") else f"{child.name} {child.lastname}"}))`);
+      const email = `e2e.rueckmeldung.${run}@example.invalid`;
+      const parent = await api('POST', '/parents/', {name: 'Erik', lastname: `E2E-${run}`, email, children: [setup.child]}, 201);
+      await api('POST', '/portal/invitations/', {parent: parent.id}, 201);
+      await acceptInBrowser(parent.id);
+      step('Kind, Dienst und Elternzugang angelegt');
+
+      // Staff on a phone, as on site.
+      const staff = await browser.newContext({viewport: {width: 390, height: 844}, hasTouch: true, isMobile: true});
+      const tab = await staff.newPage();
+      await signInWithMfa(tab, director);
+      await tab.goto(`${base}/servicebook/${setup.service}/attendance`);
+      const attendance = tab.getByRole('tabpanel');
+      await attendance.getByRole('button', {name: /^Alle/}).click();
+      await attendance.getByLabel('Person suchen').fill(setup.name);
+      await attendance.getByRole('button', {name: `Rückmeldung für ${setup.name} schreiben`}).click();
+      const sheet = tab.getByRole('dialog');
+      await sheet.getByRole('button', {name: 'Speichern und Eltern informieren'}).waitFor();
+      assert.ok(await sheet.getByLabel('Für Eltern sichtbar').isChecked(), 'Typ „Rückmeldung Eltern“ ist für Eltern voreingestellt');
+      await sheet.locator('.ProseMirror').click();
+      await tab.keyboard.type(marker);
+      await sheet.getByRole('button', {name: 'Speichern und Eltern informieren'}).click();
+      await attendance.getByRole('button', {name: `Rückmeldung für ${setup.name} (1 vorhanden)`}).waitFor();
+      step('Rückmeldung am Handy an der Anwesenheit geschrieben');
+
+      const stored = () => django(`
+  import json
+  from django.db import connection
+  from members.models import Event, ExportAudit
+  from notifications.models import EmailDelivery, InboxItem
+  from users.models import CustomUser
+  parent = CustomUser.objects.get(email="${email}")
+  events = list(Event.objects.filter(member_id=${setup.child}))
+  with connection.cursor() as cursor:
+      cursor.execute("SELECT notes, notes_encrypted FROM members_event WHERE member_id = %s", [${setup.child}])
+      raw = " ".join(str(value) for row in cursor.fetchall() for value in row)
+  secret = "toll geholfen"
+  mails = list(EmailDelivery.objects.filter(user=parent, kind="parent_note"))
+  items = list(InboxItem.objects.filter(kind="parent_note", recipients__user=parent))
+  print(json.dumps({
+      "events": [{"visible": e.parent_visible, "published": e.published_at is not None, "service": e.service_id} for e in events],
+      "plain_in_db": secret in raw,
+      "mails": len(mails), "text_in_mail": any(secret in json.dumps(m.context, ensure_ascii=False) for m in mails),
+      "inbox": len(items), "text_in_inbox": any(secret in i.title for i in items),
+      "audit": sorted(ExportAudit.objects.filter(object_id=${setup.child}, action__startswith="parent_note_").values_list("action", flat=True)),
+  }))`);
+      let state = stored();
+      assert.deepEqual(state.events, [{visible: true, published: true, service: setup.service}], 'Eintrag am Dienst, für Eltern sichtbar');
+      assert.equal(state.plain_in_db, false, 'Text liegt nur verschlüsselt in der Datenbank');
+      assert.equal(state.mails, 1, 'Eine E-Mail an das Elternteil');
+      assert.equal(state.inbox, 1, 'Eine Benachrichtigung (Push/Glocke) an das Elternteil');
+      assert.equal(state.text_in_mail || state.text_in_inbox, false, 'Nachrichten enthalten den Text nicht');
+      step('E-Mail und Benachrichtigung ohne Inhalt, Text verschlüsselt gespeichert');
+
+      // The parent follows the link from the mail.
+      const portal = await browser.newContext({viewport: {width: 390, height: 844}, hasTouch: true, isMobile: true});
+      const portalPage = await portal.newPage();
+      await portalPage.goto(base + '/login');
+      await portalPage.fill('#username', email);
+      await portalPage.fill('#password', PASSWORD);
+      await portalPage.getByRole('button', {name: 'Anmelden', exact: true}).click();
+      await portalPage.waitForURL(url => url.pathname.startsWith('/portal'));
+      await portalPage.goto(`${base}/portal/rueckmeldungen?person=${setup.child}`);
+      await portalPage.getByText(marker).waitFor();
+      await portalPage.getByText(`E2E Knotenkunde ${run}`).waitFor();
+      step('Elternteil liest die Rückmeldung im Portal');
+
+      // Staff see the history in the profile; the text stays hidden until confirmed.
+      await tab.goto(`${base}/members/${setup.child}?tab=events`);
+      const entries = tab.getByRole('list', {name: 'Einträge'});
+      await entries.getByText('Verschlüsselt · Einblenden wird protokolliert').waitFor();
+      assert.equal(await entries.getByText(marker).count(), 0, 'Text ist ohne Bestätigung verborgen');
+      // Sign-in counts as a confirmation for five minutes; age it as if the login were a while ago.
+      const sessionKey = (await staff.cookies()).find(c => c.name === 'sessionid')?.value;
+      django(`
+  import json
+  from importlib import import_module
+  from django.conf import settings
+  from users.mfa import REAUTH_KEY
+  session = import_module(settings.SESSION_ENGINE).SessionStore(session_key="${sessionKey}")
+  session[REAUTH_KEY] = session[REAUTH_KEY] - 3600
+  session.save()
+  print(json.dumps(True))`);
+      await entries.getByRole('button', {name: /^Text vom .* einblenden$/}).click();
+      const stepUp = tab.getByRole('dialog', {name: 'Aktion bestätigen'});
+      await stepUp.locator('#step-up-password').fill(PASSWORD);
+      if (await stepUp.locator('#step-up-code').count()) await stepUp.locator('#step-up-code').fill(freshCode(director));
+      await stepUp.getByRole('button', {name: 'Bestätigen', exact: true}).click();
+      await entries.getByText(marker).waitFor();
+      assert.deepEqual(stored().audit, ['parent_note_change', 'parent_note_view'], 'Schreiben und Einblenden protokolliert');
+      step('Betreuende blenden den Text im Profil nach Bestätigung ein (protokolliert)');
+
+      // Changes in the first minute (typos) are not marked; edit as if it were later.
+      django(`
+  import json
+  from datetime import timedelta
+  from django.db.models import F
+  from members.models import Event
+  Event.objects.filter(member_id=${setup.child}).update(published_at=F("published_at") - timedelta(minutes=10))
+  print(json.dumps(True))`);
+      await entries.getByRole('button', {name: /^Eintrag vom .* bearbeiten$/}).click();
+      await sheet.getByRole('button', {name: 'Speichern', exact: true}).waitFor();
+      await sheet.locator('.ProseMirror').click();
+      await tab.keyboard.press('ControlOrMeta+A');
+      await tab.keyboard.type(edited);
+      await sheet.getByRole('button', {name: 'Speichern', exact: true}).click();
+      await sheet.waitFor({state: 'detached'});
+      state = stored();
+      assert.equal(state.mails, 1, 'Bearbeiten schickt keine neue E-Mail');
+      await portalPage.reload();
+      await portalPage.getByText(edited).waitFor();
+      await portalPage.getByText('· bearbeitet').waitFor();
+      step('Rückmeldung bearbeitet, Eltern sehen die Änderung ohne neue Nachricht');
+
+      await entries.getByRole('button', {name: /^Eintrag vom .* löschen$/}).click();
+      await tab.getByRole('alertdialog').getByRole('button', {name: 'Ja, löschen'}).click()
+        .catch(() => tab.getByRole('button', {name: 'Ja, löschen'}).click());
+      await entries.waitFor({state: 'detached'});
+      state = stored();
+      assert.deepEqual(state.events, [], 'Eintrag gelöscht');
+      assert.ok(state.audit.includes('parent_note_delete'), 'Löschen protokolliert');
+      await portalPage.reload();
+      await portalPage.getByText('Noch keine Rückmeldungen').waitFor();
+      step('Rückmeldung gelöscht, das Portal ist wieder leer');
+      await portal.close();
+      await staff.close();
     }
   } finally {
     await browser.close();

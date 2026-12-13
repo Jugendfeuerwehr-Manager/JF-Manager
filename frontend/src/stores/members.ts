@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { membersApi, type MemberListParams, statusesApi, groupsApi, eventsApi, eventTypesApi } from '@/api/members'
-import type { Member, Status, Group, Event, EventType, MemberCreate } from '@/types/api'
+import type { Member, Status, Group, Event, EventCreate, EventType, MemberCreate } from '@/types/api'
 import { getApiErrorMessage } from '@/utils/apiError'
 import type { LeavePayload } from '@/types/membership'
 
@@ -246,7 +246,7 @@ export const useMembersStore = defineStore('members', () => {
     }
   }
 
-  async function createEvent(data: Omit<Event, 'id' | 'member_name' | 'event_type' | 'created_by_name' | 'created_at'>) {
+  async function createEvent(data: EventCreate) {
     loading.value = true
     error.value = null
 

@@ -1,0 +1,5 @@
+<p>Hallo {{ recipient.first_name }},</p>
+<p>{% if person.first_name == "dich" %}für dich{% else %}zu <strong>{{ person.first_name }}</strong>{% endif %} gibt es eine neue Rückmeldung{% if note.with_service %} vom Dienst am <strong>{{ note.date }}</strong>{% if note.topic %} („{{ note.topic }}“){% endif %}{% else %} vom <strong>{{ note.date }}</strong>{% endif %}.</p>
+<p>Den Text findest du aus Datenschutzgründen nur im Elternportal.</p>
+{% include "notifications/emails/_actions.html" %}
+{% include "notifications/emails/_footer.html" %}
