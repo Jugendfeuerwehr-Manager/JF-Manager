@@ -146,6 +146,7 @@ RELEVANT_APP_LABELS = [
     "settings_manager",
     "contacts",
     "awards",
+    "operations",
 ]
 
 

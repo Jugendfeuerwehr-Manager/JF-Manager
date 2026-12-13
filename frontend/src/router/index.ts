@@ -366,6 +366,24 @@ const router = createRouter({
           component: () => import('@/views/stocktaking/StockCountPrintView.vue'),
           meta: { requiresPerm: 'stocktaking.count_stockcount' }
         },
+        // Einsätze (mit Atemschutz FwDV 7), Selbst-Einbuchen am Handy, Einweisungen
+        {
+          path: 'einsaetze',
+          name: 'operations',
+          component: () => import('@/views/operations/OperationsView.vue'),
+          meta: { requiresPerm: 'operations.view_operation' }
+        },
+        {
+          path: 'einsatz-einbuchen',
+          name: 'operation-check-in',
+          component: () => import('@/views/operations/CheckInView.vue')
+        },
+        {
+          path: 'einweisungen',
+          name: 'briefings',
+          component: () => import('@/views/operations/BriefingsView.vue'),
+          meta: { requiresPerm: 'operations.view_briefing' }
+        },
         // Ehrungen und Beförderungen: fällige Mitglieder nach den Regeln aus MPF
         {
           path: 'mitglieder/ehrungen',

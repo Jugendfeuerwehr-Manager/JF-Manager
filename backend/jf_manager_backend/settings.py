@@ -124,6 +124,7 @@ INSTALLED_APPS = [
     "catalogs.apps.CatalogsConfig",
     "contacts.apps.ContactsConfig",
     "awards.apps.AwardsConfig",
+    "operations.apps.OperationsConfig",
     "django_rq",
     "health",
     "notifications.apps.NotificationsConfig",

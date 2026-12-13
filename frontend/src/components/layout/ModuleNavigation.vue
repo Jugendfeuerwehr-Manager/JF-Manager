@@ -36,6 +36,7 @@ const sections: { label: string; items: NavItem[] }[] = [
     { label: 'Meine Dienste', icon: 'pi pi-calendar-plus', to: '/ich/dienste', own: 'member' },
     { label: 'Meine Daten', icon: 'pi pi-id-card', to: '/ich/daten', own: 'member' },
     { label: 'Meine Kinder', icon: 'pi pi-users', to: '/ich/kinder', own: 'children' },
+    { label: 'Im Einsatz einbuchen', icon: 'pi pi-sign-in', to: '/einsatz-einbuchen', own: 'member' },
   ] },
   { label: 'Überblick', items: [{ label: 'Dashboard', icon: 'pi pi-home', to: '/' }, { label: 'Eingang', icon: 'pi pi-inbox', to: '/eingang' }] },
   { label: 'Mitglieder', items: [
@@ -55,6 +56,8 @@ const sections: { label: string; items: NavItem[] }[] = [
   ] },
   { label: 'Dienste', items: [
     { label: 'Dienstbuch', icon: 'pi pi-book', to: '/servicebook', permission: 'view_service' },
+    { label: 'Einsätze', icon: 'pi pi-bolt', to: '/einsaetze', permission: 'operations.view_operation' },
+    { label: 'Einweisungen', icon: 'pi pi-check-square', to: '/einweisungen', permission: 'operations.view_briefing' },
     { label: 'Ausbildung', icon: 'pi pi-calendar', to: '/training', permission: 'view_trainingsession' },
     { label: 'Qualifikationen', icon: 'pi pi-crown', to: '/qualifications', permission: 'view_qualification' },
   ] },
