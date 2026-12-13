@@ -1,13 +1,9 @@
 <template>
   <div class="briefings">
-    <section class="card" aria-labelledby="br-title">
-      <div class="head">
-        <div>
-          <h1 id="br-title">Einweisungen</h1>
-          <p class="muted">Unterweisungen mit Wiederholungsdatum und Rückmeldung der Teilnehmenden.</p>
-        </div>
-        <Button v-if="mayAdd" label="Neue Einweisung" icon="pi pi-plus" size="small" @click="edit(null)" />
-      </div>
+    <OperationsAreaHeader active="briefings">
+      <template v-if="mayAdd" #actions><Button label="Neue Einweisung" icon="pi pi-plus" @click="edit(null)" /></template>
+    </OperationsAreaHeader>
+    <section class="card" aria-label="Einweisungen">
       <div v-if="due.length" class="due">
         <strong>Wiederholung fällig</strong>
         <span v-for="d in due" :key="d.id" class="due__item" :class="{ 'due__item--late': d.overdue }">{{ d.title }} · {{ formatDay(d.repeat_on) }}</span>
@@ -67,6 +63,7 @@ import Select from 'primevue/select'
 import Textarea from 'primevue/textarea'
 import { useToast } from 'primevue/usetoast'
 import StateView, { stateForError, type StateKind } from '@/components/common/StateView.vue'
+import OperationsAreaHeader from '@/components/operations/OperationsAreaHeader.vue'
 import { membersApi } from '@/api/members'
 import { formatTime, fromLocalInput, operationsApi, toLocalInput, type Briefing } from '@/api/operations'
 import { useAuthStore } from '@/stores/auth'
@@ -141,11 +138,8 @@ onMounted(load)
 </script>
 
 <style scoped>
-.briefings { display: grid; gap: var(--jf-space-2); max-width: 60rem; }
-.card { display: grid; gap: var(--jf-space-1-5); padding: var(--jf-space-2); border: 1px solid var(--jf-color-border); border-radius: var(--jf-radius-lg); background: var(--jf-color-card); }
-.card h1 { margin: 0; font-size: var(--jf-text-xl); }
-.head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--jf-space-1-5); }
-.head > div { flex: 1 1 16rem; }
+.briefings { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--jf-space-2); }
+.card { display: grid; gap: var(--jf-space-1-5); padding: var(--jf-space-2); border: 1px solid var(--jf-color-border); border-radius: var(--jf-radius-lg); background: var(--jf-color-card); max-width: 60rem; }
 .muted { margin: 0; color: var(--jf-color-text-muted); font-size: var(--jf-text-sm); }
 .due { display: flex; flex-wrap: wrap; gap: var(--jf-space-1); align-items: center; padding: var(--jf-space-1) var(--jf-space-1-5); border-radius: var(--jf-radius-md); background: var(--jf-color-ground); font-size: var(--jf-text-sm); }
 .due__item--late { color: var(--jf-color-danger); font-weight: var(--jf-weight-semibold); }

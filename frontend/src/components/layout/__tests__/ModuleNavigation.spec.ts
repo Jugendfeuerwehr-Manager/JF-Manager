@@ -57,6 +57,26 @@ describe('Module navigation', () => {
     expect(links).toContain('/inventory')
     Object.assign(modules, { equipment: true, mpf: true, annual_report: true })
   })
+  it('groups the fire brigade areas and folds tab entries into their area', async () => {
+    const { useClientConfiguration } = await import('@/composables/useClientConfiguration')
+    const { modules } = useClientConfiguration()
+    let wrapper = render()
+    const fire = wrapper.findAll('section').find(section => section.find('h2').text() === 'Feuerwehr')!
+    expect(fire.findAll('a').map(link => link.attributes('href'))).toEqual(['/einsaetze', '/geraete', '/werkstaetten'])
+    expect(wrapper.find('a[href="/einweisungen"]').exists()).toBe(false)
+    expect(wrapper.find('a[href="/roles/mpf"]').exists()).toBe(false)
+    expect(wrapper.find('a[href="/verwaltung/mpf"]').exists()).toBe(true)
+    // Searching for a folded tab still finds its area.
+    await wrapper.get('input[type="search"]').setValue('einweis')
+    expect(wrapper.findAll('a').map(link => link.attributes('href'))).toEqual(['/einsaetze'])
+    // Einsätze off: Einweisungen keeps its own entry; every new module hides with its switch.
+    Object.assign(modules, { operations: false, awards: false, contacts: false })
+    wrapper = render()
+    const links = wrapper.findAll('a').map(link => link.attributes('href'))
+    expect(links).toContain('/einweisungen')
+    for (const path of ['/einsaetze', '/mitglieder/ehrungen', '/adressbuch']) expect(links).not.toContain(path)
+    Object.assign(modules, { operations: true, awards: true, contacts: true })
+  })
   it('finds modules directly by name', async () => {
     const wrapper = render()
     await wrapper.get('input').setValue('ausbildung')

@@ -21,6 +21,8 @@
       <Button label="Erneut versuchen" icon="pi pi-refresh" severity="secondary" outlined size="small" @click="loadStats" />
     </div>
 
+    <FireTodayCard />
+
     <div class="dashboard-columns">
       <section class="dashboard-card dashboard-card--wide dashboard-card--flush" aria-labelledby="tasks-title">
         <header class="dashboard-card__header">
@@ -144,6 +146,7 @@ import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 import StateView from '@/components/common/StateView.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
 import OwnAreaEntry from '@/components/own/OwnAreaEntry.vue'
+import FireTodayCard from '@/components/dashboard/FireTodayCard.vue'
 
 type StatSource = 'summary' | 'service'
 

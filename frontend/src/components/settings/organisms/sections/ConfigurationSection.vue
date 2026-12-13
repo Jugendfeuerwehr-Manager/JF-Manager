@@ -36,6 +36,30 @@
     <Button v-if="error && !category" label="Erneut laden" @click="load" />
     <Message v-if="success" severity="success" :closable="false">{{ success }}</Message>
     <form v-if="category" @submit.prevent="save">
+      <div v-if="kind === 'modules'" class="module-groups">
+        <section v-for="group in moduleGroups" :key="group.key" class="module-group" :aria-labelledby="`module-group-${group.key}`">
+          <h3 :id="`module-group-${group.key}`">{{ group.label }}</h3>
+          <article v-for="m in group.modules" :key="m.name" class="module-card" :class="{ 'is-off': !form[m.name] }">
+            <div class="module-card__text">
+              <label :for="`config-${m.name}`" class="module-card__name">{{ m.field.label }}</label>
+              <p :id="`config-${m.name}-help`" class="module-card__help">{{ m.field.validation }}</p>
+              <p v-if="m.places.length" class="module-card__places">
+                <span class="module-card__places-label">Erscheint in</span>
+                <span v-for="place in m.places" :key="place" class="module-card__place">{{ place }}</span>
+              </p>
+              <p v-for="note in m.notes" :key="note" class="module-card__note"><i class="pi pi-info-circle" aria-hidden="true"></i> {{ note }}</p>
+              <small v-if="m.field.locked">Am Host vorgegeben; hier gesperrt</small>
+            </div>
+            <ToggleSwitch
+              v-model="form[m.name] as boolean"
+              :input-id="`config-${m.name}`"
+              :aria-describedby="`config-${m.name}-help`"
+              :disabled="!category.can_change || m.field.locked || saving"
+            />
+          </article>
+        </section>
+      </div>
+      <template v-else>
       <div v-for="[name, field] in visibleFields" :key="name" class="configuration-field">
         <label :for="`config-${name}`">{{
           kind === 'security' ? field.label.replace(' (Sekunden)', '') : field.label
@@ -100,11 +124,11 @@
           }}<template v-if="field.locked"> · Am Host vorgegeben; hier gesperrt</template> ·
           {{ effectiveLabel(field.effective) }}</small
         >
-        <small v-if="kind === 'modules' && field.validation">{{ field.validation }}</small>
         <small v-if="field.secret"
           >Leer lassen erhält den vorhandenen Wert. Geheimnisse werden nicht zurückgegeben.</small
         >
       </div>
+      </template>
       <template v-if="kind === 'push'">
         <p>
           {{
@@ -206,6 +230,8 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router'
 import Button from 'primevue/button'
 import Message from 'primevue/message'
+import ToggleSwitch from 'primevue/toggleswitch'
+import { MODULE_GROUPS, MODULE_INFO } from '@/composables/moduleCatalog'
 import {
   configurationApi,
   configurationError,
@@ -255,6 +281,24 @@ const visibleFields = computed(() =>
     ([name]) => !(props.kind === 'push' && ['public_key', 'private_key'].includes(name)),
   ),
 )
+// Einstellungen → Module: grouped cards; a module the server knows but the client does not lands under "Allgemein".
+const moduleGroups = computed(() => {
+  const fields = Object.entries(category.value?.fields || {})
+  return MODULE_GROUPS.map((group) => ({
+    ...group,
+    modules: fields
+      .filter(([name]) => (MODULE_INFO[name as keyof typeof MODULE_INFO]?.group ?? 'general') === group.key)
+      .map(([name, field]) => {
+        const info = MODULE_INFO[name as keyof typeof MODULE_INFO]
+        return {
+          name,
+          field,
+          places: info?.places ?? [],
+          notes: form.value[name] ? (info?.needs ?? []).filter((need) => form.value[need.module] === false).map((need) => need.text) : [],
+        }
+      }),
+  })).filter((group) => group.modules.length)
+})
 function initialValue(name: string): ConfigurationValue {
   return category.value?.fields[name]?.secret ? '' : (values.value[name] ?? '')
 }
@@ -448,6 +492,18 @@ small {
 .contract-details {
   margin-top: 2rem;
 }
+.module-groups { display: grid; gap: var(--jf-space-3); margin-top: var(--jf-space-3); }
+.module-group { display: grid; gap: var(--jf-space-1-5); }
+.module-group h3 { margin: 0; color: var(--jf-color-text-muted); text-transform: uppercase; font-size: var(--jf-text-xs); letter-spacing: 0.08em; font-weight: var(--jf-weight-bold); }
+.module-card { display: flex; gap: var(--jf-space-2); align-items: flex-start; padding: var(--jf-space-2); border: 1px solid var(--jf-color-border); border-radius: var(--jf-radius-lg); background: var(--jf-color-card); }
+.module-card.is-off { background: var(--jf-color-ground); }
+.module-card__text { flex: 1; min-width: 0; display: grid; gap: var(--jf-space-0-5); }
+.module-card__name { font-weight: var(--jf-weight-semibold); font-size: var(--jf-text-md); }
+.module-card__help { margin: 0; }
+.module-card__places { margin: var(--jf-space-0-5) 0 0; display: flex; flex-wrap: wrap; gap: var(--jf-space-0-5); align-items: center; }
+.module-card__places-label { color: var(--jf-color-text-muted); font-size: var(--jf-text-xs); }
+.module-card__place { padding: 1px var(--jf-space-1); border: 1px solid var(--jf-color-border); border-radius: var(--jf-radius-sm); font-size: var(--jf-text-xs); }
+.module-card__note { margin: 0; color: var(--jf-color-warning); font-size: var(--jf-text-sm); }
 summary {
   cursor: pointer;
   min-height: 44px;

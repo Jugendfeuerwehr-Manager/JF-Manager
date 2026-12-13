@@ -2,7 +2,8 @@ import { reactive } from 'vue'
 import apiClient from '@/api'
 
 /** Optional modules an organisation can switch off in the settings (CFG-MOD). */
-export type ModuleKey = 'equipment' | 'mpf' | 'annual_report' | 'pdf_annotations'
+export type ModuleKey =
+  | 'equipment' | 'operations' | 'briefings' | 'awards' | 'contacts' | 'mpf' | 'annual_report' | 'pdf_annotations'
 
 // Safe organisation-wide defaults, with no credentials or personal data.
 const configuration = reactive({
@@ -10,7 +11,10 @@ const configuration = reactive({
   training_start_time: '18:00', training_end_time: '20:00', default_block_duration_minutes: 15,
 })
 // Modules count as on until the server says otherwise (the API enforces the real switch); opt-in features stay off.
-const modules = reactive<Record<ModuleKey, boolean>>({ equipment: true, mpf: true, annual_report: true, pdf_annotations: false })
+const modules = reactive<Record<ModuleKey, boolean>>({
+  equipment: true, operations: true, briefings: true, awards: true, contacts: true, mpf: true, annual_report: true,
+  pdf_annotations: false,
+})
 let pending: Promise<void> | null = null
 
 async function refresh() {

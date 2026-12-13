@@ -371,32 +371,33 @@ const router = createRouter({
           path: 'einsaetze',
           name: 'operations',
           component: () => import('@/views/operations/OperationsView.vue'),
-          meta: { requiresPerm: 'operations.view_operation' }
+          meta: { requiresPerm: 'operations.view_operation', module: 'operations' }
         },
         {
           path: 'einsatz-einbuchen',
           name: 'operation-check-in',
-          component: () => import('@/views/operations/CheckInView.vue')
+          component: () => import('@/views/operations/CheckInView.vue'),
+          meta: { module: 'operations' }
         },
         {
           path: 'einweisungen',
           name: 'briefings',
           component: () => import('@/views/operations/BriefingsView.vue'),
-          meta: { requiresPerm: 'operations.view_briefing' }
+          meta: { requiresPerm: 'operations.view_briefing', module: 'briefings' }
         },
         // Ehrungen und Beförderungen: fällige Mitglieder nach den Regeln aus MPF
         {
           path: 'mitglieder/ehrungen',
           name: 'awards',
           component: () => import('@/views/members/AwardsView.vue'),
-          meta: { requiresPerm: 'members.view_event' }
+          meta: { requiresPerm: 'members.view_event', module: 'awards' }
         },
         // Adressbuch (Behörden, Firmen, Hersteller, Prüfstellen, Lieferanten) - mit MPF abgeglichen
         {
           path: 'adressbuch',
           name: 'contacts',
           component: () => import('@/views/contacts/ContactsView.vue'),
-          meta: { requiresPerm: 'contacts.view_contact' }
+          meta: { requiresPerm: 'contacts.view_contact', module: 'contacts' }
         },
         // Geräte & PSA: Einzelstücke mit Prüfpflicht (getrennt von der Kleiderkammer)
         {

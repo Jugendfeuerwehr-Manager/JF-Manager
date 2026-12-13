@@ -1,6 +1,6 @@
 <template>
   <div class="mpf">
-    <OverviewHeader title="MPF-Anbindung" subtitle="Abgleich mit MPF über den Connector auf dem Server der Wehr – Einrichtung und Zustand" />
+    <MpfAreaHeader active="connection" />
 
     <StateView v-if="state" :kind="state" @retry="load" />
 
@@ -133,7 +133,7 @@ import { RouterLink } from 'vue-router'
 import Button from 'primevue/button'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
-import OverviewHeader from '@/components/layout/OverviewHeader.vue'
+import MpfAreaHeader from '@/components/mpf/MpfAreaHeader.vue'
 import StateView, { stateForError, type StateKind } from '@/components/common/StateView.vue'
 import StatusBadge, { type StatusSeverity } from '@/components/common/StatusBadge.vue'
 import { mpfConnectionApi, type ConnectorDeviceRow, type ConnectorStatus, type SyncConflictRow } from '@/api/mpfConnection'

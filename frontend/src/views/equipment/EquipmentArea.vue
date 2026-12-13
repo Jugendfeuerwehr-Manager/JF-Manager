@@ -1,6 +1,7 @@
 <template>
   <div class="area">
-    <OverviewHeader title="Geräte & PSA" subtitle="Einzelstücke mit Nummer, Zuteilung und Prüfpflicht – abgeglichen mit MPF">
+    <OverviewHeader eyebrow="Feuerwehr" title="Geräte & PSA" subtitle="Einzelstücke mit Nummer, Zuteilung und Prüfpflicht – getrennt von der Kleiderkammer.">
+      <template #badge><MpfSyncedBadge /></template>
       <template #actions>
         <Button
           v-if="canInspect"
@@ -45,6 +46,7 @@ import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import Menu from 'primevue/menu'
 import OverviewHeader from '@/components/layout/OverviewHeader.vue'
+import MpfSyncedBadge from '@/components/layout/MpfSyncedBadge.vue'
 import AssetEditDialog from '@/components/equipment/AssetEditDialog.vue'
 import { useAuthStore } from '@/stores/auth'
 import type { AssetDetail } from '@/types/equipment'

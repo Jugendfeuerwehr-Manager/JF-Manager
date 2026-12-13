@@ -50,6 +50,35 @@ class ModuleSwitchTests(TestCase):
         self.switch(equipment=True)
         self.assertEqual(user_client.get("/api/v1/equipment/groups/").status_code, 200)
 
+    def test_fire_brigade_modules_switch_independently(self):
+        superuser = get_user_model().objects.create_superuser(username="synthetic-modules-fire", password="x")
+        client = APIClient()
+        client.force_authenticate(superuser)
+        paths = {
+            "operations": "/api/v1/operations/",
+            "briefings": "/api/v1/operations/briefings/",
+            "awards": "/api/v1/awards/rules/",
+            "contacts": "/api/v1/contacts/",
+        }
+        for path in paths.values():
+            self.assertNotEqual(client.get(path).status_code, 404, path)
+
+        # Einsätze off: the briefings below the same URL prefix keep working (most specific prefix wins).
+        self.switch(operations=False)
+        self.assertEqual(client.get(paths["operations"]).json()["code"], "module_disabled")
+        self.assertEqual(client.get("/api/v1/operations/open-for-me/").status_code, 404)
+        self.assertEqual(client.get(paths["briefings"]).status_code, 200)
+
+        self.switch(operations=True, briefings=False, awards=False, contacts=False)
+        self.assertEqual(client.get(paths["operations"]).status_code, 200)
+        for key in ("briefings", "awards", "contacts"):
+            self.assertEqual(client.get(paths[key]).status_code, 404, key)
+        modules = client.get("/api/v1/settings/client-defaults/").data["modules"]
+        self.assertEqual(
+            {key: modules[key] for key in paths},
+            {"operations": True, "briefings": False, "awards": False, "contacts": False},
+        )
+
     def test_only_system_administration_may_switch_modules(self):
         user = get_user_model().objects.create_user(username="synthetic-modules-general")
         user.user_permissions.add(

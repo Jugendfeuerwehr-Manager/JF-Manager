@@ -1,6 +1,6 @@
 <template>
   <div class="shops">
-    <OverviewHeader title="Werkstätten" subtitle="Jede Werkstatt arbeitet ihren eigenen Ablauf ab – auf demselben Bestand">
+    <OverviewHeader eyebrow="Feuerwehr" title="Werkstätten" subtitle="Jede Werkstatt arbeitet ihren eigenen Ablauf ab – auf demselben Bestand">
       <template #actions>
         <Button label="Rücklauf erfassen" icon="pi pi-qrcode" severity="secondary" outlined @click="router.push({ name: 'workshop-return' })" />
         <Button v-if="mayManage" label="Neue Werkstatt" icon="pi pi-plus" @click="editing = null; settingsOpen = true" />

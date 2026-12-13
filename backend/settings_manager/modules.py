@@ -30,6 +30,32 @@ MODULES = (
         ("/api/v1/equipment/", "/api/v1/catalogs/"),
     ),
     Module(
+        "operations",
+        "Einsätze",
+        "Einsätze anlegen, Kräfte buchen sich am Handy selbst ein, die Einsatzleitung bestätigt Atemschutz und "
+        "schließt ab.",
+        ("/api/v1/operations/",),
+    ),
+    Module(
+        "briefings",
+        "Einweisungen",
+        "Unterweisungen mit Wiederholungsdatum und Rückmeldung der Teilnehmenden.",
+        ("/api/v1/operations/briefings/",),
+    ),
+    Module(
+        "awards",
+        "Ehrungen & Beförderungen",
+        "Wer in einem Jahr für eine Ehrung oder Beförderung fällig ist – nach den Regeln aus MPF.",
+        ("/api/v1/awards/",),
+    ),
+    Module(
+        "contacts",
+        "Adressbuch",
+        "Behörden, Firmen, Hersteller, Prüfstellen und Lieferanten – auch als Auswahl für Hersteller und Lieferant "
+        "bei Geräten.",
+        ("/api/v1/contacts/",),
+    ),
+    Module(
         "mpf",
         "MPF-Anbindung",
         "Abgleich mit MPF über den Connector und Übernahme der MPF-Benutzer. "
@@ -67,10 +93,21 @@ def enabled_modules():
     return {module.key: is_enabled(module.key) for module in MODULES}
 
 
-def disabled_prefix(path):
+def owning_module(path):
+    """The module whose most specific API prefix matches, e.g. /operations/briefings/ belongs to the briefings
+    module even though it also starts with the operations prefix."""
+    best, length = None, -1
     for module in MODULES:
-        if path.startswith(module.api_prefixes) and not is_enabled(module.key):
-            return module
+        for prefix in module.api_prefixes:
+            if path.startswith(prefix) and len(prefix) > length:
+                best, length = module, len(prefix)
+    return best
+
+
+def disabled_prefix(path):
+    module = owning_module(path)
+    if module is not None and not is_enabled(module.key):
+        return module
     return None
 
 

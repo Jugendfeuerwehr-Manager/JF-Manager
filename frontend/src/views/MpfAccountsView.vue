@@ -1,15 +1,7 @@
 <template>
   <div class="accounts">
-    <header class="accounts__head">
-      <div>
-        <h1>Benutzer aus MPF</h1>
-        <p class="muted">
-          Konten und Rechte aus MPF als Vorschlag. Wirksam wird ein Recht erst mit deiner Freigabe; wird es in
-          MPF entzogen oder das Konto gesperrt, entfällt es hier sofort. Passwörter werden nie übernommen.
-        </p>
-      </div>
-      <SegmentedControl v-if="accounts.length" v-model="filter" :options="filterOptions" label="Konten filtern" />
-    </header>
+    <MpfAreaHeader active="accounts" />
+    <SegmentedControl v-if="accounts.length" v-model="filter" :options="filterOptions" label="Konten filtern" />
 
     <StateView v-if="state" :kind="state" @retry="load" />
     <StateView v-else-if="!visible.length" kind="empty" title="Keine Konten" message="In dieser Ansicht gibt es nichts zu tun." />
@@ -153,6 +145,7 @@
 </template>
 
 <script setup lang="ts">
+import MpfAreaHeader from '@/components/mpf/MpfAreaHeader.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useToast } from 'primevue/usetoast'
 import Button from 'primevue/button'
@@ -300,8 +293,8 @@ onMounted(load)
 </script>
 
 <style scoped>
-.accounts { display: grid; gap: var(--jf-space-2); max-width: 60rem; }
-.accounts__head { display: grid; gap: var(--jf-space-1-5); }
+.accounts { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--jf-space-2); }
+.accounts > :not(.mpf-area-head) { max-width: 60rem; }
 h1 { margin: 0; font-size: var(--jf-text-xl); }
 h2 { margin: 0 0 var(--jf-space-1); font-size: var(--jf-text-md); }
 .muted { margin: 0; color: var(--jf-color-text-muted); font-size: var(--jf-text-sm); }

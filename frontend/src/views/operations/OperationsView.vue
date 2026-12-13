@@ -1,13 +1,15 @@
 <template>
+  <div class="ops-page">
+  <OperationsAreaHeader active="operations">
+    <template v-if="mayAdd" #actions><Button label="Einsatz anlegen" icon="pi pi-bolt" @click="quickOpen = true" /></template>
+  </OperationsAreaHeader>
+  <button v-for="op in running" :key="op.id" type="button" class="running" @click="open(op.id)">
+    <span class="running__dot" aria-hidden="true"></span>
+    <span class="running__text"><strong>{{ op.keyword || op.kind || 'Einsatz' }} läuft</strong> · seit {{ formatTime(op.alarm_at) }} · {{ [op.street, op.city].filter(Boolean).join(', ') || 'ohne Ort' }} · {{ op.people_count }} Kräfte</span>
+    <span class="running__open">Öffnen<i class="pi pi-arrow-right" aria-hidden="true"></i></span>
+  </button>
   <div class="ops" :class="{ 'ops--open': Boolean(current) }">
-    <section class="card list-card" aria-labelledby="ops-title">
-      <div class="head">
-        <div>
-          <h1 id="ops-title">Einsätze</h1>
-          <p class="muted">Anlegen in Sekunden, Kräfte buchen sich selbst ein, die Einsatzleitung bestätigt und schließt ab.</p>
-        </div>
-        <Button v-if="mayAdd" label="Einsatz anlegen" icon="pi pi-bolt" size="small" @click="quickOpen = true" />
-      </div>
+    <section class="card list-card" aria-label="Einsatzliste">
       <StateView v-if="state" :kind="state" @retry="load" />
       <template v-else>
         <p v-if="!rows.length" class="muted">Noch keine Einsätze.</p>
@@ -64,7 +66,7 @@
             <Button v-if="editable" icon="pi pi-times" text rounded size="small" severity="secondary" :aria-label="`${v.vehicle_ref.name} entfernen`" @click="removeLine('vehicles', v.id)" />
           </li>
         </ul>
-        <div v-if="editable" class="add">
+        <div v-if="editable && equipmentOn" class="add">
           <Select v-model="pickVehicle" :options="vehicleOptions" option-label="label" option-value="id" placeholder="Fahrzeug hinzufügen" filter class="grow" />
           <Button label="Hinzufügen" size="small" outlined :disabled="!pickVehicle" @click="addLine('vehicles', { vehicle: pickVehicle }); pickVehicle = null" />
         </div>
@@ -94,7 +96,7 @@
         </div>
       </section>
 
-      <section class="block" aria-labelledby="eq-title">
+      <section v-if="equipmentOn || current.equipment.length" class="block" aria-labelledby="eq-title">
         <h3 id="eq-title">Eingesetzte Geräte ({{ current.equipment.length }})</h3>
         <p class="muted">Werden beim Abschluss als „nach Einsatz prüfen“ in die Fälligkeiten des Gerätewarts gestellt – ebenso alle benutzten Pressluftatmer und Masken.</p>
         <ul class="lines">
@@ -103,7 +105,7 @@
             <Button v-if="editable" icon="pi pi-times" text rounded size="small" severity="secondary" :aria-label="`${e.asset_ref.name} entfernen`" @click="removeLine('equipment', e.id)" />
           </li>
         </ul>
-        <form v-if="editable" class="add" @submit.prevent="addByCode">
+        <form v-if="editable && equipmentOn" class="add" @submit.prevent="addByCode">
           <InputText v-model="code" placeholder="Barcode / Inventarnummer scannen" aria-label="Gerät per Barcode hinzufügen" class="grow" />
           <Button type="submit" label="Hinzufügen" size="small" outlined :disabled="!code.trim()" />
         </form>
@@ -141,6 +143,7 @@
       </form>
     </Dialog>
   </div>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -156,6 +159,8 @@ import Textarea from 'primevue/textarea'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
 import StateView, { stateForError, type StateKind } from '@/components/common/StateView.vue'
+import OperationsAreaHeader from '@/components/operations/OperationsAreaHeader.vue'
+import { moduleEnabled } from '@/composables/useClientConfiguration'
 import { equipmentApi } from '@/api/equipment'
 import { membersApi } from '@/api/members'
 import { formatTime, fromLocalInput, operationsApi, toLocalInput, type Operation, type OperationListRow } from '@/api/operations'
@@ -178,6 +183,9 @@ const quickOpen = ref(false)
 const departments = computed(() => departmentsStore.departments)
 const quick = reactive({ keyword: '', street: '', city: '', department: departmentsStore.activeDepartmentId ?? departmentsStore.departments[0]?.id ?? null })
 const mayAdd = computed(() => auth.hasPerm('operations.add_operation'))
+// Vehicles, breathing apparatus and used equipment come from Geräte & PSA; without that module only existing lines show.
+const equipmentOn = computed(() => moduleEnabled('equipment'))
+const running = computed(() => (current.value ? [] : rows.value.filter((row) => row.status === 'open')))
 const locked = computed(() => current.value?.status === 'finalized')
 const editable = computed(() => Boolean(current.value && (locked.value ? current.value.may.finalize : current.value.may.change)))
 const respiratoryOpen = computed(() => current.value?.people.filter((p) => p.respiratory && !p.confirmed_at).length ?? 0)
@@ -229,10 +237,10 @@ async function loadPickers() {
   pickersLoaded = true
   try {
     const [vehicles, members] = await Promise.all([
-      equipmentApi.assets({ kind: 'vehicle', limit: 200 }),
+      equipmentOn.value ? equipmentApi.assets({ kind: 'vehicle', limit: 200 }) : Promise.resolve(null),
       membersApi.list({ department: current.value.department, page_size: 500 } as never),
     ])
-    vehicleOptions.value = vehicles.data.results.map((v) => ({ id: v.id, label: [v.name, v.plate].filter(Boolean).join(' · ') }))
+    vehicleOptions.value = (vehicles?.data.results ?? []).map((v) => ({ id: v.id, label: [v.name, v.plate].filter(Boolean).join(' · ') }))
     memberOptions.value = members.data.results.map((m) => ({ id: m.id, label: `${m.name} ${m.lastname}`.trim() }))
   } catch {
     pickersLoaded = false
@@ -336,13 +344,16 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.ops { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--jf-space-2); align-items: start; }
+.ops-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--jf-space-2); }
+.running { display: flex; flex-wrap: wrap; align-items: center; gap: var(--jf-space-1-5); width: 100%; min-height: var(--jf-touch-target); padding: var(--jf-space-1-5) var(--jf-space-2); border: 1px solid var(--jf-color-danger); border-radius: var(--jf-radius-lg); background: var(--jf-color-danger-surface); color: var(--jf-color-text); font: inherit; font-size: var(--jf-text-sm); text-align: left; cursor: pointer; }
+.running:focus-visible { outline: var(--jf-focus-ring); outline-offset: 2px; }
+.running__dot { width: 10px; height: 10px; border-radius: 50%; background: var(--jf-color-danger); }
+.running__text { flex: 1 1 18rem; }
+.running__open { display: inline-flex; align-items: center; gap: var(--jf-space-0-5); color: var(--jf-color-danger); font-weight: var(--jf-weight-semibold); }
+.ops {display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--jf-space-2); align-items: start; }
 @media (min-width: 1000px) { .ops--open { grid-template-columns: minmax(0, 22rem) minmax(0, 1fr); } }
 @media (max-width: 999px) { .ops--open .list-card { display: none; } }
 .card { display: grid; gap: var(--jf-space-1-5); padding: var(--jf-space-2); border: 1px solid var(--jf-color-border); border-radius: var(--jf-radius-lg); background: var(--jf-color-card); min-width: 0; }
-.card h1 { margin: 0; font-size: var(--jf-text-xl); }
-.head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--jf-space-1-5); align-items: flex-start; }
-.head > div { flex: 1 1 14rem; }
 .muted { margin: 0; color: var(--jf-color-text-muted); font-size: var(--jf-text-sm); }
 .rows { list-style: none; margin: 0; padding: 0; display: grid; }
 .row { display: grid; gap: 2px; width: 100%; min-height: 3.25rem; padding: var(--jf-space-1); border: 0; border-top: 1px solid var(--jf-color-border); background: none; color: var(--jf-color-text); font: inherit; text-align: left; cursor: pointer; }

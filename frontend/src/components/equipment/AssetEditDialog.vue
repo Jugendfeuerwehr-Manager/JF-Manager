@@ -180,6 +180,7 @@ import Textarea from 'primevue/textarea'
 import { useToast } from 'primevue/usetoast'
 import { isAxiosError } from 'axios'
 import { contactsApi } from '@/api/contacts'
+import { moduleEnabled } from '@/composables/useClientConfiguration'
 import { equipmentApi } from '@/api/equipment'
 import { useAuthStore } from '@/stores/auth'
 import { useDepartmentsStore } from '@/stores/departments'
@@ -252,7 +253,7 @@ function onMakerPicked() {
   if (picked) form.manufacturer = picked.name.slice(0, MPF_LIMITS.manufacturer ?? 100) // Herstellertext wie in MPF mitführen
 }
 async function loadContacts() {
-  if (props.mode !== 'edit' || !auth.hasPerm('contacts.view_contact')) return
+  if (props.mode !== 'edit' || !moduleEnabled('contacts') || !auth.hasPerm('contacts.view_contact')) return
   try {
     contacts.value = (await contactsApi.list()).data
   } catch {

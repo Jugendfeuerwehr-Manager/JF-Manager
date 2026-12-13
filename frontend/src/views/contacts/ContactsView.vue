@@ -1,13 +1,11 @@
 <template>
+  <div class="book-page">
+  <OverviewHeader eyebrow="Kommunikation" title="Adressbuch" subtitle="Behörden, Firmen, Hersteller, Prüfstellen und Lieferanten.">
+    <template #badge><MpfSyncedBadge /></template>
+    <template v-if="mayAdd" #actions><Button label="Neue Adresse" icon="pi pi-plus" @click="openEdit(null)" /></template>
+  </OverviewHeader>
   <div class="book" :class="{ 'book--open': Boolean(selected) }">
-    <section class="card list-card" aria-labelledby="book-title">
-      <div class="head">
-        <div>
-          <h1 id="book-title">Adressbuch</h1>
-          <p class="muted">Behörden, Firmen, Hersteller, Prüfstellen und Lieferanten – mit MPF abgeglichen.</p>
-        </div>
-        <Button v-if="mayAdd" label="Neue Adresse" icon="pi pi-plus" size="small" @click="openEdit(null)" />
-      </div>
+    <section class="card list-card" aria-label="Adressen">
       <div class="filters">
         <label class="search">
           <i class="pi pi-search" aria-hidden="true"></i>
@@ -110,6 +108,7 @@
 
     <ContactEditDialog v-if="editOpen" v-model:visible="editOpen" :contact="editing" :categories="categories.map((c) => c.name)" @saved="onSaved" />
   </div>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -120,6 +119,8 @@ import Select from 'primevue/select'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
 import StateView, { stateForError, type StateKind } from '@/components/common/StateView.vue'
+import OverviewHeader from '@/components/layout/OverviewHeader.vue'
+import MpfSyncedBadge from '@/components/layout/MpfSyncedBadge.vue'
 import ContactEditDialog from '@/components/contacts/ContactEditDialog.vue'
 import { contactsApi, telHref, webHref, type ContactQuery } from '@/api/contacts'
 import { useAuthStore } from '@/stores/auth'
@@ -287,13 +288,12 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+.book-page { display: grid; grid-template-columns: minmax(0, 1fr); }
+.book-page :deep(.overview-header) { margin-bottom: var(--jf-space-2); }
 .book { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--jf-space-2); align-items: start; }
 @media (min-width: 1000px) { .book--open { grid-template-columns: minmax(0, 26rem) minmax(0, 1fr); } }
 @media (max-width: 999px) { .book--open .list-card { display: none; } }
 .card { display: grid; gap: var(--jf-space-1-5); padding: var(--jf-space-2); border: 1px solid var(--jf-color-border); border-radius: var(--jf-radius-lg); background: var(--jf-color-card); min-width: 0; }
-.card h1 { margin: 0; font-size: var(--jf-text-xl); }
-.head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--jf-space-1-5); align-items: flex-start; }
-.head > div { flex: 1 1 14rem; }
 .muted { margin: 0; color: var(--jf-color-text-muted); font-size: var(--jf-text-sm); }
 .filters { display: flex; flex-wrap: wrap; gap: var(--jf-space-1); align-items: center; }
 .search { display: flex; align-items: center; gap: var(--jf-space-1); min-height: 2.75rem; padding: 0 var(--jf-space-1); border: 1px solid var(--p-form-field-border-color); border-radius: var(--jf-radius-md); color: var(--jf-color-text-muted); flex: 1 1 14rem; }

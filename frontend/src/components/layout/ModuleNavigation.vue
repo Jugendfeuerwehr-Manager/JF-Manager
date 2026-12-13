@@ -29,14 +29,17 @@ const inbox = useInboxStore()
 const search = ref('')
 const requestCount = computed(() => inbox.counts.by_category?.requests ?? 0)
 const settingsRights = ['all', 'general', 'email', 'member', 'service', 'order', 'ldap', 'oidc'].map(category => `settings_manager.view_${category}_settings`)
-interface NavItem { label: string; icon: string; to: string; permission?: string; admin?: boolean; own?: 'member' | 'children'; module?: ModuleKey }
+// `mergeInto`: an area with tabs shows one entry; the tab's own entry only appears when the area's main entry is not
+// available (module off or no right), so nobody loses access.
+interface NavItem { label: string; icon: string; to: string; permission?: string; admin?: boolean; own?: 'member' | 'children'; module?: ModuleKey; mergeInto?: string }
+interface ShownItem extends NavItem { also: string[]; keywords: string }
 const sections: { label: string; items: NavItem[] }[] = [
   // PORTAL-04: only for accounts with a confirmed link to their own records.
   { label: 'Mein Bereich', items: [
     { label: 'Meine Dienste', icon: 'pi pi-calendar-plus', to: '/ich/dienste', own: 'member' },
     { label: 'Meine Daten', icon: 'pi pi-id-card', to: '/ich/daten', own: 'member' },
     { label: 'Meine Kinder', icon: 'pi pi-users', to: '/ich/kinder', own: 'children' },
-    { label: 'Im Einsatz einbuchen', icon: 'pi pi-sign-in', to: '/einsatz-einbuchen', own: 'member' },
+    { label: 'Im Einsatz einbuchen', icon: 'pi pi-sign-in', to: '/einsatz-einbuchen', own: 'member', module: 'operations' },
   ] },
   { label: 'Überblick', items: [{ label: 'Dashboard', icon: 'pi pi-home', to: '/' }, { label: 'Eingang', icon: 'pi pi-inbox', to: '/eingang' }] },
   { label: 'Mitglieder', items: [
@@ -45,7 +48,7 @@ const sections: { label: string; items: NavItem[] }[] = [
     { label: 'Portal', icon: 'pi pi-id-card', to: '/portal-verwaltung', permission: 'portal.invite_portal_account' },
     { label: 'Gruppen', icon: 'pi pi-sitemap', to: '/groups', permission: 'members.view_group' },
     { label: 'Listen', icon: 'pi pi-list-check', to: '/lists', permission: 'view_memberlist' },
-    { label: 'Ehrungen & Beförderungen', icon: 'pi pi-star', to: '/mitglieder/ehrungen', permission: 'members.view_event' },
+    { label: 'Ehrungen & Beförderungen', icon: 'pi pi-star', to: '/mitglieder/ehrungen', permission: 'members.view_event', module: 'awards' },
     { label: 'Jahresmeldung', icon: 'pi pi-chart-bar', to: '/mitglieder/jahresmeldung', permission: 'membership.view_annualreport', module: 'annual_report' },
   ] },
   { label: 'Aufnahme', items: [
@@ -56,22 +59,25 @@ const sections: { label: string; items: NavItem[] }[] = [
   ] },
   { label: 'Dienste', items: [
     { label: 'Dienstbuch', icon: 'pi pi-book', to: '/servicebook', permission: 'view_service' },
-    { label: 'Einsätze', icon: 'pi pi-bolt', to: '/einsaetze', permission: 'operations.view_operation' },
-    { label: 'Einweisungen', icon: 'pi pi-check-square', to: '/einweisungen', permission: 'operations.view_briefing' },
     { label: 'Ausbildung', icon: 'pi pi-calendar', to: '/training', permission: 'view_trainingsession' },
     { label: 'Qualifikationen', icon: 'pi pi-crown', to: '/qualifications', permission: 'view_qualification' },
+  ] },
+  // Fire-brigade areas side by side; each can be switched off in Einstellungen → Module. "Stück finden" is the scan
+  // button in the area header and in the mobile top bar, so it needs no entry of its own.
+  { label: 'Feuerwehr', items: [
+    { label: 'Einsatzdienst', icon: 'pi pi-bolt', to: '/einsaetze', permission: 'operations.view_operation', module: 'operations' },
+    { label: 'Einweisungen', icon: 'pi pi-check-square', to: '/einweisungen', permission: 'operations.view_briefing', module: 'briefings', mergeInto: '/einsaetze' },
+    { label: 'Geräte & PSA', icon: 'pi pi-shield', to: '/geraete', permission: 'equipment.view_asset', module: 'equipment' },
+    { label: 'Werkstätten', icon: 'pi pi-wrench', to: '/werkstaetten', permission: 'equipment.view_asset', module: 'equipment' },
   ] },
   { label: 'Material', items: [
     { label: 'Inventar', icon: 'pi pi-box', to: '/inventory', permission: 'view_item' },
     { label: 'Inventur', icon: 'pi pi-clipboard', to: '/inventur', permission: 'stocktaking.view_stockcount' },
-    { label: 'Geräte & PSA', icon: 'pi pi-shield', to: '/geraete', permission: 'equipment.view_asset', module: 'equipment' },
-    { label: 'Werkstätten', icon: 'pi pi-wrench', to: '/werkstaetten', permission: 'equipment.view_asset', module: 'equipment' },
-    { label: 'Stück finden', icon: 'pi pi-qrcode', to: '/geraete/finden', permission: 'equipment.view_asset', module: 'equipment' },
   ] },
   { label: 'Kommunikation', items: [
     { label: 'E-Mails schreiben', icon: 'pi pi-envelope', to: '/emails/compose', permission: 'view_emailmessage' },
     { label: 'E-Mail-Verlauf', icon: 'pi pi-history', to: '/emails/history', permission: 'view_emailmessage' },
-    { label: 'Adressbuch', icon: 'pi pi-address-book', to: '/adressbuch', permission: 'contacts.view_contact' },
+    { label: 'Adressbuch', icon: 'pi pi-address-book', to: '/adressbuch', permission: 'contacts.view_contact', module: 'contacts' },
   ] },
   { label: 'Verwaltung', items: [
     { label: 'Protokoll', icon: 'pi pi-list', to: '/log', permission: 'members.view_event' },
@@ -79,18 +85,41 @@ const sections: { label: string; items: NavItem[] }[] = [
     { label: 'Rollen und Rechte', icon: 'pi pi-user-edit', to: '/roles' },
     { label: 'Rollenvorlagen', icon: 'pi pi-id-card', to: '/role-templates', permission: 'view_roletemplate' },
     { label: 'MPF-Anbindung', icon: 'pi pi-link', to: '/verwaltung/mpf', permission: 'external_sync.view_syncjob', module: 'mpf' },
-    { label: 'Benutzer aus MPF', icon: 'pi pi-sync', to: '/roles/mpf', permission: 'departments.can_assign_roles', module: 'mpf' },
+    { label: 'Benutzer aus MPF', icon: 'pi pi-sync', to: '/roles/mpf', permission: 'departments.can_assign_roles', module: 'mpf', mergeInto: '/verwaltung/mpf' },
     { label: 'Einstellungen', icon: 'pi pi-cog', to: '/settings', permission: 'settings_manager.view_all_settings' },
   ] },
 ]
 const vocabularyLabel = (item: NavItem) => ({ '/members': configuration.member_label, '/servicebook': configuration.service_label, '/training': configuration.training_label }[item.to] || item.label)
-const visibleSections = computed(() => sections.map(section => ({ ...section, items: section.items.map(item => ({ ...item, label: vocabularyLabel(item) })).filter(item =>
+const allowed = (item: NavItem) =>
   (!item.own || auth.linkedPerson?.[item.own]) &&
   moduleEnabled(item.module) &&
-  (!item.permission || (item.to === '/settings' ? settingsRights.some(permission => auth.hasPerm(permission)) : auth.hasPerm(item.permission))) &&
-  item.label.toLocaleLowerCase('de').includes(search.value.trim().toLocaleLowerCase('de'))
-) })).filter(section => section.items.length))
-function isActive(target: string) { return route.path === target || (target !== '/' && route.path.startsWith(`${target}/`)) }
+  (!item.permission || (item.to === '/settings' ? settingsRights.some(permission => auth.hasPerm(permission)) : auth.hasPerm(item.permission)))
+// Entries the user may open, with tab entries folded into their area entry.
+const shownSections = computed(() => sections.map(section => {
+  const items = section.items.filter(allowed)
+  const targets = new Set(items.map(item => item.to))
+  return {
+    ...section,
+    items: items.filter(item => !item.mergeInto || !targets.has(item.mergeInto)).map((item): ShownItem => {
+      const merged = items.filter(other => other.mergeInto === item.to)
+      return { ...item, label: vocabularyLabel(item), also: merged.map(other => other.to), keywords: [item.label, ...merged.map(other => other.label)].join(' ').toLocaleLowerCase('de') }
+    }),
+  }
+}))
+const visibleSections = computed(() => {
+  const needle = search.value.trim().toLocaleLowerCase('de')
+  return shownSections.value.map(section => ({ ...section, items: section.items.filter(item => !needle || item.label.toLocaleLowerCase('de').includes(needle) || item.keywords.includes(needle)) })).filter(section => section.items.length)
+})
+const matches = (target: string) => route.path === target || (target !== '/' && route.path.startsWith(`${target}/`))
+// The most specific entry wins, so /roles/mpf highlights "MPF-Anbindung" and not "Rollen und Rechte".
+const activeTo = computed(() => {
+  let best = '', length = -1
+  for (const item of shownSections.value.flatMap(section => section.items)) {
+    for (const target of [item.to, ...item.also]) if (matches(target) && target.length > length) { best = item.to; length = target.length }
+  }
+  return best
+})
+function isActive(target: string) { return activeTo.value === target }
 
 function countSentence(to: string): string {
   if (to === '/eingang' && inbox.counts.total > 0) return `, ${inbox.counts.total} offen`
