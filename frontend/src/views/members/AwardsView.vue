@@ -57,15 +57,56 @@
     <section class="card" aria-labelledby="rules-title">
       <details>
         <summary><h2 id="rules-title">Regeln ({{ rules.length }})</h2></summary>
-        <p class="muted">Gepflegt in MPF (Parameter Ehrungen/Beförderungen) und von dort übernommen.</p>
+        <p class="muted">Mit MPF abgeglichen (Parameter Ehrungen/Beförderungen): Änderungen hier gehen nach MPF und umgekehrt.</p>
         <ul class="rules">
           <li v-for="r in rules" :key="r.id">
-            <strong>{{ r.name }}</strong> <span class="muted">({{ r.kind_display }}{{ r.person_kind !== 'PER' ? `, ${r.person_kind}` : '' }})</span>
-            <span class="muted"> – {{ describeRule(r) || 'ohne Bedingungen' }}</span>
+            <button v-if="mayEditRules" type="button" class="rule-link" @click="editRule(r)">{{ r.name }}</button>
+            <strong v-else>{{ r.name }}</strong>
+            <span class="muted"> ({{ r.kind_display }}{{ r.person_kind !== 'PER' ? `, ${r.person_kind}` : '' }}) – {{ describeRule(r) || 'ohne Bedingungen' }}</span>
           </li>
         </ul>
+        <div v-if="mayEditRules" class="rule-actions">
+          <Button label="Neue Ehrung" icon="pi pi-plus" size="small" text @click="editRule(null, 'honour')" />
+          <Button label="Neue Beförderung" icon="pi pi-plus" size="small" text @click="editRule(null, 'promotion')" />
+        </div>
       </details>
     </section>
+
+    <Dialog :visible="Boolean(rule)" modal :header="rule?.id ? 'Regel bearbeiten' : rule?.kind === 'honour' ? 'Neue Ehrung' : 'Neue Beförderung'" :style="{ width: 'min(36rem, 96vw)' }" @update:visible="(v: boolean) => { if (!v) rule = null }">
+      <form v-if="rule" class="rule-form" @submit.prevent="saveRule">
+        <label class="field"><span>{{ rule.kind === 'honour' ? 'Ehrung' : 'Dienstgrad (Ziel)' }}</span><InputText v-model="rule.name" :maxlength="rule.kind === 'honour' ? 40 : 30" required /></label>
+        <div class="rule-grid">
+          <template v-if="rule.kind === 'honour'">
+            <label class="field"><span>Dienstjahre</span><InputNumber v-model="rule.years_of_service" :min="0" input-id="r-years" /></label>
+            <label class="field"><span>Zählt ab Alter</span><InputNumber v-model="rule.service_from_age" :min="0" input-id="r-from-age" /></label>
+          </template>
+          <template v-else>
+            <label class="field"><span>Bisheriger Dienstgrad</span><InputText v-model="rule.previous_rank" maxlength="30" /></label>
+            <label class="field"><span>Jahre im Dienstgrad</span><InputNumber v-model="rule.years_in_rank" :min="0" input-id="r-in-rank" /></label>
+            <label class="field"><span>Mindestalter</span><InputNumber v-model="rule.min_age" :min="0" input-id="r-age" /></label>
+            <label class="field"><span>Pflichtlehrgang</span><InputText v-model="rule.required_course" maxlength="40" /></label>
+            <label class="field"><span>Anzahl Lehrgänge</span><InputNumber v-model="rule.course_count" :min="0" input-id="r-courses" /></label>
+            <label class="field"><span>Geschlecht</span><Select v-model="rule.gender" :options="genders" option-label="label" option-value="value" /></label>
+          </template>
+        </div>
+        <div v-if="rule.kind === 'honour'" class="conditions">
+          <span class="field">Voraussetzungen und Ausnahmen</span>
+          <div v-for="(c, i) in rule.conditions" :key="i" class="condition">
+            <Select v-model="c.type" :options="conditionTypes" option-label="label" option-value="value" />
+            <Select v-model="c.category" :options="['Ehrung', 'Einheit']" />
+            <InputText v-model="c.value" maxlength="60" aria-label="Wert" />
+            <Button icon="pi pi-times" text rounded severity="secondary" type="button" aria-label="Bedingung entfernen" @click="rule.conditions.splice(i, 1)" />
+          </div>
+          <Button label="Bedingung hinzufügen" icon="pi pi-plus" text size="small" type="button" @click="rule.conditions.push({ type: 'require', category: 'Ehrung', value: '' })" />
+        </div>
+        <div class="buttons">
+          <Button v-if="rule.id" label="Löschen" text severity="danger" type="button" @click="removeRule" />
+          <span class="spacer"></span>
+          <Button label="Abbrechen" text severity="secondary" type="button" @click="rule = null" />
+          <Button label="Speichern" type="submit" :loading="busy === 'rule'" />
+        </div>
+      </form>
+    </Dialog>
   </div>
 </template>
 
@@ -73,7 +114,11 @@
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import Button from 'primevue/button'
+import Dialog from 'primevue/dialog'
 import InputNumber from 'primevue/inputnumber'
+import InputText from 'primevue/inputtext'
+import Select from 'primevue/select'
+import { useAuthStore } from '@/stores/auth'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
 import StateView, { stateForError, type StateKind } from '@/components/common/StateView.vue'
@@ -142,6 +187,47 @@ function grant(p: AwardProposal) {
   })
 }
 
+// --- Regeln pflegen ---------------------------------------------------------------------------
+const auth = useAuthStore()
+const mayEditRules = computed(() => auth.hasPerm('awards.change_awardrule'))
+const rule = ref<AwardRule | null>(null)
+const genders = [{ label: 'alle', value: '' }, { label: 'weiblich', value: 'female' }, { label: 'männlich', value: 'male' }]
+const conditionTypes = [{ label: 'Voraussetzung', value: 'require' }, { label: 'Ausnahme', value: 'exclude' }]
+
+function editRule(existing: AwardRule | null, kind: 'honour' | 'promotion' = 'honour') {
+  rule.value = existing
+    ? JSON.parse(JSON.stringify(existing))
+    : {
+        id: 0, kind, kind_display: '', name: '', person_kind: 'PER', level: '', years_of_service: null, service_from_age: null, gender: '',
+        previous_rank: '', years_in_rank: null, min_age: null, required_course: '', course_count: null, other_course: '', other_course_count: null,
+        position: '', conditions: [], is_active: true, from_mpf: false,
+      }
+}
+
+async function saveRule() {
+  if (!rule.value) return
+  busy.value = 'rule'
+  try {
+    const { id, kind_display: _k, from_mpf: _f, ...data } = rule.value
+    data.conditions = data.conditions.filter((c) => c.value.trim())
+    await (id ? awardsApi.updateRule(id, data) : awardsApi.createRule(data))
+    toast.add({ severity: 'success', summary: 'Regel gespeichert', detail: 'Wird auch in MPF übernommen.', life: 3000 })
+    rule.value = null
+    await load()
+  } catch (error) {
+    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte Eingaben prüfen.'), life: 5000 })
+  } finally {
+    busy.value = ''
+  }
+}
+
+async function removeRule() {
+  if (!rule.value?.id) return
+  await awardsApi.removeRule(rule.value.id)
+  rule.value = null
+  await load()
+}
+
 onMounted(load)
 </script>
 
@@ -172,5 +258,14 @@ onMounted(load)
 .check--unknown { color: var(--jf-color-text-muted); }
 details summary { cursor: pointer; list-style-position: outside; }
 details summary h2 { display: inline; font-size: var(--jf-text-lg); }
+.rule-link { border: 0; background: none; padding: 0; color: var(--jf-color-primary); font: inherit; font-weight: var(--jf-weight-semibold); text-decoration: underline; cursor: pointer; }
+.rule-actions, .buttons { display: flex; flex-wrap: wrap; gap: var(--jf-space-1); }
+.spacer { flex: 1; }
+.rule-form { display: grid; gap: var(--jf-space-1-5); }
+.rule-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(11rem, 100%), 1fr)); gap: var(--jf-space-1-5); }
+.field { display: grid; gap: 4px; font-size: var(--jf-text-sm); font-weight: var(--jf-weight-semibold); min-width: 0; }
+.field :deep(input), .field :deep(.p-inputnumber), .field :deep(.p-select) { width: 100%; }
+.conditions { display: grid; gap: var(--jf-space-1); }
+.condition { display: grid; grid-template-columns: minmax(0, 9rem) minmax(0, 7rem) minmax(0, 1fr) auto; gap: var(--jf-space-1); align-items: center; }
 .rules { margin: var(--jf-space-1) 0 0; padding-left: var(--jf-space-2); display: grid; gap: 4px; font-size: var(--jf-text-sm); }
 </style>

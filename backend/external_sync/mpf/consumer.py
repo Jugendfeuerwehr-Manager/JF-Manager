@@ -136,7 +136,11 @@ def _handle_request(device, action, payload):
         from .leading import report_applied
 
         return report_applied(job, payload)
-    if action == "award_rules":  # Regeln für Ehrungen/Beförderungen (nur MPF → JFM, vollständiger Satz)
+    if action == "award_rule_bound":  # im JFM angelegte Regel ist in MPF angelegt
+        from .awards import rule_bound
+
+        return rule_bound(job, payload)
+    if action == "award_rules":  # Regeln für Ehrungen/Beförderungen (MPF → JFM, vollständiger Satz)
         from .awards import apply_award_rules
 
         return apply_award_rules(job, payload.get("items") or [], bool(payload.get("complete", True)))

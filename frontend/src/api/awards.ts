@@ -37,6 +37,9 @@ export const awardsApi = {
   grant: (member: number, rule: number, date: string) =>
     apiClient.post<{ event: number; rank: string }>('/awards/proposals/grant/', { member, rule, date }),
   rules: () => apiClient.get<AwardRule[]>('/awards/rules/'),
+  createRule: (data: Partial<AwardRule>) => apiClient.post<AwardRule>('/awards/rules/', data),
+  updateRule: (id: number, data: Partial<AwardRule>) => apiClient.patch<AwardRule>(`/awards/rules/${id}/`, data),
+  removeRule: (id: number) => apiClient.delete(`/awards/rules/${id}/`),
 }
 
 /** Kurzbeschreibung einer Regel für die Übersicht. */

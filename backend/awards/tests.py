@@ -155,8 +155,22 @@ class ApiTests(TestCase):
         self.assertEqual(result["created"], 2)
         mpf_rule = AwardRule.objects.get(external_id="PAR_BEFOERD:2")
         self.assertEqual((mpf_rule.gender, len(mpf_rule.conditions)), ("female", 1))
-        response = self.client.patch(f"/api/v1/awards/rules/{mpf_rule.pk}/", {"name": "X"}, format="json")
-        self.assertEqual(response.status_code, 400)
+        from external_sync.models import SyncOutboxEvent
+
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.patch(f"/api/v1/awards/rules/{mpf_rule.pk}/", {"min_age": 17}, format="json")
+        self.assertEqual(response.status_code, 200, response.content)  # auch MPF-Regeln pflegbar → zurück nach MPF
+        event = SyncOutboxEvent.objects.get(object_type="award_rule")
+        self.assertEqual((event.external_id, event.payload["fields"]["min_age"]), ("PAR_BEFOERD:2", 17))
+        kind_change = self.client.patch(f"/api/v1/awards/rules/{mpf_rule.pk}/", {"kind": "honour"}, format="json")
+        self.assertEqual(kind_change.status_code, 400)
+        from external_sync.mpf.awards import rule_bound
+
+        self.assertEqual(rule_bound(job, {"jfm_id": self.rule.pk, "external_id": "PAR_BEFOERD:NEU"})["status"], "bound")
+        self.rule.refresh_from_db()
+        self.assertEqual(self.rule.external_id, "PAR_BEFOERD:NEU")
+        self.rule.external_id = ""
+        self.rule.save()
         apply_award_rules(job, [{"external_id": "PAR_EHR:1", "kind": "honour", "name": "Ehrennadel Bronze Kfv"}])
         self.assertFalse(AwardRule.objects.filter(external_id="PAR_BEFOERD:2").exists())
         self.assertTrue(AwardRule.objects.filter(pk=self.rule.pk).exists())  # eigene Regel bleibt

@@ -95,17 +95,14 @@ class RuleViewSet(viewsets.ModelViewSet):
         if not (user.is_superuser or user.has_perm(perm)):
             raise PermissionDenied("Keine Berechtigung, Regeln zu pflegen.")
 
-    def _local_only(self, rule):
-        if rule.from_mpf:
-            raise ValidationError("Diese Regel kommt aus MPF und wird dort gepflegt.")
-
+    # Regeln (auch aus MPF) sind hier pflegbar; Änderungen gehen über den Connector nach PAR_EHR/PAR_BEFOERD zurück.
     def perform_update(self, serializer):
-        self._local_only(serializer.instance)
+        if (
+            serializer.instance.from_mpf
+            and serializer.validated_data.get("kind", serializer.instance.kind) != serializer.instance.kind
+        ):
+            raise ValidationError({"kind": "Die Art einer Regel aus MPF lässt sich nicht ändern (andere Tabelle)."})
         serializer.save()
-
-    def perform_destroy(self, instance):
-        self._local_only(instance)
-        instance.delete()
 
 
 class ProposalViewSet(viewsets.ViewSet):
@@ -169,6 +166,7 @@ class ProposalViewSet(viewsets.ViewSet):
         except (Member.DoesNotExist, AwardRule.DoesNotExist, TypeError, ValueError) as exc:
             raise ValidationError({"detail": "Mitglied, Regel oder Datum ungültig."}) from exc
         department_ids = set(member.departments.values_list("pk", flat=True))
+
         def allowed(perm):
             return request.user.is_superuser or any(scoped_permission(request.user, perm, pk) for pk in department_ids)
 

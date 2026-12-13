@@ -390,6 +390,19 @@ def _connect_briefings():
 _connect_briefings()
 
 
+def _connect_award_rules():
+    """Regeln für Ehrungen/Beförderungen im JF Manager gepflegt → PAR_EHR/PAR_BEFOERD (eigene Ereignisse, s. awards)."""
+    from awards.models import AwardRule
+
+    from .awards import rule_deleted, rule_saved
+
+    post_save.connect(rule_saved, sender=AwardRule, dispatch_uid="mpf_save_AwardRule")
+    post_delete.connect(rule_deleted, sender=AwardRule, dispatch_uid="mpf_delete_AwardRule")
+
+
+_connect_award_rules()
+
+
 @receiver(m2m_changed, sender=Parent.children.through, dispatch_uid="mpf_parent_children")
 def _parent_children_changed(sender, instance, action, reverse, pk_set, **kwargs):
     if action not in {"post_add", "post_remove", "post_clear"}:

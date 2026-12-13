@@ -172,6 +172,7 @@ class SyncBinding(models.Model):
         CONTACT = "contact", "Adresse/Lieferant"
         PLACE = "place", "Ort"
         BRIEFING = "briefing", "Einweisung"
+        AWARD_RULE = "award_rule", "Regel Ehrung/Beförderung"
 
     job = models.ForeignKey(SyncJob, on_delete=models.CASCADE, related_name="bindings", verbose_name="Job")
     object_type = models.CharField(max_length=20, choices=ObjectType.choices, verbose_name="Objekttyp")
