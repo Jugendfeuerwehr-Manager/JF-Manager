@@ -161,7 +161,7 @@ Legende: ↔ beidseitig pflegbar · → nur aus MPF übernommen · – noch nich
 | Fahrzeug-Beladeliste | `FZG_AUSR` | ↔ (Verladen im JFM pflegt die Zeile inkl. Laderaum) | – |
 | Fahrtenbuch, Tankbuch, Mängel, Betriebsstunden | `FZG_FAHRT/TANK/MANGEL/BETRIEB` | ↔ | – |
 | Adressen, Lieferanten | `ADR_STAMM`/`ADR_ANSPR`, `LIF_STAMM`/`LIF_ANSPR` | ↔ (Löschen im JFM = Archivieren in MPF; Verwendung `*_VERK` nur Anzeige) | Verwendung pflegen |
-| Ehrungen/Beförderungen mit Regeln | `PAR_EHR*`, `PAR_BEFOERD*` | → Regeln; Vorschlagsliste im JFM, Eintragen → `PER_HIST` | Regeln im JFM pflegen |
+| Ehrungen/Beförderungen mit Regeln | `PAR_EHR*`, `PAR_BEFOERD*` | ↔ Regeln (inkl. Bedingungen Ehrung/Einheit); Vorschlagsliste im JFM, Eintragen → `PER_HIST` | – |
 | Fristen-Vorwarnzeiten, Mehrfachwert-Index | `BEN_TERMIN`, `SYS_MEMO` | – (`SYS_MEMO` ist ein Suchindex, keine Notizen) | Vorwarnzeiten je Benutzer |
 | Orte | `PAR_ORT` | ↔ (PLZ-Vorschlag im Adressbuch) | – |
 | Einsätze, Einweisungen | `EIN_*`, `EIW_*` | im JFM vollständig (Phase K); Einweisungen → `EIW_*` | Einsätze nach `EIN_*` (Codes am Client bestimmen) |
