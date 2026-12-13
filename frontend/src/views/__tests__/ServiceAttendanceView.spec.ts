@@ -15,6 +15,7 @@ vi.mock('vue-router', () => ({ useRoute: () => m.route, useRouter: () => ({ push
 vi.mock('primevue/usetoast', () => ({ useToast: () => ({ add: vi.fn() }) }))
 vi.mock('@/stores/servicebook', () => ({ useServicebookStore: () => m.store }))
 vi.mock('@/stores/serviceRegistrations', () => ({ useServiceRegistrationsStore: () => m.registrations }))
+vi.mock('@/stores/events', () => ({ useEventsStore: () => ({ serviceEvents: [], fetchEventsForService: vi.fn() }) }))
 vi.mock('@/stores/auth', () => ({ useAuthStore: () => ({ get user() { return m.user } }) }))
 vi.mock('@/components/servicebook/molecules/DeleteServiceButton.vue', () => ({ default: { template: '<div />' } }))
 
@@ -33,6 +34,7 @@ function render() {
         ServiceRegistrations: true,
         ServiceEventsNote: { template: '<div class="events-stub" />' },
         ExcusedTakeoverSheet: true,
+        EntryFormSheet: true,
       },
     },
   })

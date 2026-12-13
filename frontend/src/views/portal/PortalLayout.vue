@@ -20,6 +20,8 @@ const items = computed(() => [
   { name: 'portal-home', label: 'Übersicht', icon: 'pi pi-home' },
   // The session detail belongs to "Termine" in the navigation.
   { name: 'portal-sessions', label: 'Termine', icon: 'pi pi-calendar', also: ['portal-session'] },
+  // Issue #58: entries the team made visible (feedback after services).
+  { name: 'portal-feedback', label: 'Rückmeldungen', icon: 'pi pi-comment' },
   { name: 'portal-data', label: 'Daten', icon: 'pi pi-id-card' },
   // Parents decide on consents for their children.
   ...(portal.me?.people.some(p => p.relation === 'child')
@@ -92,6 +94,8 @@ onMounted(() => {
 .nav { order: 3; position: fixed; left: 0; right: 0; bottom: 0; height: 72px; box-sizing: content-box; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--p-content-background); border-top: 1px solid var(--p-content-border-color); padding-bottom: env(safe-area-inset-bottom); z-index: 10; }
 .nav-link { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 44px; color: var(--p-text-muted-color); text-decoration: none; font-size: 12px; }
 .nav-link i { font-size: 22px; }
+/* Six destinations on a 360 px phone: long German labels break at syllables instead of overflowing. */
+.nav-link span { max-width: 100%; padding: 0 2px; box-sizing: border-box; text-align: center; line-height: 1.15; hyphens: auto; overflow-wrap: anywhere; font-size: 11px; }
 .nav-link[aria-current='page'] { color: var(--p-primary-color); font-weight: 650; }
 .nav-link:focus-visible { outline: 2px solid var(--p-primary-color); outline-offset: -4px; border-radius: 8px; }
 @media (min-width: 768px) {
@@ -100,6 +104,7 @@ onMounted(() => {
   .nav { order: 1; position: static; height: auto; box-sizing: border-box; padding: 0 max(16px, calc((100% - 40rem) / 2)); border-top: none; border-bottom: 1px solid var(--p-content-border-color); }
   .nav-link { flex-direction: row; justify-content: center; gap: 8px; min-height: 48px; font-size: 14px; }
   .nav-link i { font-size: 16px; }
+  .nav-link span { font-size: 14px; }
   .nav-link[aria-current='page'] { box-shadow: inset 0 -3px 0 var(--p-primary-color); }
   .content { padding-bottom: 32px; }
 }

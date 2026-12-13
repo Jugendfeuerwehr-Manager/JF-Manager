@@ -135,8 +135,8 @@
 
             <Column field="notes" header="Notizen" style="min-width: 250px">
               <template #body="{ data }">
-                <div v-if="data.notes" class="notes-cell" v-tooltip.top="data.notes">
-                  {{ data.notes }}
+                <div v-if="noteExcerpt(data)" class="notes-cell" :class="{ 'notes-cell--concealed': data.concealed }" v-tooltip.top="noteExcerpt(data)">
+                  <i v-if="data.concealed" class="pi pi-lock" aria-hidden="true"></i> {{ noteExcerpt(data) }}
                 </div>
                 <span v-else class="text-color-secondary">—</span>
               </template>
@@ -179,8 +179,8 @@
                 <i class="pi pi-calendar mr-1"></i>
                 {{ formatDate(event.datetime) }}
               </div>
-              <div v-if="event.notes" class="mobile-event-notes mt-2">
-                {{ event.notes }}
+              <div v-if="noteExcerpt(event)" class="mobile-event-notes mt-2" :class="{ 'notes-cell--concealed': event.concealed }">
+                <i v-if="event.concealed" class="pi pi-lock" aria-hidden="true"></i> {{ noteExcerpt(event) }}
               </div>
             </template>
           </Card>
@@ -281,6 +281,7 @@
 </template>
 
 <script setup lang="ts">
+import { noteExcerpt } from '@/utils/noteText'
 import AppPage from '@/components/layout/AppPage.vue'
 import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 import IconField from 'primevue/iconfield'
@@ -632,6 +633,11 @@ watch(() => departmentsStore.activeDepartmentId, async () => {
 
 .empty-state i {
   font-size: 2rem;
+}
+
+.notes-cell--concealed {
+  color: var(--p-text-muted-color);
+  font-style: italic;
 }
 
 .notes-cell {

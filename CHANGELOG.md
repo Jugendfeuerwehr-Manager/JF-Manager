@@ -4,6 +4,19 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+### Hinweise zum Update
+
+Migrationen `members.0042_parent_notes`, `members.0043_encrypt_event_notes` (vorhandene Eintragstexte werden als Absätze übernommen und verschlüsselt) und `orders.0020_email_template_parent_note`. Rollenvorlagen Jugendwart und Abteilungsjugendwart auf Version 12: Bestehende Gruppen erhalten Einträge und das neue Recht „Elternrückmeldungen“ erst nach **Auf Standard zurücksetzen** und **Speichern** in den Rollenvorlagen. Für Rückmeldungen am Dienst je Abteilung einen Eintragstyp mit **Für Eltern** anlegen (z. B. „Rückmeldung Eltern“).
+
+### Neu
+
+- **Rückmeldungen für Eltern (#58):** An der Anwesenheit eines Dienstes schreiben Betreuende am Handy eine Rückmeldung zu einem Kind. Eltern bekommen Push und E-Mail ohne den Text und lesen ihn im Elternportal unter **Rückmeldungen**, verbunden mit dem Dienst. Im Profil des Kindes zeigt der Reiter **Einträge** den Verlauf (Filter **Für Eltern**), am Dienst die Anzahl. Jeder Eintrag lässt sich für Eltern sichtbar machen; ein Eintragstyp kann das voreinstellen. Texte sind formatierbar (ohne Bilder), bearbeitbar und löschbar. Benötigt das neue Recht **Elternrückmeldungen**; ohne es sind solche Einträge nicht sichtbar. Eltern schalten diese Nachrichten unter **Profil → Mitteilungen** getrennt ab.
+- **Verschlüsselte Einträge:** Texte von Einträgen für Eltern liegen immer verschlüsselt in der Datenbank, interne Einträge standardmäßig auch (Einstellung **Datenschutz → Aufbewahrung und Verschlüsselung**). Betreuende blenden Texte für Eltern nach Bestätigung wie bei Gesundheitsangaben ein; Schreiben, Einblenden und Löschen werden protokolliert und stehen in der Datenauskunft. Verschlüsselte Texte sind in der Suche nicht auffindbar.
+
+### Tests
+
+- Elternrückmeldungen: anonym, fehlendes Recht, fremde Abteilung, berechtigt; Verschlüsselung, Bestätigung, Protokoll, einmalige und abschaltbare Benachrichtigung, Bereinigung von Bildern und Skripten, Portal nur für eigene Kinder, Umschalten der Verschlüsselung. Browserszenario `feedback` vom Schreiben am Handy bis zum Lesen im Portal.
+
 ## [3.8.0] – 2026-12-12
 
 ### Hinweise zum Update

@@ -33,6 +33,7 @@ class EmailTemplate(models.Model):
         ("eligibility_conflict", "Voraussetzung nicht mehr erfüllt"),
         ("parent_access_end", "Elternzugriff endet"),
         ("consent_changed", "Einwilligung im Portal geändert"),
+        ("parent_note", "Neue Rückmeldung für Eltern"),
         # Legacy template types (for backward compatibility)
         ("order_confirmed", "Bestellung bestätigt (Legacy)"),
         ("order_shipped", "Bestellung versandt (Legacy)"),

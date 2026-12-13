@@ -7,7 +7,7 @@
       <TabList>
         <Tab v-for="page in privacyStore.legalPages" :key="page.kind" :value="page.kind">{{ page.label }}</Tab>
         <Tab value="consents">Einwilligungsarten</Tab>
-        <Tab value="retention">Aufbewahrungsfristen</Tab>
+        <Tab value="retention">Aufbewahrung und Verschlüsselung</Tab>
       </TabList>
       <TabPanels>
         <TabPanel value="consents">

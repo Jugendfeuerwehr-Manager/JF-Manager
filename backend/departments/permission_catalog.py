@@ -216,6 +216,12 @@ TEXTS = {
         "Spalten exportieren, die die Person nicht sehen darf.",
     ),
     "members.view_event": ("Ansehen", "Das Protokoll mit Ereignissen an Mitgliedern lesen.", "Einträge ändern."),
+    "members.manage_parent_notes": (
+        "Elternrückmeldungen",
+        "Einträge für Eltern sichtbar machen, schreiben und lesen, z. B. Rückmeldungen nach einem Dienst. "
+        "Der Text ist verschlüsselt; jedes Einblenden wird protokolliert.",
+        "Interne Einträge ohne die Rechte für das Protokoll anlegen oder ändern.",
+    ),
     "members.can_send_member_emails": (
         "Rundmails senden",
         "Rundmails an Mitglieder und Eltern im eigenen Bereich verschicken.",
@@ -363,6 +369,7 @@ SENSITIVE = frozenset(
         "members.view_member_contact",
         "members.view_member_sensitive",
         "members.view_member_health",
+        "members.manage_parent_notes",
         "members.export_member",
         "members.anonymize_member",
         "members.delete_member",
@@ -389,6 +396,7 @@ NEEDS = {
     "members.view_member_contact": ("members.view_member",),
     "members.view_member_sensitive": ("members.view_member",),
     "members.view_member_health": ("members.view_member",),
+    "members.manage_parent_notes": ("members.view_event",),
     "members.export_member": ("members.view_member",),
     "members.anonymize_member": ("members.view_member",),
     "members.export_memberlist": ("members.view_memberlist",),

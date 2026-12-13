@@ -1,7 +1,7 @@
 <template>
-  <div class="tiptap-editor" :class="{ 'is-mobile': isMobile }">
+  <div class="tiptap-editor" :class="{ 'is-mobile': isMobile, 'is-compact': compact }">
     <!-- Toolbar -->
-    <div v-if="editor" class="editor-toolbar">
+    <div v-if="editor" class="editor-toolbar" role="toolbar" aria-label="Formatierung">
       <div class="toolbar-group">
         <Button
           label="B"
@@ -9,6 +9,7 @@
           text
           @click="editor.chain().focus().toggleBold().run()"
           :title="'Fett'"
+          aria-label="Fett"
           size="small"
           class="font-bold"
         />
@@ -18,6 +19,7 @@
           text
           @click="editor.chain().focus().toggleItalic().run()"
           :title="'Kursiv'"
+          aria-label="Kursiv"
           size="small"
           class="italic"
         />
@@ -27,12 +29,13 @@
           text
           @click="editor.chain().focus().toggleUnderline().run()"
           :title="'Unterstrichen'"
+          aria-label="Unterstrichen"
           size="small"
           class="underline"
         />
       </div>
 
-      <div class="toolbar-group">
+      <div v-if="!compact" class="toolbar-group">
         <Button
           icon="pi pi-align-left"
           :severity="editor.isActive({ textAlign: 'left' }) ? 'primary' : 'secondary'"
@@ -66,6 +69,7 @@
           text
           @click="editor.chain().focus().toggleBulletList().run()"
           :title="'Aufzählung'"
+          aria-label="Aufzählung"
           size="small"
         />
         <Button
@@ -74,11 +78,12 @@
           text
           @click="editor.chain().focus().toggleOrderedList().run()"
           :title="'Nummerierung'"
+          aria-label="Nummerierung"
           size="small"
         />
       </div>
 
-      <div class="toolbar-group">
+      <div v-if="!compact" class="toolbar-group">
         <Dropdown
           v-model="selectedHeading"
           :options="headingOptions"
@@ -146,6 +151,10 @@ interface Props {
   showVariables?: boolean
   signature?: string
   includeSignature?: boolean
+  /** Short notes on a phone: text formatting and lists only, larger touch targets, smaller box. */
+  compact?: boolean
+  /** Accessible name of the text area. */
+  label?: string
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -153,7 +162,9 @@ const props = withDefaults(defineProps<Props>(), {
   templateVariables: () => [],
   showVariables: true,
   signature: '',
-  includeSignature: false
+  includeSignature: false,
+  compact: false,
+  label: ''
 })
 
 const emit = defineEmits<{
@@ -190,7 +201,8 @@ const editor = useEditor({
   },
   editorProps: {
     attributes: {
-      class: 'prose prose-sm sm:prose lg:prose-lg xl:prose-2xl focus:outline-none'
+      class: 'prose prose-sm sm:prose lg:prose-lg xl:prose-2xl focus:outline-none',
+      ...(props.label ? { 'aria-label': props.label, role: 'textbox', 'aria-multiline': 'true' } : {})
     }
   }
 })
@@ -293,6 +305,24 @@ onBeforeUnmount(() => {
 
 .is-mobile .editor-content :deep(.ProseMirror) {
   min-height: 150px;
+}
+
+.is-compact .editor-toolbar {
+  padding: 0.25rem;
+}
+
+.is-compact .editor-toolbar :deep(.p-button) {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.is-compact .editor-content {
+  min-height: 140px;
+  padding: 0.75rem;
+}
+
+.is-compact .editor-content :deep(.ProseMirror) {
+  min-height: 110px;
 }
 
 .editor-content :deep(.ProseMirror p.is-editor-empty:first-child::before) {

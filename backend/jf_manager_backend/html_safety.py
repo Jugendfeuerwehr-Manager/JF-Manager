@@ -113,3 +113,26 @@ class SanitizedHTMLField(serializers.CharField):
 
     def to_representation(self, value):
         return sanitize_rich_html(super().to_representation(value))
+
+
+# Entries in a member's history (issue #58): text formatting, lists and links; no images,
+# tables, inline styles or headings, so a note looks the same in the app, the portal and mails.
+_NOTE_CLEANER = nh3.Cleaner(
+    tags={"p", "br", "strong", "b", "em", "i", "u", "s", "a", "ul", "ol", "li", "blockquote"},
+    clean_content_tags={"script", "style", "iframe", "svg", "math", "object", "embed", "template"},
+    attributes={"a": {"href"}},
+    url_schemes={"http", "https", "mailto"},
+    url_relative="deny",
+    link_rel="noopener noreferrer nofollow",
+)
+
+
+def sanitize_note_html(value: str | None) -> str:
+    """Rich text of an entry; plain legacy text is kept as escaped paragraphs."""
+    value = (value or "").strip()
+    if not value:
+        return ""
+    if not re.search(r"<[a-zA-Z/][^>]*>", value):
+        paragraphs = [part for part in re.split(r"\n\s*\n", value) if part.strip()]
+        value = "".join(f"<p>{escape(part.strip()).replace(chr(10), '<br>')}</p>" for part in paragraphs)
+    return _NOTE_CLEANER.clean(value)

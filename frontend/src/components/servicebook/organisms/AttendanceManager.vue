@@ -65,14 +65,27 @@
           </div>
           <span class="person__state" :class="{ 'person__state--done': person.state || recordedElsewhere(person) }">{{ stateLabel(person) }}</span>
         </div>
-        <AttendanceButtonGroup
-          :current-state="person.state"
-          :suggest="suggestion(person) ? AttendanceState.EXCUSED : null"
-          :person-name="person.full_name"
-          :loading="pending.has(`${kind}-${person.id}`)"
-          :disabled="recordedElsewhere(person)"
-          @select="(state) => update(person, state)"
-        />
+        <div class="person__actions">
+          <AttendanceButtonGroup
+            :current-state="person.state"
+            :suggest="suggestion(person) ? AttendanceState.EXCUSED : null"
+            :person-name="person.full_name"
+            :loading="pending.has(`${kind}-${person.id}`)"
+            :disabled="recordedElsewhere(person)"
+            @select="(state) => update(person, state)"
+          />
+          <button
+            v-if="feedbackCounts && kind === 'member'"
+            type="button"
+            class="feedback"
+            :class="{ 'feedback--has': feedbackCounts[person.id] }"
+            :aria-label="feedbackCounts[person.id] ? `Rückmeldung für ${person.full_name} (${feedbackCounts[person.id]} vorhanden)` : `Rückmeldung für ${person.full_name} schreiben`"
+            @click="emit('feedback', { id: person.id, name: person.full_name })"
+          >
+            <i class="pi pi-comment" aria-hidden="true"></i>
+            <span v-if="feedbackCounts[person.id]" class="feedback__count" aria-hidden="true">{{ feedbackCounts[person.id] }}</span>
+          </button>
+        </div>
       </li>
       <li v-if="!filteredPeople.length" class="empty-state">
         <template v-if="filter === 'open' && !searchQuery && rows.length">Alle Anwesenheiten sind erfasst.</template>
@@ -115,8 +128,10 @@ const props = defineProps<{
   fixedKind?: 'member' | 'staff'
   /** Registrations of the linked planned service (PART-02); enables status, chips, guests and suggestions. */
   registrations?: ServiceRegistrations | null
+  /** Feedback for parents per member id (issue #58); null hides the feedback button. */
+  feedbackCounts?: Record<number, number> | null
 }>()
-const emit = defineEmits<{ takeover: [] }>()
+const emit = defineEmits<{ takeover: []; feedback: [person: { id: number; name: string }] }>()
 
 type Filter = 'open' | 'all' | 'cancelled' | 'guests'
 /**
@@ -556,7 +571,39 @@ onUnmounted(() => {
 .person__state { font-size: 0.8125rem; color: var(--jf-color-text-muted); }
 .person__state--done { color: var(--p-green-800); }
 .app-dark .person__state--done { color: var(--p-green-300); }
-.person :deep(.attendance-button-group) { flex: 1 1 320px; }
+.person__actions { flex: 1 1 320px; min-width: 0; display: flex; align-items: stretch; gap: var(--jf-space-1); }
+.person__actions :deep(.attendance-button-group) { flex: 1 1 auto; min-width: 0; }
+.feedback {
+  position: relative;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 3rem;
+  min-height: 3rem;
+  border: 1px solid var(--jf-color-border);
+  border-radius: var(--jf-radius-md);
+  background: transparent;
+  color: var(--jf-color-text);
+  font-size: 1.15rem;
+  cursor: pointer;
+}
+.feedback--has { border-color: var(--jf-color-primary); color: var(--jf-color-primary); }
+.feedback__count {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--jf-color-primary);
+  color: var(--jf-color-on-primary);
+  font-size: 0.6875rem;
+  font-weight: var(--jf-weight-bold);
+}
 .empty-state { padding: var(--jf-space-4) var(--jf-space-2); text-align: center; color: var(--jf-color-text-muted); }
 .hint { margin: 0; font-size: 0.8125rem; color: var(--jf-color-text-muted); }
 .report-link {
@@ -572,6 +619,6 @@ onUnmounted(() => {
 .report-link:hover { text-decoration: underline; }
 @media (max-width: 767px) {
   .person { padding: var(--jf-space-1-5) var(--jf-space-1); }
-  .person :deep(.attendance-button-group) { flex-basis: 100%; }
+  .person__actions { flex-basis: 100%; }
 }
 </style>

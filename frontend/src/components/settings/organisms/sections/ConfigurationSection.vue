@@ -21,6 +21,8 @@
     <p v-if="kind === 'privacy'">
       Nach Ablauf löscht ein nächtlicher Wartungsauftrag die Daten. Kürzere Fristen wirken bei der
       nächsten Ausführung; Sicherungen enthalten gelöschte Daten noch bis zu ihrem eigenen Ablauf.
+      Texte von Einträgen, die Eltern sehen, sind immer verschlüsselt; für interne Einträge legt der
+      Schalter unten fest, ob sie verschlüsselt oder durchsuchbar gespeichert werden.
     </p>
     <p v-if="loading" role="status">Einstellungen werden geladen …</p>
     <Message v-if="error" severity="error" :closable="false">{{ error }}</Message>

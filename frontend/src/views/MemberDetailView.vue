@@ -124,7 +124,7 @@
                         <span class="row-list__date">{{ formatDate(event.datetime) }}</span>
                         <span class="row-list__text">
                           <span class="row-list__title">{{ event.event_type?.name ?? 'Eintrag' }}</span>
-                          <span v-if="event.notes" class="row-list__meta">{{ event.notes }}</span>
+                          <span v-if="noteExcerpt(event)" class="row-list__meta">{{ noteExcerpt(event) }}</span>
                         </span>
                       </li>
                     </ol>
@@ -140,7 +140,11 @@
                 <SpecialTasksManager :member-id="memberId" />
               </TabPanel>
               <TabPanel value="events">
-                <EventsManager :member-id="memberId" />
+                <EventsManager
+                  :member-id="memberId"
+                  :member-name="member?.name"
+                  :can-manage-parent-notes="!!member?.can_manage_parent_notes"
+                />
               </TabPanel>
               <TabPanel value="membership">
                 <MembershipTimeline
@@ -282,6 +286,7 @@
 </template>
 
 <script setup lang="ts">
+import { noteExcerpt } from '@/utils/noteText'
 import AppPage from '@/components/layout/AppPage.vue'
 import PageBackLink from '@/components/layout/PageBackLink.vue'
 import { telHref } from '@/utils/contactHref'
@@ -362,7 +367,8 @@ const parents = ref<Parent[]>([])
 const loading = ref(true)
 const loadingParents = ref(false)
 const menu = ref()
-const activeTab = ref('overview')
+// "?tab=events" opens a tab directly, e.g. from the feedback sheet of a service (issue #58).
+const activeTab = ref(typeof route.query.tab === 'string' ? route.query.tab : 'overview')
 const notesVisible = ref(false)
 
 const attendances = ref<Attendance[]>([])
