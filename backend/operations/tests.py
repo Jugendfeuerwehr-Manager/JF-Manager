@@ -94,6 +94,30 @@ class OperationTests(TestCase):
         self.assertEqual(client.post(f"{URL}{foreign.pk}/check-in/", {}, format="json").status_code, 403)
 
 
+class BriefingSyncTests(TestCase):
+    def test_outbox_only_for_bound_department_and_members(self):
+        from external_sync.models import SyncBinding, SyncJob, SyncOutboxEvent
+        from external_sync.mpf.apply import _bind
+
+        dept = Department.objects.create(name="Einsatz", code="ea", kind="einsatz")
+        job = SyncJob.objects.create(name="MPF", provider=SyncJob.Provider.MPF)
+        bound, local = Member.objects.create(name="A", lastname="A"), Member.objects.create(name="B", lastname="B")
+        _bind(job, SyncBinding.ObjectType.MEMBER, "PER:P1", bound)
+        from operations.models import Briefing, BriefingParticipant
+
+        with self.captureOnCommitCallbacks(execute=True):
+            briefing = Briefing.objects.create(department=dept, title="Säge", starts_at=timezone.now())
+        self.assertFalse(SyncOutboxEvent.objects.filter(object_type="briefing").exists())  # Abteilung nicht verknüpft
+        _bind(job, SyncBinding.ObjectType.DEPARTMENT, "PER:ABT1", dept)
+        with self.captureOnCommitCallbacks(execute=True):
+            BriefingParticipant.objects.create(briefing=briefing, member=bound, answer="yes")
+            BriefingParticipant.objects.create(briefing=briefing, member=local)
+        event = SyncOutboxEvent.objects.filter(object_type="briefing").last()
+        fields = event.payload["fields"]
+        self.assertEqual((fields["department_external_id"], fields["title"]), ("ABT1", "Säge"))
+        self.assertEqual([p["member_external_id"] for p in fields["participants"]], ["PER:P1"])
+
+
 class BriefingTests(TestCase):
     def setUp(self):
         self.dept = Department.objects.create(name="Einsatz", code="ea", kind="einsatz")

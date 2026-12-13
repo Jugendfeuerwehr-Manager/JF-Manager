@@ -78,6 +78,10 @@ def _in_scope(job, object_type, obj, external_id):
         from .records import qualification_type_in_scope
 
         return qualification_type_in_scope(job, obj)
+    if object_type == ObjectType.BRIEFING:
+        from .briefings import briefing_in_scope
+
+        return briefing_in_scope(job, obj)
     if object_type == ObjectType.DEPARTMENT:  # neu im JF Manager angelegt → MPF-Abteilung anlegen
         from .departments import department_in_scope
 
@@ -363,6 +367,27 @@ def _connect_contacts():
 
 
 _connect_contacts()
+
+
+def _briefing_part_changed(sender, instance, raw=False, **kwargs):
+    """Teilnahme/Rückmeldung bzw. behandeltes Gerät gehört zur Einweisung: Einweisung als geändert melden."""
+    if raw or not instance.briefing_id:
+        return
+    _queue(ObjectType.BRIEFING, instance.briefing_id)
+
+
+def _connect_briefings():
+    """Einweisungen (Phase K) → EIW_STAMM/EIW_PERS/EIW_MAT."""
+    from operations.models import Briefing, BriefingMaterial, BriefingParticipant
+
+    post_save.connect(_model_saved, sender=Briefing, dispatch_uid="mpf_save_Briefing")
+    post_delete.connect(_model_deleted, sender=Briefing, dispatch_uid="mpf_delete_Briefing")
+    for model in (BriefingParticipant, BriefingMaterial):
+        post_save.connect(_briefing_part_changed, sender=model, dispatch_uid=f"mpf_save_{model.__name__}")
+        post_delete.connect(_briefing_part_changed, sender=model, dispatch_uid=f"mpf_delete_{model.__name__}")
+
+
+_connect_briefings()
 
 
 @receiver(m2m_changed, sender=Parent.children.through, dispatch_uid="mpf_parent_children")

@@ -171,6 +171,7 @@ class SyncBinding(models.Model):
         VEHICLE_LOG = "vehicle_log", "Fahrzeug-Logbuch"
         CONTACT = "contact", "Adresse/Lieferant"
         PLACE = "place", "Ort"
+        BRIEFING = "briefing", "Einweisung"
 
     job = models.ForeignKey(SyncJob, on_delete=models.CASCADE, related_name="bindings", verbose_name="Job")
     object_type = models.CharField(max_length=20, choices=ObjectType.choices, verbose_name="Objekttyp")

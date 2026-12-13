@@ -1,9 +1,11 @@
 # MPF-Abgleich – Architektur
 
-Stand: 2026-12-09 (PoC). Der JF Manager wird live und in beide Richtungen mit der MPF-Datenbank einer Wehr
+Stand: 2026-12-13 (PoC). Der JF Manager wird live und in beide Richtungen mit der MPF-Datenbank einer Wehr
 abgeglichen. Ziel ist, dass alles, was in MPF gepflegt werden kann, auch im JF Manager gepflegt werden kann – bis zur
 Ablösung. Phasen, Feldlisten und Befunde: [Domänen-Doku](../domains/external-sync-mpf.md); Modul Geräte & PSA:
-[equipment-module.md](equipment-module.md).
+[equipment-module.md](equipment-module.md); Adressbuch, Ehrungen, Einsätze:
+[organisation-modules.md](organisation-modules.md); was Nutzerinnen und Nutzer damit tun und was dabei in MPF passiert:
+[usage-scenarios.md](usage-scenarios.md).
 
 > Im Code, in Texten und Dateinamen heißt das Fremdsystem nur **MPF**. Werte, die das System selbst vorgibt
 > (Datenbank- und Dienstname, Präfix der Dokumentverweise), stehen ausschließlich in der installierten Konfiguration
