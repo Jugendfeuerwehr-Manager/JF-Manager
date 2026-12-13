@@ -169,12 +169,9 @@ class ProposalViewSet(viewsets.ViewSet):
         except (Member.DoesNotExist, AwardRule.DoesNotExist, TypeError, ValueError) as exc:
             raise ValidationError({"detail": "Mitglied, Regel oder Datum ungültig."}) from exc
         department_ids = set(member.departments.values_list("pk", flat=True))
-        allowed = lambda perm: (
-            request.user.is_superuser
-            or any(  # noqa: E731
-                scoped_permission(request.user, perm, pk) for pk in department_ids
-            )
-        )
+        def allowed(perm):
+            return request.user.is_superuser or any(scoped_permission(request.user, perm, pk) for pk in department_ids)
+
         if not allowed(ADD_EVENT) or (rule.kind == AwardRule.Kind.PROMOTION and not allowed(CHANGE_MEMBER)):
             raise PermissionDenied("Keine Berechtigung, den Werdegang dieses Mitglieds zu ändern.")
         type_name = HONOUR_TYPE if rule.kind == AwardRule.Kind.HONOUR else RANK_TYPE
