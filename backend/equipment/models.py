@@ -483,6 +483,37 @@ class WorkOrder(models.Model):
         return f"{self.asset} @ {self.station}"
 
 
+class AssetLogEntry(models.Model):
+    """Zuteilungsprotokoll eines Stücks (MPF ``<G>_PROTO``): Zuteilung/Rückgabe an Person oder Fahrzeug.
+
+    Spiegel aus MPF (nur lesen). Ausgaben und Rücknahmen im JF Manager schreibt der Connector selbst als
+    Protokollzeilen nach MPF; beim nächsten Lesen erscheinen sie hier.
+    """
+
+    class Kind(models.TextChoices):
+        ASSIGN = "assign", "Zuteilung"
+        RETURN = "return", "Rückgabe"
+        OTHER = "other", "Eintrag"
+
+    asset = models.ForeignKey(Asset, on_delete=models.CASCADE, related_name="log_entries")
+    external_id = models.CharField(max_length=60, unique=True)
+    date = models.DateField(null=True, blank=True)
+    kind = models.CharField(max_length=8, choices=Kind.choices, default=Kind.OTHER)
+    category = models.CharField(max_length=60, blank=True, default="")
+    text = models.CharField(max_length=200, blank=True, default="", verbose_name="Buchungstext")
+    info = models.TextField(blank=True, default="")
+    hdz = models.CharField(max_length=5, blank=True, default="", verbose_name="Handzeichen")
+    recorded_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "Zuteilungsprotokoll"
+        verbose_name_plural = "Zuteilungsprotokoll"
+        ordering = ["-date", "-recorded_at", "-pk"]
+
+    def __str__(self):
+        return f"{self.asset} {self.get_kind_display()} {self.date}"
+
+
 class VehicleLogEntry(models.Model):
     """Fahrtenbuch, Tankbuch, Betriebsstunden und Mängel eines Fahrzeugs.
 

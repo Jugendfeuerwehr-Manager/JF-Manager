@@ -89,6 +89,10 @@ def _handle_request(device, action, payload):
         return apply_qualification(job, payload["external_id"], payload.get("fields") or {})
     if action == "attachment":
         return apply_attachment(job, payload["external_id"], payload)
+    if action == "asset_log":  # Zuteilungsprotokoll <G>_PROTO (nur lesen)
+        from .asset_log import apply_asset_log
+
+        return apply_asset_log(job, payload.get("items") or [], payload.get("deleted") or [])
     if action == "attachment_version":  # frühere MPF-Revision eines Dokuments
         return apply_attachment_version(job, payload["external_id"], payload)
     if action == "equipment_types":

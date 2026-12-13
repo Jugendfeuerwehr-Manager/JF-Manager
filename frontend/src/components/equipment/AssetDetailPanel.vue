@@ -98,6 +98,22 @@
       </button>
     </section>
 
+    <section v-if="asset.allocation_log?.length" class="asset__block" aria-labelledby="allocation-title">
+      <h3 id="allocation-title">Zuteilungen</h3>
+      <ol class="alloc">
+        <li v-for="entry in visibleAllocations" :key="entry.id" class="alloc__item">
+          <i :class="entry.kind === 'assign' ? 'pi pi-arrow-right alloc__icon--in' : entry.kind === 'return' ? 'pi pi-arrow-left alloc__icon--out' : 'pi pi-circle-fill alloc__icon--other'" aria-hidden="true"></i>
+          <span class="alloc__text">
+            <span class="rows__title">{{ entry.kind === 'assign' ? 'Ausgegeben an' : entry.kind === 'return' ? 'Zurück von' : entry.category || 'Eintrag' }} {{ entry.text }}</span>
+            <span class="rows__meta">{{ entry.date ? formatDay(entry.date) : 'ohne Datum' }}<template v-if="entry.hdz"> · {{ entry.hdz }}</template><template v-if="entry.info && !entry.info.endsWith(entry.text)"> · {{ entry.info }}</template></span>
+          </span>
+        </li>
+      </ol>
+      <button v-if="asset.allocation_log.length > allocationLimit" type="button" class="text-link" @click="allocationLimit = asset.allocation_log.length">
+        Alle {{ asset.allocation_log.length }} Zuteilungen zeigen
+      </button>
+    </section>
+
     <section class="asset__block" aria-label="Dokumente am Stück">
       <h3>Dokumente am Stück</h3>
       <FileList
@@ -156,6 +172,8 @@ const placeNote = computed(() => {
   return a.vehicle === null && a.location && a.compartment ? `Geräteraum ${a.compartment}` : ''
 })
 const visibleHistory = computed(() => props.asset.inspections.slice(0, historyLimit.value))
+const allocationLimit = ref(5)
+const visibleAllocations = computed(() => (props.asset.allocation_log ?? []).slice(0, allocationLimit.value))
 const openEntry = ref<number | null>(null)
 
 // Dokumente am Stück (MPF <G>_DOKU an <G>_STAMM)
@@ -246,6 +264,13 @@ const facts = computed(() => {
 .wash { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--jf-space-1); font-size: var(--jf-text-sm); }
 .wash__bar { height: 8px; border-radius: 4px; background: var(--jf-color-border); overflow: hidden; }
 .wash__bar span { display: block; height: 100%; background: var(--jf-color-primary); }
+.alloc { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--jf-space-1); }
+.alloc__item { display: grid; grid-template-columns: 1.25rem 1fr; gap: var(--jf-space-1); align-items: start; }
+.alloc__item > i { padding-top: 4px; font-size: 0.8rem; }
+.alloc__icon--in { color: var(--jf-color-primary); }
+.alloc__icon--out { color: var(--jf-color-text-muted); }
+.alloc__icon--other { color: var(--jf-color-border); font-size: 0.5rem !important; }
+.alloc__text { display: grid; gap: 2px; min-width: 0; }
 .timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--jf-space-1); }
 .timeline__item { display: grid; grid-template-columns: 1.75rem 1fr; gap: var(--jf-space-1); align-items: start; }
 .timeline__dot { width: 1.75rem; height: 1.75rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.75rem; background: var(--jf-color-success-surface); color: var(--jf-color-success); }

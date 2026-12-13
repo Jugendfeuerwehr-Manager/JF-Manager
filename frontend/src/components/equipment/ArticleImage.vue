@@ -43,5 +43,5 @@ onBeforeUnmount(release)
 .article-image { flex: none; display: inline-flex; align-items: center; justify-content: center; overflow: hidden; border: 1px solid var(--jf-color-border); border-radius: var(--jf-radius-md); background: var(--jf-color-ground); color: var(--jf-color-text-muted); }
 .article-image--sm { width: 3rem; height: 3rem; }
 .article-image--md { width: 6rem; height: 6rem; }
-.article-image img { width: 100%; height: 100%; object-fit: contain; background: #fff; }
+.article-image img { width: 100%; height: 100%; object-fit: contain; background: var(--jf-color-card); }
 </style>

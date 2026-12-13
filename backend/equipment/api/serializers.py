@@ -186,6 +186,7 @@ class AssetDetailSerializer(AssetSerializer):
             "vehicle_fields",
             "schedules",
             "inspections",
+            "allocation_log",
             "loaded_count",
             "may",
             "updated_at",
@@ -193,6 +194,22 @@ class AssetDetailSerializer(AssetSerializer):
         read_only_fields = fields
 
     has_fuel_pin = serializers.SerializerMethodField()
+    allocation_log = serializers.SerializerMethodField()
+
+    def get_allocation_log(self, obj):
+        """Zuteilungsprotokoll aus MPF (``<G>_PROTO``), neueste zuerst."""
+        return [
+            {
+                "id": e.pk,
+                "date": e.date,
+                "kind": e.kind,
+                "category": e.category,
+                "text": e.text,
+                "info": e.info,
+                "hdz": e.hdz,
+            }
+            for e in obj.log_entries.all()[:200]
+        ]
     vehicle_fields = serializers.SerializerMethodField()
 
     def get_has_fuel_pin(self, obj):

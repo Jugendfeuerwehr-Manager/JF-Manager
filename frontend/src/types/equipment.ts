@@ -151,6 +151,16 @@ export interface InspectPayload {
 
 export interface VehicleFieldSpec { key: string; label: string; kind: 'text' | 'int' | 'decimal' | 'date'; max_length: number | null; section: string }
 
+export interface AllocationLogEntry {
+  id: number
+  date: string | null
+  kind: 'assign' | 'return' | 'other'
+  category: string
+  text: string
+  info: string
+  hdz: string
+}
+
 export interface AssetDetail extends Asset {
   details?: Record<string, string | number>
   has_fuel_pin?: boolean
@@ -161,6 +171,8 @@ export interface AssetDetail extends Asset {
   barcode2: string
   schedules: Schedule[]
   inspections: Inspection[]
+  /** Zuteilungsprotokoll aus MPF (<G>_PROTO), neueste zuerst. */
+  allocation_log?: AllocationLogEntry[]
   loaded_count: number
   /** What the signed-in person may do with this piece (department and equipment-group rights). */
   may?: { change: boolean; inspect: boolean }
