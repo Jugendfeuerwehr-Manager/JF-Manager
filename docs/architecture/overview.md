@@ -118,5 +118,7 @@ Volumes, backups (Restic, systemd timer), resource limits, health checks and upd
 - [Vue.js Integration](vue-integration.md)
 - [Training Module Architecture](training-module.md)
 - [Geräte & PSA](equipment-module.md)
+- [Adressbuch, Ehrungen, Einsätze](organisation-modules.md)
 - [MPF-Abgleich (Connector)](mpf-sync.md)
+- [Nutzungsszenarien](usage-scenarios.md)
 - [Build Pipeline](../development/build-pipeline.md)

@@ -1,0 +1,142 @@
+# Nutzungsszenarien
+
+Stand: 2026-12-13 (PoC, Parallelbetrieb mit MPF). Jedes Szenario nennt, **wer** etwas tut, **wie** es im JF Manager
+abläuft und **was in MPF passiert**. Die Szenarien sind zugleich die Abnahmefälle der Ablösung: Was hier steht, muss
+ohne MPF-Client gehen. Technische Details: [Geräte & PSA](equipment-module.md),
+[Adressbuch, Ehrungen, Einsätze](organisation-modules.md), [MPF-Abgleich](mpf-sync.md).
+
+Grundsatz im Parallelbetrieb: Beide Seiten bleiben voll nutzbar. Was in einer Seite geändert wird, steht in der
+Regel nach Sekunden in der anderen (Connector fragt alle 5 s, Vollabgleich alle 10 min). Ändern beide Seiten dasselbe
+Feld, entscheidet die Konfliktregel; offene Konflikte sieht die Verwaltung unter *Verwaltung → MPF-Anbindung*.
+
+## Mitglieder und Werdegang
+
+### S1 – Neues Mitglied in der Jugendfeuerwehr
+- **Wer:** Jugendwart (Recht *Mitglieder anlegen* in der Jugendabteilung).
+- **Ablauf:** Aufnahmeantrag annehmen oder *Mitglieder → Neu*; Eltern verknüpfen.
+- **MPF:** Person in `JUG_STAMM` mit Erziehungsberechtigten; Abteilung = verknüpfte MPF-Abteilung.
+
+### S2 – Lehrgang oder Leistungsabzeichen nachtragen
+- **Wer:** Ausbildungsleitung. **Ablauf:** am Mitglied *Qualifikationen → Hinzufügen*, Nachweis-PDF anhängen.
+- **MPF:** `PER_LEHRG`/`PER_WETTK` bzw. `PER_PRUEF`; das PDF liegt als Dokument (`<P>_DOKU`, Ablage ZDA) am Datensatz.
+  Medizinische Nachweise (G26) sieht im JF Manager nur, wer das Gesundheitsrecht hat.
+
+### S3 – Ehrungen für die Jahreshauptversammlung vorbereiten
+- **Wer:** Wehrführung bzw. Schriftführung (Werdegang sehen/eintragen).
+- **Ablauf:** *Mitglieder → Ehrungen & Beförderungen*, Jahr wählen. Die Liste zeigt „fällig“ und „im Folgejahr“ mit den
+  Prüfpunkten (z. B. „30 von 10 Dienstjahren“, „hat Ehrung Bronze“, „nicht in Einheit Spielmannszug“). Mitglieder, bei
+  denen Eintrittsdatum oder Geburtstag fehlt, werden gezählt – diese Daten zuerst nachtragen. Nach der Versammlung je
+  Zeile *Ehrung eintragen*.
+- **MPF:** Regeln kommen aus den MPF-Parametern Ehrungen/Beförderungen; die eingetragene Ehrung steht als Werdegang
+  „Ehrung“ in `PER_HIST`.
+
+### S4 – Beförderung nach dem Truppmannlehrgang
+- **Wer:** Wehrführung. **Ablauf:** In der Liste erscheint die Anwärterin, sobald Alter und Lehrgang passen;
+  *Befördern* setzt den neuen Dienstgrad und beendet den bisherigen Werdegang-Eintrag.
+- **MPF:** Dienstgrad der Person und zwei Werdegang-Zeilen (alter Dienstgrad mit Ende, neuer mit Beginn).
+
+## Dienstbetrieb
+
+### S5 – Übungsabend mit Anwesenheit
+- **Wer:** Jugendwart. **Ablauf:** *Dienstbuch → Dienst*, Anwesende abhaken (auch am Handy), Betreuer eintragen.
+- **MPF:** `UJU_STAMM`/`UJU_JUG`/`UJU_AUSB` (Jugend) bzw. `UPE_*` (Einsatzabteilung) mit Zeiten.
+
+### S6 – Unterweisung „Motorsäge“ mit jährlicher Wiederholung
+- **Wer:** Gerätewart als Leitung. **Ablauf:** *Einweisungen → Neu*: Titel, Inhalt, Teilnehmende, „Wiederholung fällig
+  am“. Teilnehmende bestätigen am Handy „verstanden“ oder stellen eine Rückfrage. Vor Ablauf erscheint die Einweisung
+  unter „Wiederholung fällig“.
+- **MPF:** noch nicht übertragen (siehe offene Punkte); Feldzuordnung `EIW_STAMM`/`EIW_PERS` steht.
+
+## Einsatz
+
+### S7 – Einsatz anlegen und Kräfte einbuchen
+- **Wer:** erste Führungskraft am Gerätehaus; alle ausrückenden Mitglieder.
+- **Ablauf:** *Einsätze → Einsatz anlegen*: Stichwort, Straße, Ort – Alarmzeit ist „jetzt“. Jede Einsatzkraft öffnet
+  am Handy *Im Einsatz einbuchen*, wählt das Fahrzeug und – unter Atemschutz – scannt Pressluftatmer und Maske
+  (Barcode/QR), trägt Anfangs-/Enddruck und Minuten ein.
+- **Ergebnis:** Die Einsatzleitung sieht die Besatzung live, ohne Zettel.
+
+### S8 – Einsatz abschließen (Atemschutznachweis, Geräteprüfung)
+- **Wer:** Einsatzleitung (Recht *Einsätze abschließen*).
+- **Ablauf:** Bericht ergänzen, Atemschutz-Einträge einzeln oder gesammelt bestätigen, *Einsatz abschließen*. Danach
+  sind Änderungen nur mit Begründung möglich (Protokoll im Einsatz).
+- **Ergebnis:** Bestätigte Atemschutzeinsätze zählen als Nachweis am Mitglied. Alle eingesetzten Geräte sowie die
+  benutzten Pressluftatmer und Masken stehen als „Nach Einsatz prüfen“ in der Fälligkeitsliste des Gerätewarts (S10).
+- **MPF:** noch nicht übertragen (Codes der Einsatzkategorien müssen am MPF-Client bestimmt werden).
+
+## Geräte & PSA
+
+### S9 – Einsatzjacke ausgeben und zurücknehmen
+- **Wer:** Kleiderkammer. **Ablauf:** Stück scannen → *Ausgeben an* Mitglied; Rücknahme ebenso.
+- **MPF:** Zuteilung am Stück, Zuteilungshistorie, Ausrüstungsliste der Person (`PER_AUSR`) und Zuteilungsprotokoll
+  (`<G>_PROTO` Rückgabe/Zuteilung) – genau wie der MPF-Client es schreibt.
+
+### S10 – Prüfung am Arbeitsplatz des Gerätewarts
+- **Wer:** Gerätewart (Recht *prüfen* in der Gerätegruppe). **Ablauf:** *Prüffristen* zeigt Fälliges (inkl. „Nach
+  Einsatz prüfen“); Stück scannen, Prüfvorlage mit Messwerten ausfüllen, Prüfstelle aus dem Adressbuch wählen,
+  Prüfprotokoll anhängen. Mängel: Status „defekt“, Reparatur erfassen.
+- **MPF:** `<G>_PRUEF` mit Messwerten (`_WERTE_L2`), Handzeichen der prüfenden Person, Prüfstelle als Verweis
+  (`*_PRUEF_ORT_INDEX`), Dokument an der Prüfung; Reparatur in `<G>_REPA`.
+
+### S11 – Prüfbericht einer Fremdfirma einlesen
+- **Wer:** Gerätewart. **Ablauf:** PDF-Prüfbericht hochladen; der JF Manager erkennt Stücke und Ergebnisse, die
+  Zuordnung wird bestätigt.
+- **MPF:** je Stück ein Prüfeintrag mit dem Bericht als Dokument.
+
+### S12 – Gerät auf ein Fahrzeug verladen
+- **Wer:** Gerätewart. **Ablauf:** Stück bearbeiten → *Auf Fahrzeug* + Geräteraum (z. B. G3), oder Mehrfachaktion
+  „Verladen“ im Bestand.
+- **MPF:** Zuteilung an `FZG_STAMM` mit Laderaum und eine Zeile in der Beladeliste `FZG_AUSR` des Fahrzeugs.
+
+### S13 – Medizinprodukt erfassen (Rettungsbrett, Defibrillator)
+- **Wer:** Gerätewart Medizinprodukte. **Ablauf:** Neues Stück in der Gruppe *Medizinprodukte*; unter
+  „Medizinprodukt“ CE-Kennnummer, Risikoklasse, Norm, UMDNS, Firmware eintragen (Bestandsverzeichnis).
+- **MPF:** `GMP_STAMM` mit denselben Feldern; Prüfungen in `GMP_PRUEF`.
+
+### S14 – Fahrzeugakte, Fahrten und Tanken
+- **Wer:** Maschinist. **Ablauf:** In der Fahrzeugakte Fahrt, Tankvorgang, Betriebsstunden oder Mangel erfassen; die
+  Tank-PIN zeigt der JF Manager nur auf ausdrücklichen Abruf.
+- **MPF:** `FZG_FAHRT`/`FZG_TANK`/`FZG_BETRIEB`/`FZG_MANGEL`; die Tank-PIN geht nie über den Ausgangsweg, sondern wird
+  vom Connector gezielt abgefragt.
+
+### S15 – Artikel mit Bild und Datenblatt
+- **Wer:** Kleiderkammer/Gerätewart. **Ablauf:** *Stammdaten → Artikel*: Foto und Datenblatt hochladen, Prüfarten
+  auf passende Artikel beschränken. Am Handy klappt der Bestandsbaum nach der Auswahl ein.
+- **MPF:** keine Entsprechung (MPF kennt keine Artikel); die gemeinsamen Felder werden in jedes Stück geschrieben.
+
+## Adressbuch
+
+### S16 – Neuen Lieferanten anlegen und am Gerät hinterlegen
+- **Wer:** Verwaltung/Gerätewart (Recht *Adressbuch pflegen*). **Ablauf:** *Adressbuch → Neue Adresse → Lieferant*,
+  Kundennummer und Ansprechperson eintragen; PLZ schlägt den Ort vor. Danach im Stück *Lieferant* auswählen.
+- **MPF:** `LIF_STAMM` mit nächster freier Nummer und Adressblock, Ansprechperson in `LIF_ANSPR`, am Stück
+  `*_LIEFERANT_INDEX`.
+
+### S17 – Wer prüft unsere Leitern?
+- **Wer:** jede Person mit Leserecht Adressbuch. **Ablauf:** Adresse öffnen → „Verwendet bei“ zeigt die Stücke, für
+  die die Firma Hersteller ist, und die Prüfarten, für die sie Prüfstelle ist; Anruf mit einem Tipp.
+
+## Verwaltung und Ablösung
+
+### S18 – MPF-Benutzer übernehmen
+- **Wer:** Rollenverwaltung. **Ablauf:** *Benutzer aus MPF*: Vorschläge prüfen, Rechte anpassen, freigeben. Nichts wird
+  automatisch wirksam, nie Superuser, keine Selbstfreigabe; Passwörter werden nie gelesen.
+
+### S19 – Konflikt nach gleichzeitiger Änderung
+- **Wer:** Verwaltung. **Ablauf:** Dieselbe Telefonnummer wurde in MPF und im JF Manager geändert → Konflikt erscheint
+  unter *MPF-Anbindung*; „MPF“ oder „JF Manager“ wählen, der Connector schreibt den Wert auf die andere Seite.
+
+### S20 – Verbindung weg (Internet am Gerätehaus gestört)
+- **Ablauf:** Beide Seiten arbeiten weiter. Nach dem Wiederverbinden holt der Connector die Änderungen beider Seiten
+  nach; im Admin-Bereich steht die Zeit ohne Verbindung.
+
+### S21 – Ablösung von MPF (Phase J, geplant)
+- **Ablauf:** Bereich für Bereich wird der JF Manager führend; Rechte werden aus dem JF Manager nach MPF
+  zurückgeschrieben, dort führende Module auf „nur lesen“ gesetzt. Zum Schluss Abschalten des Connectors und
+  Archivierung der MPF-Datenbank.
+
+## Offene Punkte (Stand 2026-12-13)
+
+- Einsätze/Einweisungen nach MPF schreiben (S6, S8).
+- Fristen-Vorwarnzeiten je Benutzer (`BEN_TERMIN`) – im JF Manager gibt es feste Fälligkeitsstufen (7/30/90 Tage).
+- Rechte zurückschreiben und Ablösung (S21).

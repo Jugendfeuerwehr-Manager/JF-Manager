@@ -45,7 +45,7 @@ flowchart LR
 - **Gateway**: ASGI-Endpunkt `/ws/connector/` mit gegenseitiger TLS-Prüfung. Er wendet Anfragen des Connectors
   idempotent an und liefert Änderungen aus dem JF Manager als Ereignisse.
 - **Server-Seite** `backend/external_sync/mpf/`: `signals.py` (Änderungserfassung → Outbox), `consumer.py` (Protokoll),
-  `apply.py`/`equipment.py`/`documents.py`/`history.py`/`catalogs.py`/`accounts.py` (Anwenden je Bereich),
+  `apply.py`/`equipment.py`/`documents.py`/`history.py`/`catalogs.py`/`accounts.py`/`contacts.py`/`awards.py`/`asset_log.py` (Anwenden je Bereich),
   `origin.py` (Echo-Schutz), `enrollment.py`/`pki.py` (Kopplung).
 
 ## Ablauf
@@ -130,24 +130,24 @@ JF Managers und gleicht feldweise ab.
 - PoC-Sperre: Datenbank und Dokumentpfad müssen auf `_poc` enden.
 - Modul-Schalter „MPF-Anbindung“: ausgeschaltet nimmt das Gateway keine Verbindung an.
 
-## Unterstützte MPF-Funktionen (Stand 2026-12-09)
+## Unterstützte MPF-Funktionen (Stand 2026-12-13)
 
 Legende: ↔ beidseitig pflegbar · → nur aus MPF übernommen · – noch nicht
 
 | Bereich | MPF-Tabellen | Stand | Offen |
 |---|---|---|---|
-| Abteilungen je Personenart | `ABT_STAMM` × `PER/JUG/KIN` | → (Auto-Modus legt an) | Abteilungen/Einheiten im JF Manager pflegen |
+| Abteilungen je Personenart | `ABT_STAMM` × `PER/JUG/KIN` | ↔ (Auto-Modus legt an; im JFM angelegt/umbenannt → MPF) | Einheiten |
 | Personen, Erziehungsberechtigte | `PER/JUG/KIN_STAMM` | ↔ | – |
 | Funktionen | `*_FUNKTIONEN` | ↔ | – |
 | Tauglichkeit | `PER_*_TAUGLICH` | → | – |
 | Werdegang (Dienstgrad, Ehrung …) | `<P>_HIST` | ↔ | – |
 | Lehrgänge, Prüfungen/Untersuchungen, Leistungsabzeichen | `PER_LEHRG`, `PER_PRUEF`, `PER_WETTK` | ↔ | – |
 | Nachweisarten (Kataloge) | `PAR_LEHRG`, `PAR_WETTK`, `PAR_PRUEF` (PER) | ↔ (Kürzel wird erzeugt; Umbenennen ohne Kürzel benennt die Personen-Einträge mit um; Löschen nur ungenutzt) | Kürzel im JFM pflegbar? |
-| Personendokumente | `<P>_DOKU`, `SYS_DMS*`, ZDA | ↔ (neue Fassung = neue Revision; Versionen im JFM ansehen/wiederherstellen) | Versionen aus MPF-Revisionen übernehmen |
+| Personendokumente | `<P>_DOKU`, `SYS_DMS*`, ZDA | ↔ (neue Fassung = neue Revision; frühere MPF-Revisionen als Versionen) | – |
 | Übungen und Anwesenheit | `UPE/UJU/UKI_*` | ↔ | Fahrzeuge, Vergütung |
 | Benutzer und Rechte | `BEN_*` | → (Vorschlag + Freigabe) | Rechte zurückschreiben |
-| Geräte und PSA, Fahrzeuge | `<G>_STAMM`, `FZG_STAMM` | ↔ (inkl. Anlegen, Aussondern, Fahrzeugdaten, Tank-PIN, Standort) | Gruppe `GMP` |
-| Zuteilung inkl. Ausrüstungsliste | `<G>_ZUTEIL_*`, `<G>_HIST`, `<P>_AUSR` | ↔ | Zuteilungshistorie anzeigen |
+| Geräte und PSA, Fahrzeuge, Medizinprodukte | `<G>_STAMM` inkl. `GMP_STAMM` | ↔ (inkl. Anlegen, Aussondern, Fahrzeugdaten, Tank-PIN, Standort, Medizinprodukt-Angaben, Hersteller/Lieferant aus dem Adressbuch) | – |
+| Zuteilung inkl. Ausrüstungsliste | `<G>_ZUTEIL_*`, `<G>_HIST`, `<P>_AUSR` | ↔ | – |
 | Prüfungen mit Messwerten | `<G>_PRUEF`, `_WERTE_L2` | ↔ | – |
 | Reinigung | `KLD_REIN` | → | Rückschreiben |
 | Reparatur | `<G>_REPA` (alle Gruppen) | ↔ (Erfassen im JFM, erledigt = OK 1) | Kosten, Auftragsdaten |
@@ -155,11 +155,11 @@ Legende: ↔ beidseitig pflegbar · → nur aus MPF übernommen · – noch nich
 | Gerätedokumente | `<G>_DOKU` | ↔ | – |
 | Prüfarten mit Prüfvorlage | `PAR_PRUEF`, `PAR_PRUEF_WERTE_L2` | ↔ | – |
 | Auswahllisten | `PAR_VORGABE` | ↔ | – |
-| Geräte-Logbuch | `<G>_PROTO` | – | übernehmen |
-| Fahrzeug-Ausrüstungsliste | `FZG_AUSR` | – | übernehmen |
-| Fahrtenbuch, Tankbuch, Mängel, Betriebsstunden | `FZG_FAHRT/TANK/MANGEL/BETRIEB` | – | neu anbieten (Entwurf KFZ) |
-| Adressen, Lieferanten | `ADR_*`, `LIF_*` | – | Adressbuch |
-| Ehrungen/Beförderungen mit Regeln | `PAR_EHR*`, `PAR_BEFOERD*` | – | Regeln + Vorschläge |
-| Termine, Memos | `BEN_TERMIN`, `SYS_MEMO` | – | übernehmen |
-| Orte | `PAR_ORT` | – | als Auswahlliste |
-| Einsätze, Einweisungen | `EIN_*`, `EIW_*` | – | Phase K |
+| Zuteilungsprotokoll | `<G>_PROTO` | ↔ (lesen; Ausgabe/Rücknahme im JFM schreibt Zeilen wie der Client) | – |
+| Fahrzeug-Beladeliste | `FZG_AUSR` | ↔ (Verladen im JFM pflegt die Zeile inkl. Laderaum) | – |
+| Fahrtenbuch, Tankbuch, Mängel, Betriebsstunden | `FZG_FAHRT/TANK/MANGEL/BETRIEB` | ↔ | – |
+| Adressen, Lieferanten | `ADR_STAMM`/`ADR_ANSPR`, `LIF_STAMM`/`LIF_ANSPR` | ↔ (Löschen im JFM = Archivieren in MPF; Verwendung `*_VERK` nur Anzeige) | Verwendung pflegen |
+| Ehrungen/Beförderungen mit Regeln | `PAR_EHR*`, `PAR_BEFOERD*` | → Regeln; Vorschlagsliste im JFM, Eintragen → `PER_HIST` | Regeln im JFM pflegen |
+| Fristen-Vorwarnzeiten, Mehrfachwert-Index | `BEN_TERMIN`, `SYS_MEMO` | – (`SYS_MEMO` ist ein Suchindex, keine Notizen) | Vorwarnzeiten je Benutzer |
+| Orte | `PAR_ORT` | ↔ (PLZ-Vorschlag im Adressbuch) | – |
+| Einsätze, Einweisungen | `EIN_*`, `EIW_*` | im JFM vollständig (Phase K); nach MPF noch nicht | Schreiben nach `EIW_*`, Codes für `EIN_*` am Client bestimmen |
