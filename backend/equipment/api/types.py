@@ -6,7 +6,7 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import IsAuthenticated
 
 from equipment.api import permissions as rights
-from equipment.models import Asset, EquipmentGroup, InspectionType
+from equipment.models import Article, Asset, EquipmentGroup, InspectionType
 
 KINDS = {"numeric", "boolean", "text"}
 # Längen in MPF (PAR_PRUEF_KURZ / _LANG)
@@ -59,6 +59,7 @@ class InspectionTypeEditSerializer(serializers.ModelSerializer):
     interval = serializers.CharField(source="interval_label", read_only=True)
     used_assets = serializers.IntegerField(read_only=True, default=0)
     used_inspections = serializers.IntegerField(read_only=True, default=0)
+    articles = serializers.PrimaryKeyRelatedField(many=True, required=False, queryset=Article.objects.all())
 
     class Meta:
         model = InspectionType
@@ -72,6 +73,7 @@ class InspectionTypeEditSerializer(serializers.ModelSerializer):
             "interval_unit",
             "interval",
             "checklist",
+            "articles",
             "used_assets",
             "used_inspections",
         ]
@@ -111,6 +113,9 @@ class InspectionTypeEditSerializer(serializers.ModelSerializer):
             raise ValidationError({"code": "Diesen Kurznamen gibt es in der Gerätegruppe schon."})
         if self.instance and "group" in attrs and attrs["group"] != self.instance.group:
             raise ValidationError({"group": "Die Gerätegruppe einer Prüfart lässt sich nicht ändern."})
+        foreign = [a for a in attrs.get("articles", []) if a.group_id != getattr(group, "pk", None)]
+        if foreign:
+            raise ValidationError({"articles": f"„{foreign[0]}“ gehört zu einer anderen Gerätegruppe."})
         return attrs
 
 
@@ -122,7 +127,7 @@ class InspectionTypeViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         if not rights.may_view(self.request.user):
             return InspectionType.objects.none()
-        qs = InspectionType.objects.select_related("group").annotate(
+        qs = InspectionType.objects.select_related("group").prefetch_related("articles").annotate(
             used_inspections=Count("inspections", distinct=True),
             used_assets=Count(
                 "schedules__asset", filter=~Q(schedules__asset__status=Asset.Status.RETIRED), distinct=True

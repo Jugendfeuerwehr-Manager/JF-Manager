@@ -145,6 +145,20 @@ export const equipmentApi = {
   },
   removeAssetFile: (id: number, fileId: number) =>
     apiClient.delete<{ attachments: FileRow[] }>(`/equipment/assets/${id}/attachments/${fileId}/`),
+  /** Bild und Dokumente am Artikel (nur JF Manager). */
+  articleFiles: (id: number) => apiClient.get<FileRow[]>(`/equipment/articles/${id}/attachments/`),
+  uploadArticleFiles: (id: number, files: File[], asImage = false) => {
+    const form = new FormData()
+    files.forEach((file) => form.append('file', file))
+    if (asImage) form.append('as_image', '1')
+    return apiClient.post<{ created: number[]; attachments: FileRow[] }>(`/equipment/articles/${id}/attachments/`, form, MULTIPART)
+  },
+  removeArticleFile: (id: number, fileId: number) =>
+    apiClient.delete<{ attachments: FileRow[] }>(`/equipment/articles/${id}/attachments/${fileId}/`),
+  setArticleImage: (id: number, attachment: number | null) =>
+    apiClient.post<{ image_id: number | null }>(`/equipment/articles/${id}/image/`, { attachment }),
+  articleImage: (id: number, fileId: number) =>
+    apiClient.get<Blob>(`/equipment/articles/${id}/attachments/${fileId}/`, { responseType: 'blob' }),
   groups: () => apiClient.get<EquipmentGroup[]>('/equipment/groups/'),
   updateGroup: (id: number, data: { name?: string; sort_order?: number }) => apiClient.patch<EquipmentGroup>(`/equipment/groups/${id}/`, data),
   reorderGroups: (ids: number[]) => apiClient.post('/equipment/groups/reorder/', { ids }),

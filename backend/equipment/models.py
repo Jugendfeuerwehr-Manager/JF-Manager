@@ -93,6 +93,10 @@ class InspectionType(models.Model):
     # Prüfvorlage (MPF PAR_PRUEF_WERTE_L2): [{"position", "label", "kind": numeric|boolean|text, "unit",
     # "min", "max", "decimals"}]
     checklist = models.JSONField(default=list, blank=True, verbose_name="Prüfpunkte")
+    # Nur im JF Manager (MPF kennt keine Artikel): leer = für alle Artikel der Gerätegruppe geeignet
+    articles = models.ManyToManyField(
+        "Article", blank=True, related_name="inspection_types", verbose_name="Geeignet für Artikel"
+    )
 
     class Meta:
         verbose_name = "Prüfart"
@@ -131,6 +135,10 @@ class Article(models.Model):
     max_washes = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name="Aussonderung nach Wäschen")
     retire_after_years = models.PositiveSmallIntegerField(
         null=True, blank=True, verbose_name="Aussonderung nach Jahren"
+    )
+    # Bild = eines der Dokumente am Artikel (Anhänge, nur im JF Manager; z. B. Foto, Konformitätserklärung)
+    image = models.ForeignKey(
+        "members.Attachment", on_delete=models.SET_NULL, null=True, blank=True, related_name="+", verbose_name="Bild"
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

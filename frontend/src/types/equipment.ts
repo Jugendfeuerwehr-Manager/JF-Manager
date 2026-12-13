@@ -123,6 +123,8 @@ export interface InspectionTypeRecord {
   interval_unit: '' | 'day' | 'week' | 'month' | 'year'
   interval: string
   checklist: ChecklistPoint[]
+  /** Nur für diese Artikel geeignet (leer = alle Artikel der Gerätegruppe). */
+  articles?: number[]
   used_assets: number
   used_inspections: number
 }
@@ -342,6 +344,8 @@ export interface Article {
   description: string
   max_washes: number | null
   retire_after_years: number | null
+  /** Artikelbild: eines der Dokumente am Artikel. */
+  image_id?: number | null
   count: number
 }
 export interface ArticleSuggestion {

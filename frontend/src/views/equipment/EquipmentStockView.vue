@@ -1,6 +1,22 @@
 <template>
   <div class="stock" :class="{ 'stock--detail': wide && detailId }">
     <aside class="filters" aria-label="Bestand durchsuchen">
+      <button
+        v-if="narrow"
+        type="button"
+        class="fold"
+        :aria-expanded="panelOpen"
+        aria-controls="stock-browse-panel"
+        @click="panelOpen = !panelOpen"
+      >
+        <i :class="browse === 'tree' ? 'pi pi-sitemap' : 'pi pi-filter'" aria-hidden="true"></i>
+        <span class="fold__text">
+          <span class="fold__title">{{ browse === 'tree' ? 'Baum' : 'Filter' }}</span>
+          <span class="fold__current">{{ panelSummary }}</span>
+        </span>
+        <i :class="panelOpen ? 'pi pi-chevron-up' : 'pi pi-chevron-down'" aria-hidden="true"></i>
+      </button>
+      <div v-show="!narrow || panelOpen" id="stock-browse-panel" class="filters__panel">
       <div class="browse" role="tablist" aria-label="Ansicht">
         <button type="button" role="tab" class="browse__tab" :class="{ 'is-on': browse === 'tree' }" :aria-selected="browse === 'tree'" @click="setBrowse('tree')"><i class="pi pi-sitemap" aria-hidden="true"></i> Baum</button>
         <button type="button" role="tab" class="browse__tab" :class="{ 'is-on': browse === 'filter' }" :aria-selected="browse === 'filter'" @click="setBrowse('filter')"><i class="pi pi-filter" aria-hidden="true"></i> Filter</button>
@@ -23,6 +39,7 @@
         </label>
       </fieldset>
       <button v-if="hasFilters" type="button" class="text-link" @click="resetFilters">Alle Filter zurücksetzen</button>
+      </div>
     </aside>
 
     <section class="list" aria-label="Stücke" :aria-busy="loading">
@@ -40,6 +57,7 @@
       </div>
 
       <section v-if="article" class="article" aria-label="Artikel">
+        <ArticleImage v-if="article.image_id" :article-id="article.id" :image-id="article.image_id" :alt="`Bild von ${article.name}`" />
         <div class="article__text">
           <span class="article__eyebrow">Artikel · {{ article.group_name }}</span>
           <h2 class="article__name">{{ [article.name, article.model].filter(Boolean).join(' ') }}</h2>
@@ -215,6 +233,7 @@ import Select from 'primevue/select'
 import { useToast } from 'primevue/usetoast'
 import StateView, { stateForError, type StateKind } from '@/components/common/StateView.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
+import ArticleImage from '@/components/equipment/ArticleImage.vue'
 import AssetActions from '@/components/equipment/AssetActions.vue'
 import AssetDetailPanel from '@/components/equipment/AssetDetailPanel.vue'
 import BulkInspectDialog from '@/components/equipment/BulkInspectDialog.vue'
@@ -287,9 +306,25 @@ const filterParams = computed(() => ({
 }))
 const hasFilters = computed(() => Object.values(filterParams.value).some(Boolean))
 
+// Am Handy: Baum/Filter einklappbar, damit die Liste nicht unter dem Baum verschwindet
+const narrowMedia = window.matchMedia('(max-width: 899px)')
+const narrow = ref(narrowMedia.matches)
+const panelOpen = ref(!treeKey.value)
+const pickedLabel = ref('')
+const onNarrow = () => (narrow.value = narrowMedia.matches)
+narrowMedia.addEventListener('change', onNarrow)
+onBeforeUnmount(() => narrowMedia.removeEventListener('change', onNarrow))
+const panelSummary = computed(() => {
+  if (treeKey.value) return pickedLabel.value || 'Auswahl aktiv'
+  const count = Object.values(selected).reduce((sum, values) => sum + values.length, 0)
+  return count ? `${count} Filter aktiv` : 'Alles'
+})
+
 function pickNode(picked: TreeNode) {
   resetFilters()
   treeKey.value = picked.key
+  pickedLabel.value = picked.label
+  if (narrow.value) panelOpen.value = false // Auswahl getroffen: Liste zeigen
   for (const [key, value] of Object.entries(picked.filter)) {
     if (key === 'group' || key === 'room' || key === 'place') selected[key] = [value]
     else if ((NODE_KEYS as string[]).includes(key)) node[key as NodeKey] = value
@@ -592,6 +627,12 @@ onMounted(() => {
 @media (min-width: 900px) { .stock { grid-template-columns: 19rem minmax(0, 1fr); } }
 @media (min-width: 1200px) { .stock--detail { grid-template-columns: 19rem minmax(0, 1fr) minmax(22rem, 26rem); } }
 .filters { display: grid; gap: var(--jf-space-2); align-content: start; }
+.filters__panel { display: grid; gap: var(--jf-space-2); align-content: start; min-width: 0; }
+.fold { display: flex; align-items: center; gap: var(--jf-space-1-5); min-height: var(--jf-touch-target); padding: var(--jf-space-1) var(--jf-space-1-5); border: 1px solid var(--jf-color-border); border-radius: var(--jf-radius-md); background: var(--jf-color-card); color: var(--jf-color-text); font: inherit; text-align: left; cursor: pointer; }
+.fold:focus-visible { outline: var(--jf-focus-ring); outline-offset: 2px; }
+.fold__text { flex: 1; display: grid; min-width: 0; }
+.fold__title { font-size: var(--jf-text-xs); font-weight: var(--jf-weight-bold); letter-spacing: 0.06em; text-transform: uppercase; color: var(--jf-color-text-muted); }
+.fold__current { font-weight: var(--jf-weight-semibold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .browse { display: flex; gap: 2px; padding: 3px; border-radius: var(--jf-radius-md); background: var(--jf-color-ground); }
 .browse__tab { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: var(--jf-space-1); min-height: 2.5rem; border: 0; border-radius: var(--jf-radius-sm, 6px); background: transparent; color: var(--jf-color-text); font: inherit; font-size: var(--jf-text-sm); font-weight: var(--jf-weight-semibold); cursor: pointer; }
 .browse__tab.is-on { background: var(--jf-color-card); box-shadow: 0 0 0 1px var(--jf-color-border); }

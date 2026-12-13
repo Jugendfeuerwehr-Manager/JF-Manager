@@ -72,6 +72,25 @@ class InspectTests(TestCase):
         schedule = self.lu.schedules.get()
         self.assertEqual(schedule.due_date, date(2027, 6, 5))
 
+    def test_types_restricted_to_articles(self):
+        from equipment.models import Article
+
+        bottle = Article.objects.create(group=self.gas, name="Atemluftflasche")
+        mask = Article.objects.create(group=self.gas, name="Vollmaske")
+        flask_only = InspectionType.objects.create(group=self.gas, code="FL5J", name="Flaschen-TÜV")
+        flask_only.articles.set([bottle])
+        url = f"/api/v1/equipment/assets/{self.lu.pk}/inspection-types/"
+        codes = lambda: {row["code"] for row in self.client.get(url).json()}  # noqa: E731
+        self.assertEqual(codes(), {"LU1/2J"})  # Stück ohne Artikel: nur uneingeschränkte Prüfarten
+        Asset.objects.filter(pk=self.lu.pk).update(article=mask)
+        self.assertEqual(codes(), {"LU1/2J"})
+        Asset.objects.filter(pk=self.lu.pk).update(article=bottle)
+        self.assertEqual(codes(), {"LU1/2J", "FL5J"})
+        # Schon geplante Prüfart bleibt wählbar, auch wenn der Artikel nicht passt
+        Asset.objects.filter(pk=self.lu.pk).update(article=mask)
+        self.lu.schedules.create(code="FL5J", due_date=date(2027, 1, 1))
+        self.assertEqual(codes(), {"LU1/2J", "FL5J"})
+
     def test_without_planned_entry_a_new_one_is_created(self):
         self.planned.delete()
         self.assertEqual(self._inspect(self.lu).status_code, 201)

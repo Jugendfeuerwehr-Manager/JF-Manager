@@ -107,4 +107,15 @@ def record(
 
 
 def types_for(asset):
-    return InspectionType.objects.filter(group_id=asset.group_id).order_by("name")
+    """Prüfarten der Gerätegruppe; auf Artikel beschränkte nur für Stücke dieser Artikel."""
+    from django.db.models import Q
+
+    qs = InspectionType.objects.filter(group_id=asset.group_id)
+    suitable = Q(articles__isnull=True)
+    if asset.article_id:
+        suitable |= Q(articles=asset.article_id)
+    # Schon geplante Prüfarten (z. B. aus MPF) bleiben immer wählbar
+    scheduled = [code for code in asset.schedules.values_list("code", flat=True) if code]
+    for code in scheduled:
+        suitable |= Q(code__iexact=code)
+    return qs.filter(suitable).distinct().order_by("name")

@@ -19,7 +19,7 @@
           <button type="button" class="type" :aria-current="type.id === form.id ? 'true' : undefined" @click="pick(type)">
             <span class="type__text">
               <span class="type__name">{{ type.name }}</span>
-              <span class="muted"><span class="mono">{{ type.code }}</span> · {{ type.interval || 'nach Gebrauch' }} · {{ type.checklist.length ? `${type.checklist.length} Prüfpunkte` : 'ohne Vorlage' }}</span>
+              <span class="muted"><span class="mono">{{ type.code }}</span> · {{ type.interval || 'nach Gebrauch' }} · {{ type.checklist.length ? `${type.checklist.length} Prüfpunkte` : 'ohne Vorlage' }}<template v-if="type.articles?.length"> · {{ type.articles.length === 1 ? '1 Artikel' : `${type.articles.length} Artikel` }}</template></span>
             </span>
             <span class="muted">{{ type.used_assets ? `an ${type.used_assets} Stücken` : '' }}</span>
           </button>
@@ -52,6 +52,21 @@
               <Select v-model="form.interval_unit" :options="unitOptions" option-label="label" option-value="value" aria-label="Einheit" />
             </div>
             <small v-if="errors.interval_value" class="error">{{ errors.interval_value }}</small>
+          </div>
+          <div class="field field--wide"><span id="articles-label">Geeignet für Artikel</span>
+            <MultiSelect
+              v-model="form.articles"
+              :options="articlesOfGroup"
+              option-label="label"
+              option-value="id"
+              filter
+              display="chip"
+              :placeholder="articlesOfGroup.length ? 'Alle Artikel der Gruppe' : 'Keine Artikel angelegt'"
+              :disabled="!articlesOfGroup.length"
+              aria-labelledby="articles-label"
+            />
+            <small v-if="errors.articles" class="error">{{ errors.articles }}</small>
+            <small v-else class="muted">Leer = für alle Stücke der Gruppe. Nur im JF Manager; MPF kennt keine Artikel.</small>
           </div>
         </div>
 
@@ -114,6 +129,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import Button from 'primevue/button'
 import InputNumber from 'primevue/inputnumber'
 import InputText from 'primevue/inputtext'
+import MultiSelect from 'primevue/multiselect'
 import Select from 'primevue/select'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
@@ -122,7 +138,7 @@ import StateView, { stateForError, type StateKind } from '@/components/common/St
 import MasterdataNav from '@/components/equipment/MasterdataNav.vue'
 import { equipmentApi } from '@/api/equipment'
 import { useAuthStore } from '@/stores/auth'
-import type { EquipmentGroup, InspectionTypeRecord } from '@/types/equipment'
+import type { Article, EquipmentGroup, InspectionTypeRecord } from '@/types/equipment'
 import { classifyApiError, getApiErrorMessage } from '@/utils/apiError'
 
 interface PointForm { key: number; label: string; kind: 'numeric' | 'boolean' | 'text'; unit: string; min: string; max: string; decimals: number | null }
@@ -134,6 +150,7 @@ interface TypeForm {
   interval_value: number | null
   interval_unit: InspectionTypeRecord['interval_unit']
   checklist: PointForm[]
+  articles: number[]
 }
 
 const auth = useAuthStore()
@@ -152,7 +169,13 @@ const busy = ref(false)
 const errors = reactive<Record<string, string>>({})
 let nextKey = 1
 
-const empty = (): TypeForm => ({ id: null, code: '', name: '', kind: 'inspection', interval_value: 12, interval_unit: 'month', checklist: [] })
+const empty = (): TypeForm => ({ id: null, code: '', name: '', kind: 'inspection', interval_value: 12, interval_unit: 'month', checklist: [], articles: [] })
+const articles = ref<Article[]>([])
+const articlesOfGroup = computed(() =>
+  articles.value
+    .filter((a) => a.group === groupCode.value)
+    .map((a) => ({ id: a.id, label: [a.name, a.model].filter(Boolean).join(' ') }))
+)
 const form = reactive<TypeForm>(empty())
 const snapshot = ref('')
 
@@ -183,9 +206,10 @@ const canSave = computed(() => (form.id ? canChange.value : canAdd.value))
 async function load() {
   state.value = 'loading'
   try {
-    const [g, t] = await Promise.all([equipmentApi.groups(), equipmentApi.types()])
+    const [g, t, a] = await Promise.all([equipmentApi.groups(), equipmentApi.types(), equipmentApi.articles().catch(() => ({ data: [] as Article[] }))])
     groups.value = g.data
     types.value = t.data
+    articles.value = a.data
     if (!groups.value.some((x) => x.code === groupCode.value)) groupCode.value = groups.value[0]?.code ?? ''
     state.value = null
   } catch (error) {
@@ -204,6 +228,7 @@ function fill(type: InspectionTypeRecord | null) {
       kind: type.kind,
       interval_value: type.interval_value,
       interval_unit: type.interval_unit,
+      articles: [...(type.articles ?? [])],
       checklist: type.checklist.map((p) => ({
         key: nextKey++,
         label: p.label,
@@ -266,6 +291,7 @@ async function save() {
       kind: form.kind,
       interval_value: form.interval_unit ? form.interval_value : null,
       interval_unit: form.interval_unit,
+      articles: form.articles,
       checklist: form.checklist.map((p) => ({
         label: p.label,
         kind: p.kind,

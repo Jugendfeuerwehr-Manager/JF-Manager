@@ -1,15 +1,19 @@
 """``/equipment/articles/``: Artikel pflegen, aus dem Bestand vorschlagen und Stücke zuordnen."""
 
+from django.contrib.contenttypes.models import ContentType
 from django.db import transaction
 from django.db.models import Count, Q
 from rest_framework import serializers, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from equipment import articles
+from equipment.api import documents
 from equipment.api import permissions as rights
+from members.models import Attachment
 from equipment.api.rooms import may_manage
 from equipment.models import Article, Asset, EquipmentGroup
 from equipment.services import recompute
@@ -19,6 +23,7 @@ class ArticleSerializer(serializers.ModelSerializer):
     group = serializers.SlugRelatedField(slug_field="code", queryset=EquipmentGroup.objects.all())
     group_name = serializers.CharField(source="group.name", read_only=True)
     count = serializers.IntegerField(read_only=True, default=0)
+    image_id = serializers.IntegerField(read_only=True, allow_null=True)
 
     class Meta:
         model = Article
@@ -33,6 +38,7 @@ class ArticleSerializer(serializers.ModelSerializer):
             "description",
             "max_washes",
             "retire_after_years",
+            "image_id",
             "count",
         ]
 
@@ -71,7 +77,10 @@ class ArticleViewSet(viewsets.ModelViewSet):
         super().check_permissions(request)
         if not rights.may_view(request.user):
             raise PermissionDenied("Keine Berechtigung für Geräte & PSA.")
-        if self.action not in {"list", "retrieve", "suggestions"} and not may_manage(request.user):
+        reading = self.action in {"list", "retrieve", "suggestions"} or (
+            self.action in {"attachments", "attachment"} and request.method == "GET"
+        )
+        if not reading and not may_manage(request.user):
             raise PermissionDenied("Keine Berechtigung, Artikel zu pflegen.")
 
     def perform_update(self, serializer):
@@ -88,8 +97,52 @@ class ArticleViewSet(viewsets.ModelViewSet):
     def destroy(self, request, *args, **kwargs):
         article = self.get_object()
         article.assets.update(article=None)  # Stücke bleiben mit ihren Daten erhalten
+        content_type = ContentType.objects.get_for_model(Article)
+        for attachment in Attachment.objects.filter(content_type=content_type, object_id=article.pk):
+            attachment.delete()  # Dateien räumt django_cleanup nach dem Commit weg
         article.delete()
         return Response(status=204)
+
+    # --- Bild und Dokumente (nur JF Manager) ---------------------------------------------------------
+
+    @action(detail=True, methods=["get", "post"], parser_classes=[MultiPartParser, FormParser, JSONParser])
+    def attachments(self, request, pk=None):
+        """Dokumente am Artikel (Datenblatt, Konformitätserklärung, Foto); hochladen mit Pflegerecht."""
+        article = self.get_object()
+        if request.method == "GET":
+            return Response(documents.attachment_rows(article))
+        response = documents.upload(request, article)
+        if request.data.get("as_image") in ("1", "true", True) and response.data.get("created"):
+            self._set_image(article, response.data["created"][0])
+        return response
+
+    @action(detail=True, methods=["get", "delete"], url_path=r"attachments/(?P<attachment_id>\d+)")
+    def attachment(self, request, pk=None, attachment_id=None):
+        article = self.get_object()
+        if request.method == "GET":
+            return documents.download(article, attachment_id)
+        if article.image_id == int(attachment_id):
+            Article.objects.filter(pk=article.pk).update(image=None)
+        return documents.remove(article, attachment_id)
+
+    @action(detail=True, methods=["post"], url_path="image")
+    def set_image(self, request, pk=None):
+        """Eines der Bilder am Artikel als Artikelbild wählen (``attachment``: null = kein Bild)."""
+        article = self.get_object()
+        self._set_image(article, request.data.get("attachment"))
+        article.refresh_from_db()
+        return Response({"image_id": article.image_id})
+
+    @staticmethod
+    def _set_image(article, attachment_id):
+        if attachment_id in (None, ""):
+            Article.objects.filter(pk=article.pk).update(image=None)
+            return
+        content_type = ContentType.objects.get_for_model(Article)
+        attachment = Attachment.objects.filter(pk=attachment_id, content_type=content_type, object_id=article.pk).first()
+        if attachment is None or not attachment.is_image():
+            raise serializers.ValidationError({"attachment": "Bitte ein Bild dieses Artikels wählen."})
+        Article.objects.filter(pk=article.pk).update(image=attachment)
 
     @action(detail=False, methods=["get"])
     def suggestions(self, request):

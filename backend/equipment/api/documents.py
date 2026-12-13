@@ -126,10 +126,13 @@ def attachment_scope(user, safe=True):
     Schreiben wird je Anhang über :func:`may_write_owner` geprüft."""
     from django.db.models import Q
 
+    from equipment.models import Article
+
     allowed = Q(pk__in=[])
     if rights.may_view(user, rights.VIEW):
         assets = rights.filter_visible(Asset.objects.all(), user, rights.VIEW)
         allowed |= Q(content_type=ContentType.objects.get_for_model(Asset), object_id__in=assets.values("pk"))
+        allowed |= Q(content_type=ContentType.objects.get_for_model(Article))  # Artikel: wer Geräte sieht
     if rights.may_view(user, rights.VIEW_INSPECTIONS):
         inspections = rights.filter_visible(
             AssetInspection.objects.all(), user, rights.VIEW_INSPECTIONS, prefix="asset__"
@@ -146,6 +149,12 @@ def may_write_owner(user, owner):
         return rights.may_change(user, owner)
     if isinstance(owner, AssetInspection):
         return rights.may_inspect(user, owner.asset)
+    from equipment.models import Article
+
+    if isinstance(owner, Article):
+        from equipment.api.rooms import may_manage
+
+        return may_manage(user)
     return None
 
 

@@ -132,3 +132,72 @@ class ArticleTests(TestCase):
         comp = vehicles[0]["children"][0]
         self.assertEqual((comp["label"], comp["count"]), ("Geräteraum G1", 1))
         self.assertEqual(self.client.get(f"{URL}assets/", comp["filter"]).json()["count"], 1)
+
+
+class ArticleDocumentTests(TestCase):
+    """Bild und Dokumente am Artikel (nur JF Manager, kein Abgleich mit MPF)."""
+
+    @property
+    def PNG(self):  # noqa: N802
+        import io
+
+        from PIL import Image
+
+        buffer = io.BytesIO()
+        Image.new("RGB", (8, 8), "red").save(buffer, format="PNG")
+        return buffer.getvalue()
+
+    def setUp(self):
+        import tempfile
+
+        from django.test import override_settings
+
+        self._media = override_settings(MEDIA_ROOT=tempfile.mkdtemp(prefix="jf-article-docs-"))
+        self._media.enable()
+        self.addCleanup(self._media.disable)
+        self.article = Article.objects.create(group=EquipmentGroup.objects.get(code="GAS"), name="Atemluftflasche")
+        self.client = APIClient(SERVER_NAME="localhost")
+        self.client.force_authenticate(User.objects.create_superuser("root", "r@example.org", "x"))
+
+    def _upload(self, name, content, **extra):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        upload = SimpleUploadedFile(name, content)
+        return self.client.post(
+            f"{URL}articles/{self.article.pk}/attachments/", {"file": upload, **extra}, format="multipart"
+        )
+
+    def test_upload_image_and_document_then_remove(self):
+        SyncOutboxEvent.objects.all().delete()
+        with self.captureOnCommitCallbacks(execute=True):
+            image = self._upload("foto.png", self.PNG, as_image="1")
+            sheet = self._upload("datenblatt.pdf", b"%PDF-1.4\n%%EOF\n")
+        self.assertEqual(image.status_code, 201, image.content)
+        image_id = image.json()["created"][0]
+        self.assertEqual(self.client.get(f"{URL}articles/{self.article.pk}/").json()["image_id"], image_id)
+        self.assertEqual(len(self.client.get(f"{URL}articles/{self.article.pk}/attachments/").json()), 2)
+        self.assertFalse(SyncOutboxEvent.objects.exists())  # Artikel gibt es in MPF nicht
+        # Ein PDF ist kein Artikelbild
+        pdf_id = sheet.json()["created"][0]
+        self.assertEqual(
+            self.client.post(f"{URL}articles/{self.article.pk}/image/", {"attachment": pdf_id}).status_code, 400
+        )
+        # Versionen über die allgemeine Anhang-API
+        self.assertTrue(self.client.get(f"/api/v1/attachments/{pdf_id}/versions/").json()["may_change"])
+        # Bild entfernen löst die Verknüpfung
+        self.client.delete(f"{URL}articles/{self.article.pk}/attachments/{image_id}/")
+        self.article.refresh_from_db()
+        self.assertIsNone(self.article.image_id)
+
+    def test_viewer_without_manage_right_cannot_upload(self):
+        from django.contrib.auth.models import Group, Permission
+
+        from departments.models import Department, UserDepartmentRole
+
+        viewer = User.objects.create_user("v", password="x")
+        role = Group.objects.create(name="sehen")
+        role.permissions.set(Permission.objects.filter(content_type__app_label="equipment", codename="view_asset"))
+        UserDepartmentRole.objects.create(user=viewer, department=Department.objects.create(name="E", code="e")).groups.add(role)
+        self.client.force_authenticate(viewer)
+        self.assertEqual(self.client.get(f"{URL}articles/{self.article.pk}/attachments/").status_code, 200)
+        self.assertEqual(self._upload("x.pdf", b"%PDF-1.4\n%%EOF\n").status_code, 403)

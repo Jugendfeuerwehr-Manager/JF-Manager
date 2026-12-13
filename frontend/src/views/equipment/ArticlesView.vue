@@ -41,6 +41,7 @@
         <div v-for="group in articleGroups" :key="group.code" class="list">
           <span class="section__title">{{ group.name }}</span>
           <div v-for="a in group.items" :key="a.id" class="row" :class="{ 'is-open': editing?.id === a.id }">
+            <ArticleImage v-if="a.image_id" :article-id="a.id" :image-id="a.image_id" size="sm" class="row__image" />
             <button type="button" class="row__main" @click="edit(a)">
               <span class="row__name">{{ [a.name, a.model].filter(Boolean).join(' ') }}</span>
               <span class="muted">{{ [a.manufacturer, a.category].filter(Boolean).join(' · ') }}</span>
@@ -66,6 +67,27 @@
           <label class="field"><span>Aussonderung nach Jahren</span><InputNumber v-model="editing.retire_after_years" :min="1" :max="99" show-buttons /></label>
         </div>
         <label class="field"><span>Beschreibung</span><Textarea v-model="editing.description" rows="3" auto-resize /></label>
+        <section v-if="editing.id" class="docs" aria-labelledby="article-docs-title">
+          <div class="docs__head">
+            <ArticleImage :article-id="editing.id" :image-id="editing.image_id" :alt="`Bild von ${editing.name}`" />
+            <div class="docs__text">
+              <h3 id="article-docs-title">Bild und Dokumente</h3>
+              <p class="muted">Foto, Datenblatt, Konformitätserklärung. Nur im JF Manager – MPF kennt keine Artikel.</p>
+              <div v-if="mayManage" class="docs__actions">
+                <label class="p-button p-button-sm p-button-outlined p-button-secondary upload-image">
+                  <i class="pi pi-camera" aria-hidden="true"></i><span>{{ editing.image_id ? 'Bild ersetzen' : 'Bild hochladen' }}</span>
+                  <input type="file" accept="image/*" class="sr-only" @change="uploadImage" />
+                </label>
+                <Button v-if="editing.image_id" label="Bild entfernen" text size="small" severity="secondary" type="button" @click="setImage(null)" />
+              </div>
+            </div>
+          </div>
+          <FileList :files="files" :base-path="`/equipment/articles/${editing.id}/attachments/`" :can-edit="mayManage" :busy="filesBusy" empty-text="Noch keine Dokumente." @upload="uploadFiles" @remove="removeFile" />
+          <div v-if="mayManage && otherImages.length" class="docs__pick">
+            <span class="muted">Als Artikelbild verwenden:</span>
+            <Button v-for="file in otherImages" :key="file.id" :label="file.name" text size="small" type="button" @click="setImage(file.id)" />
+          </div>
+        </section>
         <p v-if="editing.id && editing.count" class="hint">Speichern schreibt Bezeichnung, Typ, Hersteller und Kategorie in alle {{ editing.count }} Stücke (auch in MPF).</p>
         <div class="form__buttons">
           <Button v-if="editing.id && mayManage" label="Löschen" text severity="danger" type="button" @click="remove" />
@@ -91,9 +113,11 @@ import Textarea from 'primevue/textarea'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
 import StateView, { stateForError, type StateKind } from '@/components/common/StateView.vue'
+import ArticleImage from '@/components/equipment/ArticleImage.vue'
+import FileList from '@/components/equipment/FileList.vue'
 import MasterdataNav from '@/components/equipment/MasterdataNav.vue'
 import { equipmentApi } from '@/api/equipment'
-import type { Article, ArticleSuggestion } from '@/types/equipment'
+import type { Article, ArticleSuggestion, FileRow } from '@/types/equipment'
 import { classifyApiError, getApiErrorMessage } from '@/utils/apiError'
 
 const route = useRoute()
@@ -145,6 +169,65 @@ async function load() {
 
 function edit(article: Article) {
   editing.value = { ...article }
+  void loadFiles(article.id)
+}
+
+// --- Bild und Dokumente ---------------------------------------------------------------------
+const files = ref<FileRow[]>([])
+const filesBusy = ref(false)
+const otherImages = computed(() => files.value.filter((f) => f.mime.startsWith('image/') && f.id !== editing.value?.image_id))
+
+async function loadFiles(id: number) {
+  files.value = []
+  try {
+    files.value = (await equipmentApi.articleFiles(id)).data
+  } catch {
+    files.value = []
+  }
+}
+function syncImage(id: number, imageId: number | null) {
+  if (editing.value?.id === id) editing.value.image_id = imageId
+  const row = articles.value.find((a) => a.id === id)
+  if (row) row.image_id = imageId
+}
+async function uploadFiles(picked: File[], asImage = false) {
+  const article = editing.value
+  if (!article?.id) return
+  filesBusy.value = true
+  try {
+    const { data } = await equipmentApi.uploadArticleFiles(article.id, picked, asImage)
+    files.value = data.attachments
+    if (asImage && data.created[0]) syncImage(article.id, data.created[0])
+  } catch (error) {
+    toast.add({ severity: 'error', summary: 'Nicht hochgeladen', detail: getApiErrorMessage(error, 'Bitte Datei prüfen.'), life: 5000 })
+  } finally {
+    filesBusy.value = false
+  }
+}
+function uploadImage(event: Event) {
+  const input = event.target as HTMLInputElement
+  const picked = Array.from(input.files ?? []).slice(0, 1)
+  input.value = ''
+  if (picked.length) void uploadFiles(picked, true)
+}
+async function removeFile(file: FileRow) {
+  const article = editing.value
+  if (!article?.id) return
+  try {
+    files.value = (await equipmentApi.removeArticleFile(article.id, file.id)).data.attachments
+    if (article.image_id === file.id) syncImage(article.id, null)
+  } catch (error) {
+    toast.add({ severity: 'error', summary: 'Nicht entfernt', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
+  }
+}
+async function setImage(fileId: number | null) {
+  const article = editing.value
+  if (!article?.id) return
+  try {
+    syncImage(article.id, (await equipmentApi.setArticleImage(article.id, fileId)).data.image_id)
+  } catch (error) {
+    toast.add({ severity: 'error', summary: 'Bild nicht gesetzt', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
+  }
 }
 const groups = ref<{ code: string; name: string }[]>([])
 async function create() {
@@ -235,6 +318,7 @@ onMounted(load)
 .row__main { flex: 1 1 16rem; display: grid; gap: 2px; min-height: 3rem; padding: var(--jf-space-0-5) var(--jf-space-1); border: 0; background: none; color: var(--jf-color-text); font: inherit; text-align: left; cursor: pointer; }
 .row__main:focus-visible { outline: var(--jf-focus-ring); outline-offset: -2px; }
 .row__name { font-size: var(--jf-text-sm); font-weight: var(--jf-weight-semibold); }
+.row__image { margin-left: var(--jf-space-1); }
 .row__count { padding: 0 var(--jf-space-1); font-size: var(--jf-text-sm); color: var(--jf-color-primary); }
 .form { display: grid; gap: var(--jf-space-1-5); }
 .form__row { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--jf-space-1-5); }
@@ -242,5 +326,13 @@ onMounted(load)
 .field :deep(input), .field :deep(textarea), .field :deep(.p-inputnumber) { width: 100%; }
 .hint { margin: 0; padding: var(--jf-space-1); border-radius: var(--jf-radius-md); background: var(--jf-color-ground); font-size: var(--jf-text-sm); color: var(--jf-color-text-muted); }
 .form__buttons { display: flex; flex-wrap: wrap; gap: var(--jf-space-1); align-items: center; }
+.docs { display: grid; gap: var(--jf-space-1); padding-top: var(--jf-space-1); border-top: 1px solid var(--jf-color-border); }
+.docs h3 { margin: 0; font-size: var(--jf-text-md); }
+.docs__head { display: flex; gap: var(--jf-space-1-5); align-items: flex-start; }
+.docs__text { display: grid; gap: var(--jf-space-0-5); min-width: 0; }
+.docs__actions, .docs__pick { display: flex; flex-wrap: wrap; align-items: center; gap: var(--jf-space-1); }
+.upload-image { display: inline-flex; align-items: center; gap: var(--jf-space-1); cursor: pointer; }
+.upload-image:focus-within { outline: var(--jf-focus-ring); outline-offset: 2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .spacer { flex: 1; }
 </style>
