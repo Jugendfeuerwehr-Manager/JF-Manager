@@ -20,7 +20,14 @@ from members.models import Attachment
 
 
 def attachment_rows(owner):
+    from django.db.models import Max
+
     content_type = ContentType.objects.get_for_model(type(owner))
+    attachments = (
+        Attachment.objects.filter(content_type=content_type, object_id=owner.pk)
+        .annotate(last_version=Max("versions__number"))
+        .order_by("-uploaded_at")
+    )
     return [
         {
             "id": a.pk,
@@ -30,8 +37,9 @@ def attachment_rows(owner):
             "mime": a.mime_type,
             "uploaded_at": a.uploaded_at,
             "from_mpf": bool(a.external_ref),
+            "version": (a.last_version or 0) + 1,  # aktuelle Fassung; frühere stehen in der Vorschau
         }
-        for a in Attachment.objects.filter(content_type=content_type, object_id=owner.pk).order_by("-uploaded_at")
+        for a in attachments
     ]
 
 
@@ -111,6 +119,34 @@ class InspectionViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
         if not rights.may_inspect(request.user, inspection.asset):
             raise PermissionDenied("Keine Berechtigung.")
         return remove(inspection, attachment_id)
+
+
+def attachment_scope(user, safe=True):
+    """Für die allgemeine Anhang-API (Versionen, ersetzen): Q auf die Anhänge an sichtbaren Stücken und Prüfungen.
+    Schreiben wird je Anhang über :func:`may_write_owner` geprüft."""
+    from django.db.models import Q
+
+    allowed = Q(pk__in=[])
+    if rights.may_view(user, rights.VIEW):
+        assets = rights.filter_visible(Asset.objects.all(), user, rights.VIEW)
+        allowed |= Q(content_type=ContentType.objects.get_for_model(Asset), object_id__in=assets.values("pk"))
+    if rights.may_view(user, rights.VIEW_INSPECTIONS):
+        inspections = rights.filter_visible(
+            AssetInspection.objects.all(), user, rights.VIEW_INSPECTIONS, prefix="asset__"
+        )
+        allowed |= Q(
+            content_type=ContentType.objects.get_for_model(AssetInspection), object_id__in=inspections.values("pk")
+        )
+    return allowed
+
+
+def may_write_owner(user, owner):
+    """``None``: kein Geräte-Besitzer. Sonst dieselben Rechte wie beim Hochladen/Entfernen."""
+    if isinstance(owner, Asset):
+        return rights.may_change(user, owner)
+    if isinstance(owner, AssetInspection):
+        return rights.may_inspect(user, owner.asset)
+    return None
 
 
 def asset_attachments(view, request, asset: Asset):

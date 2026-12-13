@@ -24,6 +24,8 @@ export const fileViewer = reactive({
   /** Angezeigte Fassung, wenn nicht die aktuelle (Nummer). */
   versionNumber: null as number | null,
   source: '',
+  /** API-Pfad der aktuellen Fassung, wenn die Datei über die API statt über eine Medienadresse kommt. */
+  apiPath: '',
 })
 
 export interface AttachmentVersionRow { id: number | null; number: number; since: string | null; by: string; note: string; size: number | null; current: boolean }
@@ -44,12 +46,15 @@ export const attachmentVersions = {
 export function openAttachmentVersion(row: AttachmentVersionRow): Promise<void> {
   const id = fileViewer.attachmentId
   if (!id) return Promise.resolve()
-  const { name, source } = fileViewer
-  if (row.current || row.id === null) return show(name, () => mediaBlob(source), { attachmentId: id, source })
+  const { name, source, apiPath } = fileViewer
+  if (row.current || row.id === null) {
+    if (apiPath) return show(name, async () => (await apiClient.get<Blob>(apiPath, { responseType: 'blob' })).data, { attachmentId: id, apiPath })
+    return show(name, () => mediaBlob(source), { attachmentId: id, source })
+  }
   return show(
     name,
     async () => (await apiClient.get<Blob>(`/attachments/${id}/versions/${row.id}/file/`, { responseType: 'blob' })).data,
-    { attachmentId: id, source, versionNumber: row.number }
+    { attachmentId: id, source, apiPath, versionNumber: row.number }
   )
 }
 
@@ -79,11 +84,13 @@ export async function sniff(blob: Blob): Promise<{ kind: ViewerKind; type: strin
 
 export function closeFileViewer(): void {
   if (fileViewer.url) URL.revokeObjectURL(fileViewer.url)
-  Object.assign(fileViewer, { open: false, loading: false, error: '', name: '', url: '', kind: 'other', attachmentId: null, versionNumber: null, source: '' })
+  Object.assign(fileViewer, { open: false, loading: false, error: '', name: '', url: '', kind: 'other', attachmentId: null, versionNumber: null, source: '', apiPath: '' })
 }
 
-export function openApiFile(path: string, _mime = 'application/pdf', name = 'Dokument'): Promise<void> {
-  return show(name, async () => (await apiClient.get<Blob>(path, { responseType: 'blob' })).data)
+/** Datei über die API zeigen; mit ``attachmentId`` (Anhang) gibt es auch Versionen und Markieren. */
+export function openApiFile(path: string, _mime = 'application/pdf', name = 'Dokument', attachmentId?: number): Promise<void> {
+  const extra = attachmentId ? { attachmentId, apiPath: path } : {}
+  return show(name, async () => (await apiClient.get<Blob>(path, { responseType: 'blob' })).data, extra)
 }
 
 /**
@@ -97,10 +104,10 @@ export function openMediaFile(source: string, name = 'Dokument', attachmentId?: 
 async function show(
   name: string,
   load: () => Promise<Blob>,
-  extra: { attachmentId?: number | null; source?: string; versionNumber?: number | null } = {}
+  extra: { attachmentId?: number | null; source?: string; apiPath?: string; versionNumber?: number | null } = {}
 ): Promise<void> {
   closeFileViewer()
-  Object.assign(fileViewer, { open: true, loading: true, name, attachmentId: null, versionNumber: null, source: '', ...extra })
+  Object.assign(fileViewer, { open: true, loading: true, name, attachmentId: null, versionNumber: null, source: '', apiPath: '', ...extra })
   try {
     const data = await load()
     const { kind, type } = await sniff(data)

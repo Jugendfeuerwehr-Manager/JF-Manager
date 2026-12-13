@@ -23,6 +23,7 @@ from .apply import ApplyError, apply_delete, apply_upsert, bind_existing, ensure
 from .documents import (
     MIRROR_TYPES,
     apply_attachment,
+    apply_attachment_version,
     apply_qualification,
     apply_qualification_type,
     attachment_content,
@@ -71,6 +72,7 @@ def _handle_request(device, action, payload):
             kind=payload.get("kind", "sonstige"),
             target_department_id=payload.get("target_department_id"),
             auto_create=bool(payload.get("auto_create", True)),
+            rename_from=payload.get("rename_from") or "",
         )
     if action == "apply":
         return apply_upsert(
@@ -87,6 +89,8 @@ def _handle_request(device, action, payload):
         return apply_qualification(job, payload["external_id"], payload.get("fields") or {})
     if action == "attachment":
         return apply_attachment(job, payload["external_id"], payload)
+    if action == "attachment_version":  # frühere MPF-Revision eines Dokuments
+        return apply_attachment_version(job, payload["external_id"], payload)
     if action == "equipment_types":
         return apply_inspection_types(job, payload.get("items") or [])
     if action == "assets":

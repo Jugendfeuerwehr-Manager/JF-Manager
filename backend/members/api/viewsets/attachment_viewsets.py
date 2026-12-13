@@ -112,6 +112,10 @@ class AttachmentViewSet(viewsets.ModelViewSet):
                     owners = owners.filter(departments__id__in=permitted_ids).distinct()
             content_type = ContentType.objects.get_for_model(owners.model)
             allowed |= Q(content_type=content_type, object_id__in=owners.values("pk"))
+        # Geräte & PSA: Dokumente an Stücken und Prüfungen (eigene Rechte je Abteilung und Gerätegruppe)
+        from equipment.api.documents import attachment_scope
+
+        allowed |= attachment_scope(self.request.user)
         return super().get_queryset().filter(allowed)
 
     def get_object(self):
@@ -123,7 +127,14 @@ class AttachmentViewSet(viewsets.ModelViewSet):
     def _check_owner_write(self, attachment):
         """Writes need the owner's own object check, e.g. the change right in
         the department of a qualification's member, not mere visibility."""
+        from equipment.api.documents import may_write_owner
+
         owner = attachment.content_object
+        equipment_right = may_write_owner(self.request.user, owner) if owner is not None else None
+        if equipment_right is not None:
+            if not equipment_right:
+                raise PermissionDenied("Keine Berechtigung, diesen Datensatz zu ändern.")
+            return
         view_class = self._owner_views().get(type(owner)) if owner is not None else None
         if view_class is None:
             raise PermissionDenied("Der Anhang gehört zu keinem bearbeitbaren Datensatz.")

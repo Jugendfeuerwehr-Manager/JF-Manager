@@ -66,33 +66,49 @@ def _unique_department_code(name):
     return code
 
 
-def ensure_department(job, *, source_key, name, kind, target_department_id=None, auto_create=True):
+def _follow_rename(department, name, rename_from):
+    """In MPF umbenannt: nur übernehmen, wenn die Abteilung im JF Manager noch den bisherigen Namen trägt."""
+    if rename_from and name and department.name == rename_from and department.name != name:
+        department.name = name[:200]
+        department.save(update_fields=["name", "updated_at"])
+
+
+def ensure_department(job, *, source_key, name, kind, target_department_id=None, auto_create=True, rename_from=""):
     """Ordnet eine MPF-Quelle (Personenart und Abteilung) einer JF-Manager-Abteilung zu."""
     if kind not in Department.Kind.values:
         raise ApplyError(f"Unbekannte Abteilungsart '{kind}'.")
     with sync_origin(job.pk), transaction.atomic():
-        binding = find_binding(job, ObjectType.DEPARTMENT, source_key)
-        if target_department_id:
-            department = Department.objects.filter(pk=target_department_id).first()
-            if department is None:
-                raise ApplyError(f"Abteilung {target_department_id} existiert nicht.")
-            if binding and binding.object_id != department.pk:
-                binding.object_id = department.pk
-                binding.save(update_fields=["object_id", "updated_at"])
-            if binding is None:
-                _bind(job, ObjectType.DEPARTMENT, source_key, department, name)
-            return {"status": "bound", "department_id": department.pk}
-        if binding and Department.objects.filter(pk=binding.object_id).exists():
-            binding.last_seen_at = timezone.now()
-            binding.save(update_fields=["last_seen_at", "updated_at"])
-            return {"status": "bound", "department_id": binding.object_id}
-        if not auto_create:
-            return {"status": "unmapped", "department_id": None}
-        if binding:
-            binding.delete()  # Abteilung wurde im JF Manager gelöscht: neu anlegen
-        department = Department.objects.create(name=name[:200], kind=kind, code=_unique_department_code(name))
-        _bind(job, ObjectType.DEPARTMENT, source_key, department, name)
-        return {"status": "created", "department_id": department.pk}
+        result = _ensure_department(job, source_key, name, kind, target_department_id, auto_create)
+        if rename_from and result["department_id"] and result["status"] == "bound":
+            department = Department.objects.filter(pk=result["department_id"]).first()
+            if department is not None:
+                _follow_rename(department, name, rename_from)
+        return result
+
+
+def _ensure_department(job, source_key, name, kind, target_department_id, auto_create):
+    binding = find_binding(job, ObjectType.DEPARTMENT, source_key)
+    if target_department_id:
+        department = Department.objects.filter(pk=target_department_id).first()
+        if department is None:
+            raise ApplyError(f"Abteilung {target_department_id} existiert nicht.")
+        if binding and binding.object_id != department.pk:
+            binding.object_id = department.pk
+            binding.save(update_fields=["object_id", "updated_at"])
+        if binding is None:
+            _bind(job, ObjectType.DEPARTMENT, source_key, department, name)
+        return {"status": "bound", "department_id": department.pk}
+    if binding and Department.objects.filter(pk=binding.object_id).exists():
+        binding.last_seen_at = timezone.now()
+        binding.save(update_fields=["last_seen_at", "updated_at"])
+        return {"status": "bound", "department_id": binding.object_id}
+    if not auto_create:
+        return {"status": "unmapped", "department_id": None}
+    if binding:
+        binding.delete()  # Abteilung wurde im JF Manager gelöscht: neu anlegen
+    department = Department.objects.create(name=name[:200], kind=kind, code=_unique_department_code(name))
+    _bind(job, ObjectType.DEPARTMENT, source_key, department, name)
+    return {"status": "created", "department_id": department.pk}
 
 
 def _assign_fields(obj, object_type, fields):

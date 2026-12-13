@@ -5,7 +5,7 @@
       <li v-for="file in files" :key="file.id" class="file">
         <i :class="file.mime === 'application/pdf' ? 'pi pi-file-pdf' : file.mime.startsWith('image/') ? 'pi pi-image' : 'pi pi-file'" aria-hidden="true"></i>
         <button type="button" class="file__name" @click="open(file)">{{ file.name }}</button>
-        <span class="muted">{{ formatSize(file.size) }}<template v-if="file.from_mpf"> · aus MPF</template></span>
+        <span class="muted">{{ formatSize(file.size) }}<template v-if="file.version && file.version > 1"> · Version {{ file.version }}</template><template v-if="file.from_mpf"> · aus MPF</template></span>
         <Button v-if="canEdit" icon="pi pi-times" text rounded size="small" severity="secondary" :aria-label="`${file.name} entfernen`" @click="emit('remove', file)" />
       </li>
     </ul>
@@ -32,7 +32,8 @@ const emit = defineEmits<{ upload: [files: File[]]; remove: [file: FileRow] }>()
 const over = ref(false)
 
 function open(file: FileRow) {
-  void openApiFile(`${props.basePath}${file.id}/`, file.mime, file.name)
+  // Mit Anhangs-ID: die Vorschau bietet Versionen, Ersetzen/Wiederherstellen und (falls aktiv) Markieren.
+  void openApiFile(`${props.basePath}${file.id}/`, file.mime, file.name, file.id)
 }
 function onPick(event: Event) {
   const input = event.target as HTMLInputElement

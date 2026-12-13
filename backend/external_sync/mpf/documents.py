@@ -15,6 +15,7 @@ from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 from django.db import transaction
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 from rest_framework.exceptions import ValidationError as DrfValidationError
 
 from external_sync.models import SyncBinding
@@ -162,6 +163,24 @@ def apply_attachment(job, external_id, payload):
             raise ApplyError("Dateiinhalt ist kein gültiges Base64.") from exc
         if hashlib.sha1(data).hexdigest() != sha1:
             raise ApplyError("SHA-1 des Inhalts stimmt nicht.")
+        if current is not None and current.object_id == owner.pk and current.content_type_id == owner_ct.pk:
+            # Neue Revision in MPF: als neue Fassung übernehmen, die bisherige bleibt als Version erhalten.
+            from members.attachment_versions import replace
+
+            try:
+                replace(current, ContentFile(data, name=name), None, note="Neue Revision aus MPF")
+            except (ValidationError, DrfValidationError) as exc:
+                detail = exc.messages if isinstance(exc, ValidationError) else exc.detail
+                raise ApplyError(f"Datei abgelehnt: {detail}") from exc
+            Attachment.objects.filter(pk=current.pk).update(
+                name=name,
+                description=str(payload.get("description") or ""),
+                external_ref=str(payload.get("external_ref") or "")[:255] or current.external_ref,
+            )
+            binding.external_name = name
+            binding.save(update_fields=["external_name", "updated_at"])
+            _touch(binding)
+            return {"status": "replaced", "jfm_id": current.pk}
         attachment = Attachment(
             content_object=owner,
             name=name,
@@ -185,6 +204,64 @@ def apply_attachment(job, external_id, payload):
             return {"status": "replaced", "jfm_id": attachment.pk}
         _bind(job, ObjectType.ATTACHMENT, external_id, attachment, name)
         return {"status": "created", "jfm_id": attachment.pk}
+
+
+def apply_attachment_version(job, external_id, payload):
+    """Frühere MPF-Revision (``SYS_DMS_REV``) eines verknüpften Dokuments als Version übernehmen.
+
+    Zweistufig wie :func:`apply_attachment`: ohne ``content`` nur prüfen (``unchanged``/``need_content``). Die
+    Versionsnummern folgen danach der zeitlichen Reihenfolge; die aktuelle Fassung bleibt die neueste."""
+    from members.models import AttachmentVersion
+
+    sha1 = str(payload.get("sha1") or "").lower()
+    if len(sha1) != 40:
+        raise ApplyError("SHA-1 fehlt.")
+    binding, attachment = _bound_object(job, ObjectType.ATTACHMENT, external_id)
+    if attachment is None:
+        raise ApplyError(f"Dokument {external_id} ist nicht verknüpft.")
+    if attachment.sha1 == sha1 or attachment.versions.filter(sha1=sha1).exists():
+        return {"status": "unchanged", "jfm_id": attachment.pk}
+    content = payload.get("content")
+    if not content:
+        return {"status": "need_content"}
+    try:
+        data = base64.b64decode(content, validate=True)
+    except (binascii.Error, ValueError) as exc:
+        raise ApplyError("Dateiinhalt ist kein gültiges Base64.") from exc
+    if hashlib.sha1(data).hexdigest() != sha1:
+        raise ApplyError("SHA-1 des Inhalts stimmt nicht.")
+    created_at = parse_datetime(str(payload.get("created_at") or "")) or attachment.uploaded_at or timezone.now()
+    if timezone.is_naive(created_at):
+        created_at = timezone.make_aware(created_at)
+    hdz = str(payload.get("hdz") or "").strip()
+    with sync_origin(job.pk), transaction.atomic():
+        locked = Attachment.objects.select_for_update().get(pk=attachment.pk)
+        top = locked.versions.order_by("-number").values_list("number", flat=True).first() or 0
+        version = AttachmentVersion(
+            attachment=locked,
+            number=top + 1000,  # vorläufig; unten nach Datum neu nummeriert
+            file_size=len(data),
+            mime_type=str(payload.get("mime") or locked.mime_type or "")[:100],
+            sha1=sha1,
+            created_at=created_at,
+            note=(f"Revision aus MPF ({hdz})" if hdz else "Revision aus MPF")[:200],
+            replaced_at=created_at,
+            replaced_note="",
+        )
+        version.file.save(locked.file.name.rsplit("/", 1)[-1] if locked.file else locked.name, ContentFile(data), save=False)
+        version.save()
+        _renumber(locked)
+    return {"status": "created", "jfm_id": attachment.pk}
+
+
+def _renumber(attachment):
+    """Versionen nach Datum durchnummerieren (1 = älteste); zwei Schritte wegen der Eindeutigkeit je Anhang."""
+    from django.db.models import F
+
+    versions = list(attachment.versions.order_by("created_at", "pk"))
+    attachment.versions.update(number=F("number") + 100000)
+    for position, version in enumerate(versions, start=1):
+        type(version).objects.filter(pk=version.pk).update(number=position)
 
 
 def attachment_owner(job, attachment):

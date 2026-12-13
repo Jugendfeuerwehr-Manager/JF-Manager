@@ -146,11 +146,53 @@ class DocumentSyncTests(TestCase):
         self.assertEqual(attachment.mime_type, "application/pdf")
         # Gleicher Inhalt: keine Übertragung nötig.
         self.assertEqual(apply_attachment(self.job, "DOKU:1", payload)["status"], "unchanged")
-        # Neue Revision ersetzt die alte Datei.
+        # Neue Revision wird die aktuelle Fassung; die alte bleibt als Version erhalten (kein Echo nach MPF).
+        SyncOutboxEvent.objects.all().delete()
         newer = PDF + b"% rev 2\n"
         revision = {**payload, "sha1": _sha(newer), "content": base64.b64encode(newer).decode()}
-        self.assertEqual(apply_attachment(self.job, "DOKU:1", revision)["status"], "replaced")
+        with self.captureOnCommitCallbacks(execute=True):
+            replaced = apply_attachment(self.job, "DOKU:1", revision)
+        self.assertEqual(replaced, {"status": "replaced", "jfm_id": attachment.pk})
         self.assertEqual(Attachment.objects.count(), 1)
+        attachment.refresh_from_db()
+        self.assertEqual(attachment.sha1, _sha(newer))
+        old = attachment.versions.get()
+        self.assertEqual((old.number, old.sha1, old.replaced_note), (1, _sha(PDF), "Neue Revision aus MPF"))
+        with old.file.open("rb") as stream:
+            self.assertEqual(stream.read(), PDF)
+        self.assertFalse(SyncOutboxEvent.objects.filter(object_type="attachment").exists())
+
+    def test_earlier_mpf_revisions_become_versions_in_date_order(self):
+        from external_sync.mpf.documents import apply_attachment_version
+
+        self._qualification()
+        current = PDF + b"% rev 3\n"
+        payload = {"owner_type": "qualification", "owner_external_id": "PRUEF:1", "name": "G26.pdf", "sha1": _sha(current)}
+        apply_attachment(self.job, "DOKU:9", {**payload, "content": base64.b64encode(current).decode()})
+        first, second = PDF + b"% rev 1\n", PDF + b"% rev 2\n"
+
+        def send(data, when, with_content=True):
+            body = {"sha1": _sha(data), "created_at": when, "hdz": "LH", "mime": "application/pdf"}
+            if with_content:
+                body["content"] = base64.b64encode(data).decode()
+            return apply_attachment_version(self.job, "DOKU:9", body)
+
+        # Neuere zuerst übertragen: Nummern richten sich trotzdem nach dem Datum.
+        self.assertEqual(send(second, "2024-05-01T10:00:00", with_content=False)["status"], "need_content")
+        self.assertEqual(send(second, "2024-05-01T10:00:00")["status"], "created")
+        self.assertEqual(send(first, "2023-01-15T08:30:00")["status"], "created")
+        self.assertEqual(send(first, "2023-01-15T08:30:00")["status"], "unchanged")
+        self.assertEqual(send(current, "2025-01-01T00:00:00", with_content=False)["status"], "unchanged")
+        attachment = Attachment.objects.get()
+        rows = list(attachment.versions.order_by("number").values_list("number", "sha1", "note"))
+        self.assertEqual(
+            rows, [(1, _sha(first), "Revision aus MPF (LH)"), (2, _sha(second), "Revision aus MPF (LH)")]
+        )
+        from members.attachment_versions import current_info
+
+        self.assertEqual(current_info(attachment)["number"], 3)
+        with self.assertRaises(ApplyError):
+            apply_attachment_version(self.job, "DOKU:unknown", {"sha1": _sha(first)})
 
     def test_attachment_rejects_wrong_hash_and_disallowed_content(self):
         self._qualification()

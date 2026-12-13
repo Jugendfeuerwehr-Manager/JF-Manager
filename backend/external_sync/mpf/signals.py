@@ -8,7 +8,7 @@ import logging
 
 from django.contrib.contenttypes.models import ContentType
 from django.db import transaction
-from django.db.models.signals import m2m_changed, post_delete, post_save
+from django.db.models.signals import m2m_changed, post_delete, post_save, pre_save
 from django.dispatch import receiver
 
 from departments.models import Department
@@ -78,6 +78,10 @@ def _in_scope(job, object_type, obj, external_id):
         from .records import qualification_type_in_scope
 
         return qualification_type_in_scope(job, obj)
+    if object_type == ObjectType.DEPARTMENT:  # neu im JF Manager angelegt → MPF-Abteilung anlegen
+        from .departments import department_in_scope
+
+        return department_in_scope(job, obj)
     departments = _department_ids(job)
     if not departments:
         return False
@@ -165,6 +169,17 @@ def _model_deleted(sender, instance, **kwargs):
 for _model in (Member, Parent, Group, Department):
     post_save.connect(_model_saved, sender=_model, dispatch_uid=f"mpf_save_{_model.__name__}")
     post_delete.connect(_model_deleted, sender=_model, dispatch_uid=f"mpf_delete_{_model.__name__}")
+
+
+def _connect_departments():
+    """Abteilung umbenannt: Schwesterabteilungen derselben MPF-Abteilung (andere Personenart) nachziehen."""
+    from .departments import remember_name, rename_siblings
+
+    pre_save.connect(remember_name, sender=Department, dispatch_uid="mpf_department_previous_name")
+    post_save.connect(rename_siblings, sender=Department, dispatch_uid="mpf_department_siblings")
+
+
+_connect_departments()
 
 
 @receiver(m2m_changed, sender=Member.departments.through, dispatch_uid="mpf_member_departments")

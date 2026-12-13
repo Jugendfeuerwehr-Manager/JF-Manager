@@ -87,7 +87,7 @@ export interface Inspection {
 }
 
 /** Dokument an einer Prüfung oder einem Stück. */
-export interface FileRow { id: number; name: string; description: string; size: number | null; mime: string; uploaded_at: string; from_mpf: boolean }
+export interface FileRow { id: number; name: string; description: string; size: number | null; mime: string; uploaded_at: string; from_mpf: boolean; version?: number }
 
 export interface InspectionDetail extends Inspection {
   asset: { id: number; name: string; group: string }
