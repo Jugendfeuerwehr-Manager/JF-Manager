@@ -44,6 +44,7 @@ const sections: { label: string; items: NavItem[] }[] = [
     { label: 'Portal', icon: 'pi pi-id-card', to: '/portal-verwaltung', permission: 'portal.invite_portal_account' },
     { label: 'Gruppen', icon: 'pi pi-sitemap', to: '/groups', permission: 'members.view_group' },
     { label: 'Listen', icon: 'pi pi-list-check', to: '/lists', permission: 'view_memberlist' },
+    { label: 'Ehrungen & Beförderungen', icon: 'pi pi-star', to: '/mitglieder/ehrungen', permission: 'members.view_event' },
     { label: 'Jahresmeldung', icon: 'pi pi-chart-bar', to: '/mitglieder/jahresmeldung', permission: 'membership.view_annualreport', module: 'annual_report' },
   ] },
   { label: 'Aufnahme', items: [

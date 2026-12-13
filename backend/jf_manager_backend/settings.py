@@ -123,6 +123,7 @@ INSTALLED_APPS = [
     "equipment.apps.EquipmentConfig",
     "catalogs.apps.CatalogsConfig",
     "contacts.apps.ContactsConfig",
+    "awards.apps.AwardsConfig",
     "django_rq",
     "health",
     "notifications.apps.NotificationsConfig",

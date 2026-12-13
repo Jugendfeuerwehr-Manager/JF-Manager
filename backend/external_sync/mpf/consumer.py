@@ -121,6 +121,10 @@ def _handle_request(device, action, payload):
         from .contacts import apply_contacts
 
         return apply_contacts(job, payload.get("items") or [])
+    if action == "award_rules":  # Regeln für Ehrungen/Beförderungen (nur MPF → JFM, vollständiger Satz)
+        from .awards import apply_award_rules
+
+        return apply_award_rules(job, payload.get("items") or [], bool(payload.get("complete", True)))
     if action == "places":  # Orte: PAR_ORT
         from .contacts import apply_places
 

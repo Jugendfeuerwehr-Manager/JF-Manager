@@ -4,6 +4,7 @@ from admissions.api.viewsets.applications import ApplicationViewSet, CommitteeMe
 from admissions.api.viewsets.forms import AdmissionFormViewSet, AdmissionTextBlockViewSet
 from admissions.api.viewsets.public import PublicAdmissionViewSet
 from admissions.api.viewsets.vouchers import AdmissionVoucherViewSet
+from awards.api import ProposalViewSet, RuleViewSet
 from catalogs.api import ValueListViewSet
 from contacts.api import ContactViewSet, PlaceViewSet
 from departments.api.viewsets.departments import DepartmentViewSet
@@ -131,6 +132,8 @@ api.register(r"equipment/workshops", WorkshopViewSet, basename="equipment-worksh
 api.register(r"equipment/work-orders", WorkOrderViewSet, basename="equipment-work-order")
 api.register(r"equipment/vehicle-log", VehicleLogViewSet, basename="equipment-vehicle-log")
 api.register(r"catalogs/values", ValueListViewSet, basename="catalog-values")
+api.register(r"awards/rules", RuleViewSet, basename="award-rule")
+api.register(r"awards/proposals", ProposalViewSet, basename="award-proposal")
 api.register(r"contacts/places", PlaceViewSet, basename="contact-place")
 api.register(r"contacts", ContactViewSet, basename="contact")
 

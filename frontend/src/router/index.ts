@@ -366,6 +366,13 @@ const router = createRouter({
           component: () => import('@/views/stocktaking/StockCountPrintView.vue'),
           meta: { requiresPerm: 'stocktaking.count_stockcount' }
         },
+        // Ehrungen und Beförderungen: fällige Mitglieder nach den Regeln aus MPF
+        {
+          path: 'mitglieder/ehrungen',
+          name: 'awards',
+          component: () => import('@/views/members/AwardsView.vue'),
+          meta: { requiresPerm: 'members.view_event' }
+        },
         // Adressbuch (Behörden, Firmen, Hersteller, Prüfstellen, Lieferanten) - mit MPF abgeglichen
         {
           path: 'adressbuch',
