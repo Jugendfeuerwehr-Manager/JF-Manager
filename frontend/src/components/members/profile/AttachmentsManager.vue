@@ -176,46 +176,12 @@
       </Card>
     </div>
 
-    <!-- Preview Dialog -->
-    <Dialog 
-      v-model:visible="showPreviewDialog" 
-      :header="previewAttachment?.name" 
-      :modal="true"
-      :style="{ width: '70vw' }"
-      :breakpoints="{ '960px': '90vw' }"
-    >
-      <div class="preview-content">
-        <Image 
-          v-if="previewAttachment && isImage(previewAttachment)"
-          :src="previewAttachment.file_url || ''" 
-          alt="Preview"
-          width="100%"
-          preview
-        />
-        <PrivateMedia pdf
-          v-else-if="previewAttachment && isPDF(previewAttachment)"
-          :src="previewAttachment.file_url || ''"
-          width="100%"
-          height="600px"
-        ></PrivateMedia>
-        <div v-else class="no-preview">
-          <i class="pi pi-file"></i>
-          <p>Keine Vorschau verfügbar</p>
-          <Button 
-            label="Herunterladen" 
-            icon="pi pi-download" 
-            @click="downloadAttachment(previewAttachment!)"
-          />
-        </div>
-      </div>
-    </Dialog>
-
   </div>
 </template>
 
 <script setup lang="ts">
-import PrivateMedia from '@/components/common/PrivateMedia.vue'
 import { ref, computed, onMounted } from 'vue'
+import { openMediaFile } from '@/utils/openFile'
 import { useToast } from 'primevue/usetoast'
 import { useConfirm } from 'primevue/useconfirm'
 import { useAttachmentsStore } from '@/stores/attachments'
@@ -226,7 +192,6 @@ import InputText from 'primevue/inputtext'
 import Textarea from 'primevue/textarea'
 import FileUpload from 'primevue/fileupload'
 import Card from 'primevue/card'
-import Image from '@/components/common/PrivateImage.vue'
 import ProgressSpinner from 'primevue/progressspinner'
 import { getApiErrorMessage } from '@/utils/apiError'
 
@@ -241,8 +206,6 @@ const attachmentsStore = useAttachmentsStore()
 
 const uploading = ref(false)
 const showUploadDialog = ref(false)
-const showPreviewDialog = ref(false)
-const previewAttachment = ref<Attachment | null>(null)
 const isDragging = ref(false)
 const selectedFile = ref<File | null>(null)
 
@@ -361,9 +324,11 @@ const closeUploadDialog = () => {
   errors.value = { name: '', file: '' }
 }
 
+// Vorschau immer über die eine Dateivorschau der App (pdf.js), nicht über einen eigenen Dialog.
 const viewAttachment = (attachment: Attachment) => {
-  previewAttachment.value = attachment
-  showPreviewDialog.value = true
+  const source = attachment.file_url
+  if (source) void openMediaFile(source, attachment.name)
+  else void downloadAttachment(attachment)
 }
 
 const downloadAttachment = async (attachment: Attachment) => {
