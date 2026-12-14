@@ -72,7 +72,7 @@ def _apply_one(job, external_id, fields, types):
     event.title = str(fields.get("title") or "").strip()[:200]
     event.datetime = start
     event.end_date = end
-    event.notes = str(fields.get("notes") or "").strip()
+    event.text = str(fields.get("notes") or "").strip()  # verschlüsselt, wenn eingeschaltet
     event.save()
     if binding is None:
         _bind(job, ObjectType.MEMBER_EVENT, external_id, event, f"{event.type.name}: {event.title}")

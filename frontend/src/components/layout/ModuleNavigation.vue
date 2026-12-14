@@ -56,6 +56,7 @@ const sections: { label: string; items: NavItem[] }[] = [
     { label: 'Sitzungen', icon: 'pi pi-users', to: '/aufnahme/sitzungen', permission: 'admissions.view_committeemeeting' },
     { label: 'Voucher', icon: 'pi pi-qrcode', to: '/aufnahme/voucher', permission: 'admissions.view_admissionvoucher' },
     { label: 'Formulare', icon: 'pi pi-file-edit', to: '/aufnahme/formulare', permission: 'admissions.view_admissionform' },
+    { label: 'Textbausteine', icon: 'pi pi-align-left', to: '/aufnahme/textbausteine', permission: 'admissions.view_admissiontextblock' },
   ] },
   { label: 'Dienste', items: [
     { label: 'Dienstbuch', icon: 'pi pi-book', to: '/servicebook', permission: 'view_service' },
@@ -81,9 +82,7 @@ const sections: { label: string; items: NavItem[] }[] = [
   ] },
   { label: 'Verwaltung', items: [
     { label: 'Protokoll', icon: 'pi pi-list', to: '/log', permission: 'members.view_event' },
-    { label: 'Benutzerverwaltung', icon: 'pi pi-shield', to: '/users', permission: 'users.view_customuser' },
-    { label: 'Rollen und Rechte', icon: 'pi pi-user-edit', to: '/roles' },
-    { label: 'Rollenvorlagen', icon: 'pi pi-id-card', to: '/role-templates', permission: 'view_roletemplate' },
+    { label: 'Benutzer & Rechte', icon: 'pi pi-shield', to: '/users' },
     { label: 'MPF-Anbindung', icon: 'pi pi-link', to: '/verwaltung/mpf', permission: 'external_sync.view_syncjob', module: 'mpf' },
     { label: 'Benutzer aus MPF', icon: 'pi pi-sync', to: '/roles/mpf', permission: 'departments.can_assign_roles', module: 'mpf', mergeInto: '/verwaltung/mpf' },
     { label: 'Einstellungen', icon: 'pi pi-cog', to: '/settings', permission: 'settings_manager.view_all_settings' },

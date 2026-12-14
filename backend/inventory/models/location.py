@@ -37,6 +37,13 @@ class StorageLocation(models.Model):
         verbose_name="Abteilung",
         related_name="storage_locations",
     )
+    shared_with = models.ManyToManyField(
+        "departments.Department",
+        blank=True,
+        verbose_name="Freigegeben für",
+        related_name="shared_storage_locations",
+        help_text="Weitere Abteilungen, die hier ihr eigenes Material lagern und zählen dürfen.",
+    )
 
     class Meta:
         verbose_name = "Lagerort"

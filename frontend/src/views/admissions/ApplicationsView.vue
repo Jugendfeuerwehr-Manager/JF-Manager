@@ -1,18 +1,13 @@
 <template>
-  <div class="adm-page">
-    <header class="adm-page__head">
-      <div>
-        <h1>Aufnahmeanträge</h1>
-        <p class="adm-page__lead">
-          Jeder Antrag durchläuft dieselben Schritte: eingehen, beschließen, übernehmen. Der nächste Schritt ist immer ein
-          Knopf im Antrag.
-        </p>
-      </div>
-      <div class="pipeline__actions">
-        <RouterLink :to="{ name: 'admission-meetings' }" class="pipeline__action">Sitzungen</RouterLink>
-        <RouterLink :to="{ name: 'admission-vouchers' }" class="pipeline__action pipeline__action--primary">Voucher erstellen</RouterLink>
-      </div>
-    </header>
+  <AppPage class="adm-page">
+    <OverviewHeader title="Aufnahmeanträge" subtitle="Jeder Antrag durchläuft dieselben Schritte: eingehen, beschließen, übernehmen. Der nächste Schritt ist immer ein Knopf im Antrag.">
+      <template #actions>
+        <div class="pipeline__actions">
+          <RouterLink :to="{ name: 'admission-meetings' }" class="pipeline__action">Sitzungen</RouterLink>
+          <RouterLink :to="{ name: 'admission-vouchers' }" class="pipeline__action pipeline__action--primary">Voucher erstellen</RouterLink>
+        </div>
+      </template>
+    </OverviewHeader>
 
     <p v-if="store.error" class="adm-page__error" role="alert">{{ store.error }}</p>
 
@@ -68,10 +63,12 @@
         </li>
       </ul>
     </details>
-  </div>
+  </AppPage>
 </template>
 
 <script setup lang="ts">
+import AppPage from '@/components/layout/AppPage.vue'
+import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import '@/components/admissions/atoms/admPage.css'

@@ -1,4 +1,20 @@
 <template>
+  <AppPage class="log-page">
+    <OverviewHeader title="Protokoll" :subtitle="selectedType ? `Einträge: ${selectedType.name}` : 'Alle Einträge aus Mitgliedern und Listen'">
+      <template #actions>
+        <Button
+          icon="pi pi-refresh"
+          severity="secondary"
+          text
+          rounded
+          aria-label="Aktualisieren"
+          v-tooltip.top="'Aktualisieren'"
+          :loading="loading"
+          @click="loadEvents"
+        />
+        <Button label="Liste erstellen" icon="pi pi-list" @click="openCreateListDialog" />
+      </template>
+    </OverviewHeader>
   <div class="log-master-detail">
     <!-- Left sidebar: Event Type categories -->
     <div class="log-sidebar">
@@ -31,43 +47,18 @@
 
     <!-- Right panel: Events table -->
     <div class="log-content">
-      <!-- Header -->
-      <div class="log-content-header mb-3">
-        <div>
-          <h1 class="text-2xl font-bold m-0">
-            {{ selectedType ? selectedType.name : 'Alle Einträge' }}
-          </h1>
-          <p class="text-color-secondary mt-1 mb-0">Protokolleinträge</p>
-        </div>
-        <div class="log-header-actions">
-          <Button
-            label="Liste erstellen"
-            icon="pi pi-list"
-            @click="openCreateListDialog"
-          />
-          <Button
-            icon="pi pi-refresh"
-            severity="secondary"
-            text
-            rounded
-            v-tooltip.top="'Aktualisieren'"
-            :loading="loading"
-            @click="loadEvents"
-          />
-        </div>
-      </div>
-
       <!-- Filters -->
-      <div class="filters-row mb-3">
-        <span class="p-input-icon-left search-input">
-          <i class="pi pi-search" />
+      <div class="filters-row">
+        <IconField class="search-input">
+          <InputIcon class="pi pi-search" />
           <InputText
             v-model="search"
             placeholder="Suche nach Mitglied oder Notiz…"
+            aria-label="Protokoll durchsuchen"
             class="w-full"
             @input="onSearchInput"
           />
-        </span>
+        </IconField>
         <Select
           v-model="filterMember"
           :options="memberOptions"
@@ -144,8 +135,8 @@
 
             <Column field="notes" header="Notizen" style="min-width: 250px">
               <template #body="{ data }">
-                <div v-if="data.notes" class="notes-cell" v-tooltip.top="data.notes">
-                  {{ data.notes }}
+                <div v-if="noteExcerpt(data)" class="notes-cell" :class="{ 'notes-cell--concealed': data.concealed }" v-tooltip.top="noteExcerpt(data)">
+                  <i v-if="data.concealed" class="pi pi-lock" aria-hidden="true"></i> {{ noteExcerpt(data) }}
                 </div>
                 <span v-else class="text-color-secondary">—</span>
               </template>
@@ -188,8 +179,8 @@
                 <i class="pi pi-calendar mr-1"></i>
                 {{ formatDate(event.datetime) }}
               </div>
-              <div v-if="event.notes" class="mobile-event-notes mt-2">
-                {{ event.notes }}
+              <div v-if="noteExcerpt(event)" class="mobile-event-notes mt-2" :class="{ 'notes-cell--concealed': event.concealed }">
+                <i v-if="event.concealed" class="pi pi-lock" aria-hidden="true"></i> {{ noteExcerpt(event) }}
               </div>
             </template>
           </Card>
@@ -286,9 +277,15 @@
     </Dialog>
 
   </div>
+  </AppPage>
 </template>
 
 <script setup lang="ts">
+import { noteExcerpt } from '@/utils/noteText'
+import AppPage from '@/components/layout/AppPage.vue'
+import OverviewHeader from '@/components/layout/OverviewHeader.vue'
+import IconField from 'primevue/iconfield'
+import InputIcon from 'primevue/inputicon'
 import { ref, computed, onMounted, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { useEventsStore } from '@/stores/events'
@@ -533,26 +530,30 @@ watch(() => departmentsStore.activeDepartmentId, async () => {
 /* ── Master-detail layout ─────────────────────────────────────────────── */
 .log-master-detail {
   display: flex;
-  gap: 1.25rem;
-  height: calc(100vh - 8rem);
+  align-items: flex-start;
+  gap: var(--jf-space-3);
   min-height: 0;
 }
 
 /* ── Left sidebar ────────────────────────────────────────────────────── */
 .log-sidebar {
+  position: sticky;
+  top: calc(64px + var(--jf-space-3));
   width: 260px;
+  max-height: calc(100dvh - 64px - var(--jf-space-6));
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  background: var(--p-surface-0);
-  border: 1px solid var(--p-surface-200);
-  border-radius: var(--p-border-radius-md, 6px);
+  background: var(--jf-color-card);
+  border: 1px solid var(--jf-color-border);
+  border-radius: var(--jf-radius-lg);
+  box-shadow: var(--jf-shadow-sm);
   overflow: hidden;
 }
 
 .log-sidebar-header {
   padding: 1rem 1rem 0.75rem;
-  border-bottom: 1px solid var(--p-surface-200);
+  border-bottom: 1px solid var(--jf-color-border);
 }
 
 .log-sidebar-list {
@@ -573,14 +574,14 @@ watch(() => departmentsStore.activeDepartmentId, async () => {
 }
 
 .log-sidebar-item:hover {
-  background: var(--p-surface-100);
+  background: var(--p-content-hover-background);
 }
 
 .log-sidebar-item--active {
-  background: var(--p-primary-50, #eff6ff);
-  color: var(--p-primary-600, #2563eb);
+  background: var(--jf-color-selected);
+  color: var(--jf-color-selected-text);
   font-weight: 600;
-  border-left: 3px solid var(--p-primary-500, #3b82f6);
+  border-left: 3px solid var(--jf-color-primary);
 }
 
 .log-sidebar-item-name {
@@ -597,22 +598,7 @@ watch(() => departmentsStore.activeDepartmentId, async () => {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
-}
-
-.log-content-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
-}
-
-.log-header-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex-shrink: 0;
+  gap: var(--jf-space-2);
 }
 
 .filters-row {
@@ -632,9 +618,7 @@ watch(() => departmentsStore.activeDepartmentId, async () => {
 }
 
 .log-table-card {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
+  min-width: 0;
 }
 
 /* ── Table / card states ─────────────────────────────────────────────── */
@@ -649,6 +633,11 @@ watch(() => departmentsStore.activeDepartmentId, async () => {
 
 .empty-state i {
   font-size: 2rem;
+}
+
+.notes-cell--concealed {
+  color: var(--p-text-muted-color);
+  font-style: italic;
 }
 
 .notes-cell {
@@ -682,10 +671,11 @@ watch(() => departmentsStore.activeDepartmentId, async () => {
 @media (max-width: 768px) {
   .log-master-detail {
     flex-direction: column;
-    height: auto;
+    align-items: stretch;
   }
 
   .log-sidebar {
+    position: static;
     width: 100%;
     max-height: 180px;
   }
@@ -703,13 +693,13 @@ watch(() => departmentsStore.activeDepartmentId, async () => {
     flex-shrink: 0;
     border-radius: 1rem;
     padding: 0.4rem 0.75rem;
-    border: 1px solid var(--p-surface-200);
+    border: 1px solid var(--jf-color-border);
     white-space: nowrap;
   }
 
   .log-sidebar-item--active {
-    border-left: 1px solid var(--p-primary-500, #3b82f6);
-    border-color: var(--p-primary-500, #3b82f6);
+    border-left: 1px solid var(--jf-color-primary);
+    border-color: var(--jf-color-primary);
   }
 
   .log-table-card {

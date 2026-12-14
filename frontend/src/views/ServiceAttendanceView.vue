@@ -1,15 +1,17 @@
 <template>
-  <div class="service-attendance">
-    <header class="attendance-head">
-      <router-link :to="{ name: 'servicebook' }" class="back-link"><i class="pi pi-arrow-left" aria-hidden="true"></i>Dienstbuch</router-link>
-      <StateView v-if="state" :kind="state" title="Dienst konnte nicht geladen werden" @retry="load" />
-      <template v-else-if="service">
-        <p class="attendance-head__eyebrow">{{ dateLine }}</p>
-        <h1>{{ service.topic || 'Dienst ohne Thema' }}</h1>
-        <p v-if="service.place" class="attendance-head__meta">{{ service.place }}</p>
+  <AppPage class="service-attendance">
+    <OverviewHeader
+      :title="service && !state ? service.topic || 'Dienst ohne Thema' : 'Dienst'"
+      :eyebrow="service && !state ? dateLine : undefined"
+      :subtitle="service && !state ? service.place || undefined : undefined"
+      :back-to="{ name: 'servicebook' }"
+      back-label="Dienstbuch"
+    >
+      <template v-if="service && !state" #actions>
         <DeleteServiceButton :service="service" :disabled="saving" />
       </template>
-    </header>
+    </OverviewHeader>
+    <StateView v-if="state" :kind="state" title="Dienst konnte nicht geladen werden" @retry="load" />
 
     <template v-if="!state">
       <div class="tabs" role="tablist" aria-label="Dienstbereiche" @keydown="onTabKey">
@@ -58,12 +60,28 @@
           :service-id="serviceId"
           fixed-kind="member"
           :registrations="store.registrations"
+          :feedback-counts="feedbackCounts"
           @takeover="sheetOpen = true"
+          @feedback="(person) => (feedbackFor = person)"
         />
         <AttendanceManager v-else-if="tab === 'staff'" :service-id="serviceId" fixed-kind="staff" />
         <ServiceEventsNote v-else-if="service" :service-id="serviceId" :events="service.events" />
       </div>
     </template>
+
+    <EntryFormSheet
+      v-if="feedbackFor && service"
+      :member-id="feedbackFor.id"
+      :member-name="feedbackFor.name"
+      :service-id="serviceId"
+      :service-label="feedbackLabel"
+      :service-date="serviceDate"
+      :can-manage-parent-notes="true"
+      :existing-count="feedbackCounts?.[feedbackFor.id] ?? 0"
+      :history-to="{ name: 'member-detail', params: { id: feedbackFor.id }, query: { tab: 'events' } }"
+      @close="feedbackFor = null"
+      @saved="onFeedbackSaved"
+    />
 
     <ExcusedTakeoverSheet
       v-if="sheetOpen"
@@ -71,11 +89,13 @@
       @close="sheetOpen = false"
       @applied="onApplied"
     />
-  </div>
+  </AppPage>
 </template>
 
 <script setup lang="ts">
 import DeleteServiceButton from '@/components/servicebook/molecules/DeleteServiceButton.vue'
+import AppPage from '@/components/layout/AppPage.vue'
+import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { servicesApi } from '@/api/servicebook'
@@ -87,6 +107,10 @@ import ServiceRegistrations from '@/components/servicebook/organisms/ServiceRegi
 import ServiceEventsNote from '@/components/servicebook/organisms/ServiceEventsNote.vue'
 import ExcusedTakeoverSheet from '@/components/servicebook/organisms/ExcusedTakeoverSheet.vue'
 import ServiceForm from '@/components/servicebook/organisms/ServiceForm.vue'
+import EntryFormSheet from '@/components/members/organisms/EntryFormSheet.vue'
+import { useEventsStore } from '@/stores/events'
+import type { Event } from '@/types/events'
+import { toIsoDateLocal } from '@/utils/dateParsing'
 import { useServiceRegistrationsStore } from '@/stores/serviceRegistrations'
 import { useServicebookStore } from '@/stores/servicebook'
 import { useAuthStore } from '@/stores/auth'
@@ -117,6 +141,35 @@ const service = ref<ServiceDetail | null>(null)
 const state = ref<'forbidden' | 'offline' | 'error' | null>(null)
 const sheetOpen = ref(false)
 const manager = ref<{ refresh: () => Promise<void> } | null>(null)
+const eventsStore = useEventsStore()
+/** Person whose feedback sheet is open (issue #58). */
+const feedbackFor = ref<{ id: number; name: string } | null>(null)
+/** Feedback for parents per member of this service; null without the right (button hidden). */
+const feedbackCounts = computed<Record<number, number> | null>(() => {
+  if (!service.value?.can_write_parent_notes) return null
+  const counts: Record<number, number> = {}
+  for (const entry of eventsStore.serviceEvents) {
+    if (entry.service !== serviceId.value || !entry.parent_visible) continue
+    counts[entry.member] = (counts[entry.member] ?? 0) + 1
+  }
+  return counts
+})
+const serviceDate = computed(() => (service.value ? toIsoDateLocal(new Date(service.value.start)) : null))
+const feedbackLabel = computed(() => {
+  if (!service.value) return ''
+  const day = new Date(service.value.start).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })
+  return service.value.topic ? `${day} · ${service.value.topic}` : day
+})
+
+function onFeedbackSaved(entry: Event) {
+  feedbackFor.value = null
+  toast.add({
+    severity: 'success',
+    summary: 'Gespeichert',
+    detail: entry.parent_visible ? 'Rückmeldung gespeichert, Eltern werden benachrichtigt' : 'Eintrag gespeichert',
+    life: 3000,
+  })
+}
 
 /** Department-scoped right to edit the service data (same rule as deleting). */
 const canEdit = computed(() => {
@@ -158,6 +211,7 @@ async function load() {
   state.value = null
   try {
     service.value = (await servicesApi.get(serviceId.value)).data
+    if (service.value.can_write_parent_notes) void eventsStore.fetchEventsForService(serviceId.value)
     // The form edits the store copy; failures there show in the page state above.
     void Promise.resolve(servicebookStore.fetchService(serviceId.value)).catch(() => {})
   } catch (error) {
@@ -208,56 +262,6 @@ watch(serviceId, () => { store.reset(); void load(); void loadRegistrations(fals
 </script>
 
 <style scoped>
-.service-attendance {
-  display: flex;
-  flex-direction: column;
-  gap: var(--jf-space-2);
-  max-width: 880px;
-  margin: 0 auto;
-  min-width: 0;
-}
-
-.attendance-head {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-}
-
-.back-link,
-.secondary-link {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--jf-space-1);
-  min-height: var(--jf-touch-target);
-  color: var(--jf-color-primary);
-  font-size: var(--jf-text-sm);
-  font-weight: var(--jf-weight-semibold);
-  text-decoration: none;
-}
-
-.attendance-head__eyebrow {
-  margin: 0;
-  font-size: var(--jf-text-xs);
-  font-weight: var(--jf-weight-bold);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--jf-color-text-muted);
-}
-
-.attendance-head h1 {
-  margin: 0;
-  font-size: var(--jf-text-2xl);
-  line-height: var(--jf-leading-tight);
-  letter-spacing: -0.015em;
-  overflow-wrap: anywhere;
-}
-
-.attendance-head__meta {
-  margin: 0;
-  color: var(--jf-color-text-muted);
-}
-
 .service-facts { display: grid; gap: var(--jf-space-1-5); margin: 0; }
 .service-facts div { display: grid; gap: 2px; }
 .service-facts dt { color: var(--jf-color-text-muted); font-size: var(--jf-text-sm); font-weight: var(--jf-weight-semibold); }
@@ -296,9 +300,6 @@ watch(serviceId, () => { store.reset(); void load(); void loadRegistrations(fals
 .panel:focus-visible { outline: var(--jf-focus-ring); outline-offset: 2px; }
 
 @media (max-width: 767px) {
-  .attendance-head h1 {
-    font-size: var(--jf-text-xl);
-  }
   .tab { font-size: var(--jf-text-xs); }
 }
 </style>

@@ -70,4 +70,4 @@ class EventScopePermissionTests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
         self.event_b.refresh_from_db()
-        self.assertEqual(self.event_b.notes, "B event")
+        self.assertEqual(self.event_b.text, "B event")  # stored encrypted (issue #58)

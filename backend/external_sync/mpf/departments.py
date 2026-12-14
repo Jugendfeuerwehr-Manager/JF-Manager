@@ -1,7 +1,7 @@
 """Abteilungen JF Manager → MPF (ABT_STAMM).
 
 Eine MPF-Abteilung erscheint im JF Manager je Personenart als eigene Abteilung, z. B.
-„Laudenbach – Jugendfeuerwehr“. Der Grundname vor dem Personenart-Zusatz ist der MPF-Name.
+„Laudenbach - Jugendfeuerwehr“. Der Grundname vor dem Personenart-Zusatz ist der MPF-Name.
 
 * Neu angelegt (Jugend-, Kinder- oder Einsatzabteilung, nach dem Einrichten des Jobs): der Connector legt die
   MPF-Abteilung an bzw. nutzt eine gleichnamige mit und verknüpft sie.
@@ -22,7 +22,7 @@ LABELS = {value: label for value, label in Department.Kind.choices}
 
 
 def base_name(name, kind=None):
-    """Name ohne Personenart-Zusatz („Laudenbach – Jugendfeuerwehr“ → „Laudenbach“)."""
+    """Name ohne Personenart-Zusatz („Laudenbach - Jugendfeuerwehr“ → „Laudenbach“)."""
     name = (name or "").strip()
     labels = [LABELS[kind]] if kind in LABELS else list(LABELS.values())
     for label in labels:

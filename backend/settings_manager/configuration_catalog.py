@@ -29,6 +29,7 @@ CATEGORY_LABELS = {
 }
 FIELD_LABELS = {
     **{retention.name: retention.label for retention in RETENTIONS},
+    "encrypt_entry_notes": "Texte interner Einträge verschlüsseln",
     "email_credentials_unavailable": "SMTP-Passwort nicht entschlüsselbar",
     "title": "Anwendungsname",
     "slug": "Organisationsbezeichnung",

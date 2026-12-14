@@ -1,5 +1,5 @@
 <template>
-  <div class="review">
+  <AppPage class="review">
     <OverviewHeader :title="`Prüfen & buchen · ${count?.title ?? ''}`" subtitle="Abweichungen klären, dann die Inventur buchen">
       <template #meta>
         <RouterLink :to="{ name: 'stocktaking-overview', params: { id: countId } }">‹ Zurück zur Inventur</RouterLink>
@@ -85,10 +85,11 @@
         <span v-else class="done">{{ count.status === 'booked' ? `Gebucht am ${formatDate(count.closed_at)}` : 'Abgebrochen' }}</span>
       </section>
     </template>
-  </div>
+  </AppPage>
 </template>
 
 <script setup lang="ts">
+import AppPage from '@/components/layout/AppPage.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import Button from 'primevue/button'
@@ -181,7 +182,6 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.review { display: flex; flex-direction: column; gap: var(--jf-space-2); max-width: 80rem; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--jf-space-1-5); }
 .tile { background: var(--jf-color-card); border: 1px solid var(--jf-color-border); border-radius: var(--jf-radius-lg); padding: var(--jf-space-2); display: flex; flex-direction: column; gap: 2px; }
 .tile span { font-size: var(--jf-text-sm); color: var(--jf-color-text-muted); }
@@ -199,7 +199,7 @@ onMounted(async () => {
   min-height: 2.25rem;
   padding: 0 var(--jf-space-1-5);
   border-radius: 999px;
-  border: 1px solid var(--p-surface-300);
+  border: 1px solid var(--jf-color-border);
   background: var(--jf-color-card);
   color: var(--jf-color-text);
   cursor: pointer;
@@ -208,7 +208,7 @@ onMounted(async () => {
 .table-wrap { overflow-x: auto; background: var(--jf-color-card); border: 1px solid var(--jf-color-border); border-radius: var(--jf-radius-lg); }
 table { width: 100%; border-collapse: collapse; min-width: 52rem; font-size: var(--jf-text-sm); }
 th { text-align: left; font-size: var(--jf-text-xs); text-transform: uppercase; letter-spacing: 0.04em; color: var(--jf-color-text-muted); padding: var(--jf-space-1-5) var(--jf-space-2); border-bottom: 1px solid var(--jf-color-border); }
-td { padding: var(--jf-space-1-5) var(--jf-space-2); border-bottom: 1px solid var(--p-surface-100); vertical-align: top; }
+td { padding: var(--jf-space-1-5) var(--jf-space-2); border-bottom: 1px solid var(--jf-color-border); vertical-align: top; }
 td small { display: block; color: var(--jf-color-text-muted); }
 .num { text-align: right; font-variant-numeric: tabular-nums; width: 6rem; }
 td.num.minus, td.num.plus { font-weight: 800; }

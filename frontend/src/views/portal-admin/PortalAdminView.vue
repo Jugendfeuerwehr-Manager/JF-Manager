@@ -1,5 +1,5 @@
 <template>
-  <div class="portal-admin">
+  <AppPage class="portal-admin">
     <OverviewHeader title="Portal" subtitle="Zugänge, Einladungen, Freigaben und Elternzugriff der Familienportale verwalten" />
     <SegmentedControl :model-value="tab" :options="tabs" label="Bereich der Portalverwaltung" class="tabs" @update:model-value="setTab" />
     <AccessTab v-if="tab === 'zugaenge'" />
@@ -7,10 +7,11 @@
     <ChangeRequestsTab v-else-if="tab === 'antraege'" />
     <ReleasesTab v-else-if="tab === 'freigaben'" />
     <EndingTab v-else />
-  </div>
+  </AppPage>
 </template>
 
 <script setup lang="ts">
+import AppPage from '@/components/layout/AppPage.vue'
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import OverviewHeader from '@/components/layout/OverviewHeader.vue'
@@ -46,6 +47,5 @@ function setTab(value: string) { void router.replace({ query: value === 'zugaeng
 </script>
 
 <style scoped>
-.portal-admin { display: flex; flex-direction: column; gap: var(--jf-space-2); }
 .tabs { align-self: flex-start; max-width: 100%; overflow-x: auto; }
 </style>

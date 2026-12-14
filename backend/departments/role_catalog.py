@@ -32,6 +32,18 @@ PERMISSION_BLOCKS = {
     # Need-to-know (DSGVO): reading a member shows name, group and status only.
     "member_contact_reader": ("members.view_member_contact",),
     "member_health_reader": ("members.view_member_health",),
+    # Entries in a member's history and their types. Deleting stays an explicit grant
+    # (members.delete_event): standard roles carry no destructive personal-data rights.
+    "entry_editor": (
+        "members.view_event",
+        "members.add_event",
+        "members.change_event",
+        "members.view_eventtype",
+        "members.add_eventtype",
+        "members.change_eventtype",
+    ),
+    # Issue #58: entries shown to parents (encrypted, step-up, logged); granted on purpose.
+    "parent_note_writer": ("members.manage_parent_notes",),
     # DSGVO erasure of former members; not delegable (role-permission-manifest).
     "member_anonymizer": ("members.anonymize_member",),
     "member_field_editor": (
@@ -232,6 +244,8 @@ ROLE_SPECS = (
         False,
         _permissions(
             "member_editor",
+            "entry_editor",
+            "parent_note_writer",
             "member_anonymizer",
             "member_field_editor",
             "admission_editor",
@@ -253,7 +267,7 @@ ROLE_SPECS = (
             "leadership_delegation",
             "organization_scope",
         ),
-        version=11,
+        version=12,
     ),
     RoleSpec(
         "department_youth_director",
@@ -263,6 +277,8 @@ ROLE_SPECS = (
         False,
         _permissions(
             "member_editor",
+            "entry_editor",
+            "parent_note_writer",
             "member_anonymizer",
             "member_field_editor",
             "admission_editor",
@@ -282,7 +298,7 @@ ROLE_SPECS = (
             "task_editor",
             "delegation",
         ),
-        version=11,
+        version=12,
     ),
     RoleSpec(
         "youth_leader",

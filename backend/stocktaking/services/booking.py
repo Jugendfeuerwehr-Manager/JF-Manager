@@ -9,6 +9,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 
+from inventory.api.access import department_material_q
 from inventory.models import Stock, StorageLocation, Transaction
 from members.models import Member
 from stocktaking.models import StockCount, StockCountBooking, StockCountLine
@@ -159,7 +160,9 @@ def book(count: StockCount, *, by):
         # Whatever is still off becomes one correction per position.
         stock_now = {
             (row.location_id, row.item_id, row.item_variant_id): row.quantity
-            for row in Stock.objects.filter(location_id__in=scope_location_ids(count))
+            for row in Stock.objects.filter(
+                department_material_q(count.department_id), location_id__in=scope_location_ids(count)
+            )
         }
         for position in positions:
             correction = targets[position.key] - stock_now.get(position.key, 0)
@@ -192,3 +195,15 @@ def cancel(count: StockCount, *, by):
     count.closed_by = by
     count.save(update_fields=["status", "closed_at", "closed_by"])
     return count
+
+
+@transaction.atomic
+def delete(count: StockCount) -> None:
+    """Remove a count that never changed stock, e.g. one started by mistake or abandoned.
+
+    A booked count stays: it is the record behind its corrections.
+    """
+    count = StockCount.objects.select_for_update().get(pk=count.pk)
+    if count.status == StockCount.Status.BOOKED or count.bookings.exists():
+        raise ValidationError("Eine gebuchte Inventur bleibt als Nachweis erhalten und kann nicht gelöscht werden.")
+    count.delete()

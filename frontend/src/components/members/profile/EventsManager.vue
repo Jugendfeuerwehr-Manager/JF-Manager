@@ -1,648 +1,232 @@
 <template>
   <div class="events-manager">
     <div class="section-header">
-      <Button 
-        label="Neuer Eintrag" 
-        icon="pi pi-plus" 
-        @click="openCreateDialog"
+      <Button
+        label="Neuer Eintrag"
+        icon="pi pi-plus"
+        @click="openCreate"
         :disabled="eventsStore.loading"
+      />
+      <SegmentedControl
+        v-if="canManageParentNotes && sortedEvents.some(e => e.parent_visible)"
+        v-model="filter"
+        :options="filterOptions"
+        label="Einträge filtern"
       />
     </div>
 
-    <!-- Create/Edit Dialog -->
-    <Dialog 
-      v-model:visible="showDialog" 
-      :header="editingEvent ? 'Eintrag bearbeiten' : 'Neuer Eintrag'" 
-      :modal="true"
-      :style="{ width: '50vw' }"
-      :breakpoints="{ '960px': '75vw', '640px': '90vw' }"
-    >
-      <div class="event-form">
-        <div class="field">
-          <label for="event-type">Typ *</label>
-          <Select
-            id="event-type"
-            v-model="eventForm.type"
-            :options="eventsStore.eventTypeOptions"
-            optionLabel="label"
-            optionValue="value"
-            placeholder="Ereignistyp auswählen"
-            :invalid="!!errors.type"
-            :loading="eventsStore.loading"
-          />
-          <small v-if="errors.type" class="p-error">{{ errors.type }}</small>
-        </div>
+    <Message v-if="eventsStore.error" severity="error" :closable="false">{{ eventsStore.error }}</Message>
 
-        <div class="field">
-          <label for="event-date">Datum *</label>
-          <Calendar 
-            id="event-date"
-            v-model="eventForm.datetime"
-            date-format="yy-mm-dd"
-            :show-icon="true"
-            :max-date="new Date()"
-            :invalid="!!errors.datetime"
-            update-model-type="replace"
-          />
-          <small v-if="errors.datetime" class="p-error">{{ errors.datetime }}</small>
-        </div>
-
-        <div class="field">
-          <label for="event-title">Bezeichnung</label>
-          <InputText
-            id="event-title"
-            v-model="eventForm.title"
-            maxlength="200"
-            placeholder="z. B. Oberfeuerwehrmann, Gerätewart"
-          />
-        </div>
-
-        <div class="field">
-          <label for="event-end-date">Bis</label>
-          <Calendar
-            id="event-end-date"
-            v-model="eventForm.end_date"
-            date-format="yy-mm-dd"
-            :show-icon="true"
-            :show-button-bar="true"
-            :min-date="eventForm.datetime ?? undefined"
-            :invalid="!!errors.end_date"
-            update-model-type="replace"
-          />
-          <small class="field-hint">Nur für Zeiträume wie Dienstgrad oder Funktion; leer lassen, wenn es noch gilt.</small>
-          <small v-if="errors.end_date" class="p-error">{{ errors.end_date }}</small>
-        </div>
-
-        <div class="field">
-          <label for="event-notes">Bemerkungen</label>
-          <Textarea 
-            id="event-notes"
-            v-model="eventForm.notes"
-            rows="4"
-            placeholder="Optionale Bemerkungen zum Ereignis"
-          />
-        </div>
-      </div>
-
-      <template #footer>
-        <Button 
-          label="Abbrechen" 
-          icon="pi pi-times" 
-          @click="closeDialog"
-          severity="secondary"
-          :disabled="saving"
-        />
-        <Button 
-          :label="editingEvent ? 'Speichern' : 'Erstellen'" 
-          icon="pi pi-check" 
-          @click="saveEvent"
-          :loading="saving"
-        />
-      </template>
-    </Dialog>
-
-    <!-- Events List -->
-    <div v-if="eventsStore.loading" class="loading-container">
+    <div v-if="eventsStore.loading && !sortedEvents.length" class="loading-container">
       <ProgressSpinner />
     </div>
 
     <div v-else-if="!sortedEvents.length" class="empty-state">
       <i class="pi pi-calendar"></i>
       <p>Noch keine Einträge vorhanden</p>
-      <Button 
-        label="Ersten Eintrag erstellen" 
-        icon="pi pi-plus" 
-        @click="openCreateDialog"
-      />
+      <Button label="Ersten Eintrag erstellen" icon="pi pi-plus" @click="openCreate" />
     </div>
 
-    <!-- Events DataView -->
-    <DataView 
-      v-else 
-      :value="sortedEvents" 
-      class="events-dataview"
-      data-key="id"
-    >
-      <template #list="slotProps">
-        <div v-for="event in slotProps.items" :key="event.id" class="event-item">
-          <div class="event-content">
-            <div class="event-header">
-              <div class="event-date-badge">
-                <i class="pi pi-calendar"></i>
-                <span>{{ formatPeriod(event) }}</span>
-              </div>
-              <Tag 
-                :value="formatEventTypeLabel(event.event_type)" 
-                class="event-type-tag"
-              />
-            </div>
+    <ul v-else class="entries" aria-label="Einträge">
+      <li v-for="event in visibleEvents" :key="event.id" class="entry" :class="{ 'entry--parents': event.parent_visible }">
+        <div class="entry__header">
+          <span class="entry__date"><i class="pi pi-calendar" aria-hidden="true"></i>{{ formatDate(event.datetime) }}<template v-if="event.end_date"> – {{ formatDate(event.end_date) }}</template></span>
+          <Tag :value="formatEventTypeLabel(event.event_type)" severity="secondary" />
+          <Tag v-if="event.parent_visible" severity="danger" icon="pi pi-eye" value="Für Eltern sichtbar" />
+          <Tag v-if="event.synced_from" severity="info" icon="pi pi-sync" :value="`Abgeglichen mit ${event.synced_from}`" />
+        </div>
+        <p v-if="event.title" class="entry__title">{{ event.title }}</p>
+        <RouterLink v-if="event.service && event.service_label" class="entry__service" :to="{ name: 'service-attendance', params: { id: event.service } }">
+          <i class="pi pi-book" aria-hidden="true"></i>Dienst: {{ event.service_label }}
+        </RouterLink>
 
-            <p v-if="event.title" class="event-title">
-              {{ event.title }}
-              <Tag v-if="rankPeriods.current === event.id" value="aktueller Dienstgrad" severity="success" class="event-current" />
-            </p>
-            
-            <div v-if="event.notes" class="event-notes">
-              <p>{{ event.notes }}</p>
-            </div>
-            <div v-else-if="!event.title" class="event-notes-empty">
-              <i class="pi pi-info-circle"></i>
-              <span>Keine Bemerkungen</span>
-            </div>
+        <EntryText :entry="event" />
 
-            <EntryAuthor v-if="!event.synced_from" :name="event.created_by_name" :at="event.created_at" />
-
-            <div class="event-actions">
-              <span v-if="event.synced_from" class="event-synced" v-tooltip.top="`Änderungen hier werden auch in ${event.synced_from} eingetragen`">
-                <i class="pi pi-sync" aria-hidden="true"></i>
-                Abgeglichen mit {{ event.synced_from }}
-              </span>
-              <Button 
-                icon="pi pi-pencil" 
-                text
-                rounded
-                size="small"
-                severity="info"
-                @click="openEditDialog(event)"
-                v-tooltip.top="'Bearbeiten'"
-              />
-              <Button 
-                icon="pi pi-trash" 
-                text
-                rounded
-                size="small"
-                severity="danger"
-                @click="confirmDeleteEvent(event)"
-                v-tooltip.top="'Löschen'"
-              />
-            </div>
+        <div class="entry__footer">
+          <div class="entry__meta">
+            <EntryAuthor :name="event.created_by_name" :at="event.created_at" />
+            <small v-if="event.published_at" class="entry__published">Eltern informiert am {{ formatDateTime(event.published_at) }}</small>
+          </div>
+          <div class="entry__actions">
+            <Button
+              icon="pi pi-pencil"
+              text
+              rounded
+              severity="secondary"
+              :aria-label="`Eintrag vom ${formatDate(event.datetime)} bearbeiten`"
+              v-tooltip.top="'Bearbeiten'"
+              :loading="eventsStore.revealing === event.id"
+              @click="openEdit(event)"
+            />
+            <Button
+              icon="pi pi-trash"
+              text
+              rounded
+              severity="danger"
+              :aria-label="`Eintrag vom ${formatDate(event.datetime)} löschen`"
+              v-tooltip.top="'Löschen'"
+              @click="confirmDeleteEvent(event)"
+            />
           </div>
         </div>
-      </template>
-    </DataView>
+      </li>
+    </ul>
 
+    <EntryFormSheet
+      v-if="formOpen"
+      :member-id="memberId"
+      :member-name="memberName"
+      :entry="editingEvent"
+      :can-manage-parent-notes="canManageParentNotes"
+      @close="closeForm"
+      @saved="onSaved"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, onBeforeUnmount, computed } from 'vue'
 import { useToast } from 'primevue/usetoast'
 import { useConfirm } from 'primevue/useconfirm'
-import { useEventsStore } from '@/stores/events'
-import type { Event, EventType } from '@/types/api'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
-import Calendar from 'primevue/calendar'
-import Select from 'primevue/select'
-import Textarea from 'primevue/textarea'
-import InputText from 'primevue/inputtext'
-import DataView from 'primevue/dataview'
+import Message from 'primevue/message'
 import Tag from 'primevue/tag'
 import ProgressSpinner from 'primevue/progressspinner'
 import EntryAuthor from '@/components/common/EntryAuthor.vue'
-import { getApiErrorMessage } from '@/utils/apiError'
-import { toIsoDateLocal } from '@/utils/dateParsing'
+import SegmentedControl from '@/components/common/SegmentedControl.vue'
+import EntryText from '@/components/members/molecules/EntryText.vue'
+import EntryFormSheet from '@/components/members/organisms/EntryFormSheet.vue'
+import { useEventsStore } from '@/stores/events'
+import type { Event, EventType } from '@/types/events'
 
 interface Props {
   memberId: number
+  memberName?: string
+  /** From the member record: the parent-notes right in one of the member's departments (issue #58). */
+  canManageParentNotes?: boolean
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), { memberName: '', canManageParentNotes: false })
 const toast = useToast()
 const confirm = useConfirm()
 const eventsStore = useEventsStore()
 
-const saving = ref(false)
-const showDialog = ref(false)
+const formOpen = ref(false)
 const editingEvent = ref<Event | null>(null)
-
-const eventForm = ref({
-  type: null as number | null,
-  datetime: null as Date | null,
-  end_date: null as Date | null,
-  title: '',
-  notes: ''
-})
-
-const errors = ref({
-  type: '',
-  datetime: '',
-  end_date: ''
-})
+const filter = ref<'all' | 'parents'>('all')
+const filterOptions = [
+  { label: 'Alle', value: 'all' as const },
+  { label: 'Für Eltern', value: 'parents' as const },
+]
 
 const sortedEvents = computed(() => eventsStore.getEventsByMember(props.memberId))
+const visibleEvents = computed(() =>
+  filter.value === 'parents' ? sortedEvents.value.filter(e => e.parent_visible) : sortedEvents.value,
+)
 
 onMounted(() => {
-  loadEvents()
-  loadEventTypes()
+  void eventsStore.fetchEventsForMember(props.memberId).catch(() => undefined)
+  void eventsStore.fetchEventTypes().catch(() => undefined)
 })
 
-const loadEvents = async () => {
-  try {
-    await eventsStore.fetchEventsForMember(props.memberId)
-  } catch {
-    toast.add({
-      severity: 'error',
-      summary: 'Fehler',
-      detail: 'Einträge konnten nicht geladen werden',
-      life: 3000
-    })
-  }
-}
+// Revealed texts never outlive the view (like health notes).
+onBeforeUnmount(() => eventsStore.forgetText())
 
-const loadEventTypes = async () => {
-  try {
-    await eventsStore.fetchEventTypes()
-  } catch {
-    toast.add({
-      severity: 'error',
-      summary: 'Fehler',
-      detail: 'Ereignistypen konnten nicht geladen werden',
-      life: 3000
-    })
-  }
-}
-
-const openCreateDialog = () => {
+function openCreate() {
   editingEvent.value = null
-  eventForm.value = {
-    type: null,
-    datetime: new Date(),
-    end_date: null,
-    title: '',
-    notes: ''
-  }
-  errors.value = { type: '', datetime: '', end_date: '' }
-  showDialog.value = true
+  formOpen.value = true
 }
 
-const openEditDialog = (event: Event) => {
+async function openEdit(event: Event) {
+  // The text of an entry shown to parents is loaded first: fresh confirmation, logged.
+  if (event.concealed && event.has_text && eventsStore.revealedTexts[event.id] === undefined) {
+    if (!(await eventsStore.revealText(event.id))) return
+  }
   editingEvent.value = event
-  eventForm.value = {
-    type: event.type,
-    datetime: new Date(event.datetime),
-    end_date: event.end_date ? new Date(event.end_date) : null,
-    title: event.title || '',
-    notes: event.notes || ''
-  }
-  errors.value = { type: '', datetime: '', end_date: '' }
-  showDialog.value = true
+  formOpen.value = true
 }
 
-const closeDialog = () => {
-  showDialog.value = false
+function closeForm() {
+  formOpen.value = false
   editingEvent.value = null
-  eventForm.value = { type: null, datetime: null, end_date: null, title: '', notes: '' }
-  errors.value = { type: '', datetime: '', end_date: '' }
 }
 
-const validateForm = (): boolean => {
-  errors.value = { type: '', datetime: '', end_date: '' }
-  let isValid = true
-
-  if (!eventForm.value.type) {
-    errors.value.type = 'Typ ist erforderlich'
-    isValid = false
-  }
-
-  if (!eventForm.value.datetime) {
-    errors.value.datetime = 'Datum ist erforderlich'
-    isValid = false
-  }
-
-  const { datetime, end_date } = eventForm.value
-  if (datetime && end_date && end_date < datetime) {
-    errors.value.end_date = '„Bis“ darf nicht vor dem Beginn liegen'
-    isValid = false
-  }
-
-  return isValid
+function onSaved(event: Event) {
+  const announced = event.parent_visible && !editingEvent.value?.published_at
+  closeForm()
+  toast.add({
+    severity: 'success',
+    summary: 'Gespeichert',
+    detail: announced ? 'Eintrag gespeichert, Eltern werden benachrichtigt' : 'Eintrag gespeichert',
+    life: 3000,
+  })
 }
 
-const saveEvent = async () => {
-  if (!validateForm()) {
-    return
-  }
-
-  saving.value = true
-
-  try {
-    const datetimeStr = toIsoDateLocal(eventForm.value.datetime!)
-    if (!datetimeStr) {
-      throw new Error('Invalid date')
-    }
-
-    const data = {
-      member: props.memberId,
-      type: eventForm.value.type!,
-      datetime: datetimeStr,
-      end_date: eventForm.value.end_date ? toIsoDateLocal(eventForm.value.end_date) : null,
-      title: eventForm.value.title.trim(),
-      notes: eventForm.value.notes
-    }
-
-    if (editingEvent.value) {
-      await eventsStore.updateEvent(editingEvent.value.id, data)
-      toast.add({
-        severity: 'success',
-        summary: 'Erfolg',
-        detail: 'Eintrag wurde aktualisiert',
-        life: 3000
-      })
-    } else {
-      await eventsStore.createEvent(data)
-      toast.add({
-        severity: 'success',
-        summary: 'Erfolg',
-        detail: 'Eintrag wurde erstellt',
-        life: 3000
-      })
-    }
-
-    closeDialog()
-  } catch (error) {
-    toast.add({
-      severity: 'error',
-      summary: 'Fehler',
-      detail: getApiErrorMessage(error, 'Fehler beim Speichern'),
-      life: 3000
-    })
-  } finally {
-    saving.value = false
-  }
-}
-
-const confirmDeleteEvent = (event: Event) => {
+function confirmDeleteEvent(event: Event) {
   confirm.require({
-    message: `Möchten Sie diesen Eintrag wirklich löschen?`,
+    message: event.parent_visible
+      ? 'Der Eintrag verschwindet auch aus dem Elternportal. Wirklich löschen?'
+      : 'Möchten Sie diesen Eintrag wirklich löschen?',
     header: 'Eintrag löschen',
     icon: 'pi pi-exclamation-triangle',
     acceptLabel: 'Ja, löschen',
     rejectLabel: 'Abbrechen',
     acceptClass: 'p-button-danger',
-    accept: () => deleteEvent(event.id)
+    accept: () => deleteEvent(event.id),
   })
 }
 
-const deleteEvent = async (id: number) => {
+async function deleteEvent(id: number) {
   try {
     await eventsStore.deleteEvent(id)
-    toast.add({
-      severity: 'success',
-      summary: 'Erfolg',
-      detail: 'Eintrag wurde gelöscht',
-      life: 3000
-    })
+    toast.add({ severity: 'success', summary: 'Gelöscht', detail: 'Eintrag wurde gelöscht', life: 3000 })
   } catch {
-    toast.add({
-      severity: 'error',
-      summary: 'Fehler',
-      detail: 'Eintrag konnte nicht gelöscht werden',
-      life: 3000
-    })
+    toast.add({ severity: 'error', summary: 'Fehler', detail: 'Eintrag konnte nicht gelöscht werden', life: 3000 })
   }
 }
 
-const formatDate = (dateString: string): string => {
-  return new Date(dateString).toLocaleDateString('de-DE', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit'
-  })
+function formatDate(dateString: string): string {
+  return new Date(dateString).toLocaleDateString('de-DE', { year: 'numeric', month: '2-digit', day: '2-digit' })
 }
 
-/**
- * Ranks replace each other, but MPF rarely closes the old one: an open rank ends when the next rank starts.
- * Map of event id → derived end date (ISO), and the id of the current rank.
- */
-const rankPeriods = computed(() => {
-  const ranks = sortedEvents.value
-    .filter((e) => e.event_type?.name === 'Dienstgrad')
-    .sort((a, b) => a.datetime.localeCompare(b.datetime))
-  const ends = new Map<number, string>()
-  ranks.forEach((rank, i) => {
-    const next = ranks[i + 1]
-    if (!rank.end_date && next) ends.set(rank.id, next.datetime)
-  })
-  const last = ranks[ranks.length - 1]
-  return { ends, current: last && !last.end_date ? last.id : null }
-})
-
-/** Single date, or a period such as „05.01.2007 – 05.01.2010“ / „seit 22.04.2022“ for titled entries. */
-const formatPeriod = (event: Event): string => {
-  const start = formatDate(event.datetime)
-  const end = event.end_date ?? rankPeriods.value.ends.get(event.id)
-  if (end) return `${start} – ${formatDate(end)}`
-  return event.title ? `seit ${start}` : start
+function formatDateTime(value: string): string {
+  return new Date(value).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
 }
 
-const formatEventTypeLabel =(eventType: EventType | null): string => {
-  if (!eventType) return 'Unbekannt'
+function formatEventTypeLabel(eventType?: EventType | null): string {
+  if (!eventType) return 'Unbekannter Typ'
   return eventType.department === null ? `${eventType.name} (Global)` : eventType.name
 }
 </script>
 
 <style scoped>
-.events-manager {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-}
-
-.section-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1rem;
-}
-
-.section-header h3 {
-  margin: 0;
-  font-size: 1.25rem;
-  font-weight: 600;
-}
-
-.event-form {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-  padding: 1rem 0;
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.field label {
-  font-weight: 500;
-}
-
-.p-error {
-  color: var(--red-500);
-  font-size: 0.875rem;
-}
-
-.loading-container {
-  display: flex;
-  justify-content: center;
-  padding: 3rem;
-}
-
+.entry__title { margin: 0; font-weight: 600; }
+.events-manager { display: flex; flex-direction: column; gap: 1rem; }
+.section-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; }
+.loading-container { display: flex; justify-content: center; padding: 3rem; }
 .empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1rem;
-  padding: 3rem;
-  text-align: center;
-  border: 2px dashed var(--surface-border);
-  border-radius: var(--border-radius);
-  background: var(--surface-50);
+  display: flex; flex-direction: column; align-items: center; gap: 1rem; padding: 3rem; text-align: center;
+  border: 2px dashed var(--p-content-border-color); border-radius: var(--p-border-radius-md, 8px);
 }
-
-.empty-state i {
-  font-size: 3rem;
-  color: var(--text-color-secondary);
+.empty-state i { font-size: 3rem; color: var(--p-text-muted-color); }
+.empty-state p { margin: 0; color: var(--p-text-muted-color); }
+.entries { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.75rem; }
+.entry {
+  display: flex; flex-direction: column; gap: 0.75rem; padding: 1rem;
+  border: 1px solid var(--p-content-border-color); border-radius: var(--p-border-radius-lg, 12px);
+  background: var(--p-content-background);
 }
+.entry--parents { border-color: color-mix(in srgb, var(--p-red-500), transparent 60%); }
+.entry__header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.entry__date { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 600; font-size: 0.9rem; }
+.entry__service { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2rem; font-size: 0.875rem; font-weight: 600; }
+.entry__footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; padding-top: 0.5rem; border-top: 1px solid var(--p-content-border-color); }
+.entry__meta { display: flex; flex-direction: column; gap: 0.15rem; }
+.entry__published { color: var(--p-text-muted-color); font-size: 0.8rem; }
+.entry__actions { display: flex; gap: 0.25rem; }
+.entry__actions :deep(.p-button) { min-width: 44px; min-height: 44px; }
 
-.empty-state p {
-  margin: 0;
-  color: var(--text-color-secondary);
-}
-
-/* Events DataView */
-.events-dataview {
-  background: transparent;
-}
-
-.events-dataview :deep(.p-dataview-content) {
-  background: transparent;
-}
-
-.event-item {
-  padding: 1rem;
-  margin-bottom: 1rem;
-  border-left: 4px solid var(--primary-color);
-  border-radius: var(--border-radius);
-  background: var(--surface-card);
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
-  transition: transform 0.2s, box-shadow 0.2s;
-}
-
-
-
-.event-content {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.event-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-}
-
-.event-date-badge {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 0.75rem;
-  background: var(--surface-100);
-  border-radius: var(--border-radius);
-  font-weight: 500;
-  font-size: 0.875rem;
-}
-
-.event-date-badge i {
-  color: var(--primary-color);
-}
-
-.event-type-tag {
-  font-size: 0.875rem;
-}
-
-.event-notes {
-  padding: 0.75rem;
-  background: var(--surface-50);
-  border-radius: var(--border-radius);
-  line-height: 1.6;
-  word-break: break-word;
-  white-space: pre-wrap;
-}
-
-.event-notes p {
-  margin: 0;
-  color: var(--text-color);
-}
-
-.event-notes-empty {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.75rem;
-  color: var(--text-color-secondary);
-  font-style: italic;
-  font-size: 0.875rem;
-}
-
-.event-title {
-  margin: 0;
-  font-size: var(--jf-text-md);
-  font-weight: var(--jf-weight-semibold);
-  color: var(--jf-color-text);
-}
-
-.event-current {
-  margin-left: 0.5rem;
-  font-size: var(--jf-text-xs);
-  vertical-align: middle;
-}
-
-.event-synced {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  margin-right: auto;
-  color: var(--jf-color-text-muted);
-  font-size: var(--jf-text-sm);
-}
-
-.field-hint {
-  color: var(--jf-color-text-muted);
-}
-
-.event-actions {
-  display: flex;
-  gap: 0.5rem;
-  justify-content: flex-end;
-  padding-top: 0.5rem;
-  border-top: 1px solid var(--surface-border);
-}
-
-.event-actions :deep(button) {
-  position: relative !important;
-  flex-shrink: 0;
-}
-
-@media (max-width: 768px) {
-  .section-header {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 1rem;
-  }
-
-  .event-header {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .event-date-badge {
-    max-width: 200px;
-  }
+@media (max-width: 640px) {
+  .section-header { flex-direction: column; align-items: stretch; }
 }
 </style>

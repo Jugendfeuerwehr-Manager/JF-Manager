@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppPage from '@/components/layout/AppPage.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useQualificationsStore } from '@/stores/qualifications'
@@ -54,9 +55,10 @@ function handleFormCancel() {
 </script>
 
 <template>
-  <div class="qualification-create">
+  <AppPage class="qualification-create">
     <OverviewHeader
-      eyebrow="Qualifikationen"
+      back-to="/qualifications"
+      back-label="Qualifikationen"
       :title="renewId ? 'Qualifikation verlängern' : 'Neue Qualifikation'"
       :subtitle="renewFrom ? `${renewFrom.type_name} · ${renewFrom.person_name} · bisher gültig bis ${formatDate(renewFrom.date_expires)}` : undefined"
     />
@@ -75,9 +77,8 @@ function handleFormCancel() {
       @success="handleFormSuccess"
       @cancel="handleFormCancel"
     />
-  </div>
+  </AppPage>
 </template>
 
 <style scoped>
-.qualification-create { display: flex; flex-direction: column; gap: var(--jf-space-2); }
 </style>

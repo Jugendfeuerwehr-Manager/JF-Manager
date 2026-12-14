@@ -45,6 +45,7 @@ class StockCountViewSet(
     mixins.ListModelMixin,
     mixins.RetrieveModelMixin,
     mixins.CreateModelMixin,
+    mixins.DestroyModelMixin,
     viewsets.GenericViewSet,
 ):
     """Stocktaking (Inventur): count by place or by article, review and book.
@@ -86,6 +87,7 @@ class StockCountViewSet(
         body.update(progress.overview(count, can_book=can_book))
         body["can_count"] = rights.may_count(request.user, count)
         body["can_book"] = can_book
+        body["can_delete"] = rights.may_delete(request.user, count) and count.status != StockCount.Status.BOOKED
         body["single_location"] = len(body["areas"]) == 1
         return Response(body)
 
@@ -106,6 +108,14 @@ class StockCountViewSet(
                 by=request.user,
             )
         return Response(StockCountSerializer(count).data, status=status.HTTP_201_CREATED)
+
+    def destroy(self, request, *args, **kwargs):
+        count = self.get_object()
+        if not rights.may_delete(request.user, count):
+            raise PermissionDenied("Nur Administratoren können eine Inventur löschen.")
+        with domain_errors():
+            booking.delete(count)
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
     # ------------------------------------------------------------ reading
     @action(detail=True, methods=["get"])

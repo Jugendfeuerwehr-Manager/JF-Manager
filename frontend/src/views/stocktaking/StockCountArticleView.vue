@@ -235,7 +235,7 @@ onMounted(load)
   min-height: var(--jf-touch-target);
   padding: 0 var(--jf-space-1-5);
   border-radius: 999px;
-  border: 1px solid var(--p-surface-300);
+  border: 1px solid var(--jf-color-border);
   background: var(--jf-color-card);
   color: var(--jf-color-text);
   white-space: nowrap;
@@ -244,12 +244,12 @@ onMounted(load)
   gap: var(--jf-space-1);
   cursor: pointer;
 }
-.chip--on { border: 2px solid var(--jf-color-primary); background: var(--p-primary-50); color: var(--p-primary-800); }
+.chip--on { border: 2px solid var(--jf-color-primary); background: var(--jf-color-selected); color: var(--jf-color-selected-text); }
 .chip__count {
   font-size: var(--jf-text-xs);
   border-radius: 999px;
   padding: 1px 7px;
-  background: var(--p-surface-100);
+  background: var(--p-content-hover-background);
 }
 .chip--on .chip__count { background: var(--jf-color-primary); color: var(--jf-color-on-primary); }
 .chip--add { border-style: dashed; padding-right: var(--jf-space-1); }

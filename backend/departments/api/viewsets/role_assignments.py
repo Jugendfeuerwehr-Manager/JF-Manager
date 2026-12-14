@@ -10,6 +10,7 @@ from rest_framework.exceptions import APIException, PermissionDenied
 from rest_framework.response import Response
 
 from departments.assignment_sources import capture_untracked_local, project_sources
+from departments.delegation import permission_names
 from departments.models import RoleGrant, RoleTemplate
 from departments.role_assignments import (
     assignable_departments,
@@ -17,6 +18,13 @@ from departments.role_assignments import (
     can_assign_template,
     explain_roles,
     is_role_administrator,
+)
+from departments.services.individual_permissions import (
+    authorize as authorize_individual,
+)
+from departments.services.individual_permissions import (
+    current_individual_permissions,
+    set_individual_permissions,
 )
 from users.mfa_policy import privileged_account
 from users.step_up import StepUpForWrites
@@ -35,6 +43,17 @@ class AssignmentInput(serializers.Serializer):
     def to_internal_value(self, data):
         if set(data) - set(self.fields):
             raise serializers.ValidationError({"fields": "Nicht unterstützte Zuweisungsfelder."})
+        return super().to_internal_value(data)
+
+
+class IndividualInput(serializers.Serializer):
+    user_id = serializers.IntegerField(min_value=1)
+    department_id = serializers.IntegerField(min_value=1, allow_null=True)
+    permissions = serializers.ListField(child=serializers.CharField(max_length=255), allow_empty=True, max_length=600)
+
+    def to_internal_value(self, data):
+        if set(data) - set(self.fields):
+            raise serializers.ValidationError({"fields": "Nicht unterstützte Felder."})
         return super().to_internal_value(data)
 
 
@@ -67,6 +86,7 @@ class RoleAssignmentViewSet(viewsets.ViewSet):
                         "description": template.description,
                         "scope": template.scope,
                         "department_ids": allowed,
+                        "permissions": permission_names(template.group),
                     }
                 )
         people = (
@@ -84,6 +104,7 @@ class RoleAssignmentViewSet(viewsets.ViewSet):
                 ],
                 "departments": [{"id": d.pk, "name": d.name} for d in departments],
                 "organization_allowed": admin,
+                "individual_allowed": admin,
                 "roles": templates,
             }
         )
@@ -110,6 +131,27 @@ class RoleAssignmentViewSet(viewsets.ViewSet):
                 )
             }
         )
+
+    @action(detail=False, methods=["get", "post"])
+    def individual(self, request):
+        """Individual permissions of a person: read with ?user=, replace one area with POST."""
+        if request.method == "GET":
+            try:
+                pk = int(request.query_params.get("user", ""))
+            except ValueError as exc:
+                raise serializers.ValidationError({"user": "Ungültige Person."}) from exc
+            target = get_object_or_404(User, pk=pk)
+            if target.pk != request.user.pk and not is_role_administrator(request.user):
+                raise PermissionDenied("Einzelrechte sehen nur Rollenadministratoren.")
+            return Response(current_individual_permissions(target))
+        serializer = IndividualInput(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        target = get_object_or_404(User, pk=data["user_id"])
+        # Reload the actor, avoiding permission caches from middleware/tests.
+        actor = User.objects.get(pk=request.user.pk)
+        authorize_individual(actor, target)
+        return Response(set_individual_permissions(actor, target, data["department_id"], data["permissions"]))
 
     def _prepare(self, request, *, lock=False):
         serializer = AssignmentInput(data=request.data)

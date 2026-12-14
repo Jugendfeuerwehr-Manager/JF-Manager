@@ -202,6 +202,25 @@ jobs:
           path: frontend/coverage/
           retention-days: 14
 
+  ops-postgres:
+    # Issue #49: jfctl doctor against a real SQL_ASCII PostgreSQL cluster, as
+    # Debian creates it in an LXC without locale (native installation).
+    name: jfctl gegen echtes PostgreSQL
+    runs-on: ubuntu-latest
+    container: debian:trixie-slim
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install PostgreSQL and bats
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends bats jq util-linux postgresql
+
+      - name: Database character set switch
+        run: JF_PG_INTEGRATION=1 bats ops/tests/integration
+
   ops:
     name: Operations Tooling
     runs-on: ubuntu-latest

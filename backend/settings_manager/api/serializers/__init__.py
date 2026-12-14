@@ -336,18 +336,23 @@ class OIDCGroupMappingSerializer(RoleMappingValidation, serializers.ModelSeriali
 
 
 class PrivacySettingsSerializer(serializers.Serializer):
-    """DSGVO settings category: retention periods. The legal texts have their own
-    endpoints (privacy app)."""
+    """DSGVO settings category: retention periods and encryption of entry texts. The legal
+    texts have their own endpoints (privacy app)."""
 
     def get_fields(self):
         from privacy.retention_settings import MAXIMUM_DAYS, RETENTIONS
 
-        return {
+        fields = {
             retention.name: serializers.IntegerField(
                 required=False, min_value=retention.minimum, max_value=MAXIMUM_DAYS, help_text=retention.help_text
             )
             for retention in RETENTIONS
         }
+        fields["encrypt_entry_notes"] = serializers.BooleanField(
+            required=False,
+            help_text="Einträge für Eltern sind immer verschlüsselt; der Schalter betrifft interne Einträge.",
+        )
+        return fields
 
 
 class AllSettingsSerializer(serializers.Serializer):

@@ -13,13 +13,21 @@ Inventurhelfer sehen bei einer Blindzählung das Soll erst, wenn ein Lagerort od
 
 Im JF-Manager liegt Bestand immer an einem **Lagerort**, zum Beispiel „Kleiderkammer“ oder „Schrank 2, Fach 3“. Gezählt wird deshalb immer pro Lagerort. Habt ihr nur einen Lagerort, wählt die Anwendung ihn automatisch und es gibt keine Ortsauswahl. Fächer müssen nicht beschriftet sein.
 
+Eine Abteilung zählt ihr Material an diesen Lagerorten:
+
+- an **eigenen Lagerorten**,
+- an **zentralen Lagerorten** (ohne Abteilung, in der Liste mit „G“ markiert),
+- an Lagerorten, die eine andere Abteilung für sie **freigegeben** hat, zum Beispiel ein gemeinsames Gerätehaus. Wie das geht, steht unter [Lagerorte teilen](inventory.md#lagerorte-teilen).
+
+An zentralen und freigegebenen Lagerorten zählt jede Abteilung nur ihr eigenes Material. Material anderer Abteilungen erscheint in der Zählung nicht und bleibt beim Buchen unverändert. Zwei Abteilungen können denselben Lagerort also gleichzeitig zählen.
+
 **Persönliche Lagerorte** von Mitgliedern (ausgegebene Kleidung) werden nie gezählt. Was ein Mitglied hat, steht unter **Inventar → Ausgegeben** und im Mitgliederprofil.
 
 ## Inventur starten
 
 1. Öffne **Inventur** im Bereich Material und wähle **Inventur starten**.
 2. Gib einen Titel ein, z. B. „Herbstinventur Kleiderkammer“, und wähle die Abteilung.
-3. Zähle **alle Lagerorte** der Abteilung oder wähle einzelne aus. Untergeordnete Lagerorte zählen mit.
+3. Zähle **alle Lagerorte** der Abteilung (eigene, zentrale und freigegebene) oder wähle einzelne aus. Untergeordnete Lagerorte zählen mit.
 4. Lass **Blindzählung** eingeschaltet. Dann sieht beim Zählen niemand, wie viel laut System da sein müsste. Das verhindert, dass Zahlen unbewusst übernommen werden.
 5. **Starten**. Je Abteilung kann immer nur eine Inventur offen sein.
 
@@ -72,7 +80,7 @@ Fehlt noch etwas, lässt sich ein abgeschlossener Lagerort wieder öffnen, solan
 
 ### Scannen
 
-**Etikett oder Artikel scannen** öffnet die Kamera. Ein Lagerort-Etikett führt direkt zum Zählen dieses Ortes. Ein Artikelcode (Barcode, Inventarnummer) zählt eins dazu, oder du wählst **Scan, dann Menge**. Die Kamera funktioniert in Chrome und Edge. In Safari, also auf dem iPhone, tippst du den Code ein oder nutzt einen Handscanner.
+**Etikett oder Artikel scannen** öffnet die Kamera. Ein Lagerort-Etikett führt direkt zum Zählen dieses Ortes. Ein Artikelcode (Barcode, Inventarnummer) zählt eins dazu, oder du wählst **Scan, dann Menge**. Die Kamera funktioniert in allen aktuellen Browsern, auch in Safari auf iPhone und iPad. Ohne Kamera tippst du den Code ein oder nutzt einen Handscanner.
 
 Etiketten mit QR-Code und Zähllisten für Papier druckst du unter **Drucken** in der Inventur.
 
@@ -81,6 +89,8 @@ Etiketten mit QR-Code und Zähllisten für Papier druckst du unter **Drucken** i
 *Ein Etikett ans Regal kleben genügt; Fächer müssen nicht einzeln beschriftet sein.*
 
 ## Am PC zählen (Zählplatz)
+
+Am PC (großer Bildschirm mit Maus) öffnet die Inventur-Übersicht den Zählplatz direkt über **Zählplatz öffnen**; auf Smartphone und Tablet führt sie in die Zählung nach Lagerort oder Artikel. Du musst die Ansicht nicht selbst wählen.
 
 Der **Zählplatz** eignet sich, wenn jemand vorliest und eine zweite Person tippt, oder für Papierlisten, die nachträglich eingegeben werden.
 
@@ -123,3 +133,5 @@ Diese Schritte erledigt die Inventarverwaltung unter **Prüfen & buchen**.
 Beim Buchen entstehen echte Buchungen (Aussonderung, Ausgabe, Umlagerung) und für den Rest die Buchungsart **Inventurkorrektur**. Danach entspricht der Bestand dem Gezählten, und die Inventur ist abgeschlossen und nur noch lesbar. Alle Buchungen stehen mit Verweis auf die Inventur im Verlauf und lassen sich wie jede Buchung mit einer [Gegenbuchung](inventory.md#eine-fehlerhafte-buchung-korrigieren) korrigieren.
 
 **Inventur abbrechen** beendet eine Inventur ohne Buchung. Die Zählungen bleiben lesbar, am Bestand ändert sich nichts.
+
+**Inventur löschen** (unter **Leitung** in der Übersicht) entfernt eine nicht gebuchte Inventur samt ihrer Zählungen, etwa wenn sie versehentlich oder zum Ausprobieren angelegt wurde. Das dürfen nur Administratoren (Recht „Inventur löschen“); der Bestand ändert sich nicht. Gebuchte Inventuren bleiben als Nachweis ihrer Korrekturen erhalten.

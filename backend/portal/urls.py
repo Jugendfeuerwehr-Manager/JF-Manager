@@ -5,6 +5,7 @@ from notifications.inbox_views import PortalNotificationReadView, PortalNotifica
 
 from .account_link_views import AccountLinkViewSet
 from .consent_views import PortalConsentsView
+from .parent_note_views import PortalParentNotesView
 from .views import (
     BulkInviteView,
     ChangeRequestDecideView,
@@ -42,6 +43,7 @@ urlpatterns = [
     path("reviews/<int:pk>/decide/", ChangeRequestDecideView.as_view(), name="portal-review-decide"),
     path("people/<int:member_id>/", PortalPersonView.as_view(), name="portal-person"),
     path("consents/", PortalConsentsView.as_view(), name="portal-consents"),
+    path("feedback/", PortalParentNotesView.as_view(), name="portal-feedback"),
     path("policies/", PortalPolicyView.as_view(), name="portal-policies"),
     path("policies/org/", PortalPolicyUpdateView.as_view(), name="portal-policy-org"),
     path("policies/<int:department_id>/", PortalPolicyUpdateView.as_view(), name="portal-policy-department"),

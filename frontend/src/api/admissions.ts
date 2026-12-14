@@ -12,6 +12,7 @@ import type {
   AdmissionTextBlock,
   AdmissionTextBlockPage,
   AdmissionVoucher,
+  ApplicationDeletionImpact,
   ApplicationDetail,
   ApplicationExport,
   ApplicationListItem,
@@ -19,13 +20,16 @@ import type {
   ApplicationVerification,
   BuilderReferences,
   CommitteeMeeting,
+  CommitteeMeetingInput,
   CreatedVoucher,
   DecisionInput,
+  MeetingDeletionImpact,
   ParentSuggestion,
   PublicAdmissionForm,
   PublicSealCheck,
   PublicSubmitResult,
   TakeOverInput,
+  TextBlockDeletionImpact,
   VoucherCreate
 } from '@/types/admissions'
 
@@ -49,7 +53,9 @@ export const admissionTextBlocksApi = {
     apiClient.post<AdmissionTextBlock>('/admissions/text-blocks/', data),
   update: (id: number, data: Partial<Pick<AdmissionTextBlock, 'title' | 'body'>>) =>
     apiClient.patch<AdmissionTextBlock>(`/admissions/text-blocks/${id}/`, data),
-  remove: (id: number) => apiClient.delete(`/admissions/text-blocks/${id}/`)
+  remove: (id: number) => apiClient.delete(`/admissions/text-blocks/${id}/`),
+  deletionImpact: (id: number) =>
+    apiClient.get<TextBlockDeletionImpact>(`/admissions/text-blocks/${id}/deletion-impact/`)
 }
 
 export const admissionVouchersApi = {
@@ -70,14 +76,20 @@ export const applicationsApi = {
     apiClient.post<ApplicationDetail>(`/admissions/applications/${id}/decide/`, data),
   takeOver: (id: number, data: TakeOverInput) =>
     apiClient.post<{ member: number }>(`/admissions/applications/${id}/take-over/`, data),
-  exportSealed: (id: number) => apiClient.get<ApplicationExport>(`/admissions/applications/${id}/export/`)
+  exportSealed: (id: number) => apiClient.get<ApplicationExport>(`/admissions/applications/${id}/export/`),
+  remove: (id: number) => apiClient.delete(`/admissions/applications/${id}/`),
+  deletionImpact: (id: number) =>
+    apiClient.get<ApplicationDeletionImpact>(`/admissions/applications/${id}/deletion-impact/`)
 }
 
 export const meetingsApi = {
   list: (params?: { department?: number; limit?: number }) =>
     apiClient.get<PaginatedResponse<CommitteeMeeting>>('/admissions/meetings/', { params }),
-  create: (data: Pick<CommitteeMeeting, 'department' | 'body' | 'date' | 'protocol_ref' | 'note'>) =>
-    apiClient.post<CommitteeMeeting>('/admissions/meetings/', data),
+  create: (data: CommitteeMeetingInput) => apiClient.post<CommitteeMeeting>('/admissions/meetings/', data),
+  update: (id: number, data: Partial<CommitteeMeetingInput>) =>
+    apiClient.patch<CommitteeMeeting>(`/admissions/meetings/${id}/`, data),
+  remove: (id: number) => apiClient.delete(`/admissions/meetings/${id}/`),
+  deletionImpact: (id: number) => apiClient.get<MeetingDeletionImpact>(`/admissions/meetings/${id}/deletion-impact/`),
   decide: (id: number, data: DecisionInput & { applications: number[] }) =>
     apiClient.post<{ decided: number[] }>(`/admissions/meetings/${id}/decide/`, data)
 }

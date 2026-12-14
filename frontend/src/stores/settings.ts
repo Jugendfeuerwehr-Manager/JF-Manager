@@ -147,7 +147,7 @@ export const useSettingsStore = defineStore('settings', () => {
         id: 'email-templates',
         title: 'E-Mail-Vorlagen',
         icon: 'pi pi-envelope',
-        description: 'E-Mail-Vorlagen bearbeiten'
+        description: 'Inhalt und Gestaltung der automatischen E-Mails anpassen'
       })
     }
     

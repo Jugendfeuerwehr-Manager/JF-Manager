@@ -120,9 +120,9 @@ onMounted(async () => {
 .tile { padding: var(--jf-space-1) var(--jf-space-1-5); display: flex; flex-direction: column; gap: 2px; }
 .tile strong { font-size: var(--jf-text-2xl); }
 .tile span { font-size: var(--jf-text-xs); color: var(--jf-color-text-muted); }
-.tile--ok { background: var(--jf-color-success-surface); border-color: var(--p-green-200); }
+.tile--ok { background: var(--jf-color-success-surface); border-color: color-mix(in srgb, var(--jf-color-success) 40%, transparent); }
 .tile--ok strong { color: var(--jf-color-success); }
-.tile--warn { background: var(--jf-color-warning-surface); border-color: var(--p-amber-200); }
+.tile--warn { background: var(--jf-color-warning-surface); border-color: color-mix(in srgb, var(--jf-color-warning) 40%, transparent); }
 .tile--warn strong { color: var(--jf-color-warning); }
 .deviation { padding: var(--jf-space-1-5); display: flex; flex-direction: column; gap: var(--jf-space-1); }
 .deviation__head { display: flex; align-items: center; gap: var(--jf-space-1); }

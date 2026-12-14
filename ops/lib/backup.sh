@@ -100,7 +100,7 @@ _backup_status() { # status snapshot message
 }
 
 # backup_create KIND REASON [--in-window]
-#   KIND: scheduled | manual | pre-update | pre-restore
+#   KIND: scheduled | manual | pre-update | pre-restore | pre-department-move | pre-encoding
 #   --in-window: services are already stopped by the caller and stay stopped.
 backup_create() {
     local kind=$1 reason=$2 in_window=${3:-} staging dump snap was_running=0 out
@@ -180,6 +180,7 @@ backup_retention() {
         --keep-monthly "$JF_BACKUP_KEEP_MONTHLY" >/dev/null &&
     restic forget --quiet --group-by host \
         --tag jf-manager,kind=pre-update --tag jf-manager,kind=pre-restore --tag jf-manager,kind=pre-department-move \
+        --tag jf-manager,kind=pre-encoding \
         --keep-within 30d --keep-last 2 >/dev/null &&
     restic prune --quiet >/dev/null
 }

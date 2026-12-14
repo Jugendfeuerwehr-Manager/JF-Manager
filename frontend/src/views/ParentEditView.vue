@@ -1,5 +1,15 @@
 <template>
-  <div class="parent-edit">
+  <AppPage class="parent-edit">
+    <OverviewHeader
+      :title="isEditMode ? 'Elternteil bearbeiten' : 'Elternteil anlegen'"
+      :subtitle="isEditMode && !loadState ? savedName : undefined"
+      back-to="/parents"
+      back-label="Eltern"
+    >
+      <template v-if="isDirty" #badge>
+        <StatusBadge severity="warning" icon="pi pi-pencil" label="Ungespeicherte Änderungen" />
+      </template>
+    </OverviewHeader>
     <StateView v-if="loadState === 'loading'" kind="loading" title="Elternteil wird geladen …" />
     <StateView
       v-else-if="loadState"
@@ -7,21 +17,9 @@
       :title="loadState === 'forbidden' ? 'Keine Berechtigung für diesen Kontakt' : 'Elternteil konnte nicht geladen werden'"
       :retry="loadState !== 'forbidden'"
       @retry="load"
-    >
-      <router-link to="/parents" class="text-link">Zur Elternliste</router-link>
-    </StateView>
+    />
 
     <template v-else>
-      <nav aria-label="Brotkrumen" class="breadcrumb">
-        <router-link to="/parents">Eltern</router-link>
-        <i class="pi pi-angle-right" aria-hidden="true"></i>
-        <span aria-current="page">{{ isEditMode ? `${savedName} bearbeiten` : 'Neu' }}</span>
-      </nav>
-
-      <header class="edit-head">
-        <h1>{{ isEditMode ? 'Elternteil bearbeiten' : 'Elternteil anlegen' }}</h1>
-        <StatusBadge v-if="isDirty" severity="warning" icon="pi pi-pencil" label="Ungespeicherte Änderungen" />
-      </header>
 
       <ParentPortalAccessCard v-if="isEditMode" :parent-id="parentId" />
 
@@ -161,10 +159,12 @@
         </div>
       </div>
     </template>
-  </div>
+  </AppPage>
 </template>
 
 <script setup lang="ts">
+import AppPage from '@/components/layout/AppPage.vue'
+import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { useToast } from 'primevue/usetoast'
@@ -363,47 +363,6 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
 </script>
 
 <style scoped>
-.parent-edit {
-  display: flex;
-  flex-direction: column;
-  gap: var(--jf-space-3);
-  max-width: 960px;
-  margin: 0 auto;
-}
-
-.breadcrumb {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--jf-space-1);
-  font-size: var(--jf-text-sm);
-  color: var(--jf-color-text-muted);
-}
-
-.breadcrumb a,
-.text-link {
-  color: var(--jf-color-primary);
-  font-weight: var(--jf-weight-semibold);
-  text-decoration: none;
-}
-
-.breadcrumb i {
-  font-size: 0.75rem;
-}
-
-.edit-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--jf-space-1-5);
-}
-
-.edit-head h1 {
-  margin: 0;
-  font-size: var(--jf-text-2xl);
-  line-height: var(--jf-leading-tight);
-}
-
 .edit-form {
   display: flex;
   flex-direction: column;

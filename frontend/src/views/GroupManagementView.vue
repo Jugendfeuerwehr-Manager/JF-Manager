@@ -1,5 +1,5 @@
 <template>
-  <div class="group-mgmt">
+  <AppPage class="group-mgmt">
     <OverviewHeader title="Gruppen" :subtitle="subtitle">
       <template #actions>
         <Button label="Gruppe anlegen" icon="pi pi-plus" :disabled="loadState !== null" @click="openCreateDialog" />
@@ -232,10 +232,11 @@
       </template>
     </Dialog>
 
-  </div>
+  </AppPage>
 </template>
 
 <script setup lang="ts">
+import AppPage from '@/components/layout/AppPage.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
@@ -467,24 +468,17 @@ onMounted(load)
 <style scoped>
 /* ─── Layout ──────────────────────────────────────────────────────────────── */
 .group-mgmt {
-  display: flex;
-  flex-direction: column;
   height: 100%;
   overflow: hidden;
 }
 
 /* ─── Toolbar ────────────────────────────────────────────────────────────── */
-.group-mgmt :deep(.overview-header) {
-  margin-bottom: 0;
-  padding-inline: var(--jf-space-3);
-}
 
 .board-toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--jf-space-1) var(--jf-space-2);
-  padding: 0 var(--jf-space-3) var(--jf-space-2);
 }
 
 .board-search {
@@ -497,17 +491,13 @@ onMounted(load)
   color: var(--jf-color-text-muted);
 }
 
-.group-mgmt > .state-view {
-  margin: 0 var(--jf-space-3);
-}
-
 /* ─── Board ──────────────────────────────────────────────────────────────── */
 .group-board {
   display: flex;
   flex-direction: row;
   align-items: flex-start;
-  gap: 1rem;
-  padding: 0 1.5rem 1.5rem;
+  gap: var(--jf-space-2);
+  padding-bottom: var(--jf-space-1);
   overflow-x: auto;
   overflow-y: hidden;
   flex: 1;
@@ -733,29 +723,15 @@ onMounted(load)
 
 /* ─── Responsive ─────────────────────────────────────────────────────────── */
 @media (max-width: 767px) {
-  .group-mgmt :deep(.overview-header) {
-    flex-wrap: wrap;
-    gap: var(--jf-space-1);
-    padding: 0 var(--jf-space-2);
-  }
-
-  .board-toolbar {
-    padding: 0 var(--jf-space-2) var(--jf-space-1-5);
-  }
-
   .board-search {
     flex: 1 1 100%;
-  }
-
-  .group-mgmt > .state-view {
-    margin: 0 var(--jf-space-2);
   }
 
   .group-board {
     flex-direction: column;
     overflow-x: hidden;
     overflow-y: auto;
-    padding: 0 1rem 1rem;
+    padding: 0;
   }
 
   .group-column {

@@ -56,7 +56,7 @@ def _common(field, subject):
 
 
 def member_data(member):
-    from members.models import EmailRecipient, Event, MemberListEntry
+    from members.models import EmailRecipient, Event, ExportAudit, MemberListEntry
     from orders.models import Order
     from participation.models import Registration
     from portal.models import ChangeLog
@@ -67,7 +67,13 @@ def member_data(member):
         "stammdaten": row(member),
         "abteilungen": [str(department) for department in member.departments.all()],
         "eltern": rows(member.parent_set.all()),
+        # Entries incl. those shown to parents, decrypted (issue #58), and who read or changed those.
         "verlauf": rows(Event.objects.filter(member=member)),
+        "zugriffe_elternrueckmeldungen": rows(
+            ExportAudit.objects.filter(
+                object_type="members.member", object_id=member.pk, action__startswith="parent_note_"
+            )
+        ),
         "anwesenheit": rows(Attendance.objects.filter(person=member).select_related("service")),
         "teilnahme": rows(Registration.objects.filter(member=member).select_related("session")),
         "qualifikationen": rows(Qualification.objects.filter(member=member).select_related("type")),

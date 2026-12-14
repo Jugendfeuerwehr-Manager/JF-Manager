@@ -17,6 +17,10 @@ const { store, toastAdd } = vi.hoisted(() => ({
       },
     ],
     storageLocations: [{ id: 3, name: 'Lager', full_path: 'Lager' }],
+    locations: [
+      { id: 3, name: 'Lager', full_path: 'Lager', is_member: false, parent: null },
+      { id: 9, name: 'Mia Beispiel', full_path: 'Mia Beispiel', is_member: true, parent: null },
+    ],
     batchReturn: vi.fn(),
   },
   toastAdd: vi.fn(),
@@ -55,7 +59,7 @@ describe('QuickReturnDialog (UX-05.1)', () => {
     store.batchReturn.mockResolvedValue({ transactions: [], returned_quantity: 3 })
   })
 
-  it('takes back part quantities of several articles in one booking', async () => {
+  it('takes back part quantities of several articles to where they were issued from', async () => {
     const wrapper = render()
     await wrapper.setProps({ modelValue: true })
     const submit = () => wrapper.findAll('button').find((b) => b.text() === 'Zurückgeben')!
@@ -71,8 +75,8 @@ describe('QuickReturnDialog (UX-05.1)', () => {
     expect(store.batchReturn).toHaveBeenCalledWith({
       member: 42,
       items: [
-        { item: 5, item_variant: null, quantity: 1, target: 3 },
-        { item: null, item_variant: 61, quantity: 2, target: 3 },
+        { item: 5, item_variant: null, quantity: 1 },
+        { item: null, item_variant: 61, quantity: 2 },
       ],
       note: '',
     })

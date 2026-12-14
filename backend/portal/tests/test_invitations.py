@@ -9,7 +9,7 @@ from django.contrib.auth.models import Group, Permission
 from django.core import mail
 from django.core.cache import cache
 from django.core.exceptions import ImproperlyConfigured
-from django.test import TestCase, override_settings
+from django.test import TestCase, TransactionTestCase, override_settings
 from django.utils import timezone
 from rest_framework.test import APIClient
 
@@ -271,3 +271,38 @@ class AcceptTests(InvitationTestBase):
     def test_rate_limit(self):
         codes = [self.accept(token=f"falsch{i}").status_code for i in range(6)]
         self.assertEqual(codes[-1], 429)
+
+
+@override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+class AcceptOutsideTestTransactionTests(TransactionTestCase):
+    """Without the test transaction from TestCase: in production a request has no
+    surrounding transaction, so accept() must open its own (bug report 3.4.1:
+    "select_for_update cannot be used outside of a transaction")."""
+
+    def setUp(self):
+        from portal.invitations import invite
+
+        staff = User.objects.create_user("leitung", password="x")
+        child = Member.objects.create(name="Mia", lastname="Beispiel")
+        self.parent = Parent.objects.create(name="Eva", lastname="Beispiel", email="eva@example.invalid")
+        self.parent.children.add(child)
+        invite(self.parent, staff)
+        self.token = token_from_mail(mail.outbox[0])
+
+    def test_accept_works_without_a_surrounding_transaction(self):
+        from portal.invitations import accept
+
+        user = accept(self.token, STRONG)
+        self.assertEqual(Invitation.objects.get().accepted_user, user)
+
+    def test_failed_accept_leaves_no_half_created_account(self):
+        from portal.invitations import accept
+
+        with (
+            mock.patch("portal.invitations._record_consents", side_effect=RuntimeError("boom")),
+            self.assertRaises(RuntimeError),
+        ):
+            accept(self.token, STRONG)
+        self.assertFalse(User.objects.filter(email="eva@example.invalid").exists())
+        self.assertFalse(AccountLink.objects.exists())
+        self.assertEqual(accept(self.token, STRONG).email, "eva@example.invalid")  # the link still works

@@ -3,7 +3,16 @@
 from django.contrib.auth import get_user_model
 from django.db import transaction
 
-from departments.models import RoleGrant, UserDepartmentRole
+from departments.models import PersonalPermissionSet, RoleGrant, UserDepartmentRole
+
+
+def personal_group_ids(user, department_id):
+    """The private group holding the person's individual department permissions."""
+    if department_id is None:
+        return set()
+    return set(
+        PersonalPermissionSet.objects.filter(user=user, department_id=department_id).values_list("group_id", flat=True)
+    )
 
 
 def effective_group_ids(user, department_id):
@@ -16,6 +25,8 @@ def effective_group_ids(user, department_id):
 
 def capture_untracked_local(user, department_id):
     known = set(RoleGrant.objects.filter(user=user, department_id=department_id).values_list("group_id", flat=True))
+    # Individual permissions are not a role and never become a role grant.
+    known |= personal_group_ids(user, department_id)
     for group_id in effective_group_ids(user, department_id) - known:
         RoleGrant.objects.get_or_create(
             user=user, department_id=department_id, group_id=group_id, source="local", source_key=""
@@ -24,6 +35,7 @@ def capture_untracked_local(user, department_id):
 
 def project_sources(user, department_id):
     ids = set(RoleGrant.objects.filter(user=user, department_id=department_id).values_list("group_id", flat=True))
+    ids |= personal_group_ids(user, department_id)
     if department_id is None:
         user.groups.set(ids)
     elif ids:

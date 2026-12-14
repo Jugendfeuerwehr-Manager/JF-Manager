@@ -1,17 +1,15 @@
 <template>
-  <div class="field-checkbox">
+  <div class="settings-check">
     <Checkbox
-      :id="fieldId"
+      :input-id="fieldId"
       v-model="internalValue"
       :binary="true"
       :disabled="disabled"
       @change="handleChange"
     />
-    <label :for="fieldId" class="ml-2">
-      {{ label }}
-    </label>
-    <div v-if="helpText" class="ml-4">
-      <small class="text-color-secondary">{{ helpText }}</small>
+    <div class="settings-check__text">
+      <label :for="fieldId">{{ label }}</label>
+      <small v-if="helpText" class="settings-check__help">{{ helpText }}</small>
     </div>
   </div>
 </template>
@@ -45,3 +43,29 @@ function handleChange() {
   emit('change', internalValue.value)
 }
 </script>
+
+<style scoped>
+.settings-check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--jf-space-1);
+  margin-bottom: var(--jf-space-2);
+}
+
+.settings-check__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.settings-check label {
+  font-size: var(--jf-text-sm);
+  font-weight: var(--jf-weight-semibold);
+}
+
+.settings-check__help {
+  font-size: var(--jf-text-xs);
+  color: var(--jf-color-text-muted);
+}
+</style>

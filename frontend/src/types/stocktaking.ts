@@ -61,6 +61,8 @@ export interface StockCountDetail extends StockCount {
   areas: StockCountArea[]
   can_count: boolean
   can_book: boolean
+  /** Administrators may delete a count that was never booked. */
+  can_delete: boolean
   single_location: boolean
 }
 

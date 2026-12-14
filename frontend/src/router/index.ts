@@ -118,6 +118,12 @@ const router = createRouter({
           meta: { requiresPerm: 'admissions.view_admissionform' }
         },
         {
+          path: 'aufnahme/textbausteine',
+          name: 'admission-text-blocks',
+          component: () => import('@/views/admissions/TextBlocksView.vue'),
+          meta: { requiresPerm: 'admissions.view_admissiontextblock' }
+        },
+        {
           path: 'aufnahme/formulare/:id(\\d+)',
           name: 'admission-form-builder',
           component: () => import('@/views/admissions/FormBuilderView.vue'),
@@ -157,7 +163,8 @@ const router = createRouter({
           path: 'groups',
           name: 'group-management',
           component: () => import('@/views/GroupManagementView.vue'),
-          meta: { requiresPerm: 'members.view_group' }
+          // A board of group columns: uses the full width of large screens.
+          meta: { requiresPerm: 'members.view_group', wide: true }
         },
         // Lists
         {
@@ -690,13 +697,16 @@ const router = createRouter({
           ],
         },
         {
+          // Users, roles and role templates in one place. Everyone sees their own
+          // rights here; the tabs and the backend decide what else is shown.
           path: 'users',
           name: 'admin-users',
-          component: () => import('@/components/admin/organisms/UserManagementView.vue'),
-          meta: { requiresPerm: 'users.view_customuser' }
+          component: () => import('@/views/UsersAndRightsView.vue'),
         },
         {
-          path: 'roles', name: 'roles', component: () => import('@/views/RoleAssignmentsView.vue'),
+          path: 'roles',
+          name: 'roles',
+          redirect: { path: '/users' }
         },
         {
           path: 'roles/mpf',
@@ -713,8 +723,7 @@ const router = createRouter({
         {
           path: 'role-templates',
           name: 'role-templates',
-          component: () => import('@/views/RoleTemplatesAdminView.vue'),
-          meta: { requiresPerm: 'departments.view_roletemplate' }
+          redirect: { path: '/users', query: { tab: 'templates' } }
         },
         {
           path: 'departments',
@@ -751,7 +760,9 @@ const router = createRouter({
         {
           path: 'training/library',
           name: 'training-library',
-          component: () => import('@/views/training/LibraryView.vue')
+          component: () => import('@/views/training/LibraryView.vue'),
+          // Block list next to the editor: uses the full width of large screens.
+          meta: { wide: true }
         },
         {
           path: 'training/sessions/:id/plan',
@@ -785,6 +796,7 @@ const router = createRouter({
         { path: '', name: 'portal-home', component: () => import('@/views/portal/PortalHomeView.vue') },
         { path: 'termine', name: 'portal-sessions', component: () => import('@/views/portal/PortalSessionsView.vue') },
         { path: 'termine/:id(\\d+)', name: 'portal-session', component: () => import('@/views/portal/PortalSessionDetailView.vue'), props: route => ({ id: Number(route.params.id) }) },
+        { path: 'rueckmeldungen', name: 'portal-feedback', component: () => import('@/views/portal/PortalFeedbackView.vue') },
         { path: 'daten', name: 'portal-data', component: () => import('@/views/portal/PortalDataView.vue') },
         { path: 'einwilligungen', name: 'portal-consents', component: () => import('@/views/portal/PortalConsentsView.vue') },
         { path: 'profil', name: 'portal-profile', component: () => import('@/views/portal/PortalProfileView.vue') }

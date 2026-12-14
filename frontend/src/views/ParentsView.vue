@@ -1,5 +1,5 @@
 <template>
-  <div class="parents-view">
+  <AppPage class="parents-view">
     <OverviewHeader title="Eltern" :subtitle="subtitle">
       <template #actions>
         <Button
@@ -129,10 +129,11 @@
     <router-link v-if="isMobile" to="/parents/create" class="create-fab">
       <i class="pi pi-plus" aria-hidden="true"></i>Anlegen
     </router-link>
-  </div>
+  </AppPage>
 </template>
 
 <script setup lang="ts">
+import AppPage from '@/components/layout/AppPage.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useConfirm } from 'primevue/useconfirm'
@@ -288,16 +289,7 @@ onMounted(fetchParents)
 
 <style scoped>
 .parents-view {
-  display: flex;
-  flex-direction: column;
-  gap: var(--jf-space-2);
-  max-width: 1400px;
-  margin: 0 auto;
   padding-bottom: var(--jf-space-6);
-}
-
-.parents-view :deep(.overview-header) {
-  margin-bottom: 0;
 }
 
 .filters-card :deep(.p-card-body) {
@@ -362,15 +354,6 @@ onMounted(fetchParents)
 }
 
 @media (max-width: 767px) {
-  .parents-view {
-    gap: var(--jf-space-1);
-  }
-
-  .parents-view :deep(.overview-header) {
-    flex-wrap: wrap;
-    gap: var(--jf-space-1);
-    padding: 0;
-  }
 
   .filters-card :deep(.p-card-body) {
     padding: var(--jf-space-1-5);

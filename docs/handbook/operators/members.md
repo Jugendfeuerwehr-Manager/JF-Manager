@@ -24,6 +24,14 @@ Der Reiter **Mitgliedschaft** zeigt Zugänge, Stufenwechsel und Abgänge mit Dat
 
 *Jeder Eintrag nennt Datum, Statuswechsel, Grund und die Person, die ihn erfasst hat.*
 
+### Einträge und Rückmeldungen für Eltern
+
+Der Reiter **Einträge** sammelt Notizen zu einem Mitglied, zum Beispiel Gespräche, Ehrungen oder Rückmeldungen aus Diensten. **Neuer Eintrag** öffnet das Formular; der Text ist formatierbar (keine Bilder). Einträge, die an einem Dienst geschrieben wurden, verlinken auf diesen Dienst.
+
+Mit dem Recht **Elternrückmeldungen** kannst du einen Eintrag **Für Eltern sichtbar** machen. Beim ersten Sichtbarmachen bekommen die Eltern eine Nachricht ohne Inhalt; sie lesen den Text im Portal. Spätere Änderungen sehen sie dort mit dem Hinweis „bearbeitet“, eine neue Nachricht gibt es nicht. Der Filter **Für Eltern** zeigt den Verlauf dieser Einträge, etwa für Kinder mit besonderem Förderbedarf.
+
+Texte für Eltern sind verschlüsselt und zunächst verborgen. **Einblenden** fragt wie bei Gesundheitsangaben nach Passwort und Code und wird protokolliert; **Ausblenden** verbirgt den Text wieder. Zum Bearbeiten blendet das Formular den Text automatisch ein. Löschen entfernt einen Eintrag auch aus dem Elternportal; dafür ist das Einzelrecht „Eintrag löschen“ nötig, das keine Standardrolle enthält. Ohne das Recht Elternrückmeldungen sind diese Einträge für dich nicht sichtbar.
+
 ### Austritt erfassen
 
 1. Öffne das Mitglied, tippe auf **⋮ Weitere Aktionen** und wähle **Austritt erfassen**.
@@ -59,7 +67,7 @@ In der Mitgliederübersicht helfen Suche und Filter beim Finden von Personen. Mi
 
 Unter **Gruppen** legst du organisatorische Gruppen an und ordnest Mitglieder zu, zum Beispiel nach Ausbildungsgruppe. Gruppen können auch bei der Auswahl von Empfängern oder Teilnehmern helfen.
 
-**Mitgliedergruppen** und **Berechtigungsgruppen** erfüllen unterschiedliche Aufgaben: Mitgliedergruppen organisieren Jugendliche; Berechtigungsgruppen in der Benutzerverwaltung bestimmen Zugriffsrechte für angemeldete Benutzer.
+**Mitgliedergruppen** und **Berechtigungsgruppen** erfüllen unterschiedliche Aufgaben: Mitgliedergruppen organisieren Jugendliche; Rollen und Einzelrechte unter **Benutzer & Rechte** bestimmen Zugriffsrechte für angemeldete Benutzer.
 
 ## Listen: Rückläufe und Teilnehmer im Blick
 

@@ -6,6 +6,7 @@ from datetime import timedelta
 from django.db.models import Q
 from django.utils import timezone
 
+from inventory.api.access import department_material_q
 from inventory.models import Item, Stock
 from stocktaking.models import StockCount
 
@@ -92,9 +93,10 @@ def articles(count: StockCount, *, search: str = "") -> list[dict]:
     items = list(items.prefetch_related("variants").order_by("category__name", "name"))
     progress = {article.item_id: article for article in count.articles.select_related("assigned_to")}
     stock_locations = defaultdict(set)
-    for row in Stock.objects.filter(location_id__in=location_ids, quantity__gt=0).values(
-        "location_id", "item_id", "item_variant__parent_item_id"
-    ):
+    stock_rows = Stock.objects.filter(
+        department_material_q(count.department_id), location_id__in=location_ids, quantity__gt=0
+    )
+    for row in stock_rows.values("location_id", "item_id", "item_variant__parent_item_id"):
         stock_locations[row["item_id"] or row["item_variant__parent_item_id"]].add(row["location_id"])
     counted_sizes = defaultdict(set)
     lines_by_article = defaultdict(list)

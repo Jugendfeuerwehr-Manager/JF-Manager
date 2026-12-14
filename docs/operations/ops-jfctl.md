@@ -10,7 +10,7 @@ Ohne Argument öffnet `sudo jfctl` ein Menü. Jeder Menüpunkt ruft denselben Un
 | --- | --- |
 | `jfctl install [--answers DATEI] [--expert] [--ignore-memory-check]` | Assistent für Neuinstallation oder Wiederherstellung auf einem neuen Host ([ops-install.md](ops-install.md)) |
 | `jfctl status` | Instanz, Modus, Version, Adresse, letzte Sicherung, Update- und Workerzustand, Dienststatus |
-| `jfctl doctor` | Prüft Rechte und Inhalt der Konfiguration, Plattform, Speicher, Erreichbarkeit, `check --deploy`, offene Migrationen, Alter der letzten Sicherung und Timer |
+| `jfctl doctor` | Prüft Rechte und Inhalt der Konfiguration, Plattform, Speicher, Erreichbarkeit, `check --deploy`, offene Migrationen, Zeichensatz der Datenbank, Alter der letzten Sicherung und Timer; bietet die [Umstellung auf UTF8](#datenbank-zeichensatz-utf8) an |
 | `jfctl start \| stop \| restart` | Anwendung starten/stoppen; `start` wartet auf Backend und Nginx |
 | `jfctl logs [dienst] [-f] [-n N]` | Protokolle der Dienste (`backend`, `worker`, `push-worker`, `frontend`, nativ `web`, `worker`, `push`, `nginx`); `jfctl logs jfctl` zeigt das eigene Protokoll |
 | `jfctl update --version X.Y.Z` | Geprüfter Releasewechsel ([ops-backup-restore-update.md](ops-backup-restore-update.md)) |
@@ -29,6 +29,27 @@ Ohne Argument öffnet `sudo jfctl` ein Menü. Jeder Menüpunkt ruft denselben Un
 Optionen: `-y/--yes` beantwortet Ja/Nein-Fragen (nie die Bestätigung einer Datenersetzung), `--non-interactive` verbietet Rückfragen.
 
 `jfctl` funktioniert auch bei gestoppter oder defekter Webanwendung: Verwaltungsbefehle starten dafür einen eigenen kurzlebigen Prozess (`docker compose run` bzw. `manage.py` als Dienstbenutzer).
+
+## Datenbank-Zeichensatz UTF8
+
+Die Datenbank muss UTF8 verwenden. Ältere native Installationen in einem Debian-LXC ohne Spracheinstellung haben `SQL_ASCII` erhalten: PostgreSQL legt den Cluster dann so an, und `jfctl` hat die Datenbank ohne eigenen Zeichensatz erzeugt. Dort lassen sich Texte mit Umlauten in JSON-Feldern nicht speichern, etwa ein Aufnahmeformular mit „Straße, Hausnr.“ (Issue #49). Außerdem findet die Suche Umlaute nicht unabhängig von Groß- und Kleinschreibung. Seit diesem Fix legt `jfctl` jede Datenbank ausdrücklich als UTF8 an (nativ mit `C.UTF-8`, das wie bisher sortiert), auch bei Wiederherstellungen.
+
+`sudo jfctl doctor` meldet einen falschen Zeichensatz, ebenso `manage.py check --deploy` (`users.E002`). Danach läuft immer zuerst ein **Probelauf**, während die Anwendung weiterläuft:
+
+1. Er prüft, ob vor der Umstellung gesichert werden kann (Restic, Repository) und ob genug Speicher frei ist (dreifache Datenbankgröße plus 512 MB).
+2. Er spielt einen Dump in eine Probedatenbank `jf_manager_utf8_probe` mit UTF8 ein und prüft Zeichensatz, Tabellenzahl, Migrationen und das Speichern von „Straße“ in JSON.
+3. Er löscht die Probedatenbank wieder. Am bestehenden Datenbestand ändert sich nichts.
+
+Nur wenn der Probelauf gelingt, fragt `doctor`, ob umgestellt werden soll (`jfctl --yes doctor` stellt ohne Rückfrage um). Die Umstellung läuft so ab:
+
+1. Oberfläche und Worker anhalten, eine Sicherung `pre-encoding` erstellen (30 Tage aufbewahrt).
+2. Die Anwendung ganz anhalten, die Datenbank in `jf_manager_utf8` übertragen und dieselben Prüfungen wiederholen. Zusätzlich muss die Zeilenzahl über alle Tabellen exakt übereinstimmen.
+3. Die Namen tauschen: Die alte Datenbank heißt danach `jf_manager_before_utf8`, die neue `jf_manager`.
+4. Die Anwendung starten. Antwortet das Backend nicht, schaltet `jfctl` auf die alte Datenbank zurück.
+
+Schlägt ein Schritt vor dem Tausch fehl, bleibt die alte Datenbank unverändert in Betrieb. Die Ausfallzeit entspricht etwa einer Sicherung plus einem Einspielen. Läuft die Anwendung einwandfrei, kann die alte Datenbank entfernt werden: `runuser -u postgres -- psql -c 'DROP DATABASE jf_manager_before_utf8'`.
+
+Getestet wird das gegen einen echten `SQL_ASCII`-Cluster in Debian 13 (`ops/tests/integration`, CI-Job „jfctl gegen echtes PostgreSQL“).
 
 ## Rückgabecodes
 

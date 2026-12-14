@@ -129,6 +129,6 @@ def serialize_event(event, job):
             "title": event.title or "",
             "date": _iso(event.datetime),
             "end_date": _iso(event.end_date),
-            "notes": event.notes or "",
+            "notes": event.text or "",
         },
     }

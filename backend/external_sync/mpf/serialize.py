@@ -4,11 +4,11 @@ from datetime import date, datetime
 
 from catalogs.models import ValueListEntry
 from contacts.models import Contact, Place
-from operations.models import Briefing
 from departments.models import Department
 from equipment.models import Asset, AssetInspection, InspectionType, VehicleLogEntry
 from external_sync.models import SyncBinding
 from members.models import Attachment, Event, Group, Member, Parent
+from operations.models import Briefing
 from qualifications.models import Qualification, QualificationType
 from servicebook.models import Service
 

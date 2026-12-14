@@ -540,6 +540,11 @@ class MemberListViewSet(ExportAuditMixin, viewsets.ModelViewSet):
                 Q(type__department=department) | Q(type__isnull=False, type__department__isnull=True)
             )
 
+        # Entries shown to parents only count for holders of the parent-notes right (issue #58).
+        from members.services.parent_notes import visible_entries_q
+
+        events_qs = events_qs.filter(visible_entries_q(request.user))
+
         # Filter events matching the criteria
         if event_type_id is not None:
             events_qs = events_qs.filter(type_id=event_type_id)

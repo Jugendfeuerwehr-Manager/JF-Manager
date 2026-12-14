@@ -12,6 +12,7 @@ from datetime import datetime
 
 from django.db.models import Q
 
+from inventory.api.access import department_material_q
 from inventory.models import Item, ItemVariant, Stock, StorageLocation, Transaction
 from stocktaking.models import StockCount, StockCountLine
 
@@ -88,7 +89,13 @@ def build_positions(count: StockCount, *, location_id=None, item_id=None) -> lis
         return []
     completed_articles = dict(count.articles.filter(completed_at__isnull=False).values_list("item_id", "completed_at"))
 
-    stocks = Stock.objects.filter(location_id__in=location_ids, quantity__gt=0, location__is_member=False)
+    # Shared and central locations also hold material of other departments; only our own is counted.
+    stocks = Stock.objects.filter(
+        department_material_q(count.department_id),
+        location_id__in=location_ids,
+        quantity__gt=0,
+        location__is_member=False,
+    )
     lines = count.lines.filter(location_id__in=location_ids)
     if item_id is not None:
         stocks = stocks.filter(_article_filter(item_id))

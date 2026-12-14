@@ -10,6 +10,7 @@ from catalogs.api import ValueListViewSet
 from contacts.api import ContactViewSet, PlaceViewSet
 from departments.api.viewsets.departments import DepartmentViewSet
 from departments.api.viewsets.member_options import RoleMemberOptionsViewSet
+from departments.api.viewsets.permission_catalog import PermissionCatalogViewSet
 from departments.api.viewsets.role_assignments import RoleAssignmentViewSet
 from departments.api.viewsets.role_templates import RoleTemplateViewSet
 from departments.api.viewsets.user_department_roles import UserDepartmentRoleViewSet
@@ -87,6 +88,7 @@ api.register(r"departments", DepartmentViewSet, basename="departments")
 api.register(r"admin/department-roles", UserDepartmentRoleViewSet, basename="department-roles")
 api.register(r"admin/role-templates", RoleTemplateViewSet, basename="role-templates")
 api.register(r"role-assignments", RoleAssignmentViewSet, basename="role-assignments")
+api.register(r"permission-catalog", PermissionCatalogViewSet, basename="permission-catalog")
 api.register(r"role-member-options", RoleMemberOptionsViewSet, basename="role-member-options")
 api.register(r"sync-jobs", SyncJobViewSet, basename="sync-jobs")
 api.register(r"sync-runs", SyncRunViewSet, basename="sync-runs")

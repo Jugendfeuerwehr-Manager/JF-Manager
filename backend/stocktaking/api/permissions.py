@@ -11,6 +11,8 @@ from stocktaking.models import StockCount
 VIEW = "stocktaking.view_stockcount"
 COUNT = "stocktaking.count_stockcount"
 BOOK = "stocktaking.book_stockcount"
+# Not part of any role: deleting a count is left to administrators.
+DELETE = "stocktaking.delete_stockcount"
 
 
 def may(user, department_id, permission) -> bool:
@@ -23,6 +25,10 @@ def may_count(user, count: StockCount) -> bool:
 
 def may_book(user, count: StockCount) -> bool:
     return may(user, count.department_id, BOOK)
+
+
+def may_delete(user, count: StockCount) -> bool:
+    return may(user, count.department_id, DELETE)
 
 
 def may_view(user, count: StockCount) -> bool:

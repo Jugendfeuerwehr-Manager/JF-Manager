@@ -22,12 +22,14 @@ class CspHeaderTests(TestCase):
     def test_policy_is_strict(self):
         policy = self.client.get("/api/v1/app/branding/")[ENFORCE_HEADER]
         directives = dict(part.split(" ", 1) for part in policy.split("; "))
-        self.assertEqual(directives["script-src"], "'self'")
+        # WebAssembly may be compiled (barcode reader), JavaScript eval stays forbidden.
+        self.assertEqual(directives["script-src"], "'self' 'wasm-unsafe-eval'")
         self.assertEqual(directives["default-src"], "'self'")
         self.assertEqual(directives["object-src"], "'none'")
         self.assertEqual(directives["frame-ancestors"], "'none'")
         self.assertEqual(directives["report-uri"], "/api/v1/security/csp-report/")
-        self.assertNotIn("unsafe-eval", policy)
+        self.assertNotIn("'unsafe-eval'", policy)
+        self.assertNotIn("unsafe-inline", directives["script-src"])
         self.assertNotRegex(policy, r"https?:")
 
     @override_settings(CSP_REPORT_ONLY=True)

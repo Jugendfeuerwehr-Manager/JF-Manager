@@ -56,16 +56,7 @@ const login = JSON.parse(fs.readFileSync(path.join(demoDir, 'login.json'), 'utf8
     await page.waitForURL(base + '/');
     await capture('dashboard', '/', 'Dashboard');
     await capture('setup', '/settings/setup', 'Einrichtung');
-    await capture('roles', '/roles', 'Rollen');
-    const personOptions = await page.locator('#role-person option').evaluateAll(items => items.map(o => ({value:o.value, text:o.textContent})));
-    await page.selectOption('#role-person', personOptions.find(p => p.text === 'Mira Brandt').value);
-    await page.selectOption('#role-area', '1');
-    await page.selectOption('#role-choice', {label:'Betreuer'});
-    await page.getByRole('button', {name:'Wirkung prüfen', exact:true}).click();
-    await page.getByRole('heading', {name:'Hinzu kommende Rechte', exact:true}).waitFor();
-    await page.screenshot({path:path.join(out,'roles.png')});
-    await page.getByRole('button', {name:'Vorschau verwerfen', exact:true}).click();
-    await capture('role-templates', '/role-templates', 'Rollenvorlagen');
+    // Benutzer & Rechte (roles, individual rights, role templates): capture-rights.cjs
     await capture('report', '/servicebook/report', 'Anwesenheitsauswertung');
     await capture('profile', '/profile', 'Profil');
     await page.locator('#device-heading').evaluate(node => node.scrollIntoView({block:'start'}));

@@ -68,7 +68,7 @@ cmd_logs() {
 
 cmd_doctor() {
     require_installed; load_adapter
-    local problems=0 free key mode v
+    local problems=0 free key mode v db_enc
     _bad() { err "$*"; problems=$((problems + 1)); }
 
     step "Konfiguration"
@@ -115,6 +115,11 @@ cmd_doctor() {
     step "Anwendung"
     if ad_manage check --deploy --fail-level ERROR >/dev/null 2>&1; then ok "manage.py check --deploy"; else _bad "manage.py check --deploy meldet Fehler"; fi
     if ad_manage migrate --check >/dev/null 2>&1; then ok "Keine offenen Migrationen"; else _bad "Offene oder fehlerhafte Migrationen"; fi
+    # SQL_ASCII rejects umlauts in JSON (issue #49); offered for repair below.
+    db_enc=$(db_encoding)
+    if [ "$db_enc" = UTF8 ]; then ok "Datenbank-Zeichensatz UTF8"
+    elif [ -z "$db_enc" ]; then _bad "Datenbank-Zeichensatz nicht lesbar"
+    else _bad "Datenbank-Zeichensatz $db_enc statt UTF8 – Umlaute in Formularen scheitern"; fi
 
     step "Sicherung und Wartung"
     if [ -r "$JF_STATE_DIR/last-backup.json" ]; then
@@ -127,6 +132,10 @@ cmd_doctor() {
     else _bad "Noch keine Sicherung"; fi
     if have systemctl && [ -d /run/systemd/system ]; then
         systemctl is-enabled --quiet jf-manager-backup.timer 2>/dev/null && ok "Backup-Timer aktiv" || _bad "Backup-Timer nicht aktiv"
+    fi
+
+    if [ -n "$db_enc" ] && [ "$db_enc" != UTF8 ] && db_offer_utf8 "$db_enc"; then
+        problems=$((problems - 1))
     fi
 
     echo

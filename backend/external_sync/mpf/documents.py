@@ -216,7 +216,7 @@ def apply_attachment_version(job, external_id, payload):
     sha1 = str(payload.get("sha1") or "").lower()
     if len(sha1) != 40:
         raise ApplyError("SHA-1 fehlt.")
-    binding, attachment = _bound_object(job, ObjectType.ATTACHMENT, external_id)
+    _binding, attachment = _bound_object(job, ObjectType.ATTACHMENT, external_id)
     if attachment is None:
         raise ApplyError(f"Dokument {external_id} ist nicht verknüpft.")
     if attachment.sha1 == sha1 or attachment.versions.filter(sha1=sha1).exists():
