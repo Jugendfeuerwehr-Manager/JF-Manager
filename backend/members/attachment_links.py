@@ -14,6 +14,9 @@ from jf_manager_backend.private_media import private_file_response
 from members.models import Attachment
 
 SALT = "jf-attachment-preview-v1"
+# Der Link selbst gewährt nichts: Anmeldung und Rechte am Besitzer werden bei jedem Abruf neu geprüft. Er muss aber so
+# lange gelten, wie eine Seite (z. B. das Handout einer Übung) offen bleibt - fünf Minuten waren zu kurz (#67).
+MAX_AGE_SECONDS = 12 * 60 * 60
 # Bilder dürfen groß hochgeladen werden; im Browser wird eine verkleinerte Fassung gezeigt.
 PREVIEW_WIDTHS = (400, 1600)
 PREVIEW_DIR = "attachment_previews"
@@ -56,7 +59,7 @@ def delete_previews(attachment):
 @permission_classes([IsAuthenticated])
 def attachment_preview(request, pk, token):
     try:
-        signed_id, file_name = signing.loads(token, salt=SALT, max_age=300)
+        signed_id, file_name = signing.loads(token, salt=SALT, max_age=MAX_AGE_SECONDS)
         attachment = Attachment.objects.get(pk=pk)
         if signed_id != attachment.pk or not attachment.file or file_name != attachment.file.name:
             raise Http404
