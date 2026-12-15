@@ -1,8 +1,6 @@
 <template>
-  <section class="catalog-section">
-    <router-link to="/settings">← Einstellungen</router-link>
-    <h2>Einstellungsübersicht</h2>
-    <p>
+  <section class="catalog-section settings-section">
+    <p class="section-intro">
       Fachliche Einstellungen werden in der Datenbank gespeichert. Geheimnisse sind verschlüsselt
       und werden nicht angezeigt. Hier findest du die Herkunft und Regeln jedes Feldes.
     </p>
@@ -97,22 +95,28 @@ onMounted(load)
 </script>
 <style scoped>
 .catalog-section {
-  max-width: 900px;
-  padding: 1.5rem;
+  gap: var(--jf-space-2);
 }
 p {
-  line-height: 1.6;
+  margin: 0;
+  line-height: var(--jf-leading-normal);
+}
+.section-intro {
+  color: var(--jf-color-text-muted);
 }
 .catalog-category {
-  margin: 1rem 0;
-  padding: 1rem;
-  border: 1px solid var(--p-content-border-color);
-  border-radius: 8px;
+  padding: var(--jf-space-1) var(--jf-space-3);
+  background: var(--jf-color-card);
+  border: 1px solid var(--jf-color-border);
+  border-radius: var(--jf-radius-lg);
+  box-shadow: var(--jf-shadow-sm);
 }
 summary {
+  display: flex;
+  align-items: center;
   cursor: pointer;
-  min-height: 44px;
-  font-weight: 600;
+  min-height: var(--jf-touch-target);
+  font-weight: var(--jf-weight-semibold);
 }
 article {
   padding: 0.75rem 0;
@@ -123,6 +127,6 @@ h3 {
   margin-bottom: 0.3rem;
 }
 .host-boundary {
-  margin-top: 2rem;
+  margin-top: var(--jf-space-2);
 }
 </style>

@@ -117,11 +117,28 @@ def _stock(periods, day, warnings=None):
     return totals, ages, approximated
 
 
+def _detail(member, gender, day, *, event=None, reason=""):
+    """One line behind a movement row: who, when, and whether a logged movement or a guess."""
+    return {
+        "member": member.pk,
+        "name": _label(member),
+        "gender": gender,
+        "date": day.isoformat(),
+        "event": event.pk if event else None,
+        "source": "event" if event else "implicit",
+        "exit_reason": reason,
+    }
+
+
 def _movements(periods, year, warnings):
     """Movements of the year. Join or leave dates without a recorded movement (older data, the
     leave date edited in the member form) count as "neu" or "sonstige" so stock and movements agree.
+
+    ``details`` lists per row which member and which movement it counts, so the leadership can
+    trace every number back to the member record.
     """
     rows = {key: _counter() for key, _ in MOVEMENT_ROWS}
+    details = {key: [] for key, _ in MOVEMENT_ROWS}
     reasons = {value: 0 for value, _ in MembershipEvent.ExitReason.choices}
     for member in periods.members:
         gender = GENDERS.get(member.gender)
@@ -132,27 +149,32 @@ def _movements(periods, year, warnings):
             if event.date.year != year or event.kind not in rows:
                 continue
             _add(rows[event.kind], gender)
+            details[event.kind].append(_detail(member, gender, event.date, event=event, reason=event.exit_reason))
             if event.kind != Kind.EXIT_OTHER:
                 continue
             if event.exit_reason:
                 reasons[event.exit_reason] += 1
             else:
                 warnings.append({"member": member.pk, "name": _label(member), "message": "Abgang ohne Grund"})
-        _implicit(member, events, periods, year, gender, rows, warnings)
-    return rows, reasons
+        _implicit(member, events, periods, year, gender, rows, details, warnings)
+    for lines in details.values():
+        lines.sort(key=lambda line: (line["date"], line["name"]))
+    return rows, reasons, details
 
 
-def _implicit(member, events, periods, year, gender, rows, warnings):
+def _implicit(member, events, periods, year, gender, rows, details, warnings):
     entry, leaving = periods.entry(member), periods.exit(member)
     has_join = any(event.kind in JOINS for event in events)
     if not has_join and entry is not None and entry.year == year:
         _add(rows["joined_new"], gender)
+        details["joined_new"].append(_detail(member, gender, entry))
         warnings.append(
             {"member": member.pk, "name": _label(member), "message": "Eintritt ohne Zugangsart (als „neu“ gezählt)"}
         )
     has_exit = any(event.kind in EXITS and event.date == leaving for event in events)
     if not has_exit and leaving is not None and leaving.year == year:
         _add(rows["exit_other"], gender)
+        details["exit_other"].append(_detail(member, gender, leaving))
         warnings.append({"member": member.pk, "name": _label(member), "message": "Austritt ohne Abgangsart und Grund"})
 
 
@@ -205,7 +227,7 @@ def compute(department, year):
     periods = _Periods(department, profile)
     warnings = []
     members, ages, approximated = _stock(periods, reference, warnings)
-    movements, reasons = _movements(periods, year, warnings)
+    movements, reasons, details = _movements(periods, year, warnings)
     previous = _previous(department, year, periods)
     checks = _checks(members, previous, movements, ages, reasons)
     return {
@@ -220,6 +242,7 @@ def compute(department, year):
         "members": members,
         "previous": previous,
         "movements": [{"key": key, "label": label, **movements[key]} for key, label in MOVEMENT_ROWS],
+        "movement_details": details,
         "exit_reasons": [
             {"key": value, "label": label, "total": reasons[value]}
             for value, label in MembershipEvent.ExitReason.choices
@@ -278,6 +301,8 @@ def finalize(department, year, *, by=None):
         if date(year, 12, 31) >= timezone.localdate():
             raise ValidationError({"detail": "Festschreiben ist erst nach dem Stichtag möglich."})
         data = compute(department, year)
+        # The trace names members; it helps while preparing, the sealed numbers do not need it.
+        data.pop("movement_details", None)
         data["manual"] = report.manual
         report.data = data
         report.state = AnnualReport.State.FINAL

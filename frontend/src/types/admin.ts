@@ -63,6 +63,14 @@ export interface AdminUserMfa {
   reset_blocker: 'self' | 'console_only' | null
 }
 
+/** What removing an account would do (superuser only, #46). */
+export interface AccountRemovalPlan {
+  mode: 'delete' | 'anonymize'
+  blocker: 'self' | 'portal_link' | null
+  detail: string | null
+  references: { label: string; count: number }[]
+}
+
 export interface AdminUserDetail extends AdminUser {
   permissions: string[]
   mfa?: AdminUserMfa

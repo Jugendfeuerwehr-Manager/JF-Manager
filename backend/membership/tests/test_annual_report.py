@@ -207,3 +207,49 @@ class ImplicitMovementTests(TestCase):
         self.assertTrue(data["checks"][1]["ok"] and data["checks"][3]["ok"], data["checks"])
         messages = {warning["message"] for warning in data["warnings"]}
         self.assertIn("Austritt ohne Abgangsart und Grund", messages)
+        traced = data["movement_details"]
+        self.assertEqual(
+            [(line["member"], line["source"], line["date"]) for line in traced["joined_new"]],
+            [(joined.pk, "implicit", "2026-03-01")],
+        )
+        self.assertEqual([line["member"] for line in traced["exit_other"]], [left.pk])
+
+
+class MovementTraceTests(TestCase):
+    """Every number in a movement row names the member and the movement behind it."""
+
+    def setUp(self):
+        self.jf = Department.objects.create(name="JF", code="ar-trace")
+        self.status = Status.objects.create(name="Aktiv")
+
+    def member(self, name, joined, kind=Kind.JOINED_NEW):
+        member = Member.objects.create(
+            name=name, gender="female", birthday=date(2013, 1, 1), joined=joined, status=self.status
+        )
+        member.departments.add(self.jf)
+        lifecycle.admit(member, on=joined, kind=kind)
+        return member
+
+    def test_rows_list_members_with_their_movement(self):
+        from_kf = self.member("Kim", date(2026, 2, 1), Kind.JOINED_FROM_KF)
+        leaves = self.member("Lea", date(2020, 1, 1))
+        lifecycle.record_exit(leaves, left_at=date(2026, 6, 30), kind=Kind.EXIT_OTHER, exit_reason="school")
+        self.member("Vorjahr", date(2025, 4, 1))
+
+        data = annual_report.compute(self.jf, 2026)
+        traced = data["movement_details"]
+        (kf_line,) = traced["joined_from_kf"]
+        self.assertEqual((kf_line["member"], kf_line["source"], kf_line["gender"]), (from_kf.pk, "event", "w"))
+        self.assertEqual(kf_line["event"], MembershipEvent.objects.get(member=from_kf).pk)
+        (exit_line,) = traced["exit_other"]
+        self.assertEqual((exit_line["member"], exit_line["exit_reason"]), (leaves.pk, "school"))
+        self.assertEqual(traced["joined_new"], [])  # the 2025 join belongs to the previous year
+        for row in data["movements"]:
+            self.assertEqual(row["total"], len(traced[row["key"]]), row["key"])
+
+    def test_finalized_report_keeps_numbers_but_not_the_names(self):
+        self.member("Kim", date(2025, 2, 1))
+        with mock.patch("membership.services.annual_report.timezone.localdate", return_value=date(2026, 2, 1)):
+            report = annual_report.finalize(self.jf, 2025)
+        self.assertNotIn("movement_details", report.data)
+        self.assertEqual(by_key(report.data["movements"])["joined_new"]["total"], 1)

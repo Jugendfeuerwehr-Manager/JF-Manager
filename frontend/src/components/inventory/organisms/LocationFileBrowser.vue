@@ -67,6 +67,11 @@
               >
                 <i :class="node.data?.is_member ? 'pi pi-user' : 'pi pi-folder'"></i>
                 <span class="node-label">{{ node.label }}</span>
+                <span
+                  v-if="node.data && !node.data.is_member && ownerLabel(node.data)"
+                  class="owner-chip"
+                  :title="ownerHint(node.data)"
+                >{{ ownerLabel(node.data) }}</span>
                 <Tag 
                   v-if="node.data?.stockCount" 
                   :value="node.data.stockCount" 
@@ -296,6 +301,7 @@ import { useToast } from 'primevue/usetoast'
 import LocationFormDialog from '../molecules/LocationFormDialog.vue'
 import TransactionDialog from '../molecules/TransactionDialog.vue'
 import { useInventoryStore } from '@/stores/inventory'
+import { useDepartmentsStore } from '@/stores/departments'
 import type { StorageLocation, Stock, TransactionType } from '@/types/inventory'
 import type { TreeNode as PrimeTreeNode } from 'primevue/treenode'
 
@@ -311,6 +317,7 @@ interface TreeNode extends PrimeTreeNode {
 }
 
 const inventoryStore = useInventoryStore()
+const departmentsStore = useDepartmentsStore()
 const confirm = useConfirm()
 const toast = useToast()
 
@@ -392,6 +399,20 @@ const storageLocationTree = computed((): TreeNode[] => {
 
   return rootNodes
 })
+
+// Who a storage location belongs to, shown where the owner differs from the active context.
+function ownerLabel(location: StorageLocation) {
+  if (location.department === null) return 'Zentral'
+  if (location.department !== departmentsStore.activeDepartmentId) return location.department_name ?? 'Andere Abteilung'
+  return location.shared_with_names.length ? 'Geteilt' : ''
+}
+
+function ownerHint(location: StorageLocation) {
+  if (location.department === null) return 'Gehört der Organisation; jede Abteilung lagert hier ihr eigenes Material.'
+  const owner = `Gehört ${location.department_name ?? 'einer anderen Abteilung'}`
+  if (!location.shared_with_names.length) return owner
+  return `${owner}; freigegeben für ${location.shared_with_names.join(', ')}`
+}
 
 // Get stocks for selected location
 const locationStocks = computed((): Stock[] => {
@@ -710,6 +731,18 @@ onMounted(async () => {
 
 .tree-node i {
   color: var(--primary-color);
+}
+
+.owner-chip {
+  flex-shrink: 0;
+  padding: 0 0.45rem;
+  border: 1px solid var(--jf-color-border);
+  border-radius: 999px;
+  font-size: var(--jf-text-xs);
+  font-weight: var(--jf-weight-semibold);
+  color: var(--jf-color-text-muted);
+  background: var(--jf-color-ground);
+  white-space: nowrap;
 }
 
 .node-label {

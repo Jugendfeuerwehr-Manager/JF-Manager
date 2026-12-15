@@ -1,18 +1,11 @@
 <template>
-  <div class="order-form">
+  <AppPage class="order-form">
+    <OverviewHeader
+      :title="isEdit ? 'Bestellung bearbeiten' : 'Neue Bestellung'"
+      :back-to="backTarget"
+      :back-label="isEdit ? 'Bestellung' : 'Bestellungen'"
+    />
     <Card>
-      <template #title>
-        <div class="flex align-items-center gap-2">
-          <Button 
-            icon="pi pi-arrow-left" 
-            severity="secondary"
-            text
-            @click="handleBack"
-            v-tooltip.top="'Zurück'"
-          />
-          <span>{{ isEdit ? 'Bestellung bearbeiten' : 'Neue Bestellung' }}</span>
-        </div>
-      </template>
       <template #content>
         <form @submit.prevent="handleSubmit">
           <Message v-if="memberChoices.error.value" severity="error" :closable="false">{{ memberChoices.error.value }}</Message>
@@ -134,12 +127,12 @@
                 type="button"
               />
             </div>
-            <hr><br>          <!-- Actions -->
-          <div class="flexgap-2 justify-content-end">
+          <div class="form-actions">
             <Button
               label="Abbrechen"
               severity="secondary"
-              @click="$emit('cancel')"
+              outlined
+              @click="handleBack"
               type="button"
             />
             <Button
@@ -152,10 +145,12 @@
         </form>
       </template>
     </Card>
-  </div>
+  </AppPage>
 </template>
 
 <script setup lang="ts">
+import AppPage from '@/components/layout/AppPage.vue'
+import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useToast } from 'primevue/usetoast'
@@ -265,18 +260,19 @@ function validate(): boolean {
   return Object.keys(errors.value).length === 0
 }
 
+const backTarget = computed(() =>
+  isEdit.value && props.orderId ? { name: 'order-detail', params: { id: props.orderId } } : { name: 'orders' },
+)
+
 function handleBack() {
-  if (isEdit.value && props.orderId) {
-    router.push({ name: 'order-detail', params: { id: props.orderId } })
-  } else {
-    router.push({ name: 'orders' })
-  }
+  router.push(backTarget.value)
 }
 
 async function handleSubmit() {
   if (!validate()) return
   
   loading.value = true
+  let savedId: number
   
   try {
     if (isEdit.value) {
@@ -286,9 +282,11 @@ async function handleSubmit() {
         member: formData.value.member,
         notes: formData.value.notes
       })
+      savedId = props.orderId!
     } else {
       const response = await ordersStore.createOrder(formData.value)
       emit('success', response.id)
+      savedId = response.id
     }
     
     toast.add({
@@ -297,6 +295,8 @@ async function handleSubmit() {
       detail: isEdit.value ? 'Bestellung aktualisiert' : 'Bestellung erstellt',
       life: 3000
     })
+    // As a route page nobody listens to the events: open the saved order.
+    router.push({ name: 'order-detail', params: { id: savedId } })
   } catch (e) {
     toast.add({
       severity: 'error',
@@ -359,8 +359,13 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.order-form {
-  max-width: 900px;
-  margin: 0 auto;
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--jf-space-1);
+  margin-top: var(--jf-space-3);
+  padding-top: var(--jf-space-2);
+  border-top: 1px solid var(--jf-color-border);
 }
 </style>

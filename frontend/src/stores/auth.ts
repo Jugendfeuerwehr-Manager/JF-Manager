@@ -8,6 +8,7 @@ import router from '@/router'
 import { getApiErrorMessage } from '@/utils/apiError'
 import { getPasskeyAssertion, passkeyErrorMessage } from '@/utils/webauthn'
 import { hardNavigate } from '@/utils/navigation'
+import { disableDevicePush } from '@/utils/pwa'
 import { useDepartmentsStore } from '@/stores/departments'
 
 // Credentials from the former JWT login; removed on every start.
@@ -226,6 +227,8 @@ export const useAuthStore = defineStore('auth', () => {
 
   /** Ends the server session, then reloads so no store keeps previous data. */
   async function logout(next?: string) {
+    // Only a deliberate logout ends this device's push subscription (#51).
+    await disableDevicePush().catch(() => {})
     try {
       await authApi.logout()
     } catch {

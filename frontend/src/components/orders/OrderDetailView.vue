@@ -1,55 +1,27 @@
 <template>
-  <div class="order-detail-view">
-    <ProgressSpinner v-if="loading" />
+  <AppPage class="order-detail-view">
+    <OverviewHeader
+      :title="order ? `Bestellung #${order.id}` : 'Bestellung'"
+      :subtitle="order?.member_name || undefined"
+      :back-to="{ name: 'orders' }"
+      back-label="Bestellungen"
+    >
+      <template v-if="order?.common_status" #badge>
+        <StatusBadge :label="order.common_status.name" />
+      </template>
+      <template v-if="order && !loading" #actions>
+        <Button label="Löschen" icon="pi pi-trash" severity="danger" text @click="confirmDelete" />
+        <Button label="Bearbeiten" icon="pi pi-pencil" @click="router.push({ name: 'order-edit', params: { id: order.id } })" />
+      </template>
+    </OverviewHeader>
+    <StateView v-if="loading" kind="loading" title="Bestellung wird geladen …" />
+    <StateView v-else-if="error" kind="error" title="Bestellung konnte nicht geladen werden" :message="error" @retry="loadOrder" />
 
-    <Message v-else-if="error" severity="error" :closable="false">
-      {{ error }}
-    </Message>
-
-    <div v-else-if="order">
-      <!-- Header -->
-        <Toolbar class="mb-4">
-          <template #start>
-            <div class="flex gap-2">
-              
-            </div>
-            <Button 
-              icon="pi pi-arrow-left" 
-              severity="secondary"
-              text
-              @click="router.push({ name: 'orders' })"
-              v-tooltip.top="'Zurück zur Übersicht'"
-            />
-            <h4>Bestellung #{{ order?.id }} </h4>
-            
-          </template>
-          <template #center>
-           <OrderWorkflowQuickActions
-                :order="order"
-                layout="compact"
-                @status-changed="loadOrder" />
-          </template>
-          <template #end>
-            <div class="flex gap-2">
-              
-              
-              <Button 
-                label="Bearbeiten" 
-                icon="pi pi-pencil" 
-                @click="$emit('edit', order.id)"
-              />
-              <Button 
-                label="" 
-                icon="pi pi-trash" 
-                severity="danger"
-                @click="confirmDelete"
-              />
-            </div>
-          </template>
-      </Toolbar>
+    <template v-else-if="order">
+      <OrderWorkflowQuickActions :order="order" layout="compact" @status-changed="loadOrder" />
 
       <!-- Info Grid -->
-      <div class="grid mb-4">
+      <div class="grid">
         <div class="col-12 md:col-6">
           <Card>
             <template #title>Details</template>
@@ -170,7 +142,7 @@
           </section>
         </template>
       </Card>
-    </div>
+    </template>
 
     <!-- Status Update Dialog -->
         <!-- Update Status Dialog -->
@@ -213,10 +185,14 @@
     <!-- Send Summary Dialog -->
     
     
-  </div>
+  </AppPage>
 </template>
 
 <script setup lang="ts">
+import AppPage from '@/components/layout/AppPage.vue'
+import OverviewHeader from '@/components/layout/OverviewHeader.vue'
+import StateView from '@/components/common/StateView.vue'
+import StatusBadge from '@/components/common/StatusBadge.vue'
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useConfirm } from 'primevue/useconfirm'
@@ -229,15 +205,12 @@ import Tag from 'primevue/tag'
 import Badge from 'primevue/badge'
 import Dropdown from 'primevue/dropdown'
 import Dialog from 'primevue/dialog'
-import ProgressSpinner from 'primevue/progressspinner'
-import Message from 'primevue/message'
 import { useOrdersStore } from '@/stores/orders'
 import { useOrderStatusStore } from '@/stores/orderStatus'
 import { useInventoryStore } from '@/stores/inventory'
 import { orderItemsApi } from '@/api/orderItems'
 import UpdateItemStatusDialog from './molecules/UpdateItemStatusDialog.vue'
 import type { OrderItem } from '@/types/orders'
-import { Toolbar } from 'primevue'
 import OrderWorkflowQuickActions from './molecules/OrderWorkflowQuickActions.vue'
 import { getApiErrorMessage } from '@/utils/apiError'
 
@@ -458,6 +431,7 @@ function confirmDelete() {
           life: 3000
         })
         emit('deleted')
+        router.push({ name: 'orders' })
       } catch (e) {
         toast.add({
           severity: 'error',
@@ -476,11 +450,6 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.order-detail-view {
-  padding: 1rem;
-  max-width: 1200px;
-  margin: 0 auto;
-}
 .history-title {
   font-size: var(--jf-text-lg, 1.125rem);
   margin: 0;

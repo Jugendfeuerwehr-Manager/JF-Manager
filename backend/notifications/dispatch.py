@@ -36,6 +36,7 @@ PORTAL_KINDS = {
     "assign_published": "Zuteilung",
     "cr_decided": "Entscheidung über Änderungsanträge",
     "parent_access_end": "Ende des Elternzugangs",
+    "parent_note": "Rückmeldungen zu Diensten und Einträgen",
 }
 STAFF_KINDS = {
     "cr_submitted": "Neue Änderungsanträge",

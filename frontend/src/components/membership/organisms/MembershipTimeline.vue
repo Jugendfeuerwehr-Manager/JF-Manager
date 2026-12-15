@@ -25,6 +25,7 @@
             <template v-if="event.exit_reason_label"> · Grund: {{ event.exit_reason_label }}</template>
             <template v-if="event.created_by_name"> · eingetragen von {{ event.created_by_name }}</template>
           </p>
+          <p class="timeline__meta timeline__report">{{ reportLine(event) }}</p>
 
           <div v-if="needsReason(event)" class="timeline__fix">
             <label :for="`reason-${event.id}`">Grund fehlt für die Jahresmeldung</label>
@@ -65,6 +66,13 @@ function direction(event: MembershipEvent) {
   if (event.kind.startsWith('joined')) return 'join'
   if (event.kind.startsWith('exit')) return 'exit'
   return 'stage'
+}
+
+/** Where the movement counts, so changes in the member form can be traced to the report. */
+function reportLine(event: MembershipEvent) {
+  if (direction(event) === 'stage') return 'Zählt in der Jahresmeldung nicht als Zu- oder Abgang'
+  const department = event.department_name ? ` ${event.department_name}` : ''
+  return `Jahresmeldung ${event.date.slice(0, 4)}${department}: ${event.kind_label}`
 }
 
 function needsReason(event: MembershipEvent) {
@@ -141,6 +149,10 @@ watch(
 
 .timeline__item[data-kind='exit'] .timeline__dot {
   background: var(--jf-color-danger);
+}
+
+.timeline__report {
+  font-style: italic;
 }
 
 .timeline__title {

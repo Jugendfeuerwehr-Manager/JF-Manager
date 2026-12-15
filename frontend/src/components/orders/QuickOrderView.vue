@@ -1,8 +1,6 @@
 <template>
   <div class="quick-order-view">
     <Card>
-      <template #title>Schnellbestellung</template>
-      <template #subtitle>Häufig bestellte Artikel schnell bestellen</template>
       <template #content>
         <form @submit.prevent="handleSubmit">
           <!-- Member Selection -->
@@ -267,11 +265,6 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.quick-order-view {
-  max-width: 1200px;
-  margin: 0 auto;
-}
-
 .quick-item-card {
   height: 100%;
   cursor: pointer;

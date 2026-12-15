@@ -123,6 +123,13 @@ export interface AdmissionForm {
   draft_issues: SchemaIssue[]
   has_unpublished_changes: boolean
   current_version: AdmissionFormVersionSummary | null
+  /** applications submitted on any version; a form with applications cannot be deleted */
+  application_count: number
+  voucher_count: number
+  /** what the current user may do; decided by the server for the form's own department */
+  can_edit: boolean
+  can_publish: boolean
+  can_delete: boolean
   updated_at: string
 }
 
@@ -177,7 +184,14 @@ export interface AdmissionTextBlock {
   department: number | null
   title: string
   body: string
+  /** Change right in the block's department (central: organisation-wide); covers deleting. */
+  can_edit: boolean
   updated_at: string
+}
+
+/** Form drafts that point to a text block; they keep its text when it is deleted. */
+export interface TextBlockDeletionImpact {
+  forms: { id: number; title: string }[]
 }
 
 export type AdmissionFormPage = PaginatedResponse<AdmissionForm>
@@ -271,6 +285,18 @@ export interface ApplicationDetail extends ApplicationListItem {
   decisions: AdmissionDecision[]
   files: Record<string, ApplicationFileRef>
   taken_over_at: string | null
+  can_delete: boolean
+}
+
+/** What deleting an application removes or leaves behind. */
+export interface ApplicationDeletionImpact {
+  status: ApplicationStatus
+  status_label: string
+  decision_count: number
+  meetings: string[]
+  file_count: number
+  member: { id: number; name: string } | null
+  voucher: string | null
 }
 
 export interface SealCheck {
@@ -280,7 +306,9 @@ export interface SealCheck {
   chain: boolean
   current_key: boolean
   content_checked: boolean
-  kind: 'submission' | 'decision' | 'export' | 'annual_report'
+  /** A decision seal whose decision was lifted later (a decision_revoked seal follows). */
+  revoked: boolean
+  kind: 'submission' | 'decision' | 'export' | 'annual_report' | 'decision_revoked'
   sealed_at: string
   public_id: string
   seal_hash: string
@@ -326,7 +354,28 @@ export interface CommitteeMeeting {
   protocol_ref: string
   note: string
   decision_count: number
+  /** Change right in the meeting's department; covers editing and deleting. */
+  can_edit: boolean
   created_at: string
+}
+
+export type CommitteeMeetingInput = Pick<CommitteeMeeting, 'department' | 'body' | 'date' | 'protocol_ref' | 'note'>
+
+/** One decision that deleting the meeting would lift. */
+export interface MeetingDeletionEntry {
+  application: number
+  applicant_name: string
+  outcome: DecisionOutcome
+  outcome_label: string
+  restores_to: ApplicationStatus
+  restores_to_label: string
+  /** Why the decision can no longer be lifted; empty if it can. */
+  blocker: string
+}
+
+export interface MeetingDeletionImpact {
+  decisions: MeetingDeletionEntry[]
+  can_delete: boolean
 }
 
 // ── Public form ─────────────────────────────────────────────────────────────
@@ -361,6 +410,7 @@ export interface PublicSealCheck {
   kind: string
   sealed_at: string
   content_checked: boolean
+  revoked: boolean
   signature: boolean
   chain: boolean
 }

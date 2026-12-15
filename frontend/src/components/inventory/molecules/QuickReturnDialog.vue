@@ -72,11 +72,14 @@
         >
           <template #option="{ option }">
             <div class="location-option">
-              <i class="pi pi-box"></i>
+              <i :class="option.value === ORIGIN ? 'pi pi-undo' : 'pi pi-box'" aria-hidden="true"></i>
               <span>{{ option.label }}</span>
             </div>
           </template>
         </Dropdown>
+        <small v-if="targetLocation === ORIGIN" class="available-text">
+          Jeder Artikel geht an den Lagerort, aus dem er ausgegeben wurde.
+        </small>
       </div>
 
       <!-- Optional Note -->
@@ -178,15 +181,23 @@ const summary = computed(() => {
   return `${pieces} Stück aus ${articles} ${articles === 1 ? 'Artikel' : 'Artikeln'} werden zurückgenommen.`
 })
 
-// Storage locations for return destination
+// Default: every article goes back to where it was issued from (resolved by the backend).
+const ORIGIN = 0
+
+// Folders that only group personal locations (old "Ausgeliehen") are no place to store material.
 const storageLocationOptions = computed(() => {
-  return inventoryStore.storageLocations.map((l) => ({
-    value: l.id,
-    label: l.full_path || l.name
-  }))
+  const personalParents = new Set(
+    inventoryStore.locations.filter((l) => l.is_member && l.parent !== null).map((l) => l.parent),
+  )
+  return [
+    { value: ORIGIN, label: 'Zurück an den Ausgabeort' },
+    ...inventoryStore.storageLocations
+      .filter((l) => !personalParents.has(l.id))
+      .map((l) => ({ value: l.id, label: l.full_path || l.name })),
+  ]
 })
 
-const isValid = computed(() => Boolean(selectedMember.value && memberLoan.value && returnLines.value.length && targetLocation.value))
+const isValid = computed(() => Boolean(selectedMember.value && memberLoan.value && returnLines.value.length && targetLocation.value !== null))
 
 // Reset when dialog opens
 watch(
@@ -195,7 +206,7 @@ watch(
     if (newVal) {
       selectedMember.value = props.preselectedMember || null
       quantities.value = {}
-      targetLocation.value = inventoryStore.storageLocations[0]?.id || null
+      targetLocation.value = ORIGIN
       note.value = ''
     }
   }
@@ -211,7 +222,7 @@ function closeDialog() {
 }
 
 async function submit() {
-  if (!isValid.value || !targetLocation.value) return
+  if (!isValid.value || targetLocation.value === null) return
 
   if (!memberLoan.value) return
   loading.value = true
@@ -222,7 +233,7 @@ async function submit() {
         item: line.itemId,
         item_variant: line.variantId,
         quantity,
-        target: targetLocation.value as number,
+        ...(targetLocation.value === ORIGIN ? {} : { target: targetLocation.value as number }),
       })),
       note: note.value,
     })

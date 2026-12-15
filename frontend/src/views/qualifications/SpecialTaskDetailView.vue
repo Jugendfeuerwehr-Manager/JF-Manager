@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import AppPage from '@/components/layout/AppPage.vue'
+import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useQualificationsStore } from '@/stores/qualifications'
@@ -138,42 +140,35 @@ watch(
 </script>
 
 <template>
-  <div>
-    <div class="special-task-detail">
-      <div class="detail-header">
+  <AppPage class="special-task-detail">
+    <OverviewHeader
+      :title="specialTask?.task_name ?? 'Sonderaufgabe'"
+      :subtitle="specialTask?.person_name"
+      back-to="/qualifications"
+      back-label="Qualifikationen"
+    >
+      <template v-if="specialTask" #badge>
+        <Tag :severity="getStatusSeverity()" :value="getStatusLabel()" />
+      </template>
+      <template v-if="specialTask" #actions>
+        <Button label="Löschen" icon="pi pi-trash" severity="danger" text @click="handleDeleteTask" />
         <Button
-          label="Zur Übersicht"
-          icon="pi pi-arrow-left"
+          label="Beenden"
+          icon="pi pi-check"
           severity="secondary"
           outlined
-          @click="navigateBack"
+          :disabled="!specialTask.is_active"
+          @click="handleEndTask"
         />
+        <Button label="Bearbeiten" icon="pi pi-pencil" @click="navigateToEdit" />
+      </template>
+    </OverviewHeader>
 
-        <div class="header-actions" v-if="specialTask">
-          <Button label="Bearbeiten" icon="pi pi-pencil" @click="navigateToEdit" />
-          <Button
-            label="Beenden"
-            icon="pi pi-check"
-            severity="warn"
-            outlined
-            :disabled="!specialTask.is_active"
-            @click="handleEndTask"
-          />
-          <Button
-            label="Löschen"
-            icon="pi pi-trash"
-            severity="danger"
-            outlined
-            @click="handleDeleteTask"
-          />
-        </div>
-      </div>
-
-      <Message v-if="loadError" severity="error" :closable="false" class="mb-4">
+      <Message v-if="loadError" severity="error" :closable="false">
         {{ loadError }}
       </Message>
 
-      <Card v-if="loading" class="mb-4">
+      <Card v-if="loading">
       <template #content>
         <div class="skeleton-grid">
           <Skeleton height="2rem" width="60%" />
@@ -185,16 +180,7 @@ watch(
       </template>
     </Card>
 
-    <Card v-else-if="specialTask" class="mb-4">
-      <template #title>
-        <div class="title-bar">
-          <div>
-            <h2 class="title">{{ specialTask.task_name }}</h2>
-            <p class="subtitle">{{ specialTask.person_name }}</p>
-          </div>
-          <Tag :severity="getStatusSeverity()" :value="getStatusLabel()" />
-        </div>
-      </template>
+    <Card v-else-if="specialTask">
       <template #content>
         <div class="detail-grid">
           <div class="detail-row">
@@ -231,50 +217,10 @@ watch(
         source-type="specialTask"
         :initial-attachments="specialTask.attachments || []"
       />
-    </div>
-  </div>
+  </AppPage>
 </template>
 
 <style scoped>
-.special-task-detail {
-  padding: 1.5rem;
-  max-width: 900px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-}
-
-.detail-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-}
-
-.header-actions {
-  display: flex;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-}
-
-.title-bar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-}
-
-.title {
-  margin: 0;
-  font-size: 1.5rem;
-}
-
-.subtitle {
-  margin: 0;
-  color: var(--text-color-secondary);
-}
-
 .detail-grid {
   display: grid;
   gap: 0.75rem;
@@ -323,10 +269,6 @@ watch(
 }
 
 @media (max-width: 768px) {
-  .special-task-detail {
-    padding: 1rem;
-  }
-
   .detail-row {
     flex-direction: column;
     align-items: flex-start;

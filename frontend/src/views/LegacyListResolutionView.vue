@@ -1,12 +1,11 @@
 <template>
-  <main class="resolution-page">
-    <header class="page-header">
-      <div>
-        <h1>Altlisten klären</h1>
-        <p>Ordne Inhalte ungeklärter Listen einzeln einer aktiven Abteilung zu.</p>
-      </div>
-      <Button label="Zurück zu Listen" icon="pi pi-arrow-left" severity="secondary" outlined @click="router.push({ name: 'lists' })" />
-    </header>
+  <AppPage class="resolution-page">
+    <OverviewHeader
+      title="Altlisten klären"
+      subtitle="Ordne Inhalte ungeklärter Listen einzeln einer aktiven Abteilung zu."
+      :back-to="{ name: 'lists' }"
+      back-label="Listen"
+    />
 
     <Message v-if="!auth.user?.is_superuser" severity="error" :closable="false">
       Diese Klärungsoberfläche ist nur für Superuser verfügbar.
@@ -77,12 +76,13 @@
         <Button label="Quelle abschließen" icon="pi pi-check-circle" severity="success" outlined :disabled="!canComplete(source)" :loading="busyId === source.id" @click="submit(source, true)" />
       </footer>
     </section>
-  </main>
+  </AppPage>
 </template>
 
 <script setup lang="ts">
+import AppPage from '@/components/layout/AppPage.vue'
+import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import Checkbox from 'primevue/checkbox'
 import Message from 'primevue/message'
@@ -96,7 +96,6 @@ import { getApiErrorMessage } from '@/utils/apiError'
 import type { PendingLegacyList } from '@/types/legacy-list-resolution'
 import type { MemberList } from '@/types/lists'
 
-const router = useRouter()
 const auth = useAuthStore()
 const departments = useDepartmentsStore()
 const sources = ref<PendingLegacyList[]>([])
@@ -204,11 +203,9 @@ onMounted(load)
 </script>
 
 <style scoped>
-.resolution-page { max-width: 1100px; margin: 0 auto; padding: 1.5rem; }
-.page-header, .source-heading, .actions { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-.page-header { margin-bottom: 1.5rem; }
+.source-heading, .actions { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 h1, h2, p { margin-top: 0; }
-.source-card { border: 1px solid var(--surface-border); border-radius: 12px; padding: 1.25rem; margin: 1rem 0; background: var(--surface-card); }
+.source-card { border: 1px solid var(--jf-color-border); border-radius: var(--jf-radius-lg); padding: var(--jf-space-3); background: var(--jf-color-card); box-shadow: var(--jf-shadow-sm); }
 .source-heading h2 { margin-bottom: .2rem; }
 .source-heading small, .choice-row small { display: block; color: var(--text-color-secondary); margin-top: .25rem; }
 .description { margin-top: 1rem; }

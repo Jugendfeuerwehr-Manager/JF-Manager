@@ -3,14 +3,17 @@
 import copy
 
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.test import TestCase
+from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 from rest_framework.test import APITestCase
 
-from admissions.models import AdmissionForm, AdmissionTextBlock
+from admissions.models import AdmissionForm, AdmissionFormVersion, AdmissionTextBlock, AdmissionVoucher, Application
 from admissions.schema import check_structure
 from admissions.services import forms as form_service
+from admissions.services import vouchers
 from departments.models import Department
 from membership.tests.test_lifecycle import role
 from privacy.models import LegalPage
@@ -205,3 +208,126 @@ class DraftSanitizingTests(APITestCase):
         html = response.json()["draft_schema"]["pages"][0]["sections"][0]["elements"][0]["html"]
         self.assertNotIn("script", html)
         self.assertNotIn("onclick", html)
+
+
+class FormRightsAndDeleteTests(APITestCase):
+    """Issue #44: forms show what the user may do, and forms without applications can be deleted."""
+
+    URL = "/api/v1/admissions/forms/"
+    # The standard editor role: no delete_* right, deleting unused forms comes with the change right.
+    EDITOR = ("view_admissionform", "change_admissionform", "publish_admissionform")
+
+    def setUp(self):
+        self.mitte = Department.objects.create(name="Mitte", code="afd-mitte")
+        self.nord = Department.objects.create(name="Nord", code="afd-nord")
+        publish_privacy_text()
+        self.form = form_service.create_form(department=self.mitte, title="Aufnahmeantrag")
+        self.organisation_form = form_service.create_form(department=None, title="Organisation")
+
+    def user(self, name, department, *codenames):
+        user = User.objects.create_user(name, password="x")
+        role(user, department, *codenames)
+        return user
+
+    def organisation_user(self, name, *codenames):
+        user = User.objects.create_user(name, password="x")
+        user.user_permissions.add(
+            *Permission.objects.filter(
+                codename__in=[*codenames, "can_access_all_departments"],
+            )
+        )
+        return user
+
+    def detail(self, form):
+        return f"{self.URL}{form.pk}/"
+
+    def apply_with(self, form):
+        version = form_service.publish(form)
+        return Application.objects.create(
+            form_version=version,
+            department=self.mitte,
+            answers={},
+            applicant_name="Mia Muster",
+            submitted_at=timezone.now(),
+        )
+
+    # -- rights shown to the builder ------------------------------------------------------
+
+    def test_department_role_may_edit_own_form_but_not_the_organisation_form(self):
+        self.client.force_authenticate(self.user("leiter", self.mitte, *self.EDITOR))
+        own = self.client.get(self.detail(self.form)).json()
+        self.assertEqual((own["can_edit"], own["can_publish"], own["can_delete"]), (True, True, True))
+
+        central = self.client.get(self.detail(self.organisation_form)).json()
+        self.assertEqual((central["can_edit"], central["can_publish"], central["can_delete"]), (False, False, False))
+        # The flags match what the server enforces.
+        response = self.client.patch(self.detail(self.organisation_form), {"title": "x"}, format="json")
+        self.assertIn(response.status_code, (400, 403))
+
+    def test_reader_sees_no_write_rights(self):
+        self.client.force_authenticate(self.user("leser", self.mitte, "view_admissionform"))
+        body = self.client.get(self.detail(self.form)).json()
+        self.assertEqual((body["can_edit"], body["can_publish"], body["can_delete"]), (False, False, False))
+
+    def test_organisation_wide_editor_may_change_organisation_forms(self):
+        self.client.force_authenticate(self.organisation_user("jugendwart", *self.EDITOR))
+        body = self.client.get(self.detail(self.organisation_form)).json()
+        self.assertEqual((body["can_edit"], body["can_publish"], body["can_delete"]), (True, True, True))
+
+    def test_list_reports_counts_and_rights(self):
+        self.apply_with(self.form)
+        self.client.force_authenticate(self.user("leiter", self.mitte, *self.EDITOR))
+        forms = {form["id"]: form for form in self.client.get(self.URL).json()["results"]}
+        self.assertEqual(forms[self.form.pk]["application_count"], 1)
+        self.assertFalse(forms[self.form.pk]["can_delete"])
+        self.assertTrue(forms[self.form.pk]["can_edit"])
+
+    # -- delete ---------------------------------------------------------------------------
+
+    def test_anonymous_cannot_delete(self):
+        self.assertIn(self.client.delete(self.detail(self.form)).status_code, (401, 403))
+        self.assertTrue(AdmissionForm.objects.filter(pk=self.form.pk).exists())
+
+    def test_reader_cannot_delete(self):
+        self.client.force_authenticate(self.user("leser", self.mitte, "view_admissionform", "publish_admissionform"))
+        self.assertEqual(self.client.delete(self.detail(self.form)).status_code, 403)
+        self.assertTrue(AdmissionForm.objects.filter(pk=self.form.pk).exists())
+
+    def test_foreign_department_cannot_delete(self):
+        self.client.force_authenticate(self.user("nord", self.nord, *self.EDITOR))
+        self.assertEqual(self.client.delete(self.detail(self.form)).status_code, 404)
+        self.assertTrue(AdmissionForm.objects.filter(pk=self.form.pk).exists())
+
+    def test_department_role_cannot_delete_organisation_form(self):
+        self.client.force_authenticate(self.user("leiter", self.mitte, *self.EDITOR))
+        self.assertEqual(self.client.delete(self.detail(self.organisation_form)).status_code, 403)
+        self.assertTrue(AdmissionForm.objects.filter(pk=self.organisation_form.pk).exists())
+
+    def test_form_without_applications_is_deleted_with_versions_and_vouchers(self):
+        version = form_service.publish(self.form)
+        vouchers.create_voucher(self.form, label="Mia")
+        self.client.force_authenticate(self.user("leiter", self.mitte, *self.EDITOR))
+        self.assertEqual(self.client.get(self.detail(self.form)).json()["voucher_count"], 1)
+
+        response = self.client.delete(self.detail(self.form))
+
+        self.assertEqual(response.status_code, 204, response.content)
+        self.assertFalse(AdmissionForm.objects.filter(pk=self.form.pk).exists())
+        self.assertFalse(AdmissionFormVersion.objects.filter(pk=version.pk).exists())
+        self.assertFalse(AdmissionVoucher.objects.filter(form_id=self.form.pk).exists())
+
+    def test_form_with_applications_is_kept(self):
+        application = self.apply_with(self.form)
+        self.client.force_authenticate(self.user("leiter", self.mitte, *self.EDITOR))
+
+        response = self.client.delete(self.detail(self.form))
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("Deaktiviere", response.json()["detail"])
+        self.assertTrue(AdmissionForm.objects.filter(pk=self.form.pk).exists())
+        self.assertTrue(Application.objects.filter(pk=application.pk).exists())
+
+    def test_organisation_wide_editor_deletes_organisation_form(self):
+        self.client.force_authenticate(self.organisation_user("jugendwart", *self.EDITOR))
+        self.assertEqual(self.client.delete(self.detail(self.organisation_form)).status_code, 204)
+        self.assertFalse(AdmissionForm.objects.filter(pk=self.organisation_form.pk).exists())

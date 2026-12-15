@@ -31,6 +31,10 @@ Nach dem Anmelde- oder Abmeldeschluss sind Änderungen nur noch über die Leitun
 
 Unter **Daten** siehst du die freigegebenen Stammdaten. Stimmt etwas nicht, beantragst du die Änderung direkt dort. Die Leitung prüft den Antrag und übernimmt ihn oder lehnt ihn mit Begründung ab; du siehst den Stand am jeweiligen Feld.
 
+### Rückmeldungen lesen
+
+Unter **Rückmeldungen** stehen Hinweise des Teams zu deinem Kind, zum Beispiel wie ein Dienst gelaufen ist. Jede Karte nennt Datum, Dienst oder Art des Eintrags und wer ihn geschrieben hat; „bearbeitet“ zeigt eine spätere Änderung. Bei mehreren Kindern wählst du oben das Kind. Kommt eine neue Rückmeldung, bekommst du Push und E-Mail ohne den Text; der Link darin öffnet die Rückmeldungen dieses Kindes. Den Text gibt es nur nach der Anmeldung im Portal.
+
 ### Mitteilungen
 
-Die Glocke zeigt neue Hinweise, zum Beispiel neue Termine, Nachrücken von der Warteliste oder Zuteilungen. Unter **Profil → Mitteilungen** legst du fest, welche Hinweise du zusätzlich per E-Mail oder Push bekommst. Jede Teilnahme-E-Mail enthält einen Link zum Abmelden und zu diesen Einstellungen.
+Die Glocke zeigt neue Hinweise, zum Beispiel neue Termine, Nachrücken von der Warteliste oder Zuteilungen. Unter **Profil → Mitteilungen** legst du fest, welche Hinweise du zusätzlich per E-Mail oder Push bekommst. Jede Teilnahme-E-Mail enthält einen Link zum Abmelden und zu diesen Einstellungen. Nachrichten zu Rückmeldungen schaltest du dort getrennt unter „Rückmeldungen zu Diensten und Einträgen“ ab.

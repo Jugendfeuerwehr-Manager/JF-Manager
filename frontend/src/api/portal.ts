@@ -156,6 +156,8 @@ export interface PortalNotice {
 let personBase: '/portal' | '/my' = '/portal'
 
 import type { ConsentStatus, PortalConsentOverview } from '@/types/privacy'
+import type { PortalFeedbackEntry } from '@/types/events'
+import type { PaginatedResponse } from '@/types/api'
 
 export const portalApi = {
   /** Consents per child; every change is logged as a new row (DSGVO Art. 7). */
@@ -164,6 +166,10 @@ export const portalApi = {
   },
   changeConsent(data: { member: number, kind: string, status: ConsentStatus }) {
     return apiClient.post<PortalConsentOverview>('/portal/consents/', data)
+  },
+  /** Entries shown to parents for one person (issue #58). */
+  feedback(member: number) {
+    return apiClient.get<PaginatedResponse<PortalFeedbackEntry>>('/portal/feedback/', { params: { member, limit: 100 } })
   },
   useBase(base: '/portal' | '/my') {
     personBase = base

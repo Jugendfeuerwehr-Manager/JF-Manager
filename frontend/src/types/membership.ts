@@ -16,6 +16,20 @@ export type ExitReason =
   | 'expelled'
   | 'no_transfer_ea'
 
+export const JOIN_KIND_LABELS: Record<JoinKind, string> = {
+  joined_new: 'Zugang neu',
+  joined_other_org: 'Zugang aus anderer Organisation',
+  joined_from_kf: 'Zugang aus Kinderfeuerwehr'
+}
+
+/** How join and leave date of a member count in the annual report (member detail). */
+export interface MemberMovement {
+  /** null: the join date has no logged join (older data), the report counts it as "neu" */
+  join_kind: JoinKind | null
+  exit_kind: ExitKind | null
+  exit_reason: ExitReason | ''
+}
+
 export const STATUS_CATEGORY_LABELS: Record<StatusCategory, string> = {
   applicant: 'Antrag',
   trial: 'Probezeit / Anwärter',
@@ -114,6 +128,18 @@ export interface ReportManual {
   activities?: { label: string; value: number }[]
 }
 
+/** One member behind a movement row of the annual report. */
+export interface MovementTraceLine {
+  member: number
+  name: string
+  gender: 'm' | 'w' | 'd'
+  date: string
+  /** id of the logged movement; null when the report counted a bare join or leave date */
+  event: number | null
+  source: 'event' | 'implicit'
+  exit_reason: ExitReason | ''
+}
+
 export interface AnnualReportData {
   year: number
   reference_date: string
@@ -121,6 +147,8 @@ export interface AnnualReportData {
   members: GenderCounts
   previous: GenderCounts & { source: 'snapshot' | 'computed' }
   movements: ReportRow[]
+  /** Only while preparing: finalized reports keep the numbers, not the names. */
+  movement_details?: Record<string, MovementTraceLine[]>
   exit_reasons: { key: ExitReason; label: string; total: number }[]
   age: ReportRow[]
   checks: ReportCheck[]

@@ -4,6 +4,12 @@
 
 Öffne **Dienstbuch** und erstelle einen Dienst mit Beginn, Ende, Ort und Thema. Ergänze Übungsleitung, Beschreibung und besondere Vorkommnisse, soweit erforderlich. Nach dem ersten Speichern steht die Anwesenheitserfassung für diesen Dienst zur Verfügung. Vorhandene Dienste kannst du über die Übersicht wieder öffnen und bearbeiten.
 
+Mit dem Recht für die Übungsplanung bietet ein neuer Dienst unten **Auch im Ausbildungskalender anlegen** an. Dann entsteht gleichzeitig ein veröffentlichter Termin in der [Übungsplanung](training.md), der im Portal angekündigt wird; Stationen und Blöcke planst du dort. Dafür braucht der Dienst ein Thema, eine Abteilung und muss am selben Tag enden.
+
+![Abschluss des Dienstformulars mit der Option, auch einen Termin im Ausbildungskalender anzulegen](../images/service-training.png)
+
+*Die Option erscheint nur beim Anlegen eines Dienstes für eine Abteilung.*
+
 Die **Übungsleitung** beschreibt die verantwortlichen Personen. Die Anwesenheit von Jugendleitern und Ausbildern wird zusätzlich erfasst: Eine Zuordnung zur Übungsleitung setzt niemanden automatisch auf „anwesend“.
 
 ![Teilnehmende und Team im Anwesenheitsbereich eines Dienstes](../images/attendance.png)
@@ -24,6 +30,16 @@ Wähle im Anwesenheitsbereich **Teilnehmende**. Suche nach einem Namen oder akti
 Ein Antippen speichert die Auswahl sofort. Tippe denselben Status erneut an, um ihn zurückzusetzen. Die Zähler zeigen anwesende, entschuldigte, fehlende und noch offene Personen. **Nicht erfasst** wird nicht automatisch als **fehlend** gewertet.
 
 Während des Speicherns ist die betroffene Zeile kurz beschäftigt. Andere Personen können weiter bearbeitet werden. Du musst nach jedem Eintrag keine vollständige Liste speichern.
+
+### Rückmeldung an Eltern schreiben
+
+Mit dem Recht **Elternrückmeldungen** zeigt jede Person in der Teilnehmerliste ein Sprechblasen-Symbol. Antippen öffnet das Formular direkt am Handy:
+
+1. Der Eintragstyp „Rückmeldung Eltern“ (oder ein anderer Typ mit der Voreinstellung **Für Eltern**) ist schon gewählt; Datum und Dienst übernimmt das Formular.
+2. Text schreiben. Fett, kursiv, Listen und Links sind möglich, Bilder nicht.
+3. **Für Eltern sichtbar** bleibt an: **Speichern und Eltern informieren**. Ausgeschaltet bleibt die Notiz intern.
+
+Eltern bekommen Push und E-Mail ohne den Text und lesen ihn im Elternportal. Die Zahl am Symbol zeigt, wie viele Rückmeldungen es zu diesem Dienst schon gibt; **Im Verlauf ansehen** führt ins Profil. Schreibe sachlich und so, dass du den Text auch vorlesen würdest: Eltern sehen ihn wörtlich.
 
 ### Jugendleiter und Ausbilder erfassen
 

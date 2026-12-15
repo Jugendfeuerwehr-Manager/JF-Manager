@@ -20,17 +20,18 @@ dc() {
 }
 
 ad_install_packages() {
-    have docker && docker compose version >/dev/null 2>&1 && have restic && return 0
+    # Restic comes from restic_ensure (lib/restic.sh), not from the package manager.
+    have docker && docker compose version >/dev/null 2>&1 && return 0
     if have apt-get; then
-        step "Pakete installieren (Docker Engine mit Compose V2, Restic)"
+        step "Pakete installieren (Docker Engine mit Compose V2)"
         DEBIAN_FRONTEND=noninteractive apt-get update -q
         if ! have docker; then
             DEBIAN_FRONTEND=noninteractive apt-get install -y -q docker.io docker-compose-v2 ||
                 DEBIAN_FRONTEND=noninteractive apt-get install -y -q docker.io docker-compose-plugin
         fi
-        DEBIAN_FRONTEND=noninteractive apt-get install -y -q restic curl openssl jq ca-certificates
+        DEBIAN_FRONTEND=noninteractive apt-get install -y -q curl openssl jq bzip2 ca-certificates
     else
-        die "$EX_PRECHECK" "Docker mit Compose V2 und Restic bitte zuerst installieren."
+        die "$EX_PRECHECK" "Docker mit Compose V2 bitte zuerst installieren."
     fi
 }
 
@@ -161,7 +162,8 @@ ad_db_dump() { # file (custom format)
 
 ad_db_restore_into() { # database file
     ad_psql "DROP DATABASE IF EXISTS \"$1\"" >/dev/null
-    ad_psql "CREATE DATABASE \"$1\" OWNER jf_manager" >/dev/null
+    # UTF8 explicitly; the locale stays the cluster default of the postgres image.
+    ad_psql "CREATE DATABASE \"$1\" OWNER jf_manager TEMPLATE template0 ENCODING 'UTF8'" >/dev/null
     dc exec -T db pg_restore -U jf_manager -d "$1" --no-owner --no-acl --exit-on-error <"$2"
 }
 

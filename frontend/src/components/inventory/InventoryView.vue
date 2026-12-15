@@ -1,5 +1,5 @@
 <template>
-  <div class="inventory-view">
+  <AppPage class="inventory-view">
     <OverviewHeader title="Inventar" subtitle="Bestand, Ausgabe und Rücknahme von Material">
       <template #meta>
         <span class="inventory-meta">{{ totalStock }} Teile im Bestand · {{ itemsOnLoan }} ausgegeben</span>
@@ -9,6 +9,8 @@
         <Button label="Ausgeben" icon="pi pi-user-plus" @click="navigateToTab('lending')" />
       </template>
     </OverviewHeader>
+
+    <InventoryContextBar />
 
     <div class="inventory-tabs" role="tablist" aria-label="Inventarbereiche" @keydown.left.prevent="moveTab(-1)" @keydown.right.prevent="moveTab(1)">
       <button
@@ -51,12 +53,14 @@
       @success="onTransactionSuccess"
     />
 
-  </div>
+  </AppPage>
 </template>
 
 <script setup lang="ts">
+import AppPage from '@/components/layout/AppPage.vue'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import InventoryContextBar from './molecules/InventoryContextBar.vue'
 import Button from 'primevue/button'
 import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 
@@ -191,17 +195,6 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.inventory-view {
-  display: flex;
-  flex-direction: column;
-  gap: var(--jf-space-2);
-}
-
-.inventory-view :deep(.overview-header) {
-  margin-bottom: 0;
-  padding-bottom: 0;
-}
-
 .inventory-meta {
   font-size: var(--jf-text-sm);
   color: var(--jf-color-text-muted);

@@ -1,5 +1,5 @@
 <template>
-  <div class="email-history-view">
+  <AppPage class="email-history-view">
     <OverviewHeader
       title="E-Mail-Verlauf"
       subtitle="Übersicht über gesendete E-Mails"
@@ -270,10 +270,11 @@
         <Button label="Schließen" @click="showDetailDialog = false" />
       </template>
     </Dialog>
-  </div>
+  </AppPage>
 </template>
 
 <script setup lang="ts">
+import AppPage from '@/components/layout/AppPage.vue'
 import ContactLink from '@/components/common/ContactLink.vue'
 import SafeHtml from '@/components/common/SafeHtml.vue'
 import { ref, computed, onMounted, onUnmounted } from 'vue'
@@ -475,10 +476,6 @@ const getStatusSeverity = (status: string) => {
 </script>
 
 <style scoped>
-.email-history-view {
-  padding: 1rem;
-}
-
 .filters-card {
   margin-bottom: 1rem;
 }

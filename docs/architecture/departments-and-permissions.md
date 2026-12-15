@@ -277,6 +277,7 @@ Inventory is intentionally more nuanced than simple CRUD scoping.
 - visibility follows the owning item department
 - stock for central items remains visible across departments
 - transaction creation is allowed only for items owned by the caller's department, unless the caller has organisation-wide scope and the matching global inventory permission
+- exception for central items: a department with `add_transaction` may issue them from a central storage location to its own members and take them back there (`LOAN`/`RETURN` only, `inventory.api.access.can_hand_out_central_item`); every other booking of central stock stays organisation-wide
 - source and target locations must fit the owning department rules
 - personal member locations may be used as target/source when allowed by the transaction flow
 

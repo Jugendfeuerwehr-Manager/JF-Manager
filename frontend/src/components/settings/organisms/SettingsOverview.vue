@@ -1,35 +1,18 @@
 <template>
   <div class="settings-overview">
-    <div class="settings-overview__header">
-      <h1 class="settings-overview__title">Einstellungen</h1>
-      <p class="settings-overview__subtitle">Verwalten Sie die Anwendungseinstellungen</p>
-    </div>
-
-    <div
-      v-for="group in settingsStore.navGroups"
-      :key="group.label"
-      class="settings-overview__group"
-    >
-      <p class="settings-overview__group-label">{{ group.label }}</p>
+    <section v-for="group in settingsStore.navGroups" :key="group.label" class="settings-overview__group">
+      <h2 class="settings-overview__label">{{ group.label }}</h2>
       <div class="settings-overview__items">
-        <button
-          v-for="item in group.items"
-          :key="item.id"
-          class="settings-overview__item"
-          type="button"
-          @click="router.push(`/settings/${item.id}`)"
-        >
-          <div class="settings-overview__item-icon">
-            <i :class="item.icon" />
-          </div>
-          <div class="settings-overview__item-text">
-            <span class="settings-overview__item-title">{{ item.title }}</span>
-            <span class="settings-overview__item-description">{{ item.description }}</span>
-          </div>
-          <i class="pi pi-chevron-right settings-overview__item-chevron" />
-        </button>
+        <router-link v-for="item in group.items" :key="item.id" :to="`/settings/${item.id}`" class="settings-overview__item">
+          <span class="settings-overview__icon" aria-hidden="true"><i :class="item.icon" /></span>
+          <span class="settings-overview__text">
+            <span class="settings-overview__title">{{ item.title }}</span>
+            <span class="settings-overview__description">{{ item.description }}</span>
+          </span>
+          <i class="pi pi-chevron-right settings-overview__chevron" aria-hidden="true" />
+        </router-link>
       </div>
-    </div>
+    </section>
   </div>
 </template>
 
@@ -39,120 +22,99 @@ import { useRouter } from 'vue-router'
 import { useSettingsStore } from '@/stores/settings'
 import { useMobile } from '@/composables/useMobile'
 
+/** Index of the settings on small screens; the page header comes from SettingsLayout. */
 const settingsStore = useSettingsStore()
 const router = useRouter()
-const { isMobile } = useMobile()
+const { isMobile } = useMobile(1024)
 
 onMounted(() => {
-  // On desktop, redirect to first available section immediately
-  if (!isMobile.value && settingsStore.navGroups.length > 0) {
-    const firstItem = settingsStore.navGroups[0]?.items[0]
-    if (firstItem) {
-      router.replace(`/settings/${firstItem.id}`)
-    }
-  }
+  // On desktop the navigation is visible next to the content, so open the first section.
+  if (isMobile.value) return
+  const firstItem = settingsStore.navGroups[0]?.items[0]
+  if (firstItem) router.replace(`/settings/${firstItem.id}`)
 })
 </script>
 
 <style scoped>
 .settings-overview {
-  padding: 1.5rem 1rem;
-  max-width: 640px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--jf-space-3);
 }
 
-.settings-overview__header {
-  margin-bottom: 1.5rem;
-}
-
-.settings-overview__title {
-  font-size: 1.75rem;
-  font-weight: 700;
-  margin: 0 0 0.25rem;
-}
-
-.settings-overview__subtitle {
-  color: var(--text-color-secondary);
-  margin: 0;
-  font-size: 0.95rem;
-}
-
-.settings-overview__group {
-  margin-bottom: 1.5rem;
-}
-
-.settings-overview__group-label {
-  font-size: 0.75rem;
-  font-weight: 600;
+.settings-overview__label {
+  margin: 0 0 var(--jf-space-1);
+  color: var(--jf-color-text-muted);
   text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--text-color-secondary);
-  margin: 0 0 0.5rem;
-  padding: 0 0.25rem;
+  font-size: var(--jf-text-xs);
+  letter-spacing: 0.08em;
+  font-weight: var(--jf-weight-bold);
 }
 
 .settings-overview__items {
-  border-radius: 0.75rem;
+  border: 1px solid var(--jf-color-border);
+  border-radius: var(--jf-radius-lg);
+  background: var(--jf-color-card);
+  box-shadow: var(--jf-shadow-sm);
   overflow: hidden;
-  border: 1px solid var(--surface-border);
-  background: var(--surface-card);
 }
 
 .settings-overview__item {
   display: flex;
   align-items: center;
-  gap: 0.875rem;
-  width: 100%;
-  padding: 0.875rem 1rem;
-  background: transparent;
-  border: none;
-  border-bottom: 1px solid var(--surface-border);
-  cursor: pointer;
-  text-align: left;
-  transition: background 0.15s;
-  color: var(--text-color);
+  gap: var(--jf-space-1-5);
+  min-height: var(--jf-touch-target);
+  padding: var(--jf-space-1-5) var(--jf-space-2);
+  color: var(--jf-color-text);
+  text-decoration: none;
+  transition: background-color var(--jf-duration);
 }
 
-.settings-overview__item:last-child {
-  border-bottom: none;
+.settings-overview__item + .settings-overview__item {
+  border-top: 1px solid var(--jf-color-border);
 }
 
 .settings-overview__item:hover {
-  background: var(--surface-hover);
+  background: var(--p-content-hover-background);
 }
 
-.settings-overview__item-icon {
-  display: flex;
+.settings-overview__item:focus-visible {
+  outline: var(--jf-focus-ring);
+  outline-offset: -2px;
+}
+
+.settings-overview__icon {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
   width: 2.25rem;
   height: 2.25rem;
-  border-radius: 0.5rem;
-  background: var(--primary-100, color-mix(in srgb, var(--primary-color) 15%, transparent));
-  color: var(--primary-color);
-  flex-shrink: 0;
-  font-size: 1rem;
+  border-radius: var(--jf-radius-md);
+  background: var(--jf-color-selected);
+  color: var(--jf-color-primary);
 }
 
-.settings-overview__item-text {
+.settings-overview__text {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.125rem;
+  gap: 2px;
 }
 
-.settings-overview__item-title {
-  font-size: 0.9375rem;
-  font-weight: 500;
+.settings-overview__title {
+  font-weight: var(--jf-weight-semibold);
 }
 
-.settings-overview__item-description {
-  font-size: 0.8125rem;
-  color: var(--text-color-secondary);
+.settings-overview__description {
+  font-size: var(--jf-text-sm);
+  color: var(--jf-color-text-muted);
 }
 
-.settings-overview__item-chevron {
-  color: var(--text-color-secondary);
-  font-size: 0.75rem;
+.settings-overview__chevron {
   flex-shrink: 0;
+  font-size: 0.75rem;
+  color: var(--jf-color-text-muted);
 }
 </style>

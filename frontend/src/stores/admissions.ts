@@ -3,13 +3,16 @@ import { ref } from 'vue'
 import { admissionVouchersApi, applicationsApi, meetingsApi } from '@/api/admissions'
 import type {
   AdmissionVoucher,
+  ApplicationDeletionImpact,
   ApplicationDetail,
   ApplicationListItem,
   ApplicationStatus,
   ApplicationVerification,
   CommitteeMeeting,
+  CommitteeMeetingInput,
   CreatedVoucher,
   DecisionInput,
+  MeetingDeletionImpact,
   ParentSuggestion,
   TakeOverInput,
   VoucherCreate
@@ -83,6 +86,26 @@ export const useAdmissionsStore = defineStore('admissions', () => {
     }, 'Export fehlgeschlagen', saving)
   }
 
+  async function fetchApplicationDeletionImpact(id: number): Promise<ApplicationDeletionImpact> {
+    return run(
+      async () => (await applicationsApi.deletionImpact(id)).data,
+      'Auswirkungen des Löschens konnten nicht geladen werden',
+      saving
+    )
+  }
+
+  /** Deletes the application with its files and decisions; its seals stay. */
+  async function deleteApplication(id: number) {
+    return run(async () => {
+      await applicationsApi.remove(id)
+      applications.value = applications.value.filter((application) => application.id !== id)
+      if (current.value?.id === id) {
+        current.value = null
+        verification.value = null
+      }
+    }, 'Antrag konnte nicht gelöscht werden', saving)
+  }
+
   async function fetchVouchers(form?: number) {
     await run(async () => {
       vouchers.value = (await admissionVouchersApi.list({ form, limit: 200 })).data.results
@@ -110,12 +133,37 @@ export const useAdmissionsStore = defineStore('admissions', () => {
     }, 'Sitzungen konnten nicht geladen werden').catch(() => undefined)
   }
 
-  async function createMeeting(data: Pick<CommitteeMeeting, 'department' | 'body' | 'date' | 'protocol_ref' | 'note'>) {
+  async function createMeeting(data: CommitteeMeetingInput) {
     return run(async () => {
       const meeting = (await meetingsApi.create(data)).data
       meetings.value = [meeting, ...meetings.value]
       return meeting
     }, 'Sitzung konnte nicht angelegt werden', saving)
+  }
+
+  async function updateMeeting(id: number, data: Partial<CommitteeMeetingInput>) {
+    return run(async () => {
+      const meeting = (await meetingsApi.update(id, data)).data
+      meetings.value = meetings.value.map((item) => (item.id === id ? meeting : item))
+      return meeting
+    }, 'Sitzung konnte nicht gespeichert werden', saving)
+  }
+
+  async function fetchMeetingDeletionImpact(id: number): Promise<MeetingDeletionImpact> {
+    return run(
+      async () => (await meetingsApi.deletionImpact(id)).data,
+      'Auswirkungen des Löschens konnten nicht geladen werden',
+      saving
+    )
+  }
+
+  /** Deletes the meeting; its decisions are lifted and the applications are open again. */
+  async function deleteMeeting(id: number) {
+    return run(async () => {
+      await meetingsApi.remove(id)
+      meetings.value = meetings.value.filter((meeting) => meeting.id !== id)
+      applications.value = (await applicationsApi.list({ limit: 200 })).data.results
+    }, 'Sitzung konnte nicht gelöscht werden', saving)
   }
 
   async function decideInMeeting(id: number, data: DecisionInput & { applications: number[] }) {
@@ -141,11 +189,16 @@ export const useAdmissionsStore = defineStore('admissions', () => {
     decide,
     takeOver,
     exportSealed,
+    fetchApplicationDeletionImpact,
+    deleteApplication,
     fetchVouchers,
     createVoucher,
     revokeVoucher,
     fetchMeetings,
     createMeeting,
+    updateMeeting,
+    fetchMeetingDeletionImpact,
+    deleteMeeting,
     decideInMeeting
   }
 })

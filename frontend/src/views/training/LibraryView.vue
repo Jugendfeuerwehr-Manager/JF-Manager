@@ -1,18 +1,20 @@
 <template>
-  <div class="library">
-    <header class="library__header">
-      <div>
-        <p class="library__eyebrow">Ausbildung</p>
-        <h1 class="library__title">Übungsbibliothek</h1>
-      </div>
-      <div v-if="canManage || canCreate" class="library__header-actions">
+  <AppPage class="library">
+    <OverviewHeader
+      title="Übungsbibliothek"
+      eyebrow="Ausbildung"
+      subtitle="Bausteine, Kategorien und Tags für die Übungsplanung"
+      :back-to="{ name: 'training' }"
+      back-label="Übungsplanung"
+    >
+      <template v-if="canManage || canCreate" #actions>
         <Button v-if="canManage" label="Verwalten" icon="pi pi-folder" severity="secondary" outlined @click="showManage = true" />
         <RouterLink v-if="canCreate" :to="{ name: 'training-library-new' }" class="p-button p-component library__new">
           <i class="pi pi-plus" aria-hidden="true"></i>
           <span>Neuer Baustein</span>
         </RouterLink>
-      </div>
-    </header>
+      </template>
+    </OverviewHeader>
 
     <section class="library__search" aria-label="Suche">
       <div class="library__search-field">
@@ -169,7 +171,7 @@
       @deleted="onDeleted"
     />
     <LibraryManageDrawer v-model:visible="showManage" @changed="reload" />
-  </div>
+  </AppPage>
 </template>
 
 <script setup lang="ts">
@@ -181,6 +183,8 @@ import Message from 'primevue/message'
 import Paginator from 'primevue/paginator'
 import ProgressSpinner from 'primevue/progressspinner'
 import Select from 'primevue/select'
+import AppPage from '@/components/layout/AppPage.vue'
+import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 import LibraryBlockCard from '@/components/training/molecules/LibraryBlockCard.vue'
 import LibraryBlockDrawer from '@/components/training/organisms/LibraryBlockDrawer.vue'
 import LibraryFacetPanel from '@/components/training/organisms/LibraryFacetPanel.vue'
@@ -292,19 +296,6 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.library {
-  display: flex;
-  flex-direction: column;
-  gap: var(--jf-space-3);
-  max-width: 1360px;
-  margin: 0 auto;
-  padding: var(--jf-space-3) var(--jf-space-3) var(--jf-space-5);
-  box-sizing: border-box;
-}
-.library__header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--jf-space-2); }
-.library__eyebrow { margin: 0; font-size: var(--jf-text-sm); color: var(--jf-color-text-muted); }
-.library__title { margin: 0; font-size: var(--jf-text-2xl); font-weight: var(--jf-weight-bold); }
-.library__header-actions { display: flex; flex-wrap: wrap; gap: var(--jf-space-1); }
 .library__new { display: inline-flex; align-items: center; gap: var(--jf-space-1); text-decoration: none; }
 
 .library__search { display: flex; flex-direction: column; gap: var(--jf-space-2); }
@@ -398,10 +389,9 @@ onBeforeUnmount(() => {
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 @media (max-width: 960px) {
-  .library { padding: var(--jf-space-2) var(--jf-space-2) var(--jf-space-4); }
   .library__facets { display: none; }
   .library__filter-toggle { display: inline-flex; }
-  .library__chips { flex-wrap: nowrap; overflow-x: auto; margin: 0 calc(-1 * var(--jf-space-2)); padding: 0 var(--jf-space-2); }
+  .library__chips { flex-wrap: nowrap; overflow-x: auto; }
   .library__chip { flex-shrink: 0; }
   .library__kbd { display: none; }
 }

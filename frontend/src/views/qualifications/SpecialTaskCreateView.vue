@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import AppPage from '@/components/layout/AppPage.vue'
+import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 import { onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useQualificationsStore } from '@/stores/qualifications'
 import SpecialTaskForm from '@/components/qualifications/organisms/SpecialTaskForm.vue'
-import Button from 'primevue/button'
 import { useToast } from 'primevue/usetoast'
 
 const router = useRouter()
@@ -32,20 +33,12 @@ const handleFormCancel = () => {
 </script>
 
 <template>
-  <div class="p-4">
-    <div class="flex justify-between items-center mb-6">
-      <h1 class="text-3xl font-bold">Neue Sonderaufgabe</h1>
-      <Button
-        label="Zurück"
-        icon="pi pi-arrow-left"
-        severity="secondary"
-        @click="router.push('/qualifications')"
-      />
-    </div>
+  <AppPage>
+    <OverviewHeader title="Neue Sonderaufgabe" back-to="/qualifications" back-label="Qualifikationen" />
 
     <SpecialTaskForm
       @success="handleFormSuccess"
       @cancel="handleFormCancel"
     />
-  </div>
+  </AppPage>
 </template>

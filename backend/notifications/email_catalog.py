@@ -90,6 +90,25 @@ CATALOG = {
         [{"name": "link", "type": "object", "description": "Verknüpfung", "properties": ["member_name", "linked_by"]}],
         {"link": {"member_name": "Jana Krüger", "linked_by": "Alex Sommer"}},
     ),
+    "parent_note": _type(
+        "Rückmeldung für Eltern",
+        '{% if person.first_name == "dich" %}Neue Rückmeldung für dich'
+        "{% else %}Neue Rückmeldung zu {{ person.first_name }}{% endif %}",
+        "important",
+        [
+            PERSON_VARIABLE,
+            {
+                "name": "note",
+                "type": "object",
+                "description": "Rückmeldung (nur Tag und Thema, nie der Text)",
+                "properties": ["date", "topic", "with_service"],
+            },
+        ],
+        {
+            "person": {"first_name": "Mia"},
+            "note": {"date": "Sa 12.12.2026", "topic": "Knoten und Stiche", "with_service": True},
+        },
+    ),
     "consent_changed": _type(
         "Einwilligung im Portal geändert",
         "Einwilligung {{ consent.status }}: {{ consent.person_name }}",

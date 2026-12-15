@@ -1,5 +1,5 @@
 <template>
-  <div class="profile-view">
+  <AppPage class="profile-view">
     <OverviewHeader
       title="Mein Profil"
       subtitle="Persönliche Einstellungen und Informationen"
@@ -164,10 +164,11 @@
         </div>
       </template>
     </Card>
-  </div>
+  </AppPage>
 </template>
 
 <script setup lang="ts">
+import AppPage from '@/components/layout/AppPage.vue'
 import ContactLink from '@/components/common/ContactLink.vue'
 import { ref, computed, onMounted } from 'vue'
 import { useToast } from 'primevue/usetoast'
@@ -308,21 +309,6 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.profile-view {
-  animation: fadeIn 0.3s ease;
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 .loading-container {
   display: flex;
   justify-content: center;

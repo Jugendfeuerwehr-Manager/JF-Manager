@@ -1,10 +1,11 @@
 <template>
-  <div class="service-report">
-    <OverviewHeader title="Anwesenheitsauswertung" subtitle="Teilnahme je Zeitraum, Monatsverlauf und Hinweise auf Handlungsbedarf.">
-      <template #actions>
-        <Button label="Zum Dienstbuch" icon="pi pi-arrow-left" severity="secondary" outlined @click="router.push({ name: 'servicebook' })" />
-      </template>
-    </OverviewHeader>
+  <AppPage class="service-report">
+    <OverviewHeader
+      title="Anwesenheitsauswertung"
+      subtitle="Teilnahme je Zeitraum, Monatsverlauf und Hinweise auf Handlungsbedarf."
+      :back-to="{ name: 'servicebook' }"
+      back-label="Dienstbuch"
+    />
 
     <div class="report-controls">
       <SegmentedControl v-model="group" label="Personengruppe" :options="groupOptions" />
@@ -128,13 +129,12 @@
         </p>
       </section>
     </template>
-  </div>
+  </AppPage>
 </template>
 
 <script setup lang="ts">
+import AppPage from '@/components/layout/AppPage.vue'
 import { computed, onMounted, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
-import Button from 'primevue/button'
 import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 import SegmentedControl, { type SegmentedOption } from '@/components/common/SegmentedControl.vue'
 import StateView, { stateForError } from '@/components/common/StateView.vue'
@@ -152,7 +152,6 @@ type Show = 'all' | 'warnings'
 
 const URL_DEFAULTS = { group: 'members', range: '12m', show: 'all' }
 
-const router = useRouter()
 const { isMobile } = useMobile()
 const { getString, syncToUrl } = useQueryTableState()
 
@@ -233,19 +232,6 @@ function warningLabel(warning: AttendanceWarning, person: AttendanceReportPerson
 </script>
 
 <style scoped>
-.service-report {
-  display: flex;
-  flex-direction: column;
-  gap: var(--jf-space-3);
-  max-width: 1100px;
-  margin: 0 auto;
-}
-
-.service-report :deep(.overview-header) {
-  margin-bottom: 0;
-  padding-bottom: 0;
-}
-
 .report-controls {
   display: flex;
   flex-wrap: wrap;

@@ -118,6 +118,7 @@ class ServiceDetailSerializer(serializers.ModelSerializer):
 
     # Computed fields
     duration_minutes = serializers.SerializerMethodField()
+    can_write_parent_notes = serializers.SerializerMethodField()
 
     class Meta:
         model = Service
@@ -138,7 +139,23 @@ class ServiceDetailSerializer(serializers.ModelSerializer):
             "attendees_with_status",
             "has_events",
             "duration_minutes",
+            "can_write_parent_notes",
         ]
+
+    def get_can_write_parent_notes(self, obj) -> bool:
+        """Whether the attendance shows feedback for parents (issue #58); the entry API checks per member."""
+        from departments.mixins import DepartmentScopeViewSetMixin
+        from members.services.parent_notes import PERMISSION
+
+        request = self.context.get("request")
+        user = getattr(request, "user", None)
+        if not (user and user.is_authenticated):
+            return False
+        scope = DepartmentScopeViewSetMixin()
+        return all(
+            scope._has_right_in_department(user, name, obj.department_id)
+            for name in (PERMISSION, "members.view_event", "members.add_event")
+        )
 
     def get_attendance_summary(self, obj):
         """Calculate attendance summary."""

@@ -5,6 +5,8 @@
  */
 
 import { defineStore } from 'pinia'
+import { getApiErrorMessage } from '@/utils/apiError'
+import { collectAllPages } from '@/utils/allPages'
 import { ref, computed } from 'vue'
 import {
   categoriesApi,
@@ -29,6 +31,7 @@ import type {
   ItemVariantBulkCreate,
   ItemVariantListParams,
   StorageLocation,
+  ShareDepartment,
   StorageLocationCreate,
   StorageLocationUpdate,
   StorageLocationListParams,
@@ -65,6 +68,8 @@ export const useInventoryStore = defineStore('inventory', () => {
 
   // Locations
   const locations = ref<StorageLocation[]>([])
+  const shareDepartments = ref<ShareDepartment[]>([])
+  let lastLocationParams: StorageLocationListParams | undefined
   const currentLocation = ref<StorageLocation | null>(null)
   const locationsLoading = ref(false)
   const locationsPagination = ref({ count: 0, next: null as string | null, previous: null as string | null })
@@ -165,7 +170,7 @@ export const useInventoryStore = defineStore('inventory', () => {
     categoriesLoading.value = true
     error.value = null
     try {
-      const response = await categoriesApi.list(params)
+      const response = { data: await collectAllPages(categoriesApi.list, params) }
       categories.value = response.data.results
       categoriesPagination.value = {
         count: response.data.count,
@@ -234,7 +239,7 @@ export const useInventoryStore = defineStore('inventory', () => {
     itemsLoading.value = true
     error.value = null
     try {
-      const response = await itemsApi.list(params)
+      const response = { data: await collectAllPages(itemsApi.list, params) }
       items.value = response.data.results
       itemsPagination.value = {
         count: response.data.count,
@@ -429,10 +434,11 @@ export const useInventoryStore = defineStore('inventory', () => {
   // ==================== Actions - Locations ====================
 
   async function fetchLocations(params?: StorageLocationListParams) {
+    lastLocationParams = params
     locationsLoading.value = true
     error.value = null
     try {
-      const response = await locationsApi.list(params)
+      const response = { data: await collectAllPages(locationsApi.list, params) }
       locations.value = response.data.results
       locationsPagination.value = {
         count: response.data.count,
@@ -463,6 +469,16 @@ export const useInventoryStore = defineStore('inventory', () => {
     }
   }
 
+  /** Departments a location can be shared with (all active ones, not only the user's own). */
+  async function fetchShareDepartments() {
+    try {
+      shareDepartments.value = (await locationsApi.shareDepartments()).data.results
+    } catch (err: unknown) {
+      shareDepartments.value = []
+      error.value = getApiErrorMessage(err, 'Abteilungen für die Freigabe konnten nicht geladen werden')
+    }
+  }
+
   async function createLocation(data: StorageLocationCreate) {
     locationsLoading.value = true
     error.value = null
@@ -484,6 +500,10 @@ export const useInventoryStore = defineStore('inventory', () => {
     error.value = null
     try {
       const response = await locationsApi.update(id, data)
+      // Owner and sharing pass on to sublocations on the server, so reload the list.
+      if (data.department !== undefined || data.shared_with !== undefined) {
+        locations.value = (await locationsApi.list(lastLocationParams)).data.results
+      }
       const index = locations.value.findIndex((l) => l.id === id)
       if (index !== -1) {
         locations.value[index] = response.data
@@ -538,7 +558,7 @@ export const useInventoryStore = defineStore('inventory', () => {
     stocksLoading.value = true
     error.value = null
     try {
-      const response = await stockApi.list(params)
+      const response = { data: await collectAllPages(stockApi.list, params) }
       stocks.value = response.data.results
       stocksPagination.value = {
         count: response.data.count,
@@ -740,6 +760,8 @@ export const useInventoryStore = defineStore('inventory', () => {
     deleteVariant,
 
     // Actions - Locations
+    shareDepartments,
+    fetchShareDepartments,
     fetchLocations,
     fetchLocation,
     createLocation,

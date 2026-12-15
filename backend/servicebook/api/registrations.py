@@ -6,14 +6,15 @@ from django.utils import timezone
 from rest_framework import serializers
 
 from members.models import Member
+from members.selectors import left_before
 from participation import service as participation_service
 from participation.models import Registration
 from participation.staff_views import can_read_notes, display_state
 from participation.views import MAX_TARGET, target_members
-from servicebook.models import Attendance
+from servicebook.models import Attendance, StaffAttendance
 
-from ..linked_people import CountedAsOther
-from .attendance_board import set_attendance
+from ..linked_people import CountedAsOther, staff_for_members
+from .attendance_board import service_day, set_attendance
 
 ATTENDING = ("expected", "registered", "assigned")
 OVERVIEW_UPCOMING_DAYS = 14
@@ -43,8 +44,16 @@ def build_people(service, user=None):
                 "cancellation_closes_at": due.cancellation_closes_at,
             },
         }
-        target = target_members(session)
-        for member in list(target)[:MAX_TARGET] if target is not None else []:
+        target = list(target_members(session) or [])[:MAX_TARGET]
+        # Issue #50: members who had left by the service date are not expected any more.
+        gone = set(
+            Member.objects.filter(left_before(service_day(service)), pk__in=[m.pk for m in target]).values_list(
+                "pk", flat=True
+            )
+        )
+        for member in target:
+            if member.pk in gone:
+                continue
             members[member.pk] = member
             in_target.add(member.pk)
         registrations = {r.member_id: r for r in Registration.objects.filter(session=session)}
@@ -53,6 +62,7 @@ def build_people(service, user=None):
         for member in Member.objects.filter(pk__in=extra).only("pk", "name", "lastname"):
             members[member.pk] = member
     groups = dict(Member.objects.filter(pk__in=members, group__isnull=False).values_list("pk", "group__name"))
+    counted_as_staff = members_recorded_as_staff(service, list(members))
     waiting = sorted(
         (r for r in registrations.values() if r.state == Registration.State.WAITLISTED),
         key=lambda r: (r.state_changed_at, r.pk),
@@ -76,17 +86,40 @@ def build_people(service, user=None):
             "conflict": bool(registration and registration.conflict),
             "in_target": member.pk in in_target if session is not None else True,
             "attendance": attendance.get(member.pk),
+            # PORTAL-04.4: recorded through the linked staff account; not open, not counted here.
+            "counted_as_staff": member.pk in counted_as_staff,
         }
         people.append(row)
     return session_body, people
+
+
+def members_recorded_as_staff(service, member_ids):
+    """Members whose confirmed staff account already has a staff entry for ``service``."""
+    links = staff_for_members(member_ids)
+    if not links:
+        return set()
+    recorded = set(
+        StaffAttendance.objects.filter(service=service, person_id__in=links.values()).values_list(
+            "person_id", flat=True
+        )
+    )
+    return {member_id for member_id, user_id in links.items() if user_id in recorded}
+
+
+def counted_people(people):
+    """Rows that belong to the participant tally (people counted as staff do not)."""
+    return [row for row in people if not row["counted_as_staff"]]
 
 
 def build_counts(people):
     counts = dict.fromkeys(
         ("expected", "registered", "cancelled", "waitlisted", "applied", "assigned", "no_response"), 0
     )
-    counts.update(conflicts=0, recorded=0, guests=0)
+    counts.update(conflicts=0, recorded=0, guests=0, counted_as_staff=0)
     for row in people:
+        if row["counted_as_staff"]:
+            counts["counted_as_staff"] += 1
+            continue
         if row["state"] in counts:
             counts[row["state"]] += 1
         counts["conflicts"] += row["conflict"]
@@ -116,6 +149,10 @@ def apply_excused(service, *, dry_run, member_ids=None):
         if wanted is not None and row["member_id"] not in wanted:
             continue
         entry = {"member_id": row["member_id"], "name": row["name"]}
+        if row["counted_as_staff"]:
+            if wanted is not None or row["state"] == "cancelled":
+                skipped.append({**entry, "reason": "counted_as_staff"})
+            continue
         if row["state"] != "cancelled":
             if wanted is not None:
                 skipped.append({**entry, "reason": "not_cancelled"})
@@ -165,7 +202,7 @@ def overview_card(service):
             "expected": sum(counts[key] for key in ATTENDING),
             "cancelled": counts["cancelled"],
             "recorded": counts["recorded"],
-            "total": len(people),
+            "total": len(counted_people(people)),
         },
     }
 

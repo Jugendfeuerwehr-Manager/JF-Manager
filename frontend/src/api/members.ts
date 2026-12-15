@@ -11,6 +11,7 @@ import type {
   EventType,
   PaginatedResponse
 } from '@/types/api'
+import type { EventCreate, EventListParams } from '@/types/events'
 import type { LeavePayload } from '@/types/membership'
 import type { MemberDeletionStrategy, MemberDeletionConflict } from '@/types/inventory'
 
@@ -184,7 +185,7 @@ export const groupsApi = {
 }
 
 export const eventsApi = {
-  list(params?: { member?: number; type?: number; search?: string; ordering?: string; limit?: number; offset?: number }) {
+  list(params?: EventListParams & { search?: string; offset?: number }) {
     return apiClient.get<PaginatedResponse<Event>>('/events/', { params })
   },
 
@@ -192,16 +193,21 @@ export const eventsApi = {
     return apiClient.get<Event>(`/events/${id}/`)
   },
 
-  create(data: Omit<Event, 'id' | 'member_name' | 'event_type' | 'created_by_name' | 'created_at'>) {
+  create(data: EventCreate) {
     return apiClient.post<Event>('/events/', data)
   },
 
-  update(id: number, data: Partial<Omit<Event, 'id' | 'member_name' | 'event_type' | 'created_by_name' | 'created_at'>>) {
+  update(id: number, data: Partial<EventCreate>) {
     return apiClient.patch<Event>(`/events/${id}/`, data)
   },
 
   delete(id: number) {
     return apiClient.delete(`/events/${id}/`)
+  },
+
+  /** Text of an entry; for entries shown to parents the server asks for a fresh confirmation and logs it. */
+  text(id: number) {
+    return apiClient.get<{ notes: string }>(`/events/${id}/text/`)
   }
 }
 

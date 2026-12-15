@@ -19,6 +19,7 @@ class Member(models.Model):
             ("view_member_contact", "Kann Adresse und Kontaktdaten von Mitgliedern sehen"),
             ("view_member_sensitive", "Kann Bemerkungen, Ausweisnummer und Schwimmfähigkeit sehen"),
             ("view_member_health", "Kann Gesundheitsangaben von Mitgliedern sehen"),
+            ("manage_parent_notes", "Kann Elternrückmeldungen lesen und schreiben"),
         ]
 
     class Gender(models.TextChoices):

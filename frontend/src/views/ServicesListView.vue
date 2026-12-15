@@ -1,5 +1,5 @@
 <template>
-  <div class="servicebook-list-view">
+  <AppPage class="servicebook-list-view">
     <OverviewHeader title="Dienstbuch" subtitle="Dienste planen, Anwesenheit erfassen und nachbereiten">
       <template #actions>
         <Button
@@ -106,10 +106,11 @@
       @page-change="handlePageChange"
     />
     </template>
-  </div>
+  </AppPage>
 </template>
 
 <script setup lang="ts">
+import AppPage from '@/components/layout/AppPage.vue'
 import SegmentedControl from '@/components/common/SegmentedControl.vue'
 import { ref, onMounted, onActivated, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
@@ -297,19 +298,6 @@ const handleOpenTraining = (trainingId: number) => {
 </script>
 
 <style scoped>
-.servicebook-list-view {
-  display: flex;
-  flex-direction: column;
-  gap: var(--jf-space-2);
-  max-width: 1100px;
-  margin: 0 auto;
-}
-
-.servicebook-list-view :deep(.overview-header) {
-  margin-bottom: 0;
-  padding-bottom: 0;
-}
-
 .today {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));

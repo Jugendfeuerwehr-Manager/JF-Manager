@@ -48,6 +48,10 @@
                     <span class="location-name">{{ location.name }}</span>
                     <ScopeBadge v-if="location.department === null" />
                   </div>
+                  <span v-if="location.shared_with_names?.length" class="location-shared">
+                    <i class="pi pi-share-alt" aria-hidden="true"></i>
+                    Freigegeben für {{ location.shared_with_names.join(', ') }}
+                  </span>
                   <span v-if="location.parent_name" class="location-path">
                     {{ location.full_path }}
                   </span>
@@ -373,6 +377,14 @@ function onLocationSaved() {
 .location-name {
   font-weight: 600;
   font-size: 1rem;
+}
+
+.location-shared {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  color: var(--text-color-secondary);
 }
 
 .location-path {

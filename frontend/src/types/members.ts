@@ -41,8 +41,12 @@ export interface Member {
   anonymized_at?: string | null
   /** Only for holders of the health right; the text itself has its own endpoint. */
   has_health_notes?: boolean
+  /** Detail only: the parent-notes right in one of the member's departments (issue #58). */
+  can_manage_parent_notes?: boolean
   /** Date of the automatic anonymization after leaving (DSGVO), if any. */
   anonymize_due?: string | null
+  /** Detail endpoint: how join and leave date count in the annual report. */
+  movement?: import('@/types/membership').MemberMovement
   identityCardNumber: string
   canSwimm: boolean
   gender: 'male' | 'female' | 'diverse' | ''

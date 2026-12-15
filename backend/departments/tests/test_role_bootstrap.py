@@ -18,7 +18,7 @@ class RoleBootstrapTests(TestCase):
         self.assertFalse(user.groups.exists())
         self.assertFalse(user.department_roles.exists())
         call_command("migrate", verbosity=0, stdout=StringIO())
-        self.assertEqual(RoleTemplate.objects.count(), 16)
+        self.assertEqual(RoleTemplate.objects.count(), 17)
 
     def test_migrate_restores_missing_templates_and_preserves_customized_rights(self):
         call_command("seed_role_templates", stdout=StringIO())
@@ -30,5 +30,5 @@ class RoleBootstrapTests(TestCase):
         missing.delete()
         group.delete()
         call_command("migrate", verbosity=0, stdout=StringIO())
-        self.assertEqual(RoleTemplate.objects.count(), 16)
+        self.assertEqual(RoleTemplate.objects.count(), 17)
         self.assertTrue(template.group.permissions.filter(pk=extra.pk).exists())

@@ -22,6 +22,7 @@ import type {
   ItemVariantBulkCreateResult,
   ItemVariantListParams,
   StorageLocation,
+  ShareDepartment,
   StorageLocationCreate,
   StorageLocationUpdate,
   StorageLocationListParams,
@@ -235,6 +236,13 @@ export const locationsApi = {
    */
   get(id: number) {
     return apiClient.get<StorageLocation>(`/inventory/locations/${id}/`)
+  },
+
+  /**
+   * All active departments a location can be shared with
+   */
+  shareDepartments() {
+    return apiClient.get<{ results: ShareDepartment[] }>('/inventory/locations/share-departments/')
   },
 
   /**

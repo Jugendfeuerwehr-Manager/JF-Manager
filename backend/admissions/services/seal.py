@@ -69,8 +69,11 @@ def chain(subject_type, subject_id):
     return Seal.objects.filter(subject_type=subject_type, subject_id=subject_id).order_by("created_at", "pk")
 
 
-def seal(*, subject_type, subject_id, kind, content):
-    """Seal ``content`` (any JSON-able data) for a subject and append it to its chain."""
+def seal(*, subject_type, subject_id, kind, content, revokes=None):
+    """Seal ``content`` (any JSON-able data) for a subject and append it to its chain.
+
+    ``revokes`` links a revocation seal to the seal it lifts (bind it via ``content`` as well).
+    """
     previous = chain(subject_type, subject_id).last()
     prev_hash = previous.seal_hash if previous else ""
     created_at = timezone.now()
@@ -98,6 +101,7 @@ def seal(*, subject_type, subject_id, kind, content):
         public_key=public_b64,
         key_id=_key_id(public_b64),
         created_at=created_at,
+        revokes=revokes,
     )
 
 

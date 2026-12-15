@@ -1,8 +1,6 @@
 /* Page scaffolding of the admissions module; only --jf design tokens, no component library. */
+/* Frame and vertical rhythm come from AppPage; this only sets the module's type. */
 .adm-page {
-  display: flex;
-  flex-direction: column;
-  gap: var(--jf-space-2);
   font-family: var(--jf-font-sans);
   color: var(--jf-color-text);
 }
