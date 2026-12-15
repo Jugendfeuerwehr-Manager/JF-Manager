@@ -9,6 +9,8 @@ export interface RoleTemplate {
   is_delegable: boolean
   is_archived: boolean
   group: { id: number; name: string } | null
+  /** Built-in template that ships with JF-Manager. */
+  is_standard?: boolean
 }
 
 export interface RoleTemplateComparison extends RoleTemplate {

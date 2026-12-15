@@ -3,6 +3,7 @@ import type {
   AdminUser,
   AdminUserDetail,
   AdminUserMfa,
+  AccountRemovalPlan,
   AdminUserWrite,
   AuthGroup,
   AuthGroupDetail,
@@ -35,8 +36,13 @@ export const adminUsersApi = {
   update(id: number, data: Partial<AdminUserWrite>) {
     return apiClient.patch<AdminUser>(`/admin/users/${id}/`, data)
   },
-  delete(id: number) {
-    return apiClient.delete(`/admin/users/${id}/`)
+  /** Superuser only: whether removing the account deletes or anonymizes it (#46). */
+  removalPlan(id: number) {
+    return apiClient.get<AccountRemovalPlan>(`/admin/users/${id}/removal/`)
+  },
+  /** Superuser only, needs step-up: delete an unused account or anonymize it at once. */
+  remove(id: number) {
+    return apiClient.post<{ result: 'deleted' | 'anonymized' }>(`/admin/users/${id}/remove/`)
   },
   /** Superuser only, needs step-up; refused for administrative accounts (SEC-11.4). */
   resetMfa(id: number) {

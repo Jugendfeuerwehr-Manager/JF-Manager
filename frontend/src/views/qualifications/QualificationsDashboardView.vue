@@ -1,5 +1,5 @@
 <template>
-  <div class="qualifications-page">
+  <AppPage class="qualifications-page">
     <OverviewHeader title="Qualifikationen" subtitle="Gültigkeit, Ablauf und Nachweise im Blick behalten.">
       <template #actions>
         <Button
@@ -108,10 +108,11 @@
         <StateView v-else-if="statistics" kind="empty" title="Keine aktiven Sonderaufgaben" message="Neue Sonderaufgaben erscheinen hier, bis sie beendet werden." />
       </template>
     </section>
-  </div>
+  </AppPage>
 </template>
 
 <script setup lang="ts">
+import AppPage from '@/components/layout/AppPage.vue'
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
@@ -421,13 +422,6 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.qualifications-page {
-  display: flex;
-  flex-direction: column;
-  gap: var(--jf-space-2);
-}
-.qualifications-page :deep(.overview-header) { margin-bottom: 0; }
-
 .area-tabs :deep(:is(.p-tablist, .p-tablist-content, .p-tablist-tab-list)) { background: transparent; }
 .tab-count {
   margin-left: var(--jf-space-1);

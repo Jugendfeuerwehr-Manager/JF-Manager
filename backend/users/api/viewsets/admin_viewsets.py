@@ -23,6 +23,7 @@ from users.api.serializers.admin_serializers import (
 )
 from users.mfa import reset_mfa
 from users.models import MFADevice, PasskeyCredential
+from users.services import account_removal
 from users.step_up import StepUpForWrites
 
 User = get_user_model()
@@ -217,6 +218,33 @@ class AdminUserViewSet(viewsets.ModelViewSet):
             )
         result = reset_mfa(user, actor=request.user, channel="admin-ui")
         return Response({"mfa": mfa_summary(user, request.user), "removed": result})
+
+    def _require_superuser(self):
+        # Removing accounts is reserved for superusers; no model or department right grants it.
+        if not self.request.user.is_superuser:
+            from rest_framework.exceptions import PermissionDenied
+
+            raise PermissionDenied("Benutzer entfernen dürfen ausschließlich Superuser.")
+
+    @extend_schema(summary="Preview whether removing an account deletes or anonymizes it")
+    @action(detail=True, methods=["get"], url_path="removal")
+    def removal(self, request, pk=None):
+        """GET /api/v1/admin/users/<id>/removal/ (superuser)."""
+        self._require_superuser()
+        user = self.get_object()
+        return Response(account_removal.plan(user, request.user).as_dict())
+
+    @extend_schema(summary="Delete an unused account or anonymize it at once")
+    @action(detail=True, methods=["post"], url_path="remove")
+    def remove(self, request, pk=None):
+        """POST /api/v1/admin/users/<id>/remove/ (superuser, step-up)."""
+        self._require_superuser()
+        user = self.get_object()
+        try:
+            mode = account_removal.remove_account(user, actor=request.user)
+        except account_removal.AccountRemovalError as error:
+            return Response({"detail": error.detail, "code": error.code}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({"result": "deleted" if mode == "delete" else "anonymized"})
 
     @extend_schema(summary="Set user groups")
     @action(detail=True, methods=["patch"], url_path="set-groups")

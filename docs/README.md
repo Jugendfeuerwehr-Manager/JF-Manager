@@ -19,6 +19,7 @@ Das [Benutzerhandbuch](handbook/index.md) beschreibt die täglichen Aufgaben und
 - [Tests](development/testing.md) und [Build-Pipeline](development/build-pipeline.md)
 - [Rollen und Upgrade bestehender Gruppen](domains/roles-and-permissions.md)
 - [Konfiguration](domains/configuration.md) und [externe Synchronisation](domains/external-sync-spond.md)
+- [Rückmeldungen für Eltern und Einträge im Portal](domains/parent-feedback.md)
 
 ## Betriebsreferenzen
 
@@ -28,3 +29,4 @@ Das [Benutzerhandbuch](handbook/index.md) beschreibt die täglichen Aufgaben und
 - [Migration einschließlich Portainer](operations/ops-migration.md)
 - [Releasepakete](operations/ops-release.md)
 - [Produktionsvorgaben](operations/production-security.md), [Sitzungen und MFA](operations/session-auth.md), [Schlüsselrotation](operations/encryption-rotation.md)
+- [Datenschutz (DSGVO)](privacy/README.md): Rollen, Verzeichnis, TOM, Betroffenenanfragen, Vorlagen; [Aufbewahrung und Löschung](operations/data-retention.md)

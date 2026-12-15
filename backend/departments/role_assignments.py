@@ -9,7 +9,7 @@ from departments.assignment_sources import effective_group_ids
 from departments.delegation import delegation_approved, permission_names
 from departments.models import Department, RoleGrant
 from departments.role_comparison import compare_role_template
-from users.mfa_policy import mfa_required
+from users.mfa_policy import privileged_account
 
 ASSIGN = "departments.can_assign_roles"
 DELEGATE = "departments.can_delegate_roles"
@@ -62,7 +62,7 @@ def authorize_assignment(actor, target, template, department_id, operation):
         raise PermissionDenied("Eigene Rollen dürfen nicht über die Zuweisung geändert werden.")
     if not target.is_active or target.username == "AnonymousUser":
         raise PermissionDenied("Nur aktive persönliche Konten können ausgewählt werden.")
-    if not is_role_administrator(actor) and mfa_required(target):
+    if not is_role_administrator(actor) and privileged_account(target):
         raise PermissionDenied("Privilegierte Konten werden ausschließlich administrativ verwaltet.")
     if department_id is not None and not assignable_departments(actor).filter(pk=department_id).exists():
         raise PermissionDenied("Keine Zuweisungsberechtigung für diese Abteilung.")
@@ -165,6 +165,19 @@ def explain_roles(user, department_ids=None, *, include_global=True):
             "role_template"
         ):
             template = getattr(group, "role_template", None)
+            if hasattr(group, "personal_permission_set"):
+                rows.append(
+                    {
+                        "kind": "individual",
+                        "role": "Einzelrechte",
+                        "template_id": None,
+                        "department_id": department_id,
+                        "department": Department.objects.get(pk=department_id).name,
+                        "sources": [{"source": "local", "source_key": ""}],
+                        "permissions": permission_names(group),
+                    }
+                )
+                continue
             sources = list(
                 RoleGrant.objects.filter(user=user, department_id=department_id, group=group).values(
                     "source", "source_key"
@@ -174,6 +187,7 @@ def explain_roles(user, department_ids=None, *, include_global=True):
                 sources = [{"source": "local", "source_key": ""}]
             rows.append(
                 {
+                    "kind": "role",
                     "role": template.name if template else group.name,
                     "template_id": template.pk if template else None,
                     "department_id": department_id,
@@ -185,7 +199,8 @@ def explain_roles(user, department_ids=None, *, include_global=True):
     if include_global and user.user_permissions.exists():
         rows.append(
             {
-                "role": "Direkt zugewiesene Berechtigungen",
+                "kind": "individual",
+                "role": "Einzelrechte",
                 "template_id": None,
                 "department_id": None,
                 "department": "Organisation",
@@ -196,6 +211,7 @@ def explain_roles(user, department_ids=None, *, include_global=True):
     if include_global and user.is_superuser:
         rows.append(
             {
+                "kind": "superuser",
                 "role": "Notfallkonto (Superuser)",
                 "template_id": None,
                 "department_id": None,

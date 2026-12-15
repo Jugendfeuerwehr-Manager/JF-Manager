@@ -9,13 +9,17 @@ Gilt ab OPS-04. Ersetzt `scripts/backup.sh`, `scripts/restore.sh`, `deploy.sh` u
 1. Kurzes Wartungsfenster: Oberfläche, Backend und Worker anhalten, damit Datenbank und Uploads zusammenpassen. Die Datenbank läuft weiter.
 2. `pg_dump` im Custom-Format; ein fehlgeschlagener oder leerer Dump bricht ab.
 3. `app.env` (enthält `DJANGO_SECRET_KEY`, `FIELD_ENCRYPTION_KEY` und frühere Schlüssel), `jfctl.conf` und ein Manifest (Version, Modus, PostgreSQL-Version, Prüfsumme und Größe des Dumps, Anzahl/Größe der Uploads).
-4. Restic schreibt Dump, Konfiguration, Manifest und `/var/lib/jf-manager/uploads` verschlüsselt ins Repository. Nur wenn Restic einen Snapshot meldet, gilt die Sicherung als erfolgreich.
+4. Restic (von `jfctl` verwaltet, siehe [Installation › Restic](ops-install.md#restic)) schreibt Dump, Konfiguration, Manifest und `/var/lib/jf-manager/uploads` verschlüsselt ins Repository. Nur wenn Restic einen Snapshot meldet, gilt die Sicherung als erfolgreich.
 5. Wartungsfenster endet – auch bei Fehlern.
 6. Aufbewahrung: reguläre Sicherungen 7 täglich, 4 wöchentlich, 6 monatlich (`JF_BACKUP_KEEP_*`; Restic behält je Zeitraum die jüngste) und zusätzlich die letzten drei. Sicherheitskopien `pre-update`/`pre-restore` bleiben unabhängig davon 30 Tage erhalten (mindestens die letzten zwei), damit eine spätere Sicherung am selben Tag sie nicht verdrängt.
 
 Ergebnis und letzte erfolgreiche Sicherung stehen in `/var/lib/jf-manager/state/last-backup.json`, in `jfctl status` und `jfctl doctor` (Warnung ab 26 Stunden).
 
 **Backup-Passwort:** `/etc/jf-manager/backup.pass`. Ohne dieses Passwort ist keine Sicherung lesbar. Es gehört zusätzlich an einen Ort außerhalb des Servers (Passwortmanager, Tresor). Das Repository sollte auf einem anderen Gerät liegen: lokaler Pfad auf zweitem Datenträger, `sftp:benutzer@host:/pfad` oder S3-kompatibler Speicher. Zugangsdaten für entfernte Repositorys gehören in `/etc/jf-manager/restic.env` (0600, z. B. `AWS_ACCESS_KEY_ID=…`).
+
+**Repository fehlt oder ist nicht lesbar:** `backup create`, `update` und `doctor` unterscheiden, ob das Repository fehlt, das Passwort falsch ist oder das Ziel nicht erreichbar ist. Die Prüfung läuft vor jedem Wartungsfenster. Ein fehlendes Repository legt jfctl selbst an, solange diese Installation noch keine Sicherung abgeschlossen hat. Fehlt es, obwohl schon gesichert wurde, bricht jfctl ab: Meist ist dann ein Laufwerk oder eine Freigabe nicht eingehängt. Nach der Prüfung legt `jfctl backup init` das Repository bewusst neu an.
+
+**Datenschutz:** Die Sicherung enthält `app.env` mit `FIELD_ENCRYPTION_KEY`. Wer Repository und Backup-Passwort hat, kann deshalb auch verschlüsselte Felder lesen, etwa Gesundheitsangaben. Backup-Passwort und Repository darum getrennt aufbewahren, das Repository nicht auf demselben Server belassen, und den Feldschlüssel zusätzlich offline sichern. Gelöschte Daten verschwinden aus den Sicherungen erst mit deren Ablauf ([data-retention.md](data-retention.md)).
 
 `jfctl backup list` zeigt Sicherungen mit Version und Art (`scheduled`, `manual`, `pre-update`, `pre-restore`). `jfctl backup verify [ID]` prüft das Repository (`restic check`, 10 % der Daten gelesen), liest die Sicherung vollständig aus und kontrolliert Prüfsumme und Lesbarkeit des Dumps (`pg_restore --list`), die enthaltenen Schlüssel und die Zahl der Uploaddateien.
 

@@ -6,7 +6,7 @@
           <button type="button" :aria-pressed="kind === 'member'" @click="kind = 'member'">Teilnehmende ({{ board.members.length }})</button>
           <button type="button" :aria-pressed="kind === 'staff'" @click="kind = 'staff'">Team ({{ board.staff.length }})</button>
         </div>
-        <span v-else class="head-title">{{ kind === 'staff' ? `Betreuende (${board.staff.length})` : `Teilnehmende (${rows.length})` }}</span>
+        <span v-else class="head-title">{{ kind === 'staff' ? `Betreuende (${board.staff.length})` : `Teilnehmende (${tallied.length})` }}</span>
         <span class="save-state" :class="`save-state--${syncState}`" role="status">
           <i :class="syncIcon" aria-hidden="true"></i>{{ syncMessage }}
         </span>
@@ -14,7 +14,7 @@
 
       <div class="progress">
         <div class="progress__labels">
-          <span><strong>{{ marked }}</strong> von {{ rows.length }} erfasst</span>
+          <span><strong>{{ marked }}</strong> von {{ tallied.length }} erfasst</span>
           <span class="muted">{{ counts.present }} anwesend · {{ counts.excused }} entschuldigt · {{ counts.absent }} {{ counts.absent === 1 ? 'fehlt' : 'fehlen' }}</span>
         </div>
         <div
@@ -22,11 +22,11 @@
           role="progressbar"
           aria-label="Erfasste Anwesenheiten"
           aria-valuemin="0"
-          :aria-valuemax="rows.length"
+          :aria-valuemax="tallied.length"
           :aria-valuenow="marked"
-          :aria-valuetext="`${marked} von ${rows.length} erfasst`"
+          :aria-valuetext="`${marked} von ${tallied.length} erfasst`"
         >
-          <div class="progress__bar" :style="{ width: `${rows.length ? (marked / rows.length) * 100 : 0}%` }"></div>
+          <div class="progress__bar" :style="{ width: `${tallied.length ? (marked / tallied.length) * 100 : 0}%` }"></div>
         </div>
       </div>
 
@@ -49,7 +49,7 @@
 
     <div v-if="loading" class="empty-state"><ProgressSpinner /></div>
     <ul v-else class="people">
-      <li v-for="person in filteredPeople" :key="`${kind}-${person.id}`" class="person" :class="{ 'person--suggest': suggestion(person) }">
+      <li v-for="person in filteredPeople" :key="`${kind}-${person.id}`" class="person" :class="{ 'person--suggest': suggestion(person), 'person--elsewhere': recordedElsewhere(person) }">
         <div class="person__identity">
           <span class="person__initials" aria-hidden="true">{{ initials(person.full_name) }}</span>
           <div class="person__text">
@@ -63,15 +63,29 @@
               <i class="pi pi-link" aria-hidden="true"></i>{{ otherEntry(person) }}
             </span>
           </div>
-          <span class="person__state" :class="{ 'person__state--done': person.state }">{{ person.state ? 'erfasst' : 'offen' }}</span>
+          <span class="person__state" :class="{ 'person__state--done': person.state || recordedElsewhere(person) }">{{ stateLabel(person) }}</span>
         </div>
-        <AttendanceButtonGroup
-          :current-state="person.state"
-          :suggest="suggestion(person) ? AttendanceState.EXCUSED : null"
-          :person-name="person.full_name"
-          :loading="pending.has(`${kind}-${person.id}`)"
-          @select="(state) => update(person, state)"
-        />
+        <div class="person__actions">
+          <AttendanceButtonGroup
+            :current-state="person.state"
+            :suggest="suggestion(person) ? AttendanceState.EXCUSED : null"
+            :person-name="person.full_name"
+            :loading="pending.has(`${kind}-${person.id}`)"
+            :disabled="recordedElsewhere(person)"
+            @select="(state) => update(person, state)"
+          />
+          <button
+            v-if="feedbackCounts && kind === 'member'"
+            type="button"
+            class="feedback"
+            :class="{ 'feedback--has': feedbackCounts[person.id] }"
+            :aria-label="feedbackCounts[person.id] ? `Rückmeldung für ${person.full_name} (${feedbackCounts[person.id]} vorhanden)` : `Rückmeldung für ${person.full_name} schreiben`"
+            @click="emit('feedback', { id: person.id, name: person.full_name })"
+          >
+            <i class="pi pi-comment" aria-hidden="true"></i>
+            <span v-if="feedbackCounts[person.id]" class="feedback__count" aria-hidden="true">{{ feedbackCounts[person.id] }}</span>
+          </button>
+        </div>
       </li>
       <li v-if="!filteredPeople.length" class="empty-state">
         <template v-if="filter === 'open' && !searchQuery && rows.length">Alle Anwesenheiten sind erfasst.</template>
@@ -114,8 +128,10 @@ const props = defineProps<{
   fixedKind?: 'member' | 'staff'
   /** Registrations of the linked planned service (PART-02); enables status, chips, guests and suggestions. */
   registrations?: ServiceRegistrations | null
+  /** Feedback for parents per member id (issue #58); null hides the feedback button. */
+  feedbackCounts?: Record<number, number> | null
 }>()
-const emit = defineEmits<{ takeover: [] }>()
+const emit = defineEmits<{ takeover: []; feedback: [person: { id: number; name: string }] }>()
 
 type Filter = 'open' | 'all' | 'cancelled' | 'guests'
 /**
@@ -124,14 +140,33 @@ type Filter = 'open' | 'all' | 'cancelled' | 'guests'
  */
 function otherEntry(person: Row) {
   if (kind.value === 'member' && person.linked_staff_id) {
-    const other = board.value.staff.find((p) => p.id === person.linked_staff_id)
-    return other?.state ? 'Als Betreuer/in erfasst' : 'Auch im Team gelistet'
+    return recordedElsewhere(person) ? 'Als Betreuer/in erfasst – zählt hier nicht' : 'Auch im Team gelistet'
   }
   if (kind.value === 'staff' && person.linked_member_id) {
-    const other = board.value.members.find((p) => p.id === person.linked_member_id)
-    return other?.state ? 'Als Teilnehmende/r erfasst' : 'Auch als Teilnehmende/r gelistet'
+    return recordedElsewhere(person) ? 'Als Teilnehmende/r erfasst – zählt hier nicht' : 'Auch als Teilnehmende/r gelistet'
   }
   return ''
+}
+
+/**
+ * The linked counterpart already holds this service's entry: the row is neither open nor counted
+ * and stays locked until that entry is removed in the other list.
+ */
+function recordedElsewhere(person: Row) {
+  if (person.state !== null) return false
+  if (kind.value === 'staff') {
+    if (!person.linked_member_id) return false
+    return !!board.value.members.find((p) => p.id === person.linked_member_id)?.state
+  }
+  if (person.reg?.counted_as_staff) return true
+  if (!person.linked_staff_id) return false
+  return !!board.value.staff.find((p) => p.id === person.linked_staff_id)?.state
+}
+
+function stateLabel(person: Row) {
+  if (person.state) return 'erfasst'
+  if (recordedElsewhere(person)) return kind.value === 'member' ? 'im Team' : 'Teilnehmende/r'
+  return 'offen'
 }
 
 interface Row extends AttendanceBoardPerson {
@@ -179,10 +214,12 @@ const rows = computed<Row[]>(() => {
   }
   return list
 })
-const isOpen = (p: Row) => p.state === null
+/** Rows that count for this list; people recorded in the other list are left out. */
+const tallied = computed(() => rows.value.filter((p) => !recordedElsewhere(p)))
+const isOpen = (p: Row) => p.state === null && !recordedElsewhere(p)
 const isCancelled = (p: Row) => p.reg?.state === 'cancelled'
 function suggestion(p: Row) {
-  return kind.value === 'member' && isCancelled(p) && p.state === null
+  return kind.value === 'member' && isCancelled(p) && isOpen(p)
 }
 const takeoverCount = computed(() => (withRegistrations.value ? rows.value.filter(suggestion).length : 0))
 const chips = computed<Array<{ value: Filter; label: string; count: number }>>(() => [
@@ -202,12 +239,12 @@ const filteredPeople = computed(() =>
     return byFilter && p.full_name.toLocaleLowerCase().includes(searchQuery.value.toLocaleLowerCase())
   }),
 )
-const marked = computed(() => rows.value.filter((p) => p.state !== null).length)
+const marked = computed(() => tallied.value.filter((p) => p.state !== null).length)
 const counts = computed(() => ({
   present: rows.value.filter((p) => p.state === 'A').length,
   excused: rows.value.filter((p) => p.state === 'E').length,
   absent: rows.value.filter((p) => p.state === 'F').length,
-  open: rows.value.filter(isOpen).length,
+  open: tallied.value.filter(isOpen).length,
 }))
 
 function metaLine(reg: RegistrationPerson) {
@@ -453,6 +490,7 @@ onUnmounted(() => {
   cursor: pointer;
 }
 .person--suggest { border-style: dashed; }
+.person--elsewhere .person__name { color: var(--jf-color-text-muted); }
 .person__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .person__registration { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--jf-space-1); }
 .person__conflict { display: inline-flex; align-items: center; gap: 4px; font-size: var(--jf-text-sm); color: var(--p-amber-900); font-weight: var(--jf-weight-semibold); }
@@ -533,7 +571,39 @@ onUnmounted(() => {
 .person__state { font-size: 0.8125rem; color: var(--jf-color-text-muted); }
 .person__state--done { color: var(--p-green-800); }
 .app-dark .person__state--done { color: var(--p-green-300); }
-.person :deep(.attendance-button-group) { flex: 1 1 320px; }
+.person__actions { flex: 1 1 320px; min-width: 0; display: flex; align-items: stretch; gap: var(--jf-space-1); }
+.person__actions :deep(.attendance-button-group) { flex: 1 1 auto; min-width: 0; }
+.feedback {
+  position: relative;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 3rem;
+  min-height: 3rem;
+  border: 1px solid var(--jf-color-border);
+  border-radius: var(--jf-radius-md);
+  background: transparent;
+  color: var(--jf-color-text);
+  font-size: 1.15rem;
+  cursor: pointer;
+}
+.feedback--has { border-color: var(--jf-color-primary); color: var(--jf-color-primary); }
+.feedback__count {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--jf-color-primary);
+  color: var(--jf-color-on-primary);
+  font-size: 0.6875rem;
+  font-weight: var(--jf-weight-bold);
+}
 .empty-state { padding: var(--jf-space-4) var(--jf-space-2); text-align: center; color: var(--jf-color-text-muted); }
 .hint { margin: 0; font-size: 0.8125rem; color: var(--jf-color-text-muted); }
 .report-link {
@@ -549,6 +619,6 @@ onUnmounted(() => {
 .report-link:hover { text-decoration: underline; }
 @media (max-width: 767px) {
   .person { padding: var(--jf-space-1-5) var(--jf-space-1); }
-  .person :deep(.attendance-button-group) { flex-basis: 100%; }
+  .person__actions { flex-basis: 100%; }
 }
 </style>

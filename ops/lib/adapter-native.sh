@@ -10,8 +10,9 @@ NATIVE_WORKER_UNITS=(jf-manager-worker.service jf-manager-push.service)
 NATIVE_ENTRY_UNITS=(jf-manager-nginx.service)
 NATIVE_PACKAGES=(python3 python3-venv python3-dev build-essential pkg-config libpq-dev
     libldap2-dev libsasl2-dev libssl-dev default-libmysqlclient-dev
-    postgresql redis-server nginx restic curl jq openssl ca-certificates)
+    postgresql redis-server nginx bzip2 curl jq openssl ca-certificates)
 SYSTEMD_DIR=${JFCTL_SYSTEMD_DIR:-/etc/systemd/system}
+LOGROTATE_DIR=${JFCTL_LOGROTATE_DIR:-/etc/logrotate.d}
 
 _entry_units() {
     local units=("${NATIVE_ENTRY_UNITS[@]}")
@@ -58,7 +59,7 @@ ad_preflight() {
 }
 
 _render_tmpl() { # src dst
-    sed -e "s#@ETC@#$JF_ETC#g" -e "s#@OPT@#$JF_OPT#g" -e "s#@DATA@#$JF_DATA_DIR#g" "$1" >"$2"
+    sed -e "s#@ETC@#$JF_ETC#g" -e "s#@OPT@#$JF_OPT#g" -e "s#@DATA@#$JF_DATA_DIR#g" -e "s#@LOG@#$JF_LOG_DIR#g" "$1" >"$2"
 }
 
 _native_env() {
@@ -132,12 +133,21 @@ ad_render() {
     for unit in "$JF_OPT"/current/ops/native/systemd/*; do
         _render_tmpl "$unit" "$SYSTEMD_DIR/$(basename "$unit")"
     done
+    # Access logs hold IP addresses: keep them 14 days (docs/operations/production-security.md).
+    mkdir -p "$LOGROTATE_DIR"
+    _render_tmpl "$JF_OPT/current/ops/native/logrotate.tmpl" "$LOGROTATE_DIR/jf-manager"
     systemctl daemon-reload
     systemctl enable jf-manager.target "${NATIVE_APP_UNITS[@]}" "${NATIVE_ENTRY_UNITS[@]}" >/dev/null 2>&1
     if [ "$JF_TLS" = caddy ]; then systemctl enable caddy.service >/dev/null 2>&1; fi
 }
 
 ad_db_start() { systemctl start postgresql.service redis-server.service; }
+
+# UTF-8 regardless of the cluster's locale: Debian LXC templates often set none,
+# PostgreSQL then initialises the cluster as SQL_ASCII and jsonb refuses every
+# escaped umlaut ("Straße" in a form label, issue #49). C.UTF-8 ships with glibc
+# and sorts like the C locale the cluster would have used.
+NATIVE_DB_CREATE_OPTS="TEMPLATE template0 ENCODING 'UTF8' LC_COLLATE 'C.UTF-8' LC_CTYPE 'C.UTF-8'"
 
 # Creates the database role/database (idempotent); password from secrets.env.
 ad_db_init() {
@@ -150,7 +160,7 @@ ad_db_init() {
     # Password via stdin, never as process argument.
     printf "ALTER ROLE jf_manager PASSWORD '%s';\n" "$pw" | _pg >/dev/null
     if [ "$(_pg -tAc "SELECT 1 FROM pg_database WHERE datname='jf_manager'")" != 1 ]; then
-        _pg -c "CREATE DATABASE jf_manager OWNER jf_manager" >/dev/null
+        _pg -c "CREATE DATABASE jf_manager OWNER jf_manager $NATIVE_DB_CREATE_OPTS" >/dev/null
     fi
 }
 
@@ -247,8 +257,8 @@ ad_pg_major() { _pg -tAc 'SHOW server_version_num' | awk '{print int($1/10000)}'
 ad_db_dump() { runuser -u postgres -- pg_dump -d jf_manager -Fc --no-owner --no-acl >"$1"; }
 
 ad_db_restore_into() { # database file
-    ad_psql "DROP DATABASE IF EXISTS \"$1\"" >/dev/null
-    ad_psql "CREATE DATABASE \"$1\" OWNER jf_manager" >/dev/null
+    ad_psql "DROP DATABASE IF EXISTS \"$1\"" >/dev/null 2>&1
+    ad_psql "CREATE DATABASE \"$1\" OWNER jf_manager $NATIVE_DB_CREATE_OPTS" >/dev/null
     # Objects belong to the application role, as in the Compose installation.
     runuser -u postgres -- pg_restore -d "$1" --no-owner --no-acl --role=jf_manager --exit-on-error <"$2"
 }

@@ -21,7 +21,7 @@ Dieser Bereich behandelt Konten und fachliche Einrichtung in der Weboberfläche.
 
 Öffne **Benutzer** in der Verwaltung. Lege ein persönliches Konto mit den angebotenen Pflichtangaben an; prüfe Aktivstatus und Anmeldemethode. Ein Staff-Kennzeichen ist keine Fachrolle. Ordne Rechte über **Rollen** zu und lasse die Person selbst Standard-Abteilung, Signatur und Anmeldefaktoren pflegen.
 
-Deaktiviere einen nicht mehr benötigten Zugang und prüfe seine wirksamen Rollen und externen Quellen. Bei extern verwalteten Konten muss die Sperrung auch zum Verzeichnis oder Identitätsanbieter passen. Erhaltene fachliche Historie nicht als Nebeneffekt eines Rechteentzugs löschen.
+Deaktiviere einen nicht mehr benötigten Zugang und prüfe seine wirksamen Rollen und externen Quellen. Bei extern verwalteten Konten muss die Sperrung auch zum Verzeichnis oder Identitätsanbieter passen. Erhaltene fachliche Historie nicht als Nebeneffekt eines Rechteentzugs löschen. Muss ein Konto ganz weg (falsch angelegt, Person ausgeschieden, Löschwunsch), entfernt es ein Superuser über **Entfernen**: Ohne Verläufe wird es gelöscht, sonst sofort anonymisiert; der Dialog sagt vorher, was passiert ([Aufbewahrung und Löschung](../../operations/data-retention.md)).
 
 ## Sicherheitsaufgaben
 

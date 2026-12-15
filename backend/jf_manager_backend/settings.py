@@ -116,6 +116,10 @@ INSTALLED_APPS = [
     "training.apps.TrainingConfig",
     "external_sync.apps.ExternalSyncConfig",
     "settings_manager.apps.SettingsManagerConfig",
+    "privacy.apps.PrivacyConfig",
+    "membership.apps.MembershipConfig",
+    "admissions.apps.AdmissionsConfig",
+    "stocktaking.apps.StocktakingConfig",
     "django_rq",
     "health",
     "notifications.apps.NotificationsConfig",
@@ -201,6 +205,7 @@ AUTH_PASSWORD_VALIDATORS = [
     },
     {
         "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
+        "OPTIONS": {"min_length": 10},
     },
     {
         "NAME": "django.contrib.auth.password_validation.CommonPasswordValidator",
@@ -249,10 +254,12 @@ X_FRAME_OPTIONS = "DENY"
 # api_tests.test_csp_policy). PrimeVue and Monaco inject <style> elements and
 # sanitized rich text keeps style attributes, hence 'unsafe-inline' for styles
 # only. blob: covers PDF/image previews of private files and Redoc's worker.
+# 'wasm-unsafe-eval' allows compiling WebAssembly only (no JavaScript eval):
+# the bundled barcode reader needs it where the browser has no BarcodeDetector (iOS).
 CSP_REPORT_ONLY = _env_flag("CSP_REPORT_ONLY", False)
 CSP_DIRECTIVES = {
     "default-src": ["'self'"],
-    "script-src": ["'self'"],
+    "script-src": ["'self'", "'wasm-unsafe-eval'"],
     "style-src": ["'self'", "'unsafe-inline'"],
     "img-src": ["'self'", "data:", "blob:"],
     "font-src": ["'self'", "data:"],
@@ -293,6 +300,12 @@ PRIVILEGED_SESSION_IDLE_TIMEOUT_SECONDS = _bounded_seconds(
 )
 PRIVILEGED_SESSION_MAX_AGE_SECONDS = _bounded_seconds("PRIVILEGED_SESSION_MAX_AGE_SECONDS", 8 * 3600, 3600, 7 * 86400)
 SESSION_COOKIE_AGE = SESSION_MAX_AGE_SECONDS
+# DSGVO Art. 32: accounts that can read member data (minors) need a second factor.
+MFA_REQUIRED_FOR_MEMBER_DATA = os.environ.get("MFA_REQUIRED_FOR_MEMBER_DATA", "true").lower() not in (
+    "0",
+    "false",
+    "no",
+)
 CONFIGURATION_ENV_OVERRIDES = frozenset(
     name
     for name in (
@@ -467,6 +480,10 @@ LOGGING = {
 }
 
 # Web Push: opt-in per device; private key never leaves the backend.
+# Ed25519 key (32 bytes, base64) that seals admission applications, decisions and exports.
+# Without it a key is derived from DJANGO_SECRET_KEY; set it explicitly so seals survive a secret rotation.
+ADMISSIONS_SEAL_KEY = os.environ.get("ADMISSIONS_SEAL_KEY", "")
+
 WEB_PUSH_PUBLIC_KEY = os.environ.get("WEB_PUSH_PUBLIC_KEY", "")
 WEB_PUSH_PRIVATE_KEY = os.environ.get("WEB_PUSH_PRIVATE_KEY", "")
 WEB_PUSH_SUBJECT = os.environ.get("WEB_PUSH_SUBJECT", "")

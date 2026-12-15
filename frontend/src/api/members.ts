@@ -11,6 +11,8 @@ import type {
   EventType,
   PaginatedResponse
 } from '@/types/api'
+import type { EventCreate, EventListParams } from '@/types/events'
+import type { LeavePayload } from '@/types/membership'
 import type { MemberDeletionStrategy, MemberDeletionConflict } from '@/types/inventory'
 
 // Re-export commonly used types so other modules can import them from this file
@@ -53,6 +55,20 @@ export const membersApi = {
     })
   },
 
+  /** Health notes travel separately and need a fresh confirmation (Art. 9 DSGVO). */
+  health(id: number) {
+    return apiClient.get<{ health_notes: string }>(`/members/${id}/health/`)
+  },
+  saveHealth(id: number, healthNotes: string) {
+    return apiClient.put<{ health_notes: string }>(`/members/${id}/health/`, { health_notes: healthNotes })
+  },
+  anonymize(id: number) {
+    return apiClient.post<Member>(`/members/${id}/anonymize/`)
+  },
+  /** Record (or with ``left_at: null`` withdraw) a leave. */
+  leave(id: number, data: LeavePayload) {
+    return apiClient.post<Member>(`/members/${id}/leave/`, data)
+  },
   delete(id: number) {
     return apiClient.delete(`/members/${id}/`)
   },
@@ -133,7 +149,7 @@ export const statusesApi = {
     return apiClient.get<Status>(`/statuses/${id}/`)
   },
 
-  create(data: Omit<Status, 'id'>) {
+  create(data: Pick<Status, 'name' | 'color'> & Partial<Omit<Status, 'id' | 'name' | 'color'>>) {
     return apiClient.post<Status>('/statuses/', data)
   },
 
@@ -169,7 +185,7 @@ export const groupsApi = {
 }
 
 export const eventsApi = {
-  list(params?: { member?: number; type?: number; search?: string; ordering?: string; limit?: number; offset?: number }) {
+  list(params?: EventListParams & { search?: string; offset?: number }) {
     return apiClient.get<PaginatedResponse<Event>>('/events/', { params })
   },
 
@@ -177,16 +193,21 @@ export const eventsApi = {
     return apiClient.get<Event>(`/events/${id}/`)
   },
 
-  create(data: Omit<Event, 'id' | 'member_name' | 'event_type'>) {
+  create(data: EventCreate) {
     return apiClient.post<Event>('/events/', data)
   },
 
-  update(id: number, data: Partial<Omit<Event, 'id' | 'member_name' | 'event_type'>>) {
+  update(id: number, data: Partial<EventCreate>) {
     return apiClient.patch<Event>(`/events/${id}/`, data)
   },
 
   delete(id: number) {
     return apiClient.delete(`/events/${id}/`)
+  },
+
+  /** Text of an entry; for entries shown to parents the server asks for a fresh confirmation and logs it. */
+  text(id: number) {
+    return apiClient.get<{ notes: string }>(`/events/${id}/text/`)
   }
 }
 

@@ -194,6 +194,8 @@ class Command(BaseCommand):
             self.groups[code] = [Group.objects.create(name=group, department=department) for group in groups]
             for event in ("Jugendflamme abgelegt", "Leistungsspange abgelegt", "Zeltlager teilgenommen"):
                 EventType.objects.create(name=event, department=department)
+            # Issue #58: entries of this type are shown to parents by default.
+            EventType.objects.create(name="Rückmeldung Eltern", department=department, parent_visible=True)
         self.statuses = {
             name: Status.objects.create(name=name, color=color)
             for name, color in (
@@ -279,7 +281,7 @@ class Command(BaseCommand):
                     mobile=self.phone() if age >= 12 else "",
                     canSwimm=self.rng.random() > 0.15,
                     identityCardNumber=f"JF-{code.upper()}-{index + 1:03d}",
-                    notes="Allergie: Wespenstich – Notfallset im Erste-Hilfe-Rucksack." if index == 3 else "",
+                    health_notes="Allergie: Wespenstich – Notfallset im Erste-Hilfe-Rucksack." if index == 3 else "",
                     **self.address(),
                 )
                 member.departments.add(department)
@@ -352,7 +354,6 @@ class Command(BaseCommand):
                 first_name=first,
                 last_name=last,
                 account_kind=model.AccountKind.PORTAL,
-                dsgvo_external=True,
             )
             AccountLink.objects.create(
                 user=user,

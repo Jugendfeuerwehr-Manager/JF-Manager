@@ -1,7 +1,5 @@
 <template>
-  <section class="configuration-section">
-    <router-link to="/settings">← Einstellungen</router-link>
-    <h2>{{ category?.label || 'Einstellungen' }}</h2>
+  <section class="configuration-section" :class="{ 'configuration-section--card': !embedded }">
     <p v-if="kind === 'training'">
       Standardwerte für neue Übungen und Bausteine. Bereits geplante Übungen bleiben erhalten.
     </p>
@@ -19,6 +17,12 @@
     <p v-if="kind === 'push'">
       Richte zuerst den Versandschlüssel ein und aktiviere anschließend Push. Jedes Gerät meldet
       sich zusätzlich im persönlichen Profil an.
+    </p>
+    <p v-if="kind === 'privacy'">
+      Nach Ablauf löscht ein nächtlicher Wartungsauftrag die Daten. Kürzere Fristen wirken bei der
+      nächsten Ausführung; Sicherungen enthalten gelöschte Daten noch bis zu ihrem eigenen Ablauf.
+      Texte von Einträgen, die Eltern sehen, sind immer verschlüsselt; für interne Einträge legt der
+      Schalter unten fest, ob sie verschlüsselt oder durchsuchbar gespeichert werden.
     </p>
     <p v-if="loading" role="status">Einstellungen werden geladen …</p>
     <Message v-if="error" severity="error" :closable="false">{{ error }}</Message>
@@ -201,7 +205,7 @@ import {
   type ConfigurationValue,
 } from '@/api/configuration'
 import { useClientConfiguration } from '@/composables/useClientConfiguration'
-const props = defineProps<{ kind: string }>()
+const props = defineProps<{ kind: string, embedded?: boolean }>()
 const category = ref<ConfigurationCategory | null>(null)
 const values = ref<Record<string, ConfigurationValue>>({})
 const form = ref<Record<string, ConfigurationValue>>({})
@@ -377,12 +381,21 @@ onBeforeUnmount(() => {
 watch(() => props.kind, load, { immediate: true })
 </script>
 <style scoped>
-.configuration-section {
-  max-width: 820px;
-  padding: 1.5rem;
+/* On its own page the form is a page card; embedded (privacy) it sits inside a tab. */
+.configuration-section--card {
+  padding: var(--jf-space-3);
+  background: var(--jf-color-card);
+  border: 1px solid var(--jf-color-border);
+  border-radius: var(--jf-radius-lg);
+  box-shadow: var(--jf-shadow-sm);
 }
-h2 {
-  margin-bottom: 0.5rem;
+@media (max-width: 480px) {
+  .configuration-section--card {
+    padding: var(--jf-space-2);
+  }
+}
+.configuration-section > :first-child {
+  margin-top: 0;
 }
 p,
 small {

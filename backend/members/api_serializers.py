@@ -1,10 +1,14 @@
+import json
+
 from django.contrib.auth import get_user_model
 from drf_spectacular.utils import extend_schema_field, extend_schema_serializer
 from rest_framework import serializers
 
 from jf_manager_backend.media_fields import PrivateAvatarField
 from jf_manager_backend.private_media import private_media_url
+from membership.models import MembershipEvent
 
+from .field_access import MemberFieldAccessMixin
 from .models import Attachment, Event, EventType, Group, Member, Parent, Status
 
 User = get_user_model()
@@ -13,7 +17,7 @@ User = get_user_model()
 class StatusSerializer(serializers.ModelSerializer):
     class Meta:
         model = Status
-        fields = ["id", "name", "color"]
+        fields = ["id", "name", "color", "category", "department", "sort_order"]
 
 
 class GroupSerializer(serializers.ModelSerializer):
@@ -40,6 +44,7 @@ class ParentSerializer(serializers.ModelSerializer):
             "zip_code",
             "city",
             "notes",
+            "share_contact_with_coparent",
             "children",
         ]
         read_only_fields = ["id", "full_name"]
@@ -78,7 +83,7 @@ def visible_parent_data(member, context, root_instance):
 
 
 @extend_schema_serializer(component_name="MemberSummary")
-class MemberListSerializer(serializers.ModelSerializer):
+class MemberListSerializer(MemberFieldAccessMixin, serializers.ModelSerializer):
     """Lightweight serializer for list views"""
 
     status = StatusSerializer(read_only=True)
@@ -104,6 +109,8 @@ class MemberListSerializer(serializers.ModelSerializer):
             "mobile",
             "city",
             "joined",
+            "left_at",
+            "anonymized_at",
             "gender",
             "status",
             "group",
@@ -112,7 +119,7 @@ class MemberListSerializer(serializers.ModelSerializer):
             "has_alert",
             "department_ids",
         ]
-        read_only_fields = ["id", "age", "full_name", "parents", "avatar_url", "has_alert"]
+        read_only_fields = ["id", "age", "full_name", "parents", "avatar_url", "has_alert", "anonymized_at"]
 
     @extend_schema_field(serializers.URLField(allow_null=True))
     def get_avatar_url(self, obj):
@@ -136,7 +143,7 @@ class MemberListSerializer(serializers.ModelSerializer):
             return False
 
 
-class MemberDetailSerializer(serializers.ModelSerializer):
+class MemberDetailSerializer(MemberFieldAccessMixin, serializers.ModelSerializer):
     avatar = PrivateAvatarField(kind="member-avatar", required=False, allow_null=True)
     """Detailed serializer for single member views"""
 
@@ -152,6 +159,10 @@ class MemberDetailSerializer(serializers.ModelSerializer):
     age = serializers.IntegerField(source="get_age", read_only=True)
     full_name = serializers.CharField(source="get_full_name", read_only=True)
     avatar_url = serializers.SerializerMethodField()
+    has_health_notes = serializers.SerializerMethodField()
+    can_manage_parent_notes = serializers.SerializerMethodField()
+    anonymize_due = serializers.SerializerMethodField()
+    movement = serializers.SerializerMethodField()
 
     class Meta:
         model = Member
@@ -170,6 +181,8 @@ class MemberDetailSerializer(serializers.ModelSerializer):
             "mobile",
             "notes",
             "joined",
+            "left_at",
+            "anonymized_at",
             "identityCardNumber",
             "canSwimm",
             "gender",
@@ -182,8 +195,13 @@ class MemberDetailSerializer(serializers.ModelSerializer):
             "avatar",
             "avatar_url",
             "departments",
+            "has_health_notes",
+            "can_manage_parent_notes",
+            "anonymize_due",
+            "movement",
+            "extra_fields",
         ]
-        read_only_fields = ["id", "age", "full_name", "parents", "avatar_url"]
+        read_only_fields = ["id", "age", "full_name", "parents", "avatar_url", "anonymized_at"]
 
     def get_avatar_url(self, obj):
         if obj.avatar:
@@ -192,13 +210,81 @@ class MemberDetailSerializer(serializers.ModelSerializer):
                 return private_media_url("member-avatar", obj.pk, request)
         return None
 
+    def get_has_health_notes(self, obj) -> bool:
+        return bool(obj.health_notes)
+
+    def get_can_manage_parent_notes(self, obj) -> bool:
+        from members.services.parent_notes import may_manage
+
+        request = self.context.get("request")
+        return bool(request) and may_manage(request.user, obj, self.context.setdefault("_member_field_rights", {}))
+
+    def get_anonymize_due(self, obj):
+        from members.services.membership_leave import anonymize_due
+
+        return anonymize_due(obj)
+
+    @extend_schema_field(
+        {
+            "type": "object",
+            "properties": {
+                "join_kind": {"type": "string", "nullable": True},
+                "exit_kind": {"type": "string", "nullable": True},
+                "exit_reason": {"type": "string"},
+            },
+        }
+    )
+    def get_movement(self, obj):
+        """How join and leave date count in the annual report, to prefill the member form."""
+        from membership.services.lifecycle import current_exit
+
+        join = None
+        if obj.joined is not None:
+            join = obj.membership_events.filter(kind__in=MembershipEvent.JOIN_KINDS, date=obj.joined).first()
+        leave = current_exit(obj)
+        return {
+            "join_kind": join.kind if join else None,
+            "exit_kind": leave.kind if leave else None,
+            "exit_reason": leave.exit_reason if leave else "",
+        }
+
     def get_parents(self, obj):
         return visible_parent_data(obj, self.context, self.root.instance)
 
 
-class MemberCreateUpdateSerializer(serializers.ModelSerializer):
+class ExtraFieldsField(serializers.JSONField):
+    """Additional field values; the member form sends multipart, so a JSON text is accepted too."""
+
+    def to_internal_value(self, data):
+        if isinstance(data, str):
+            try:
+                data = json.loads(data or "{}")
+            except ValueError as exc:
+                raise serializers.ValidationError("Zusatzangaben konnten nicht gelesen werden.") from exc
+        return super().to_internal_value(data)
+
+
+class MemberCreateUpdateSerializer(MemberFieldAccessMixin, serializers.ModelSerializer):
+    """Serializer for create/update operations.
+
+    ``join_kind``, ``exit_kind`` and ``exit_reason`` are no member fields: they say how the
+    join and leave date count in the annual report. The viewset hands them to
+    ``membership.services.lifecycle`` and leaves them out of the member itself.
+    """
+
+    MOVEMENT_FIELDS = ("join_kind", "exit_kind", "exit_reason")
+
     avatar = PrivateAvatarField(kind="member-avatar", required=False, allow_null=True)
-    """Serializer for create/update operations"""
+    extra_fields = ExtraFieldsField(required=False)
+    join_kind = serializers.ChoiceField(
+        choices=[(kind.value, kind.label) for kind in MembershipEvent.JOIN_KINDS], required=False, write_only=True
+    )
+    exit_kind = serializers.ChoiceField(
+        choices=[(kind.value, kind.label) for kind in MembershipEvent.EXIT_KINDS], required=False, write_only=True
+    )
+    exit_reason = serializers.ChoiceField(
+        choices=MembershipEvent.ExitReason.choices, required=False, allow_blank=True, write_only=True
+    )
 
     def validate(self, attrs):
         attrs = super().validate(attrs)
@@ -228,7 +314,25 @@ class MemberCreateUpdateSerializer(serializers.ModelSerializer):
                 # auto-clear it to keep member visible/manageable.
                 attrs["group"] = None
 
+        if "extra_fields" in attrs:
+            attrs["extra_fields"] = self._clean_extra_fields(attrs["extra_fields"], departments)
+
+        status = attrs.get("status")
+        if status is not None and status.department_id not in {None, *(department.id for department in departments)}:
+            raise serializers.ValidationError(
+                {"status": "Der gewählte Status gehört nicht zu den zugewiesenen Abteilungen."}
+            )
+
         return attrs
+
+    def _clean_extra_fields(self, values, departments):
+        from members.services.extra_fields import clean_values, definitions_for
+
+        current = self.instance.extra_fields if self.instance else {}
+        merged, errors = clean_values(values, definitions_for([d.pk for d in departments]), current)
+        if errors:
+            raise serializers.ValidationError({"extra_fields": errors})
+        return merged
 
     class Meta:
         model = Member
@@ -245,6 +349,7 @@ class MemberCreateUpdateSerializer(serializers.ModelSerializer):
             "mobile",
             "notes",
             "joined",
+            "left_at",
             "identityCardNumber",
             "canSwimm",
             "gender",
@@ -253,6 +358,10 @@ class MemberCreateUpdateSerializer(serializers.ModelSerializer):
             "storage_location",
             "avatar",
             "departments",
+            "extra_fields",
+            "join_kind",
+            "exit_kind",
+            "exit_reason",
         ]
         read_only_fields = ["id"]
 
@@ -262,36 +371,101 @@ class EventTypeSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = EventType
-        fields = ["id", "name", "department", "event_count"]
+        fields = ["id", "name", "department", "parent_visible", "event_count"]
+
+
+class EventNoteField(serializers.CharField):
+    """Rich text of an entry: formatting, lists and links, never images (issue #58)."""
+
+    def to_internal_value(self, data):
+        from jf_manager_backend.html_safety import sanitize_note_html
+
+        return sanitize_note_html(super().to_internal_value(data))
 
 
 class EventSerializer(serializers.ModelSerializer):
+    """An entry; the text of entries shown to parents never travels here (own endpoint, step-up)."""
+
     event_type = EventTypeSerializer(source="type", read_only=True)
     type_id = serializers.PrimaryKeyRelatedField(
         queryset=EventType.objects.all(), source="type", write_only=True, required=False
     )
     member_name = serializers.CharField(source="member.get_full_name", read_only=True)
+    created_by_name = serializers.StringRelatedField(source="created_by", read_only=True)
+    updated_by_name = serializers.StringRelatedField(source="updated_by", read_only=True)
+    notes = EventNoteField(source="text", required=False, allow_blank=True, max_length=20000)
+    service_label = serializers.SerializerMethodField()
+    concealed = serializers.SerializerMethodField()
+    parent_visible = serializers.BooleanField(required=False)
 
     class Meta:
         model = Event
-        fields = ["id", "member", "member_name", "type", "event_type", "type_id", "datetime", "notes"]
-        read_only_fields = ["id"]
+        fields = [
+            "id",
+            "member",
+            "member_name",
+            "type",
+            "event_type",
+            "type_id",
+            "datetime",
+            "notes",
+            "concealed",
+            "service",
+            "service_label",
+            "parent_visible",
+            "published_at",
+            "created_by_name",
+            "created_at",
+            "updated_by_name",
+            "updated_at",
+        ]
+        read_only_fields = ["id", "created_at", "published_at", "updated_at"]
+
+    def get_service_label(self, obj) -> str | None:
+        service = obj.service
+        if service is None:
+            return None
+        from django.utils import timezone
+
+        day = timezone.localtime(service.start).strftime("%d.%m.%Y") if service.start else ""
+        return " · ".join(part for part in (day, service.topic or "") if part)
+
+    def get_concealed(self, obj) -> bool:
+        return bool(obj.parent_visible)
+
+    def to_representation(self, instance):
+        from jf_manager_backend.html_safety import sanitize_note_html
+
+        data = super().to_representation(instance)
+        data["notes"] = sanitize_note_html(instance.text)
+        if instance.parent_visible:
+            # Only whether there is a text; it has its own endpoint with confirmation and log.
+            data["notes"] = None
+            data["has_text"] = bool(instance.text)
+        return data
 
     def validate(self, attrs):
         attrs = super().validate(attrs)
 
         member = attrs.get("member", self.instance.member if self.instance else None)
         event_type = attrs.get("type", self.instance.type if self.instance else None)
-
-        if not member or not event_type or event_type.department_id is None:
+        service = attrs.get("service", self.instance.service if self.instance else None)
+        if self.instance is None and "parent_visible" not in attrs:
+            attrs["parent_visible"] = bool(event_type and event_type.parent_visible)
+        if not member:
             return attrs
 
         member_department_ids = set(member.departments.values_list("id", flat=True))
-        if event_type.department_id not in member_department_ids:
+        if (
+            event_type
+            and event_type.department_id is not None
+            and event_type.department_id not in member_department_ids
+        ):
             raise serializers.ValidationError(
                 {"type": "Der gewählte Ereignistyp gehört nicht zu den Abteilungen des Mitglieds."}
             )
-
+        if service and service.department_id is not None and service.department_id not in member_department_ids:
+            raise serializers.ValidationError({"service": "Der Dienst gehört nicht zu den Abteilungen des Mitglieds."})
         return attrs
 
 
@@ -299,6 +473,7 @@ class AttachmentSerializer(serializers.ModelSerializer):
     file_url = serializers.SerializerMethodField()
     mime_type = serializers.SerializerMethodField()
     file_size = serializers.SerializerMethodField()
+    uploaded_by_name = serializers.StringRelatedField(source="uploaded_by", read_only=True)
 
     class Meta:
         model = Attachment
@@ -309,6 +484,7 @@ class AttachmentSerializer(serializers.ModelSerializer):
             "file_url",
             "description",
             "uploaded_at",
+            "uploaded_by_name",
             "content_type",
             "object_id",
             "mime_type",

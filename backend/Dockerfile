@@ -58,9 +58,10 @@ ENV PYTHONUNBUFFERED=1 \
     MEDIA_ROOT=/uploads \
     MEDIA_URL=/uploads/
 
-# Install runtime dependencies only. tzdata is listed so the image always carries the current
-# Debian security build even when the base image lags behind (DLA-4854-1).
-RUN apt-get update && apt-get install -y --no-install-recommends \
+# Install runtime dependencies only. "apt-get upgrade" pulls every pending Debian security
+# update (e.g. libpam, libzstd) when the base image lags behind; tzdata stays listed (DLA-4854-1).
+RUN apt-get update && apt-get upgrade -y --no-install-recommends \
+    && apt-get install -y --no-install-recommends \
     postgresql-client \
     default-mysql-client \
     libpq5 \

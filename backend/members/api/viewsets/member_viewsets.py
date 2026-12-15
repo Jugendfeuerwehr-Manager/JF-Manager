@@ -6,7 +6,7 @@ from datetime import date
 from io import BytesIO
 
 import openpyxl
-from django.db import transaction as db_transaction
+from django.db import transaction
 from django.db.models import ProtectedError, Q
 from django.http import HttpResponse
 from django_filters.rest_framework import DjangoFilterBackend
@@ -15,7 +15,7 @@ from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema
 from openpyxl.styles import Alignment, Font, PatternFill
 from rest_framework import filters, serializers, status, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
@@ -32,7 +32,10 @@ from members.api_serializers import (
     MemberListSerializer,
     ParentSerializer,
 )
+from members.field_access import hidden_fields
 from members.models import Attachment, Group, Member, Status
+from membership.models import MembershipEvent
+from privacy.services.erasure import ErasureError, anonymize_member, erase_member
 from users.step_up import StepUpForExports
 
 
@@ -138,6 +141,13 @@ class MemberViewSet(ExportAuditMixin, DepartmentScopeViewSetMixin, viewsets.Mode
     # Members use M2M so we override get_queryset below
     department_field = "departments"
 
+    def filter_queryset(self, queryset):
+        queryset = super().filter_queryset(queryset)
+        # Anonymized former members stay for statistics but leave the everyday list.
+        if self.action == "list" and self.request.query_params.get("include_anonymized") not in ("1", "true"):
+            queryset = queryset.filter(anonymized_at__isnull=True)
+        return queryset
+
     def get_queryset(self):
         """Filter members by department using M2M lookup."""
         user = self.request.user
@@ -172,12 +182,57 @@ class MemberViewSet(ExportAuditMixin, DepartmentScopeViewSetMixin, viewsets.Mode
         if any(not self._has_right_in_department(self.request.user, permission, pk) for pk in new_ids ^ old_ids):
             raise ValidationError({"departments": "Keine Schreibberechtigung für diese Abteilungszuordnung."})
 
+    @staticmethod
+    def _movement_input(serializer):
+        """Take the annual-report choices (and the leave date) out before the member is saved.
+
+        The leave date goes through ``lifecycle.sync_exit`` like the leave dialog, so the form
+        logs the exit with kind and reason instead of a bare date.
+        """
+        data = serializer.validated_data
+        movement = {field: data.pop(field) for field in MemberCreateUpdateSerializer.MOVEMENT_FIELDS if field in data}
+        if "left_at" in data:
+            movement["left_at"] = data.pop("left_at")
+        return movement
+
+    def _record_exit_from_form(self, member, movement):
+        from membership.services import lifecycle
+
+        if "left_at" not in movement:
+            return
+        lifecycle.sync_exit(
+            member,
+            left_at=movement["left_at"],
+            kind=movement.get("exit_kind"),
+            exit_reason=movement.get("exit_reason") or "",
+            by=self.request.user,
+        )
+
     def perform_update(self, serializer):
+        from membership.services import lifecycle
         from portal.self_records import log_self_change, snapshot
 
         self._validate_department_changes(serializer)
         before = snapshot(serializer.instance)
-        instance = serializer.save()
+        previous_status = serializer.instance.status
+        previous_joined = serializer.instance.joined
+        previous_departments = set(serializer.instance.departments.values_list("id", flat=True))
+        movement = self._movement_input(serializer)
+        # Member and movements belong together: a rejected leave date must not keep the other changes.
+        with transaction.atomic():
+            instance = serializer.save()
+            lifecycle.record_stage_change(instance, from_status=previous_status, by=self.request.user)
+            departments = set(instance.departments.values_list("id", flat=True))
+            lifecycle.record_department_changes(
+                instance,
+                added=departments - previous_departments,
+                removed=previous_departments - departments,
+                by=self.request.user,
+            )
+            lifecycle.record_join_date(
+                instance, previous_joined=previous_joined, kind=movement.get("join_kind"), by=self.request.user
+            )
+            self._record_exit_from_form(instance, movement)
         # PORTAL-04 (E14): linked staff edit their own record directly, logged as "Eigenänderung".
         log_self_change(self.request.user, instance, before)
 
@@ -192,7 +247,13 @@ class MemberViewSet(ExportAuditMixin, DepartmentScopeViewSetMixin, viewsets.Mode
     def perform_create(self, serializer):
         """Auto-assign department on create for dept-scoped users."""
         self._validate_department_changes(serializer)
-        instance = serializer.save()
+        movement = self._movement_input(serializer)
+        with transaction.atomic():
+            instance = serializer.save()
+            self._assign_department(instance)
+            self._record_admission(instance, movement)
+
+    def _assign_department(self, instance):
         user = self.request.user
         requested_dept = self._resolve_requested_department(user)
         if requested_dept is not None:
@@ -213,6 +274,22 @@ class MemberViewSet(ExportAuditMixin, DepartmentScopeViewSetMixin, viewsets.Mode
                     instance.departments.add(dept)
                 except Department.DoesNotExist:
                     pass
+
+    def _record_admission(self, member, movement):
+        """A member created with a join date joins on that day, as new unless the form says otherwise.
+
+        Former members entered later also get their exit, so both count in the right year.
+        """
+        from membership.services import lifecycle
+
+        if member.joined is not None:
+            lifecycle.admit(
+                member,
+                on=member.joined,
+                kind=movement.get("join_kind") or MembershipEvent.Kind.JOINED_NEW,
+                by=self.request.user,
+            )
+        self._record_exit_from_form(member, movement)
 
     def get_serializer_class(self):
         if self.action == "list":
@@ -347,7 +424,11 @@ class MemberViewSet(ExportAuditMixin, DepartmentScopeViewSetMixin, viewsets.Mode
             serializer.is_valid(raise_exception=True)
             serializer.save(content_type=content_type, object_id=member.pk, uploaded_by=request.user)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
-        attachments = Attachment.objects.filter(content_type=content_type, object_id=member.id).order_by("-uploaded_at")
+        attachments = (
+            Attachment.objects.filter(content_type=content_type, object_id=member.id)
+            .select_related("uploaded_by")
+            .order_by("-uploaded_at")
+        )
         serializer = AttachmentSerializer(attachments, many=True, context={"request": request})
         return Response(serializer.data)
 
@@ -363,7 +444,9 @@ class MemberViewSet(ExportAuditMixin, DepartmentScopeViewSetMixin, viewsets.Mode
             return self._member_stock_response()
 
         try:
-            self.perform_destroy(instance)
+            erase_member(instance)
+        except ErasureError as error:
+            return Response({"detail": str(error)}, status=status.HTTP_409_CONFLICT)
         except ProtectedError:
             # Race-condition fallback if a transaction is created concurrently.
             transaction_count = self._get_member_transaction_count(instance)
@@ -421,6 +504,118 @@ class MemberViewSet(ExportAuditMixin, DepartmentScopeViewSetMixin, viewsets.Mode
             status=status.HTTP_409_CONFLICT,
         )
 
+    @extend_schema(
+        summary="Anonymize a member (DSGVO)",
+        description=(
+            "Removes everything that identifies the member and keeps the row for statistics "
+            "(gender, birth year, joined/left, departments, attendance, qualifications)."
+        ),
+        request=None,
+        responses={200: MemberDetailSerializer},
+    )
+    # Model permissions would map POST to add_member; the dedicated right is checked
+    # below against the member's own departments instead.
+    @action(detail=True, methods=["post"], permission_classes=[IsAuthenticated])
+    def anonymize(self, request, pk=None):
+        member = self.get_object()
+        department_ids = list(member.departments.values_list("id", flat=True)) or [None]
+        if not any(
+            self._has_right_in_department(request.user, "members.anonymize_member", department_id)
+            for department_id in department_ids
+        ):
+            raise PermissionDenied("Keine Berechtigung zum Anonymisieren dieses Mitglieds.")
+        try:
+            member = anonymize_member(member, by=request.user)
+        except ErasureError as error:
+            return Response({"detail": str(error)}, status=status.HTTP_409_CONFLICT)
+        return Response(MemberDetailSerializer(member, context=self.get_serializer_context()).data)
+
+    class _LeaveSerializer(serializers.Serializer):
+        left_at = serializers.DateField(allow_null=True)
+        status_id = serializers.PrimaryKeyRelatedField(
+            queryset=Status.objects.all(), source="status", required=False, allow_null=True
+        )
+        kind = serializers.ChoiceField(
+            choices=[(k.value, k.label) for k in MembershipEvent.EXIT_KINDS],
+            default=MembershipEvent.Kind.EXIT_OTHER,
+        )
+        exit_reason = serializers.ChoiceField(
+            choices=MembershipEvent.ExitReason.choices, required=False, allow_blank=True, default=""
+        )
+
+    @extend_schema(
+        summary="Record or withdraw a member's leave",
+        description="Sets the leave date (null withdraws it) and optionally a new status.",
+        request=_LeaveSerializer,
+        responses={200: MemberDetailSerializer},
+    )
+    # Model permissions would map POST to add_member; changing the member is what
+    # matters, checked against the member's own departments.
+    @action(detail=True, methods=["post"], url_path="leave", permission_classes=[IsAuthenticated])
+    def leave(self, request, pk=None):
+        from membership.services.lifecycle import record_exit
+
+        member = self.get_object()
+        department_ids = list(member.departments.values_list("id", flat=True)) or [None]
+        if not any(
+            self._has_right_in_department(request.user, "members.change_member", department_id)
+            for department_id in department_ids
+        ):
+            raise PermissionDenied("Keine Berechtigung zum Bearbeiten dieses Mitglieds.")
+        if member.anonymized_at is not None:
+            return Response({"detail": "Das Mitglied ist bereits anonymisiert."}, status=status.HTTP_409_CONFLICT)
+        data = self._LeaveSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        member = record_exit(
+            member,
+            left_at=data.validated_data["left_at"],
+            status=data.validated_data.get("status"),
+            kind=data.validated_data["kind"],
+            exit_reason=data.validated_data["exit_reason"],
+            by=request.user,
+        )
+        return Response(MemberDetailSerializer(member, context=self.get_serializer_context()).data)
+
+    class _HealthSerializer(serializers.Serializer):
+        health_notes = serializers.CharField(allow_blank=True, max_length=4000)
+
+    @extend_schema(
+        summary="Health notes of a member (Art. 9 DSGVO)",
+        description="Separate from the member data; needs the health right and a fresh confirmation each time.",
+        request=_HealthSerializer,
+        responses={200: _HealthSerializer},
+    )
+    # Model permissions do not fit (PUT would mean change_member only); the health
+    # right is checked against the member's departments below, then step-up.
+    @action(detail=True, methods=["get", "put"], url_path="health", permission_classes=[IsAuthenticated])
+    def health(self, request, pk=None):
+        from members.field_access import has_member_right
+        from members.models import ExportAudit
+        from users.step_up import require_step_up
+
+        member = self.get_object()
+        needed = ["members.view_member_health"] + (["members.change_member"] if request.method == "PUT" else [])
+        if not all(has_member_right(request.user, member, permission) for permission in needed):
+            raise PermissionDenied("Keine Berechtigung für Gesundheitsangaben.")
+        require_step_up(request)
+        if request.method == "PUT":
+            data = self._HealthSerializer(data=request.data)
+            data.is_valid(raise_exception=True)
+            member.health_notes = data.validated_data["health_notes"]
+            member.save(update_fields=["health_notes"])
+        # Accountability: every disclosure and change of health data is logged.
+        ExportAudit.objects.create(
+            actor_id=request.user.pk,
+            action="health_change" if request.method == "PUT" else "health_view",
+            object_type="members.member",
+            object_id=member.pk,
+            department_ids=list(member.departments.values_list("id", flat=True)),
+            status_code=200,
+        )
+        response = Response({"health_notes": member.health_notes})
+        response["Cache-Control"] = "private, no-store"
+        return response
+
     class _DeleteWithStrategySerializer(serializers.Serializer):
         STRATEGY_CHOICES = ["unlink", "anonymize"]
         strategy = serializers.ChoiceField(choices=STRATEGY_CHOICES)
@@ -445,20 +640,9 @@ class MemberViewSet(ExportAuditMixin, DepartmentScopeViewSetMixin, viewsets.Mode
 
         strategy = serializer.validated_data["strategy"]
         try:
-            with db_transaction.atomic():
-                from inventory.models import StorageLocation
-
-                member = Member.objects.select_for_update().get(pk=member.pk)
-                personal_locations = list(StorageLocation.objects.select_for_update().filter(member=member))
-                if self._has_member_stock(member):
-                    return self._member_stock_response()
-                for location in personal_locations:
-                    location.member = None
-                    location.is_member = False
-                    if strategy == "anonymize":
-                        location.name = f"Ehemaliges Mitglied #{location.pk}"
-                    location.save(update_fields=["member", "is_member", "name"])
-                member.delete()
+            erase_member(member, keep_inventory_name=strategy == "unlink")
+        except ErasureError:
+            return self._member_stock_response()
         except ProtectedError:
             transaction_count = self._get_member_transaction_count(member)
             return self._member_protected_response(member, transaction_count)
@@ -519,15 +703,20 @@ class MemberViewSet(ExportAuditMixin, DepartmentScopeViewSetMixin, viewsets.Mode
             cell.alignment = Alignment(horizontal="center")
 
         today = date.today()
+        field_context = {"request": request}
 
         for row_idx, member in enumerate(qs, start=2):
+            # Need-to-know: columns without the field right stay empty for this member.
+            hidden = hidden_fields(member, field_context)
             parents = list(visible_parents.filter(children=member)[:2])
             p1 = parents[0] if len(parents) > 0 else None
             p2 = parents[1] if len(parents) > 1 else None
 
             for col_idx, col_key in enumerate(selected_columns, start=1):
                 value: str | int = ""
-                if col_key == "name":
+                if col_key in hidden:
+                    value = ""
+                elif col_key == "name":
                     value = member.name
                 elif col_key == "lastname":
                     value = member.lastname

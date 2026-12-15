@@ -44,7 +44,7 @@
 import { computed, onMounted, ref } from 'vue'
 import PortalSheet from '@/components/portal/PortalSheet.vue'
 import { useServiceRegistrationsStore } from '@/stores/serviceRegistrations'
-import type { ApplyExcusedPreview } from '@/types/servicebook'
+import type { ApplyExcusedPreview, ApplyExcusedSkipReason } from '@/types/servicebook'
 import { getApiErrorMessage } from '@/utils/apiError'
 
 const props = defineProps<{ serviceId: number }>()
@@ -60,8 +60,10 @@ const result = ref<ApplyExcusedPreview | null>(null)
 const selected = ref<number[]>([])
 const selectedCount = computed(() => selected.value.length)
 
-function skipText(reason: 'has_attendance' | 'not_cancelled') {
-  return reason === 'has_attendance' ? 'ist bereits erfasst und bleibt unverändert.' : 'ist nicht abgemeldet.'
+function skipText(reason: ApplyExcusedSkipReason) {
+  if (reason === 'has_attendance') return 'ist bereits erfasst und bleibt unverändert.'
+  if (reason === 'counted_as_staff') return 'ist als Betreuer/in erfasst und zählt nicht als Teilnehmende/r.'
+  return 'ist nicht abgemeldet.'
 }
 
 onMounted(async () => {

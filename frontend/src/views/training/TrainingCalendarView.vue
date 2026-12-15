@@ -1,11 +1,12 @@
 <template>
-  <div class="training-calendar-view">
+  <AppPage class="training-calendar-view">
     <OverviewHeader title="Ausbildungsplanung" subtitle="Trainingsübungen planen und verwalten" />
     <TrainingCalendar />
-  </div>
+  </AppPage>
 </template>
 
 <script setup lang="ts">
+import AppPage from '@/components/layout/AppPage.vue'
 import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 import TrainingCalendar from '@/components/training/organisms/TrainingCalendar.vue'
 </script>
@@ -16,8 +17,6 @@ import TrainingCalendar from '@/components/training/organisms/TrainingCalendar.v
  * and on desktops the remaining screen height below the top bar.
  */
 .training-calendar-view {
-  display: flex;
-  flex-direction: column;
   min-width: 0;
 }
 
@@ -26,10 +25,5 @@ import TrainingCalendar from '@/components/training/organisms/TrainingCalendar.v
   .training-calendar-view:has(.cal-grid) {
     height: calc(100dvh - var(--topbar-height, 64px) - 2 * var(--jf-space-3));
   }
-}
-
-.training-calendar-view :deep(.overview-header) {
-  margin-bottom: var(--jf-space-2);
-  padding-bottom: 0;
 }
 </style>

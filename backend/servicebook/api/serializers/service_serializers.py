@@ -118,6 +118,7 @@ class ServiceDetailSerializer(serializers.ModelSerializer):
 
     # Computed fields
     duration_minutes = serializers.SerializerMethodField()
+    can_write_parent_notes = serializers.SerializerMethodField()
 
     class Meta:
         model = Service
@@ -138,7 +139,23 @@ class ServiceDetailSerializer(serializers.ModelSerializer):
             "attendees_with_status",
             "has_events",
             "duration_minutes",
+            "can_write_parent_notes",
         ]
+
+    def get_can_write_parent_notes(self, obj) -> bool:
+        """Whether the attendance shows feedback for parents (issue #58); the entry API checks per member."""
+        from departments.mixins import DepartmentScopeViewSetMixin
+        from members.services.parent_notes import PERMISSION
+
+        request = self.context.get("request")
+        user = getattr(request, "user", None)
+        if not (user and user.is_authenticated):
+            return False
+        scope = DepartmentScopeViewSetMixin()
+        return all(
+            scope._has_right_in_department(user, name, obj.department_id)
+            for name in (PERMISSION, "members.view_event", "members.add_event")
+        )
 
     def get_attendance_summary(self, obj):
         """Calculate attendance summary."""
@@ -183,6 +200,8 @@ class ServiceCreateSerializer(serializers.ModelSerializer):
     operations_manager_ids = serializers.PrimaryKeyRelatedField(
         queryset=CustomUser.objects.all(), source="operations_manager", many=True, required=False
     )
+    # Also publish the exercise in the training calendar; it then owns time, topic and place.
+    create_training_session = serializers.BooleanField(write_only=True, required=False, default=False)
 
     class Meta:
         model = Service
@@ -195,6 +214,7 @@ class ServiceCreateSerializer(serializers.ModelSerializer):
             "events",
             "department",
             "operations_manager_ids",
+            "create_training_session",
         ]
 
     def validate(self, data):
@@ -202,6 +222,11 @@ class ServiceCreateSerializer(serializers.ModelSerializer):
         if data.get("start") and data.get("end") and data["end"] <= data["start"]:
             raise serializers.ValidationError({"end": "End time must be after start time."})
         return data
+
+    def create(self, validated_data):
+        # Not a model field; the viewset routes a requested exercise before saving.
+        validated_data.pop("create_training_session", None)
+        return super().create(validated_data)
 
 
 class ServiceUpdateSerializer(serializers.ModelSerializer):

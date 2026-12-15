@@ -14,6 +14,7 @@ from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from privacy.retention_settings import FIELDS as RETENTION_FIELDS
 from settings_manager.models import LDAPConfig, OIDCConfig
 from users.ldap_tls import apply_ldap_tls_options
 from users.step_up import StepUpForWrites
@@ -30,6 +31,7 @@ from ..serializers import (
     OIDCDiscoveryResultSerializer,
     OIDCSettingsSerializer,
     OrderSettingsSerializer,
+    PrivacySettingsSerializer,
     ServiceSettingsSerializer,
     TrainingSettingsSerializer,
     UserPermissionsSerializer,
@@ -86,6 +88,8 @@ class SettingsViewSet(viewsets.ViewSet):
         "oidc": {"prefix": "oidc", "fields": []},
         "security": {"prefix": "security", "fields": []},
         "push": {"prefix": "push", "fields": []},
+        # Retention periods; the legal texts live in the privacy app.
+        "privacy": {"prefix": "privacy", "fields": [*RETENTION_FIELDS, "encrypt_entry_notes"]},
         "training": {
             "prefix": "training",
             "fields": ["training_start_time", "training_end_time", "default_block_duration_minutes"],
@@ -236,6 +240,10 @@ class SettingsViewSet(viewsets.ViewSet):
     @action(detail=False, methods=["get", "patch"])
     def login(self, request):
         return self._preference_category(request, "login", LoginPageSettingsSerializer)
+
+    @action(detail=False, methods=["get", "patch"])
+    def privacy(self, request):
+        return self._preference_category(request, "privacy", PrivacySettingsSerializer)
 
     def _preference_category(self, request, category, serializer_class):
         if not self._check_category_permission(request.user, category, "view" if request.method == "GET" else "change"):
@@ -398,6 +406,12 @@ class SettingsViewSet(viewsets.ViewSet):
             serializer = serializer_class(data=merged)
             serializer.is_valid(raise_exception=True)
             self._save_category_settings(category, {name: serializer.validated_data[name] for name in request.data})
+            if category == "privacy" and "encrypt_entry_notes" in request.data:
+                from members.services.parent_notes import encryption_setting_saved
+
+                encryption_setting_saved(
+                    current.get("encrypt_entry_notes"), serializer.validated_data["encrypt_entry_notes"]
+                )
             # Never let a failed write populate preference caches with partial state.
             result = self._get_category_settings(category, tolerate_email_secret_error=True)
         return Response(serializer_class(result).data)

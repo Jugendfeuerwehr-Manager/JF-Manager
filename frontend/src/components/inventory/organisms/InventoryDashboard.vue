@@ -86,7 +86,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import Button from 'primevue/button'
 import StockBadge from '../atoms/StockBadge.vue'
 import TransactionTypeBadge from '../atoms/TransactionTypeBadge.vue'
@@ -100,6 +100,11 @@ defineEmits<{
 }>()
 
 const inventoryStore = useInventoryStore()
+
+// The history tab loads bookings on demand; the overview needs the latest ones itself.
+onMounted(() => {
+  if (!inventoryStore.transactions.length) void inventoryStore.fetchTransactions({ limit: 5, offset: 0 }).catch(() => undefined)
+})
 
 const showTransactionDialog = ref(false)
 const showQuickReturnDialog = ref(false)
@@ -203,7 +208,7 @@ function onTransactionSuccess() {
 }
 
 .kpi-tile:hover {
-  border-color: var(--p-surface-300);
+  border-color: var(--jf-color-border);
   box-shadow: var(--jf-shadow-md);
 }
 

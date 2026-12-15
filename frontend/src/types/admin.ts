@@ -44,8 +44,6 @@ export interface AdminUser {
   is_staff: boolean
   is_active: boolean
   is_superuser: boolean
-  dsgvo_internal: boolean
-  dsgvo_external: boolean
   email_signature: string
   theme_mode: string
   auth_source: 'local' | 'ldap' | 'oidc'
@@ -63,6 +61,14 @@ export interface AdminUserMfa {
   /** False for the own account and for administrative accounts (console only). */
   ui_reset_allowed: boolean
   reset_blocker: 'self' | 'console_only' | null
+}
+
+/** What removing an account would do (superuser only, #46). */
+export interface AccountRemovalPlan {
+  mode: 'delete' | 'anonymize'
+  blocker: 'self' | 'portal_link' | null
+  detail: string | null
+  references: { label: string; count: number }[]
 }
 
 export interface AdminUserDetail extends AdminUser {
@@ -83,8 +89,6 @@ export interface AdminUserWrite {
   is_staff: boolean
   is_active: boolean
   is_superuser: boolean
-  dsgvo_internal?: boolean
-  dsgvo_external?: boolean
   email_signature?: string
   theme_mode?: string
   password?: string

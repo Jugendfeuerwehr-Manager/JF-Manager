@@ -23,16 +23,18 @@ Das bebilderte Handbuch erklärt Grundkonzepte und führt schrittweise durch die
 
 | Aufgabe | Funktionen |
 | --- | --- |
-| Mitglieder begleiten | Stammdaten, Elternkontakte, Gruppen, Notizen, geschützte Anhänge und berechtigte Exporte |
+| Mitglieder begleiten | Stammdaten, Zusatzfelder, Elternkontakte, Gruppen, Notizen, geschützte Anhänge und berechtigte Exporte |
+| Aufnehmen und verabschieden | Digitaler Aufnahmeantrag mit Voucher und Ausschussbeschluss, DJF-Ausweis drucken, Austritt mit Grund, Mitgliedschaftsverlauf und DJF-Jahresmeldung |
 | Dienste dokumentieren | Termine, Themen, Übungsleitung, Vorkommnisse und Anwesenheiten für Teilnehmende und Team |
 | Gemeinsam erfassen | Sofortiges Speichern je Person, regelmäßiger Abgleich und Konflikthinweise |
 | Teilnahme auswerten | Eigene Dienstbuch-Auswertung mit Zeitraum, Quote, Stunden, Monatsverlauf und Hinweisen |
 | Ausbildung organisieren | Kalender, Bausteinbibliothek, Stationen, Rotation, Ressourcenwarnungen, Serien und Vorlagen |
 | Übungen durchführen | Mobile Durchführung, Stationsansicht, Handouts mit Materialliste und Nachbereitung |
 | Ausstattung verwalten | Artikel/Varianten, Lager, Bestände, Ausleihen, Einkleidung, Gegenbuchungen und Bestellungen |
+| Inventur machen | Zählen am Smartphone oder PC, Blindzählung, Scannen, mehrere Zählende gleichzeitig, Abweichungen klären und buchen |
 | Nachweise verfolgen | Qualifikationen, Gültigkeit und Sonderaufgaben |
 | Kommunizieren | Empfängerauswahl, E-Mail-Vorschau, Vorlagen, Versandhistorie und freiwillige Gerätemitteilungen |
-| Zuständigkeiten regeln | Abteilungsrechte, 16 Standardrollen, Wirkungsvorschau, Delegation, LDAP und OIDC-SSO |
+| Zuständigkeiten regeln | Abteilungsrechte, 17 Standardrollen, Wirkungsvorschau, Delegation, LDAP und OIDC-SSO |
 
 Bestellungen findet ihr unter **Inventar → Bestellungen**, im Dashboard oder per Direktlink. Die **Anwesenheitsauswertung** ist eine eigene Seite im Dienstbuch. Ein Mitglieds-/Elterndatensatz ist kein Benutzerkonto. Eltern und Mitglieder erhalten über das Portal einen eigenen Zugang für Termine, An- und Abmeldungen und Änderungsanträge; Positionen, Warteliste und Zuteilung steuert die Leitung je Dienst.
 
@@ -40,7 +42,7 @@ Bestellungen findet ihr unter **Inventar → Bestellungen**, im Dashboard oder p
 
 *Der Planer sammelt Änderungen als Entwurf. Materialbedarf erzeugt keine Bestandsbuchung oder Reservierung.*
 
-Die Web-App lässt sich unter HTTPS zum Startbildschirm hinzufügen. Push-Mitteilungen für Dienste und Bestellungen werden pro Gerät freiwillig aktiviert. Datenzugriff und Änderungen brauchen eine Internetverbindung; es gibt keine Warteschlange für Offline-Änderungen. [Mobile Einrichtung](docs/handbook/operators/start.md#auf-dem-smartphone-installieren)
+Die Web-App lässt sich unter HTTPS zum Startbildschirm hinzufügen. Push-Mitteilungen für Dienste und Bestellungen werden pro Gerät freiwillig aktiviert. Datenzugriff und Änderungen brauchen eine Internetverbindung; es gibt keine Warteschlange für Offline-Änderungen. Ausnahme: Zählschritte einer Inventur bleiben ohne Netz auf dem Gerät und werden später übertragen. [Mobile Einrichtung](docs/handbook/operators/start.md#auf-dem-smartphone-installieren)
 
 ## Installation und Betrieb
 

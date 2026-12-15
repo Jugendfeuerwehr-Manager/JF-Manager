@@ -8,7 +8,7 @@ Die Einstellungsnavigation zeigt nur Kategorien, für die du Rechte hast. Änder
 | Allgemein | Anwendungsname, Organisationsbezeichnung, Logo, Farbe | Logo ist öffentlich; keine privaten Dokumente hochladen |
 | Bezeichnungen | Modulnamen für Mitglieder, Dienstbuch und Ausbildungsplanung | Ändert Navigationstexte, keine Daten oder Rechte |
 | Anmeldeseite | Überschrift, Einleitung, Kopf-/Fußzeile und Formularhinweis | Öffentlich sichtbarer reiner Text; leere Felder ausblenden |
-| Mitglieder | Fachliche Mitgliedereinstellungen | Mit den verantwortlichen Fachpersonen abstimmen |
+| Mitglieder | Mitgliedstatus (Stufen und ihre Kategorie für die Jahresmeldung), Zusatzfelder, Eintragstypen | Kategorie einer Stufe bestimmt die Jahresmeldung; benutzte Zusatzfelder lassen sich nur deaktivieren |
 | Dienste | Standardzeiten und Dienstkonfiguration | Neue Termine prüfen; Beginn muss vor Ende liegen |
 | Übungsstandards | Standardbeginn/-ende und Bausteindauer | Gilt für neue Übungen/Bausteine; Dauer 1–480 Minuten |
 | Bestellungen | Bestellkonfiguration und Fachverwaltungen | Zulässige Statusübergänge und Benachrichtigungen gemeinsam prüfen |
@@ -16,12 +16,21 @@ Die Einstellungsnavigation zeigt nur Kategorien, für die du Rechte hast. Änder
 | LDAP / OIDC | Verzeichnis, externe Anmeldung und Rollenmapping | Neue Anmeldung mit Testkonto prüfen; lokalen Notfallzugang erhalten |
 | Sitzungen | Inaktivität und maximale Dauer, normale/privilegierte Konten | Wirkt bei nächster Sitzungsprüfung; Maximum mindestens Inaktivität |
 | Push | Kontaktadresse, Versandschlüssel, Aktivierung | Geräte müssen zusätzlich im eigenen Profil zustimmen |
+| Datenschutz | Impressum, Datenschutzerklärung, Einwilligungsarten, Aufbewahrungsfristen und Verschlüsselung interner Einträge | Veröffentlichte Versionen sind öffentlich und bleiben als Nachweis erhalten; Umschalten der Verschlüsselung stellt vorhandene Einträge im Hintergrund um |
 | Einstellungsübersicht | Speicherung, Herkunft, Regeln und Wirksamkeit | Hostvorgaben sind gesperrt; keine Geheimniswerte angezeigt |
 | Betriebsstatus | Version, Sicherung und Workerzustand | Nur lesen; Hoständerungen über `jfctl` |
 
 ## Fachstammdaten
 
 Der Einrichtungsassistent verlinkt Gruppen, Anwesenheitsstatus, Ereignisarten, Qualifikations- und Aufgabentypen, Übungsvorlagen, Inventar und Bestellartikel/-abläufe. Diese Bereiche benötigen die jeweilige Fachrolle. Prüfe vor Änderungen, ob vorhandene Daten oder zugewiesene Rollen betroffen sind.
+
+### Eintragstypen für Eltern
+
+Unter **Mitglieder → Eintragstypen** legt der Schalter **Für Eltern** fest, dass neue Einträge dieses Typs voreingestellt im Elternportal sichtbar sind. Die Voreinstellung lässt sich pro Eintrag ändern. Den Schalter bedienen nur Personen mit dem Recht Elternrückmeldungen. Die Demodaten bringen den Typ „Rückmeldung Eltern“ mit; in bestehenden Installationen legst du ihn einmal je Abteilung an.
+
+### Einträge verschlüsseln
+
+**Datenschutz → Aufbewahrung und Verschlüsselung → Texte interner Einträge verschlüsseln** ist standardmäßig an. Texte von Einträgen für Eltern sind immer verschlüsselt. Ausgeschaltet liegen interne Einträge im Klartext in der Datenbank und sind in der Suche wieder auffindbar. Nach dem Umschalten stellt der Worker vorhandene Einträge um; das dauert je nach Bestand einige Sekunden bis Minuten.
 
 ## Herkunft und Geheimnisse
 
@@ -35,6 +44,18 @@ Einstellungen können aus Datenbank oder Hostvorgaben stammen. Prüfe die Einste
 4. Zustellung und die Auswahl der Kategorien prüfen.
 
 Schlüsselwechsel schaltet Push aus und erfordert eine erneute Anmeldung aller Geräte. Verändere ein bestehendes Paar nur mit einem abgestimmten Wechselplan. Geplante Teilnahme-Mitteilungen sind noch nicht Teil dieses Handbuchstands.
+
+## Impressum und Datenschutzerklärung
+
+Unter **Datenschutz** pflegst du beide Texte im Editor. **Entwurf speichern** ändert nichts Öffentliches. **Veröffentlichen** friert den Entwurf als neue Version ein. Sie erscheint dann unter `/impressum` bzw. `/datenschutz`, verlinkt auf der Anmeldeseite, im Portal und im Benutzermenü. Ältere Versionen bleiben erhalten und lassen sich nicht ändern.
+
+Nimmt ein Elternteil eine Portal-Einladung an, speichert die Anwendung die Kenntnisnahme mit der dann gültigen Version (z. B. `privacy:v3`). Freiwillige Foto-Einwilligungen aus der Einladung landen beim Kind. Weitere Einwilligungen, etwa nach einem Papierformular, erfasst die Leitung beim Mitglied, beim Elternteil oder am Konto. Ein Widerruf ist ein neuer Eintrag; der Verlauf bleibt vollständig.
+
+Als dritten Text pflegt ihr hier die **Nutzungsregeln Portal** (öffentlich unter `/nutzungsregeln`). Wer bei aktivem Portal die Mitgliedschaft beantragt, bestätigt sie; das wird als Einwilligungsart „Nutzungsregeln des Portals akzeptiert“ mit der gültigen Version gespeichert.
+
+Unter **Einwilligungsarten** legt ihr fest, welche Einwilligungen es gibt, und ergänzt eigene (z. B. „Teilnahme an Ausfahrten“). Für jede Art gibt es einen Wortlaut. Ändert ihr ihn, steigt die Version; bestehende Einwilligungen behalten die Version, für die sie erteilt wurden. Ist **Im Portal anbieten** eingeschaltet, erteilen und widerrufen Eltern die Einwilligung im Portal unter **Einwilligungen** selbst für jedes Kind. Jede Änderung wird mit Datum, Person und Wortlaut protokolliert. Die Jugendwarte der Abteilung des Kindes (Recht „Mitglieder anonymisieren“) bekommen einen Eintrag im Eingang und je nach Einstellung eine E-Mail oder Push-Mitteilung. Mitgelieferte und bereits verwendete Arten lassen sich nicht löschen, nur deaktivieren; ein Widerruf bleibt auch für deaktivierte Arten möglich.
+
+Rechte: `settings_manager.view_privacy_settings` bzw. `change_privacy_settings` (oder die entsprechenden Rechte für alle Einstellungen). Die Texte sind keine Rechtsberatung; lass sie von der oder dem Datenschutzbeauftragten des Trägers prüfen. Vorlagen und Checkliste: [Datenschutz](../../privacy/README.md).
 
 ## Betriebsstatus
 

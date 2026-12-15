@@ -19,11 +19,22 @@ class PortalAccountRoleDenied(PermissionDenied):
 
 
 def _release(field, instance):
-    """Drop a link that would point at nothing; otherwise detach the deleted record."""
+    """Drop a link that would point at nothing; otherwise detach the deleted record.
+
+    A portal account left without any record has nothing to see any more: it is
+    deactivated with its sessions and releases username and e-mail for a new
+    invitation (DSGVO); the retention job deletes it later.
+    """
+    from .lifecycle import release_account
+
     other = "member" if field == "parent" else "parent"
     links = AccountLink.objects.filter(**{field: instance})
-    links.filter(**{f"{other}__isnull": True}).delete()
+    orphaned = links.filter(**{f"{other}__isnull": True})
+    users = list(User.objects.filter(account_link__in=orphaned, account_kind=User.AccountKind.PORTAL))
+    orphaned.delete()
     links.update(**{field: None})
+    for user in users:
+        release_account(user)
 
 
 @receiver(pre_delete, sender=Parent)

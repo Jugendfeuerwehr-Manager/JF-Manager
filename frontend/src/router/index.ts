@@ -17,6 +17,48 @@ const router = createRouter({
       component: () => import('@/views/OIDCCallbackView.vue'),
       meta: { requiresAuth: false }
     },
+    // Imprint and privacy notice: public, also without login (DSGVO / TMG).
+    {
+      path: '/impressum',
+      name: 'legal-imprint',
+      component: () => import('@/views/LegalPageView.vue'),
+      props: { kind: 'imprint' },
+      meta: { requiresAuth: false }
+    },
+    {
+      path: '/datenschutz',
+      name: 'legal-privacy',
+      component: () => import('@/views/LegalPageView.vue'),
+      props: { kind: 'privacy' },
+      meta: { requiresAuth: false }
+    },
+    {
+      path: '/nutzungsregeln',
+      name: 'legal-portal-terms',
+      component: () => import('@/views/LegalPageView.vue'),
+      props: { kind: 'portal_terms' },
+      meta: { requiresAuth: false }
+    },
+    {
+      path: '/aufnahme',
+      name: 'admission-public',
+      component: () => import('@/views/public/AdmissionPublicView.vue'),
+      meta: { requiresAuth: false }
+    },
+    {
+      // Public form link: shared on websites and posters, so the slug may sit in the URL.
+      path: '/aufnahme/f/:slug',
+      name: 'admission-public-form',
+      component: () => import('@/views/public/AdmissionPublicView.vue'),
+      props: true,
+      meta: { requiresAuth: false }
+    },
+    {
+      path: '/aufnahme/pruefen/:id',
+      name: 'admission-verify',
+      component: () => import('@/views/public/AdmissionVerifyView.vue'),
+      meta: { requiresAuth: false }
+    },
     {
       path: '/passwort-festlegen',
       name: 'portal-invitation-accept',
@@ -65,11 +107,61 @@ const router = createRouter({
           component: () => import('@/views/MembersView.vue'),
           meta: { requiresPerm: 'view_member' }
         },
+        // Admissions (application forms, vouchers, applications)
+        {
+          path: 'aufnahme/formulare',
+          name: 'admission-forms',
+          component: () => import('@/views/admissions/AdmissionFormsView.vue'),
+          meta: { requiresPerm: 'admissions.view_admissionform' }
+        },
+        {
+          path: 'aufnahme/textbausteine',
+          name: 'admission-text-blocks',
+          component: () => import('@/views/admissions/TextBlocksView.vue'),
+          meta: { requiresPerm: 'admissions.view_admissiontextblock' }
+        },
+        {
+          path: 'aufnahme/formulare/:id(\\d+)',
+          name: 'admission-form-builder',
+          component: () => import('@/views/admissions/FormBuilderView.vue'),
+          meta: { requiresPerm: 'admissions.view_admissionform' }
+        },
+        {
+          path: 'mitglieder/jahresmeldung',
+          name: 'annual-report',
+          component: () => import('@/views/membership/AnnualReportView.vue'),
+          meta: { requiresPerm: 'membership.view_annualreport' }
+        },
+        {
+          path: 'aufnahme/antraege',
+          name: 'admission-applications',
+          component: () => import('@/views/admissions/ApplicationsView.vue'),
+          meta: { requiresPerm: 'admissions.view_application' }
+        },
+        {
+          path: 'aufnahme/antraege/:id(\\d+)',
+          name: 'admission-application',
+          component: () => import('@/views/admissions/ApplicationDetailView.vue'),
+          meta: { requiresPerm: 'admissions.view_application' }
+        },
+        {
+          path: 'aufnahme/voucher',
+          name: 'admission-vouchers',
+          component: () => import('@/views/admissions/VouchersView.vue'),
+          meta: { requiresPerm: 'admissions.view_admissionvoucher' }
+        },
+        {
+          path: 'aufnahme/sitzungen',
+          name: 'admission-meetings',
+          component: () => import('@/views/admissions/MeetingsView.vue'),
+          meta: { requiresPerm: 'admissions.view_committeemeeting' }
+        },
         {
           path: 'groups',
           name: 'group-management',
           component: () => import('@/views/GroupManagementView.vue'),
-          meta: { requiresPerm: 'members.view_group' }
+          // A board of group columns: uses the full width of large screens.
+          meta: { requiresPerm: 'members.view_group', wide: true }
         },
         // Lists
         {
@@ -216,6 +308,67 @@ const router = createRouter({
           name: 'inventory-orders',
           component: () => import('@/components/inventory/InventoryView.vue'),
           props: { initialTab: 'orders' }
+        },
+        // Stocktaking (Inventur): counting is its own right, separate from the inventory module
+        {
+          path: 'inventur',
+          name: 'stocktaking-list',
+          component: () => import('@/views/stocktaking/StockCountsView.vue'),
+          meta: { requiresPerm: 'stocktaking.view_stockcount' }
+        },
+        {
+          path: 'inventur/:id(\\d+)',
+          name: 'stocktaking-overview',
+          component: () => import('@/views/stocktaking/StockCountOverviewView.vue'),
+          meta: { requiresPerm: 'stocktaking.view_stockcount', fullWidth: true }
+        },
+        {
+          path: 'inventur/:id(\\d+)/ort/:areaId(\\d+)',
+          name: 'stocktaking-area',
+          component: () => import('@/views/stocktaking/StockCountAreaView.vue'),
+          meta: { requiresPerm: 'stocktaking.count_stockcount', fullWidth: true }
+        },
+        {
+          path: 'inventur/:id(\\d+)/ort/:areaId(\\d+)/abgleich',
+          name: 'stocktaking-finish-area',
+          component: () => import('@/views/stocktaking/StockCountFinishView.vue'),
+          meta: { requiresPerm: 'stocktaking.count_stockcount', fullWidth: true }
+        },
+        {
+          path: 'inventur/:id(\\d+)/artikel/:itemId(\\d+)',
+          name: 'stocktaking-article',
+          component: () => import('@/views/stocktaking/StockCountArticleView.vue'),
+          meta: { requiresPerm: 'stocktaking.count_stockcount', fullWidth: true }
+        },
+        {
+          path: 'inventur/:id(\\d+)/artikel/:itemId(\\d+)/abgleich',
+          name: 'stocktaking-finish-article',
+          component: () => import('@/views/stocktaking/StockCountFinishView.vue'),
+          meta: { requiresPerm: 'stocktaking.count_stockcount', fullWidth: true }
+        },
+        {
+          path: 'inventur/:id(\\d+)/scan',
+          name: 'stocktaking-scan',
+          component: () => import('@/views/stocktaking/StockCountScanView.vue'),
+          meta: { requiresPerm: 'stocktaking.count_stockcount', fullWidth: true }
+        },
+        {
+          path: 'inventur/:id(\\d+)/zaehlplatz',
+          name: 'stocktaking-desk',
+          component: () => import('@/views/stocktaking/StockCountDeskView.vue'),
+          meta: { requiresPerm: 'stocktaking.count_stockcount' }
+        },
+        {
+          path: 'inventur/:id(\\d+)/pruefung',
+          name: 'stocktaking-review',
+          component: () => import('@/views/stocktaking/StockCountReviewView.vue'),
+          meta: { requiresPerm: 'stocktaking.book_stockcount' }
+        },
+        {
+          path: 'inventur/:id(\\d+)/drucken',
+          name: 'stocktaking-print',
+          component: () => import('@/views/stocktaking/StockCountPrintView.vue'),
+          meta: { requiresPerm: 'stocktaking.count_stockcount' }
         },
         // Orders - integrated into the Inventory module as a tab
         {
@@ -373,6 +526,12 @@ const router = createRouter({
                 import('@/components/settings/organisms/sections/OrderSection.vue'),
             },
             {
+              path: 'privacy',
+              name: 'settings-privacy',
+              component: () =>
+                import('@/components/settings/organisms/sections/PrivacySection.vue'),
+            },
+            {
               path: 'ldap',
               name: 'settings-ldap',
               component: () =>
@@ -387,19 +546,21 @@ const router = createRouter({
           ],
         },
         {
+          // Users, roles and role templates in one place. Everyone sees their own
+          // rights here; the tabs and the backend decide what else is shown.
           path: 'users',
           name: 'admin-users',
-          component: () => import('@/components/admin/organisms/UserManagementView.vue'),
-          meta: { requiresPerm: 'users.view_customuser' }
+          component: () => import('@/views/UsersAndRightsView.vue'),
         },
         {
-          path: 'roles', name: 'roles', component: () => import('@/views/RoleAssignmentsView.vue'),
+          path: 'roles',
+          name: 'roles',
+          redirect: { path: '/users' }
         },
         {
           path: 'role-templates',
           name: 'role-templates',
-          component: () => import('@/views/RoleTemplatesAdminView.vue'),
-          meta: { requiresPerm: 'departments.view_roletemplate' }
+          redirect: { path: '/users', query: { tab: 'templates' } }
         },
         {
           path: 'departments',
@@ -436,7 +597,9 @@ const router = createRouter({
         {
           path: 'training/library',
           name: 'training-library',
-          component: () => import('@/views/training/LibraryView.vue')
+          component: () => import('@/views/training/LibraryView.vue'),
+          // Block list next to the editor: uses the full width of large screens.
+          meta: { wide: true }
         },
         {
           path: 'training/sessions/:id/plan',
@@ -470,7 +633,9 @@ const router = createRouter({
         { path: '', name: 'portal-home', component: () => import('@/views/portal/PortalHomeView.vue') },
         { path: 'termine', name: 'portal-sessions', component: () => import('@/views/portal/PortalSessionsView.vue') },
         { path: 'termine/:id(\\d+)', name: 'portal-session', component: () => import('@/views/portal/PortalSessionDetailView.vue'), props: route => ({ id: Number(route.params.id) }) },
+        { path: 'rueckmeldungen', name: 'portal-feedback', component: () => import('@/views/portal/PortalFeedbackView.vue') },
         { path: 'daten', name: 'portal-data', component: () => import('@/views/portal/PortalDataView.vue') },
+        { path: 'einwilligungen', name: 'portal-consents', component: () => import('@/views/portal/PortalConsentsView.vue') },
         { path: 'profil', name: 'portal-profile', component: () => import('@/views/portal/PortalProfileView.vue') }
       ]
     },

@@ -20,8 +20,10 @@ from django.db import transaction
 from django.utils import timezone
 from dynamic_preferences.registries import global_preferences_registry
 
+from jf_manager_backend.email_backend import default_from_email
 from members.models import Member, Parent
 
+from .lifecycle import release_stale_accounts
 from .models import AccountLink, Invitation
 from .policy import member_portal_allowed
 
@@ -108,7 +110,8 @@ def _send(invitation, raw_token):
             "children": [child.name for child in record.children.all()] if invitation.kind == "parent" else [],
             "kind": invitation.kind,
         },
-        "links": {"open": f"{settings.FRONTEND_URL.rstrip('/')}/passwort-festlegen?token={raw_token}"},
+        # The fragment never reaches a server, so the token stays out of access logs.
+        "links": {"open": f"{settings.FRONTEND_URL.rstrip('/')}/passwort-festlegen#token={raw_token}"},
         "actions": [],
         "site_name": prefs["general__title"],
     }
@@ -116,7 +119,7 @@ def _send(invitation, raw_token):
 
     subject, html_message, plain_message = render("portal_invite", context)
     try:
-        send_mail(subject, plain_message, settings.DEFAULT_FROM_EMAIL, [invitation.email], html_message=html_message)
+        send_mail(subject, plain_message, default_from_email(), [invitation.email], html_message=html_message)
     except (ImproperlyConfigured, OSError, SMTPException) as exc:
         # The surrounding transaction rolls back: no open invitation without a delivered link.
         security_log.warning("portal invitation mail failed", extra={"error": type(exc).__name__})
@@ -146,6 +149,7 @@ def _check_invitable(record):
         )
     if AccountLink.objects.filter(**{"parent" if isinstance(record, Parent) else "member": record}).exists():
         raise InvitationError("already_linked", "Für diesen Datensatz besteht bereits ein Zugang.", 409)
+    release_stale_accounts(email)
     if User.objects.filter(email__iexact=email).exists() or User.objects.filter(username__iexact=email).exists():
         # Linking an existing account needs its confirmation (PORTAL-04); never a second account.
         raise InvitationError("account_exists", "Mit dieser E-Mail-Adresse besteht bereits ein Konto.", 409)
@@ -207,7 +211,33 @@ def open_invitation(raw_token):
 
 
 @transaction.atomic
-def accept(raw_token, password):
+def _record_consents(invitation, user, photo_consents):
+    """Evidence for the acknowledged privacy notice (with its version) and for
+    voluntary photo consents, given for the child(ren) or the member."""
+    from privacy.models import ConsentRecord, LegalPage
+    from privacy.services.consent import record_consent
+    from privacy.services.legal import version_label
+
+    granted, source = ConsentRecord.Status.GRANTED, ConsentRecord.Source.SELF
+    version = version_label(LegalPage.Kind.PRIVACY)
+    note = "" if version else "Zum Zeitpunkt der Annahme war keine Datenschutzerklärung veröffentlicht."
+    record_consent(
+        user, "privacy_notice_ack", granted, source=source, text_version=version, recorded_by=user, note=note
+    )
+    record = invitation.record
+    people = list(record.children.all()) if invitation.kind == "parent" else [record]
+    for kind in photo_consents:
+        for person in people:
+            record_consent(
+                person, kind, granted, source=source, recorded_by=user, note="Bei der Portal-Einladung erteilt."
+            )
+
+
+@transaction.atomic
+def accept(raw_token, password, photo_consents=()):
+    """Account, link, consents and acceptance are created together or not at all;
+    the row lock on the invitation also needs this transaction (outside one,
+    select_for_update raises on PostgreSQL)."""
     invitation = open_invitation(raw_token)
     invitation = Invitation.objects.select_for_update().get(pk=invitation.pk)
     if invitation.state != "open":
@@ -215,9 +245,11 @@ def accept(raw_token, password):
     record = invitation.record
     if invitation.kind == "member" and not member_portal_allowed(record):
         raise InvitationError("member_portal_disabled", "Das Mitgliederportal ist nicht freigegeben.", 422)
+    release_stale_accounts(invitation.email)
     if (
         AccountLink.objects.filter(**{invitation.kind: record}).exists()
         or User.objects.filter(email__iexact=invitation.email).exists()
+        or User.objects.filter(username__iexact=invitation.email).exists()
     ):
         raise InvitationError("account_exists", "Für diese Einladung besteht bereits ein Zugang.", 409)
     user = User(
@@ -226,7 +258,6 @@ def accept(raw_token, password):
         first_name=record.name,
         last_name=record.lastname,
         account_kind=User.AccountKind.PORTAL,
-        dsgvo_external=True,
     )
     try:
         validate_password(password, user=user)
@@ -242,6 +273,7 @@ def accept(raw_token, password):
         confirmed_at=now,
         **{invitation.kind: record},
     )
+    _record_consents(invitation, user, photo_consents)
     invitation.accepted_at, invitation.accepted_user = now, user
     invitation.save(update_fields=["accepted_at", "accepted_user"])
     security_log.info("portal invitation accepted", extra={"invitation": invitation.pk, "user": user.pk})

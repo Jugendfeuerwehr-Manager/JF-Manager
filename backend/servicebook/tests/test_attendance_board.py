@@ -9,7 +9,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from departments.models import Department, UserDepartmentRole
-from members.models import Member
+from members.models import Member, Status
 from servicebook.models import Attendance, Service, StaffAttendance
 
 
@@ -59,6 +59,35 @@ class AttendanceBoardTests(TestCase):
         self.assertEqual(self.change(self.staff, kind="staff").status_code, 200)
         self.assertEqual(StaffAttendance.objects.get(person=self.staff).state, "A")
         self.assertFalse(Attendance.objects.exists())
+
+    def test_members_who_left_drop_out_of_new_services(self):
+        # Issue #50: left before the service date, or in a left stage without a leave date.
+        self.member.left_at = timezone.localdate(self.service.start) - timedelta(days=1)
+        self.member.save(update_fields=["left_at"])
+        gone = Status.objects.create(name="Ehemalig", category=Status.Category.LEFT)
+        stage_only = Member.objects.create(name="Lea", lastname="Beispiel", status=gone)
+        stage_only.departments.add(self.department)
+        same_day = Member.objects.create(
+            name="Tom", lastname="Beispiel", left_at=timezone.localdate(self.service.start)
+        )
+        same_day.departments.add(self.department)
+        ids = [row["id"] for row in self.client.get(self.url).json()["members"]]
+        self.assertCountEqual(ids, [self.other_member.pk, same_day.pk])
+        self.assertEqual(self.change(self.member).status_code, 400)
+
+    def test_member_who_left_stays_listed_where_already_recorded(self):
+        Attendance.objects.create(service=self.service, person=self.member, state="A")
+        self.member.left_at = timezone.localdate(self.service.start) - timedelta(days=1)
+        self.member.save(update_fields=["left_at"])
+        rows = {row["id"]: row["state"] for row in self.client.get(self.url).json()["members"]}
+        self.assertEqual(rows[self.member.pk], "A")
+        self.assertEqual(self.change(self.member, state=None, expected="A").status_code, 200)
+
+    def test_member_who_left_after_the_service_stays_listed(self):
+        self.member.left_at = timezone.localdate(self.service.start) + timedelta(days=30)
+        self.member.save(update_fields=["left_at"])
+        ids = [row["id"] for row in self.client.get(self.url).json()["members"]]
+        self.assertIn(self.member.pk, ids)
 
     def test_invalid_person_and_state_are_rejected(self):
         outsider = Member.objects.create(name="Outside", lastname="Department")

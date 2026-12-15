@@ -37,6 +37,7 @@ Nginx verwendet in beiden Wegen dieselbe Konfiguration aus `frontend/nginx.conf`
 | `/var/lib/jf-manager/static/` | Von `collectstatic` erzeugte statische Dateien (Admin, API-Dokumentation) | Anwendung, für Nginx lesbar |
 | `/var/lib/jf-manager/postgres/`, `redis/`, `caddy/` | Datenbank-, Redis- und Zertifikatsdaten (Compose) | Container |
 | `/var/lib/jf-manager/state/` | Status von Installation, letzter Sicherung, Update und Workerfreigabe | root |
+| `/opt/jf-manager/tools/bin/restic` | Von `jfctl` geladenes Restic in der neuesten Version (`JF_RESTIC=bundled`) | root |
 | `/var/backups/jf-manager/restic/` | Standardziel des Restic-Repositorys (besser: zweites Gerät oder entfernter Speicher) | root |
 | `/var/log/jf-manager/jfctl.log` | Bereinigtes Protokoll aller `jfctl`-Aktionen | root, 0640 |
 

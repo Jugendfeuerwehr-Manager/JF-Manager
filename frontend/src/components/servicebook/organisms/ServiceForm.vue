@@ -60,11 +60,29 @@
       <div class="form-grid">
         <div class="form-field">
           <label for="topic">Thema</label>
-          <InputText id="topic" v-model="formData.topic" placeholder="z. B. Übung: Erste Hilfe" />
+          <InputText id="topic" v-model="formData.topic" placeholder="z. B. Übung: Erste Hilfe" :invalid="!!errors.topic" />
+          <p v-if="errors.topic" class="field-error" role="alert"><i class="pi pi-exclamation-circle" aria-hidden="true"></i>{{ errors.topic }}</p>
         </div>
         <div class="form-field">
           <label for="place">Ort</label>
           <InputText id="place" v-model="formData.place" placeholder="z. B. Gerätehaus" />
+        </div>
+        <div v-if="showDepartment" class="form-field">
+          <label for="service-department">Abteilung</label>
+          <Select
+            input-id="service-department"
+            v-model="formData.department"
+            :options="departmentOptions"
+            option-label="name"
+            option-value="id"
+            placeholder="Abteilung wählen"
+            :invalid="!!errors.department"
+            :aria-describedby="authStore.isOrgWide ? 'service-department-hint' : undefined"
+          />
+          <p v-if="authStore.isOrgWide" id="service-department-hint" class="field-hint">
+            „Alle Abteilungen“ ist für gemeinsame Termine wie eine Vollversammlung. Jede Abteilung erfasst dort die Anwesenheit ihrer Mitglieder.
+          </p>
+          <p v-if="errors.department" class="field-error" role="alert"><i class="pi pi-exclamation-circle" aria-hidden="true"></i>{{ errors.department }}</p>
         </div>
         <div class="form-field form-field--wide">
           <span id="operations-manager-label" class="field-label">Leitung</span>
@@ -93,6 +111,16 @@
     </section>
 
     <div class="action-bar">
+      <div v-if="offerTrainingSession" class="training-link">
+        <label class="training-link__label">
+          <Checkbox v-model="createTrainingSession" binary :disabled="loading" aria-describedby="training-link-hint" />
+          Auch im Ausbildungskalender anlegen
+        </label>
+        <p id="training-link-hint" class="field-hint">
+          Wird als veröffentlichter Termin angelegt und im Portal angekündigt. Blöcke planst du dort.
+        </p>
+        <p v-if="errors.create_training_session" class="field-error" role="alert"><i class="pi pi-exclamation-circle" aria-hidden="true"></i>{{ errors.create_training_session }}</p>
+      </div>
       <Button type="button" label="Abbrechen" severity="secondary" text @click="$emit('cancel')" />
       <Button type="submit" :label="submitLabel" icon="pi pi-check" :loading="loading" />
     </div>
@@ -106,9 +134,13 @@ import Textarea from 'primevue/textarea'
 import Calendar from 'primevue/calendar'
 import Button from 'primevue/button'
 import Message from 'primevue/message'
+import Select from 'primevue/select'
+import Checkbox from 'primevue/checkbox'
 import UserChipSelector from '@/components/servicebook/atoms/UserChipSelector.vue'
 import type { ServiceFormData, ServiceDetail } from '@/types/servicebook'
 import { useUsersStore } from '@/stores/users'
+import { useDepartmentsStore } from '@/stores/departments'
+import { useAuthStore } from '@/stores/auth'
 import { settingsApi } from '@/api/settings'
 import type { UserInfo } from '@/types/api'
 import type { ServiceSettings } from '@/types/settings'
@@ -133,6 +165,17 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<Emits>()
 
 const usersStore = useUsersStore()
+const departmentsStore = useDepartmentsStore()
+const authStore = useAuthStore()
+
+/** Choice for a service of the whole organisation (sent as ``department: null``). */
+const ORGANISATION = 'organisation'
+type DepartmentChoice = number | typeof ORGANISATION | null
+
+const departmentOptions = computed(() => [
+  ...(authStore.isOrgWide ? [{ id: ORGANISATION, name: 'Alle Abteilungen (gemeinsamer Dienst)' }] : []),
+  ...departmentsStore.departments.map((d) => ({ id: d.id, name: d.name }))
+])
 
 const formData = ref<{
   start: Date | null
@@ -142,6 +185,7 @@ const formData = ref<{
   description: string
   events: string
   operations_manager_ids: number[]
+  department: DepartmentChoice
 }>({
   start: null,
   end: null,
@@ -149,7 +193,8 @@ const formData = ref<{
   place: '',
   description: '',
   events: '',
-  operations_manager_ids: []
+  operations_manager_ids: [],
+  department: departmentsStore.activeDepartmentId
 })
 
 const errors = ref<Record<string, string>>({})
@@ -252,15 +297,45 @@ watch(
         place: newData.place || '',
         description: newData.description || '',
         events: newData.events || '',
-        operations_manager_ids: newData.operations_manager?.map((m) => m.id) || []
+        operations_manager_ids: newData.operations_manager?.map((m) => m.id) || [],
+        department: newData.department ?? (authStore.isOrgWide ? ORGANISATION : null)
       }
     }
   },
   { immediate: true }
 )
 
+// Only ask for the department when it is not obvious: no active department, or a
+// service for the whole organisation (department=NULL) that may be reassigned.
+const showDepartment = computed(
+  () =>
+    departmentsStore.departments.length > 1 &&
+    (departmentsStore.activeDepartmentId === null || (!!props.initialData && props.initialData.department == null))
+)
+
+const createTrainingSession = ref(false)
+
+// Only new department services can get an exercise; the backend checks the right per department.
+const offerTrainingSession = computed(
+  () => !props.initialData && formData.value.department !== ORGANISATION && authStore.hasPerm('training.can_manage_training')
+)
+
+const validateTrainingSession = () => {
+  const { start, end, topic } = formData.value
+  if (!topic.trim()) errors.value.topic = 'Für den Ausbildungskalender ist ein Thema nötig'
+  if (start && end && start.toDateString() !== end.toDateString()) {
+    errors.value.create_training_session = 'Ein Termin im Ausbildungskalender muss am selben Tag enden'
+  }
+}
+
 const validate = (): boolean => {
   errors.value = {}
+
+  if (offerTrainingSession.value && createTrainingSession.value) validateTrainingSession()
+
+  if (showDepartment.value && formData.value.department == null) {
+    errors.value.department = 'Bitte eine Abteilung wählen'
+  }
 
   if (!formData.value.start) {
     errors.value.start = 'Startdatum ist erforderlich'
@@ -289,7 +364,11 @@ const handleSubmit = () => {
     events: formData.value.events || undefined,
     operations_manager_ids: formData.value.operations_manager_ids.length
       ? formData.value.operations_manager_ids
-      : undefined
+      : undefined,
+    ...(showDepartment.value && formData.value.department != null
+      ? { department: formData.value.department === ORGANISATION ? null : formData.value.department }
+      : {}),
+    ...(offerTrainingSession.value && createTrainingSession.value ? { create_training_session: true } : {})
   }
 
   emit('submit', submitData)
@@ -395,6 +474,31 @@ const handleSubmit = () => {
   border: 1px solid var(--jf-color-border);
   border-radius: var(--jf-radius-lg);
   box-shadow: 0 -4px 12px rgba(23, 32, 51, 0.06);
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.training-link {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-right: auto;
+  min-width: 0;
+}
+
+.training-link__label {
+  display: flex;
+  align-items: center;
+  gap: var(--jf-space-1);
+  font-size: var(--jf-text-sm);
+  font-weight: var(--jf-weight-semibold);
+  cursor: pointer;
+}
+
+@media (max-width: 767px) {
+  .training-link {
+    flex-basis: 100%;
+  }
 }
 
 @media (max-width: 1023px) {

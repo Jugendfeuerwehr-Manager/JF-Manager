@@ -9,6 +9,458 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 - **Zurück in den richtigen Monat.** Der Link „Ausbildung“ im Planer führt jetzt in den Kalendermonat der bearbeiteten Übung statt in den aktuellen Monat.
 - **Titel direkt im Planer ändern.** Ein Klick auf den Titel einer Übung macht ihn bearbeitbar; Enter oder Wegklicken übernimmt, Esc bricht ab. Die Änderung wird wie die übrigen Planänderungen mit „Speichern“ übernommen. Nur wer den Plan bearbeiten darf, kann den Titel ändern.
 
+## [3.9.1] – 2026-12-15
+
+### Hinweise zum Update
+
+Keine Datenbankmigration, keine Änderung an Rollenvorlagen. Als root:
+
+```bash
+jfctl backup list
+jfctl update --version 3.9.1
+jfctl doctor
+```
+
+- Wer von einer Version vor 3.9.0 aktualisiert, beachtet zusätzlich die Hinweise zu 3.9.0 (und ggf. 3.8.0, 3.7.0, 3.6.0 und 3.5.1).
+
+### Behoben
+
+- **Anhänge im Handout (#67):** Wer das Handout einer Übung länger als fünf Minuten offen hatte, konnte Anhänge nicht mehr öffnen; im Browser wie auf dem Handy passierte beim Klick nichts. Anhang-Links gelten jetzt 12 Stunden, Anmeldung und Rechte werden weiterhin bei jedem Abruf geprüft. Anhänge im Handout, an Mitgliedern und an Qualifikationen öffnen in einer neuen Dateivorschau (PDFs und Bilder, auch mobil) mit **Herunterladen** und **In neuem Tab öffnen**; Ladefehler werden angezeigt statt still zu scheitern.
+- **Sicherheitsupdate Frontend:** Vite 7.3.8 gegen die Lücke im Dev-Server (GHSA-p4f5-76q4-ffq7 / CVE-2026-140097). Ausgelieferte Installationen nutzen den Dev-Server nicht und waren nicht betroffen; das Update betrifft Entwicklungsumgebungen mit `npm run dev`.
+
+### Tests
+
+- Anhänge: abgelaufene Links, entzogene Rechte, Abmeldung; Öffnen und Herunterladen in der Dateivorschau.
+
+## [3.9.0] – 2026-12-13
+
+### Hinweise zum Update
+
+Als root:
+
+```bash
+jfctl backup list
+jfctl update --version 3.9.0
+jfctl doctor
+```
+
+Migrationen `members.0042_parent_notes`, `members.0043_encrypt_event_notes` (vorhandene Eintragstexte werden als Absätze übernommen und verschlüsselt) und `orders.0020_email_template_parent_note`. Rollenvorlagen Jugendwart und Abteilungsjugendwart auf Version 12: Bestehende Gruppen erhalten Einträge und das neue Recht „Elternrückmeldungen“ erst nach **Auf Standard zurücksetzen** und **Speichern** in den Rollenvorlagen. Für Rückmeldungen am Dienst je Abteilung einen Eintragstyp mit **Für Eltern** anlegen (z. B. „Rückmeldung Eltern“).
+
+- Wer von einer Version vor 3.8.0 aktualisiert, beachtet zusätzlich die Hinweise zu 3.8.0 (und ggf. 3.7.0, 3.6.0 und 3.5.1).
+
+### Neu
+
+- **Rückmeldungen für Eltern (#58):** An der Anwesenheit eines Dienstes schreiben Betreuende am Handy eine Rückmeldung zu einem Kind. Eltern bekommen Push und E-Mail ohne den Text und lesen ihn im Elternportal unter **Rückmeldungen**, verbunden mit dem Dienst. Im Profil des Kindes zeigt der Reiter **Einträge** den Verlauf (Filter **Für Eltern**), am Dienst die Anzahl. Jeder Eintrag lässt sich für Eltern sichtbar machen; ein Eintragstyp kann das voreinstellen. Texte sind formatierbar (ohne Bilder), bearbeitbar und löschbar. Benötigt das neue Recht **Elternrückmeldungen**; ohne es sind solche Einträge nicht sichtbar. Eltern schalten diese Nachrichten unter **Profil → Mitteilungen** getrennt ab.
+- **Verschlüsselte Einträge:** Texte von Einträgen für Eltern liegen immer verschlüsselt in der Datenbank, interne Einträge standardmäßig auch (Einstellung **Datenschutz → Aufbewahrung und Verschlüsselung**). Betreuende blenden Texte für Eltern nach Bestätigung wie bei Gesundheitsangaben ein; Schreiben, Einblenden und Löschen werden protokolliert und stehen in der Datenauskunft. Verschlüsselte Texte sind in der Suche nicht auffindbar.
+
+### Tests
+
+- Elternrückmeldungen: anonym, fehlendes Recht, fremde Abteilung, berechtigt; Verschlüsselung, Bestätigung, Protokoll, einmalige und abschaltbare Benachrichtigung, Bereinigung von Bildern und Skripten, Portal nur für eigene Kinder, Umschalten der Verschlüsselung. Browserszenario `feedback` vom Schreiben am Handy bis zum Lesen im Portal.
+
+## [3.8.0] – 2026-12-12
+
+### Hinweise zum Update
+
+Eine Datenbankmigration (`admissions.0006_seal_decision_revoked`, neue Siegelart „Beschluss aufgehoben“); `jfctl update` führt sie aus. Keine Änderung an Rollenvorlagen. Als root:
+
+```bash
+jfctl backup list
+jfctl update --version 3.8.0
+jfctl doctor
+```
+
+- Wer von einer Version vor 3.7.0 aktualisiert, beachtet zusätzlich die Hinweise zu 3.7.0 (und ggf. 3.6.0 und 3.5.1).
+- Native Installationen in einem Debian-LXC haben teils eine Datenbank mit dem Zeichensatz SQL_ASCII statt UTF8. Nach dem Update meldet `jfctl doctor` das, macht einen Probelauf und bietet die Umstellung an (vorher wird automatisch gesichert, die Anwendung ist einige Minuten nicht erreichbar). Docker-Installationen sind nicht betroffen.
+
+### Neu
+
+- **Anträge löschen:** Jugendwart, Abteilungsjugendwart und Superuser können einen Antrag in der Antragsansicht mit „Antrag löschen“ entfernen, etwa Testanträge oder Doppelungen. Der Hinweis vorher nennt Stand, Dateien, mitgelöschte Beschlüsse und den Voucher. Ist der Antrag schon übernommen, bleiben Mitglied, Eltern und Einwilligungen bestehen; der Dialog warnt, dass der unterschriebene Antrag als Nachweis der Einwilligungen danach fehlt, und empfiehlt vorher den versiegelten Export. Die Siegel bleiben erhalten; ein ausgedruckter Antrag lässt sich weiter prüfen, aber nicht mehr mit den Daten vergleichen.
+- **Textbausteine verwalten:** Unter „Aufnahme → Textbausteine“ lassen sich Bausteine anlegen, bearbeiten und löschen (bisher nur per Schnittstelle). Bausteine der ganzen Organisation sind für Abteilungen nur lesbar. Verwendet ein Formularentwurf den gelöschten Baustein, behält er dessen Text als festen Text; veröffentlichte Versionen und eingereichte Anträge ändern sich nicht.
+
+### Behoben
+
+- **Speichern von Formularen mit „Straße, Hausnr.“ (#49):** Auf nativen Installationen mit einer Datenbank im Zeichensatz SQL_ASCII schlug das Speichern und Veröffentlichen von Aufnahmeformularen mit Umlauten fehl, ebenso die Suche nach Umlauten ohne Rücksicht auf Groß- und Kleinschreibung. `jfctl` legt Datenbanken jetzt immer als UTF8 an. `jfctl doctor` erkennt betroffene Installationen und stellt sie nach einem Probelauf auf UTF8 um; die alte Datenbank bleibt als Rückfall erhalten.
+- **Sitzungen bearbeiten und löschen (#52):** Aufnahmesitzungen ließen sich nach dem Anlegen weder ändern noch löschen. Wer Sitzungen der Abteilung ändern darf (Jugendwart, Abteilungsjugendwart, Superuser), findet in der Sitzungsliste jetzt „Bearbeiten“ und „Löschen“. Hat eine Sitzung schon Beschlüsse, bleiben Abteilung, Datum und Protokoll fest, weil sie in den Beschlüssen versiegelt sind; Gremium und Notiz lassen sich weiter ändern. Beim Löschen einer Sitzung mit Beschlüssen zeigt ein Hinweis vorher, welche Beschlüsse aufgehoben werden und welchen Stand die Anträge danach haben. Die Anträge sind dann wieder offen, erscheinen erneut als Aufgabe und können neu beschlossen werden; die Aufhebung wird im Siegel des Antrags vermerkt. Ist ein Antrag schon als Mitglied übernommen oder danach erneut beschlossen, bleibt die Sitzung bestehen.
+- **Ausgabe zentraler Artikel (#56):** Artikel, die für alle Abteilungen angelegt sind, ließen sich nur mit organisationsweitem Recht ausgeben; alle anderen bekamen „Kein Inventar-Ausgaberecht für diesen Artikel“. Wer in seiner Abteilung Ausgaben buchen darf, gibt zentrale Artikel jetzt aus zentralen Lagerorten an Mitglieder der eigenen Abteilung aus und nimmt sie wieder zurück. Zugang, Abgang, Umlagern und Aussortieren des zentralen Bestands sowie das Bearbeiten der Artikel bleiben bei der Organisation.
+
+### Sicherheit
+
+- Django auf 5.2.20 aktualisiert, um neun bekannte Sicherheitslücken zu schließen (dazu `sqlparse` 0.6.1).
+
+### Tests
+
+- Zeichensatz: Umstellung durch `jfctl doctor` gegen ein echtes PostgreSQL mit SQL_ASCII (neuer CI-Job), Probelauf, Abbruch und Rückfall; Umlaute und deutsche Straßennamen in Formularen, Anträgen, Übernahme und Mitgliedersuche.
+- Anträge und Textbausteine löschen: anonym, fehlendes Recht, fremde Abteilung, zentrale Bausteine, Abteilungsjugendwart und Superuser; Dateien, Beschlüsse und Aufgaben gehen mit, Siegel und Mitglied bleiben, Entwürfe behalten den Text. Browserszenario `removal`.
+- Sitzungen: anonym, ohne Änderungsrecht, fremde Abteilung, Abteilungsjugendwart und Superuser; versiegelte Felder, Aufhebung mit Siegelprüfung, wiederhergestellte Zurückstellung, übernommener Antrag.
+- Zentrale Artikel: Ausgabe und Rücknahme durch die Abteilung, anonym, fehlendes Buchungsrecht, Mitglied einer fremden Abteilung (auch mit Organisationssicht), Bestand auf Abteilungslagerorten, andere Buchungsarten.
+
+## [3.7.1] – 2026-12-11
+
+### Hinweise zum Update
+
+Keine Datenbankmigration, keine Änderung an Rollenvorlagen. Als root:
+
+```bash
+jfctl backup list
+jfctl update --version 3.7.1
+jfctl doctor
+```
+
+- Wer von einer Version vor 3.7.0 aktualisiert, beachtet zusätzlich die Hinweise zu 3.7.0 (und ggf. 3.6.0 und 3.5.1).
+- Wessen Push-Mitteilungen nach einem App-Neustart verschwunden waren, aktiviert sie einmal neu im Profil; danach bleiben sie erhalten.
+
+### Behoben
+
+- **Ausgetretene Mitglieder im Dienstbuch (#50):** Bei neu angelegten Diensten standen ausgetretene Mitglieder in der Anwesenheitserfassung und unter den erwarteten Personen. Wer vor dem Diensttag ausgetreten ist (oder ohne Austrittsdatum den Status „Ausgetreten“ bzw. „Übergetreten“ hat), erscheint dort nicht mehr. Bereits erfasste Anwesenheiten bleiben sichtbar; alte Dienste ändern sich nicht.
+- **Push-Mitteilungen nach App-Neustart (#51):** Wurde die App vom System beendet (vor allem unter iOS) oder lief die Sitzung ab, war das Push-Abo beim nächsten Start weg. Das Abo endet jetzt nur noch beim Abmelden. Meldet sich auf einem geteilten Gerät ein anderes Konto an, wird das Abo des vorherigen Kontos verworfen.
+- **Fehlermeldung beim Speichern (#49):** Antwortete der Server mit einer HTML-Fehlerseite, zeigte die Oberfläche einen leeren roten Balken. Jetzt erscheint ein lesbarer Text mit HTTP-Status (z. B. „Formular konnte nicht gespeichert werden (HTTP 500)“); Strukturfehler des Formular-Editors werden ebenfalls angezeigt. Die Ursache des Speicherfehlers in der betroffenen Installation ist damit noch nicht behoben.
+
+### Tests
+
+- Dienstbuch: Austritt vor, am und nach dem Diensttag, Status ohne Austrittsdatum, bereits erfasste Anwesenheit.
+- Push: Start mit noch ladender Sitzung, Abmelden, Sitzungsablauf, fremdes Abo auf geteiltem Gerät.
+- Fehlermeldungen: HTML-Antwort, leere Antwort, Strukturfehler, Netzwerkfehler.
+
+## [3.7.0] – 2026-12-10
+
+### Hinweise zum Update
+
+Eine Datenbankmigration (`departments.0007_personal_permission_set`, Einzelrechte je Abteilung); `jfctl update` führt sie aus. Keine Änderung an Rollenvorlagen. Als root:
+
+```bash
+jfctl backup list
+jfctl update --version 3.7.0
+jfctl doctor
+```
+
+- Wer von einer Version vor 3.6.0 aktualisiert, beachtet zusätzlich die Hinweise zu 3.6.0 und 3.5.1.
+- Bestehende Rollen, Gruppen und Zuweisungen bleiben unverändert. Der Menüpunkt heißt jetzt **Benutzer & Rechte**; Lesezeichen auf `/roles` und `/role-templates` leiten dorthin weiter.
+- Der Reiter **Berechtigungsgruppen** entfällt. Rechte, die bisher direkt an einer technischen Gruppe gepflegt wurden, bleiben wirksam; geändert werden sie künftig über die zugehörige Rollenvorlage oder als Einzelrecht.
+- Den Rechtekatalog (Erklärungen zu jedem Recht) darf jede angemeldete Person lesen, damit „Was darf ich?“ auch ohne Verwaltungsrechte verständlich ist. Er enthält keine Personen- oder Abteilungsdaten.
+
+### Neu
+
+- **Benutzer & Rechte:** Benutzerverwaltung, Rollenzuweisung und Rollenvorlagen sind in einem Menüpunkt zusammengeführt (Reiter Benutzer · Abteilungen · Rollenvorlagen). Die bisherigen Seiten **Rollen und Rechte** und **Rollenvorlagen** leiten dorthin weiter.
+- **Rollen je Abteilung auf einen Blick:** Bei jeder Person zeigt eine Tabelle alle Rollenvorlagen mal Abteilungen (plus „Ganze Organisation“). Rollen werden per Kästchen gesetzt oder entfernt, gesammelt geprüft und gespeichert. Rollen aus LDAP/OIDC sind erkennbar und bleiben unangetastet.
+- **Einzelrechte:** Zusätzlich zu den Rollen lassen sich einzelne Rechte vergeben, wahlweise nur in einer Abteilung oder in der ganzen Organisation. Wer kein Superuser ist, kann nur eigene, nicht-administrative Rechte weitergeben.
+- **Was darf diese Person?** Eine Übersicht setzt Rollen und Einzelrechte zusammen und zeigt je Recht und Abteilung, woher es kommt – inklusive ungespeicherter Änderungen. Jede Person sieht dort auch ihre eigenen Rechte.
+- **Jedes Recht erklärt:** Ein Rechtekatalog beschreibt jedes Recht in Alltagssprache: was es erlaubt, was nicht, was es voraussetzt und ob es sensible Daten betrifft. Der Rollenvorlagen-Editor und die Einzelrechte nutzen ihn; Voraussetzungen werden automatisch mitgesetzt.
+- **Rollenvorlagen-Editor überarbeitet:** gleiche Bedienung wie bisher (Bereiche aufklappen, Ansehen/Anlegen/Ändern/Löschen/Weitere/Alle), dazu Erklärung des gewählten Rechts direkt neben der Tabelle, Zählung sensibler Rechte, Änderungsleiste mit Anzahl betroffener Zuweisungen sowie Kopieren, Auf Standard zurücksetzen und Archivieren an einer Stelle.
+- **Handbuch:** Das Kapitel „Rollen und Berechtigungen“ beschreibt die neue Seite mit aktuellen Bildern.
+
+### Entfernt
+
+- Der Reiter **Berechtigungsgruppen** in der Benutzerverwaltung. Rechte werden über Rollenvorlagen und Einzelrechte gepflegt.
+
+## [3.6.4] – 2026-12-10
+
+### Hinweise zum Update
+
+Keine Datenbankmigration, keine Änderung an Rollenvorlagen. Als root:
+
+```bash
+jfctl backup list
+jfctl update --version 3.6.4
+jfctl doctor
+```
+
+- Wer von einer Version vor 3.6.0 aktualisiert, beachtet zusätzlich die Hinweise zu 3.6.0 und 3.5.1.
+- „Benutzer löschen“ hieß bisher irreführend so und hat nur deaktiviert. Konten, die so „gelöscht“ wurden, sind weiterhin vorhanden und deaktiviert; ein Superuser kann sie jetzt über **Entfernen** löschen bzw. anonymisieren.
+
+### Behoben
+
+- **Benutzer entfernen (#46):** „Benutzer löschen“ in der Benutzerverwaltung hat das Konto nur deaktiviert, obwohl der Dialog „endgültig löschen“ versprach. Der Button heißt jetzt **Entfernen** und steht nur Superusern zur Verfügung (mit Step-up). Hängt nichts am Konto, wird es vollständig gelöscht. Verweisen Buchungen, Inventuren, Bestellungen, Dienstbuch- oder Ausbildungsdaten darauf, wird es sofort anonymisiert statt erst nach der Aufbewahrungsfrist: Name „Ehemaliges Konto“, Kontaktdaten, Rollen und Anmeldedaten sind weg, Benutzername und E-Mail werden frei, die Verläufe bleiben stimmig. Der Dialog sagt vorher, was passiert. Das eigene Konto und noch verknüpfte Portalzugänge sind ausgenommen. „Deaktivieren“ bleibt unverändert.
+
+### Tests
+
+- Entfernen von Benutzern: anonym, Benutzerverwaltung ohne Superuser, fehlender Step-up, eigenes Konto, verknüpfter Portalzugang, Löschen ohne Verweise, Anonymisieren mit Verweisen, freigegebener Benutzername.
+
+## [3.6.3] – 2026-12-10
+
+### Hinweise zum Update
+
+Keine Datenbankmigration, keine Änderung an Rollenvorlagen. Als root:
+
+```bash
+jfctl backup list
+jfctl update --version 3.6.3
+jfctl doctor
+```
+
+- Wer von einer Version vor 3.6.0 aktualisiert, beachtet zusätzlich die Hinweise zu 3.6.0 und 3.5.1.
+- Die Rechteprüfung für Aufnahmeformulare im Server war schon vorher korrekt: Änderungen ohne ausreichende Rechte wurden immer abgelehnt. Behoben ist die Darstellung in der Oberfläche.
+
+### Neu
+
+- **Aufnahmeformulare löschen (#44):** Formulare, mit denen noch niemand einen Antrag gestellt hat, lassen sich in der Liste, im Formular und unter „Zugang & Einstellungen“ löschen. Versionen und ausgegebene Voucher gehen mit; der Dialog nennt, wie viele Voucher ungültig werden. Formulare mit Anträgen bleiben erhalten und lassen sich über „Aktiv“ abschalten. Löschen darf, wer das Formular in seiner Abteilung ändern darf; Formulare der Organisation nur mit organisationsweitem Zugriff.
+
+### Behoben
+
+- **Aufnahmeformulare speichern (#44):** Mit einer Abteilungsrolle ließ sich ein Formular der ganzen Organisation scheinbar bearbeiten, jede Änderung wurde aber abgelehnt und blieb „ungespeichert“. Der Server meldet jetzt je Formular, was erlaubt ist; solche Formulare sind als „Nur lesbar“ gekennzeichnet und erklären, wer sie ändern darf. Die Liste zeigt, welche Abteilung im Switcher gewählt ist.
+- **Formularliste:** „ungespeicherte Änderungen am Entwurf“ hieß in Wahrheit „noch nicht veröffentlicht“ – der Entwurf speichert sich selbst. Die Liste sagt jetzt „Entwurf mit unveröffentlichten Änderungen“ und nennt die Zahl der Anträge.
+- **Builder am Handy:** Seite und Abschnitt entfernen fragen über einen eigenen Dialog statt über die Browser-Rückfrage, die manche In-App-Browser unterdrücken (dann passierte nichts). Speicherfehler und „Einstellungen gespeichert“ erscheinen als Meldung, die auch nach dem Scrollen sichtbar ist.
+- Beim Anlegen und in den Einstellungen bietet der Builder „Ganze Organisation“ nur noch Personen mit organisationsweitem Zugriff an.
+
+### Tests
+
+- Browser-Regression `forms` in `scripts/e2e/regressions.cjs`: am Handy mit Touch und abgelehnter Browser-Rückfrage, Abteilungsrolle, Organisationsformular nur lesbar, Abschnitt entfernen, Formular löschen, Formular mit Antrag bleibt.
+
+## [3.6.2] – 2026-12-10
+
+### Hinweise zum Update
+
+Keine Datenbankmigration. Als root:
+
+```bash
+jfctl backup list
+jfctl update --version 3.6.2
+jfctl doctor
+```
+
+- Wer von einer Version vor 3.6.0 aktualisiert, beachtet zusätzlich die Hinweise zu 3.6.0 und 3.5.1.
+- Elternteile, deren Zugang vor dem Update beendet oder gelöscht wurde, lassen sich ohne weiteren Schritt erneut einladen: Das alte, deaktivierte Konto gibt Benutzername und E-Mail-Adresse beim Einladen frei.
+
+### Behoben
+
+- **Elternkonten löschen:** Nach dem Löschen eines Elternteils oder dem Beenden seines Portalzugangs blieben Benutzername und E-Mail-Adresse am deaktivierten Konto hängen; eine erneute Einladung mit derselben Adresse scheiterte mit „Mit dieser E-Mail-Adresse besteht bereits ein Konto“. Ein Portalkonto ohne verbleibenden Datensatz gibt beides jetzt sofort frei, alle Sitzungen enden, ein Passwort ist nicht mehr gesetzt. Das Konto selbst entfernt weiterhin der Aufbewahrungslauf. Gesperrte Zugänge und Verwaltungskonten behalten ihre Adresse.
+- **Dienstbuch – Mitglieder im Team:** Ein Mitglied, das zugleich als Betreuer/in im Team geführt und dort erfasst ist, galt in der Anwesenheit weiter als offen, sodass der Dienst unter „Anwesenheit offen“ hängen blieb. Die Teilnehmerzeile ist jetzt mit „Als Betreuer/in erfasst – zählt hier nicht“ gesperrt und zählt weder in Fortschritt, offenen Einträgen noch Meldezahlen; die Übersicht und die Übernahme von Abmeldungen überspringen sie.
+
+### Tests
+
+- Browser-Regressionstest `scripts/e2e/regressions.cjs` für beide Fehler gegen die isolierte Demo (`backend/demo.py`), Anleitung in `scripts/e2e/README.md`.
+
+## [3.6.1] – 2026-12-08
+
+### Hinweise zum Update
+
+Keine Datenbankmigration. Als root:
+
+```bash
+jfctl backup list
+jfctl update --version 3.6.1
+jfctl doctor
+```
+
+- Wer von einer Version vor 3.5.1 aktualisiert, beachtet zusätzlich die Hinweise zu 3.5.1 (Datenbankmigration, `jfctl backup create` nach dem Update, neue Rollenvorlagen) und 3.6.0.
+- Eltern und Mitglieder, bei denen das Festlegen des Passworts fehlgeschlagen ist, nutzen ihren vorhandenen Einladungslink erneut. Bei den Fehlversuchen wurde kein Zugang angelegt; abgelaufene Einladungen lassen sich erneut senden.
+
+### Behoben
+
+- **Portal-Einladung annehmen:** Das Festlegen des Passworts über einen Einladungslink (Eltern- und Mitgliederportal) schlug mit PostgreSQL immer mit einem Serverfehler fehl. Konto, Verknüpfung, Einwilligungen und Annahme werden jetzt gemeinsam gespeichert; bricht ein Schritt ab, bleibt kein halbes Konto zurück, das die Einladung blockiert.
+
+## [3.6.0] – 2026-12-06
+
+### Hinweise zum Update
+
+Keine Datenbankmigration. Als root:
+
+```bash
+jfctl backup list
+jfctl update --version 3.6.0
+jfctl doctor
+```
+
+- Die Content-Security-Policy erlaubt zusätzlich `'wasm-unsafe-eval'` (nur das Übersetzen von WebAssembly, kein JavaScript-`eval`). Wer die Richtlinie in einem eigenen Reverse Proxy nachbaut, ergänzt `script-src` entsprechend; sonst funktioniert der Kamera-Scanner auf iPhone und iPad nicht.
+- Inventuren löschen dürfen Administratoren. Für andere Personen lässt sich das Recht **Inventur löschen** über eine eigene Rolle vergeben; die mitgelieferten Rollenvorlagen enthalten es nicht.
+
+### Neu
+
+- **Kamera-Scanner auf iPhone und iPad:** Safari bringt keinen eingebauten Barcode-Leser mit, deshalb ließen sich Etiketten und Artikelcodes in der Inventur dort nur eintippen. Wo der Browser keinen Leser hat, lädt die Anwendung jetzt einen mitgelieferten Leser (WebAssembly) vom eigenen Server.
+- **Inventur löschen:** Eine versehentlich angelegte oder nicht mehr benötigte Inventur ließ sich nur abbrechen. Nicht gebuchte Inventuren können jetzt samt Zählungen gelöscht werden; gebuchte bleiben als Nachweis erhalten.
+- **Inventar zeigt seinen Kontext:** Über dem Inventar steht, welches Inventar gerade gezeigt wird (eine Abteilung oder alle) und wer wofür zuständig ist. Die Lagerortliste markiert zentrale, fremde und geteilte Lagerorte.
+- **Nachvollziehbare Zu- und Abgänge:** Im Mitgliedsformular lässt sich zu Eintritts- und Austrittsdatum angeben, wie sie zählen (Zugangsart, Abgangsart und Grund); vor dem Speichern zeigt das Formular, was erfasst wird. Bisher konnte ein geändertes Datum vom erfassten Verlauf abweichen, und die Jahresmeldung zählte solche Fälle als „neu“ oder „sonstige“. Die Vorschau der Jahresmeldung hat einen Reiter **Nachweis**, der jede Zeile auf die gezählten Mitglieder zurückführt; beim Festschreiben werden die Namen nicht mitgespeichert.
+
+### Geändert
+
+- **Einheitlicher Seitenrahmen:** Seiten hatten unterschiedliche Breiten, Abstände und Kopfzeilen, beim Wechsel sprang der Inhalt. Alle Seiten nutzen jetzt denselben Rahmen mit einheitlicher Kopfzeile und Zurück-Link; Einstellungen zeigen die Bereichsnavigation neben dem Inhalt. Kalender, Gruppen und Bibliothek nutzen große Bildschirme in voller Breite.
+- **Inventur am PC und am Smartphone:** Die Zählweise musste bisher selbst gewählt werden, am PC erschien die schmale Smartphone-Ansicht. Die Inventur erkennt einen PC-Arbeitsplatz jetzt selbst, öffnet dort den Zählplatz und nutzt die Bildschirmbreite.
+- **Rücknahme an den Ausgabeort:** Die Rücknahme schlug als Ziel den alphabetisch ersten Lagerort vor; zurückgegebene Artikel landeten so oft in einem Sammelordner wie „Ausgeliehen“ statt im Lager. Vorgewählt ist jetzt der Lagerort, aus dem der Artikel ausgegeben wurde (ohne gebuchte Ausgabe: der Lagerort mit dem größten Bestand des Artikels). Ordner, die nur persönliche Lagerorte gruppieren, stehen nicht mehr als Ziel zur Wahl.
+- **Mitglieder in mehreren Abteilungen:** Wurde ein Mitglied mit einer weiteren Abteilung geteilt, konnte diese nichts auf das Mitglied ausgeben, weil der persönliche Lagerort nur der ersten Abteilung gehörte. Der persönliche Lagerort gilt jetzt für alle Abteilungen des Mitglieds; jede sieht und bucht dort nur ihr eigenes Material.
+- **Abteilungswechsler im Inventar:** Artikel und Lagerorte richteten sich nach der gewählten Abteilung, Bestand und Verlauf nicht. Jetzt zeigen alle Bereiche das Material der gewählten Abteilung und das zentrale Material.
+
+### Behoben
+
+- **Bestand zu niedrig angezeigt:** Nach dem Wechsel der Abteilung lud die Lagerortansicht nur die ersten 100 Bestandszeilen, Summen je Lagerort und im Kopf des Inventars waren dann zu niedrig (z. B. 69 statt 95 Teile). Listen werden jetzt immer vollständig und in fester Reihenfolge geladen.
+- **Inventur im dunklen Design:** Umschalter, Listen, Rahmen und Links verwendeten feste helle Farben und waren im Dark Mode schlecht lesbar.
+- **Letzte Buchungen:** Die Inventar-Übersicht zeigte „Noch keine Buchungen“, solange der Verlauf nicht vorher geöffnet worden war.
+
+## [3.5.1] – 2026-12-05
+
+3.5.0 wurde nicht veröffentlicht: Der Release-Build ist an der Sicherheitsprüfung gescheitert. 3.5.1 enthält alles, was für 3.5.0 vorgesehen war, und die Korrekturen dazu.
+
+### Hinweise zum Update
+
+Mit Datenbankmigration (neue App „Inventur“, Buchungsart „Inventurkorrektur“, Freigabe von Lagerorten). Als root:
+
+```bash
+jfctl backup list
+jfctl update --version 3.5.1
+jfctl backup create
+jfctl doctor
+```
+
+- `jfctl backup create` lädt nach dem Update Restic in der neuesten Version nach `/opt/jf-manager/tools/bin/restic` (Internetzugang zu `github.com` nötig). Ohne diesen Schritt passiert das bei der nächsten nächtlichen Sicherung. Vorhandene Sicherungen bleiben lesbar; ein System-Restic wird nicht entfernt. `jfctl doctor` zeigt „Restic … (von jfctl verwaltet)“.
+- Die Rollenvorlagen **Inventarverwaltung (Abteilung/Organisation)** haben Version 3 (Inventur anlegen, prüfen und buchen). Unter **Rollenvorlagen** die neue Version übernehmen. Neue Vorlage **Inventurhelfer** für Personen, die nur zählen.
+
+### Neu
+
+- **Restic ohne Vorinstallation:** `jfctl` lädt das Sicherungsprogramm Restic selbst in der neuesten offiziellen Version (Prüfsumme der Release-Datei wird geprüft) und hält es bei `jfctl update` und `jfctl backup create` (geplante Sicherung höchstens wöchentlich) aktuell. Damit klappt die Installation auch auf NAS-Systemen und VMs ohne passende Paketquelle. Mit `JF_RESTIC=system` bleibt ein selbst installiertes Restic im Einsatz.
+- **Inventur:** Bestand zählen und Abweichungen buchen. Gezählt wird auf dem Smartphone nach Lagerort oder nach Artikel (Tippen auf die Größe = +1, Zahlenblock für Stapel, Scan von Regal-Etiketten und Artikelcodes), auch ohne Verbindung. Blindzählung zeigt das Soll erst nach dem Zählen; Abweichungen werden direkt nachgezählt. Im Browser gibt es einen Zählplatz mit Tastaturbedienung, die Prüfung mit Gründen (Aussortieren, nachgeholte Ausgabe, Umlagerung, Inventurdifferenz) und das Buchen. Persönliche Lagerorte von Mitgliedern werden nicht gezählt.
+- **Lagerorte teilen:** Im Lagerort-Dialog gibt es die Felder **Abteilung** (eine Abteilung oder zentral) und **Freigegeben für**. Freigegebene Abteilungen lagern und zählen dort ihr eigenes Material; ändern darf den Lagerort nur die besitzende Abteilung. Unterlagerorte übernehmen Abteilung und Freigabe. Abteilungen dürfen ihr Material jetzt auch auf zentrale Lagerorte buchen. Die Inventur zählt eigene, zentrale und freigegebene Lagerorte und dort jeweils nur das Material der eigenen Abteilung.
+
+### Behoben
+
+- **Backend-Image:** enthält jetzt alle aktuellen Debian-Sicherheitsupdates (u. a. `libpam`, `libzstd`), auch wenn das Basis-Image noch nicht nachgezogen ist.
+- **Sicherheitsupdates Frontend:** `dompurify` 3.5.1 (auch im Code-Editor für E-Mail-Vorlagen), dazu aktualisierte Build-Werkzeuge (`cross-spawn`, `ws`, `typescript-eslint`).
+
+### Dokumentation
+
+- Handbuch: neue bebilderte Seite **Inventur**; Austritt erfassen, Mitgliedschaftsverlauf, DJF-Ausweis drucken, Zusatzangaben und „angelegt von“ bei den Mitgliedern; Bild zur Jahresmeldung; Dienst mit Termin im Ausbildungskalender. Die Seite **Aufnahme und Jahresmeldung** steht jetzt in der Navigation.
+
+## [3.4.1] – 2026-11-25
+
+### Hinweise zum Update
+
+Keine Datenbankmigration. Als root:
+
+```bash
+jfctl backup list
+jfctl update --version 3.4.1
+jfctl doctor
+```
+
+- Die Rollenvorlagen **Jugendwart** und **Abteilungsjugendwart** haben Version 11 (Recht „Gemeinsame Bibliothek pflegen“). Unter Einstellungen › Rollen die neue Version übernehmen.
+- E-Mails, die vor dem Update mit dem Fehler „Sender address is not allowed“ abgelehnt wurden, werden nicht automatisch erneut versendet. Mitglieder-Mails lassen sich im E-Mail-Verlauf erneut senden.
+
+### Behoben
+
+- **E-Mails aus dem Hintergrund** (Benachrichtigungen, Mitglieder-Mails, Bestellungen, Portal-Einladungen, Passwort-Rücksetzung) wurden mit dem Absender `webmaster@localhost` statt der eingestellten Absenderadresse verschickt und vom SMTP-Server abgelehnt. Die Test-Mail war nicht betroffen.
+- **Übungsbibliothek:** Das Recht „Gemeinsame Bibliothek pflegen“ aus einer Abteilungsrolle wurde nicht berücksichtigt. Abteilungsrollen mit diesem Recht legen jetzt Bausteine an und bearbeiten ihre eigenen; fremde Bausteine ändern, löschen, importieren sowie Kategorien und Schlagwörter anlegen bleiben der Organisationsebene (z. B. Bibliotheksredaktion, Jugendwart).
+
+## [3.4.0] – 2026-11-24
+
+### Hinweise zum Update
+
+Diese Version bringt das Datenschutz-Paket (DSGVO) und das neue Modul **Aufnahme**. Sie enthält Datenbankmigrationen; `jfctl update` führt sie aus. Als root:
+
+```bash
+# 1. Vor dem Update: Schlüssel für die Siegel der Aufnahmeanträge anlegen (einmalig, nie ersetzen)
+grep -q '^ADMISSIONS_SEAL_KEY=' /etc/jf-manager/app.env || \
+  echo "ADMISSIONS_SEAL_KEY=$(openssl rand -base64 32 | tr -d '\n')" >> /etc/jf-manager/app.env
+
+# 2. Update
+jfctl backup list
+jfctl update --version 3.4.0
+
+# 3. Nach dem Update: neuen Wartungstimer (nächtlicher Datenschutz-Löschlauf) einrichten, prüfen
+jfctl maintenance install-timers
+jfctl doctor
+```
+
+- **Zwei-Faktor-Anmeldung wird Pflicht für alle Konten, die Mitgliederdaten lesen dürfen.** Betroffene Konten werden bei der nächsten Anmeldung durch die Einrichtung geführt. Bitte vorher ankündigen. Übergangsweise abschaltbar mit `MFA_REQUIRED_FOR_MEMBER_DATA=false` in `/etc/jf-manager/app.env`.
+- **Rollenvorlagen haben neue Versionen** (Jugendwart und Abteilungsjugendwart Version 10, weitere Vorlagen mit neuen Feldrechten). Unter Einstellungen › Rollen die neuen Versionen übernehmen. Bis dahin behält eine Datenmigration die bisherige Sichtbarkeit der Mitgliederfelder bei.
+- Ohne `ADMISSIONS_SEAL_KEY` werden Siegel aus dem `DJANGO_SECRET_KEY` abgeleitet; wechselt dieser, gelten alle bisherigen Siegel als ungültig. Darum Schritt 1 vor dem ersten Aufnahmeantrag.
+- Neue Pflichtangaben für den Betrieb nach dem Update: Impressum und Datenschutzerklärung unter Einstellungen › Datenschutz anlegen und veröffentlichen. Ein Aufnahmeformular lässt sich erst danach veröffentlichen.
+- Mitgliedsstufen haben jetzt eine Kategorie (Antrag, Probezeit, Aktiv, Passiv, Ausgetreten, Übergetreten). Bestehende Stufen stehen auf „Aktiv“; unter Einstellungen › Mitglieder › Mitgliedstatus einmal richtig zuordnen, sonst zählt die Jahresmeldung falsch.
+- Für die Jahresmeldung einmalig die Bewegungen der bestehenden Mitglieder aus dem Eintrittsdatum erzeugen: `jfctl manage backfill_membership_events` (bzw. `python manage.py backfill_membership_events`).
+
+### Neu
+
+- **Aufnahme: digitaler Aufnahmeantrag.** Eigenes Modul unter „Aufnahme“ mit Anträgen, Formularen, Vouchern und Sitzungen.
+  - **Formular-Baukasten** mit Drag & Drop, Seiten als Schritte, Bearbeitung direkt am Element und Handy-Vorschau. Die Bausteine sind nach Ziel sortiert (Mitgliedsdaten, Zusatzfelder, Personen und Rechtliches, Inhalt); was es nur einmal geben darf, wird nach dem Einfügen ausgegraut. Jede Angabe landet bei der Übernahme am Mitglied. Einwilligungsarten und Zusatzfelder lassen sich direkt im Baukasten anlegen. Vorlage „Jugendfeuerwehr“ nach dem üblichen Papierantrag.
+  - **Zugang:** Formulare einer Abteilung oder der ganzen Organisation. Nur mit Einmal-Code (Voucher mit QR-Code und Karte als PDF) oder zusätzlich öffentlich über einen Link mit QR-Code; dort wählen Antragstellende eine der freigegebenen Abteilungen.
+  - **Am Handy ausfüllen** mit gezeichneter Unterschrift, Passbild und PDF-Anlagen (z. B. Attest, je höchstens 5 MB).
+  - **Siegel:** Antrag, Beschluss und jeder Export werden versiegelt und lassen sich nachträglich nicht ändern. Eine öffentliche Prüfseite zeigt per QR-Code, ob ein Ausdruck unverändert ist.
+  - **Beschluss** des Ausschusses einzeln oder gesammelt je Sitzung; die Anträge stehen in einer Übersicht nach Schritten (eingegangen, zurückgestellt, Übernahme offen, übernommen).
+  - **Übernahme** legt Mitglied und Erziehungsberechtigte an (oder verknüpft vorhandene), speichert die Einwilligungen mit Wortlaut und Version, übernimmt Passbild und Anlagen und lädt auf Wunsch die Eltern ins Portal ein.
+  - **Ausdruck** des Antrags als DIN-A4-PDF mit Siegel, Prüf-QR-Code und Beschlussvermerk.
+- **DJF-Mitgliedsausweis drucken.** Im Mitglied unter ⋮ und direkt nach der Übernahme eines Antrags. Gedruckt werden nur die Angaben auf den vorgedruckten Ausweis (Positionen aus der offiziellen Druckvorlage), fett in Schreibmaschinenschrift, mit Passbild und Farbkorrektur für den gelben Karton. Live-Vorschau im Stil des Ausweises, Probedruck mit Hilfslinien und Druckerversatz je Browser.
+- **Mitgliedschaft und DJF-Jahresmeldung.** Eintritte, Stufenwechsel, Abteilungswechsel und Austritte (mit Art und Grund nach DJF) werden je Abteilung mitgeschrieben und im Mitglied unter „Mitgliedschaft“ gezeigt. Die Jahresmeldung unter Mitglieder › Jahresmeldung berechnet genau die Felder des DJF-Statistikportals, prüft die Plausibilität wie das Portal, hat Kopier-Knöpfe und einen Excel-Export. Festgeschrieben wird sie versiegelt.
+- **Dienst direkt als Übung im Ausbildungskalender anlegen.** Beim Anlegen eines Dienstes legt „Auch im Ausbildungskalender anlegen“ gleich einen veröffentlichten Termin an, in dem sich später Blöcke planen lassen. Nur mit dem Recht „Übungen und Pläne bearbeiten“ in der Abteilung; ein Thema ist dann Pflicht, der Dienst muss am selben Tag enden, Dienste für alle Abteilungen sind ausgenommen. Wie jeder veröffentlichte Termin wird er im Portal angekündigt. Bekannte Einschränkung: Zeit, Thema, Ort und Beschreibung eines verknüpften Dienstes werden beim Speichern im Ausbildungskalender überschrieben; im Dienstbuch sind diese Felder noch nicht gesperrt.
+- **Wer hat was eingetragen.** Einträge, Qualifikationen und Sonderaufgaben zeigen „Angelegt von … am …“, Anhänge die hochladende Person und der Mitgliedschafts-Verlauf „eingetragen von …“. Bestehende Einträge bleiben ohne Angabe.
+- **Zusatzfelder am Mitglied** für die ganze Organisation oder eine Abteilung (Text, Zahl, Datum, Auswahl, Ja/Nein), gepflegt unter Einstellungen › Mitglieder, sichtbar in Bearbeitung und Detailansicht.
+- **Datenschutz (DSGVO):**
+  - Impressum, Datenschutzerklärung und Nutzungsregeln des Portals als veröffentlichte, versionierte Seiten.
+  - Einwilligungen mit Datum, Wortlaut und Version; Einwilligungsarten selbst festlegen; Eltern erteilen und widerrufen sie im Portal je Kind.
+  - Geführter Austritt, Anonymisierung nach einstellbarer Frist und vollständiges Löschen ohne Reste in anderen Bereichen.
+  - Datenauskunft je Person als ZIP (Art. 15/20 DSGVO).
+  - Einstellbare Aufbewahrungsfristen mit nächtlichem Löschlauf; beendete Portal- und deaktivierte Konten werden nach Frist bereinigt.
+  - Need-to-know: Kontaktdaten, vertrauliche Angaben und Gesundheitsangaben brauchen eigene Rechte; Gesundheitsangaben sind verschlüsselt und nur auf Abruf sichtbar.
+  - `docs/privacy/` mit Übersicht, Verzeichnis-Vorlagen, TOM und Mustertexten.
+
+### Geändert
+
+- Mitgliedsstufen gehören zu einer Abteilung oder gelten zentral und lassen sich per Ziehen sortieren.
+- Absage-Mails nennen nur Vorname und Initial, keinen Grund. Passwort-Rücksetzung läuft im Hintergrund, Mindestlänge 10 Zeichen.
+- Der Export von Bestellungen verlangt eine frische Bestätigung und wird protokolliert.
+
+### Behoben
+
+- Native Dialoge erscheinen wieder mittig.
+- Die Mitgliedsbearbeitung zeigt die Abteilungen des Mitglieds wieder an.
+
+### Sicherheit
+
+- Personenverzeichnis nur noch für gemeinsame Abteilungen; geheime Tokens erscheinen nicht mehr in Zugriffslogs; Massen-Import/-Export im Django-Admin entfernt.
+- E-Mail-Adressen in Fehlerlogs maskiert.
+
+## [3.3.1] – 2026-11-02
+
+### Hinweise zum Update
+
+**Vor dem Update bitte lesen.** Ein Update läuft immer mit dem `jfctl` der installierten Version. Bis einschließlich 3.3.0 enthält es den unten beschriebenen Fehler. Ohne diese Schritte kann auch das Update auf 3.3.1 „abgeschlossen“ melden, während die alte Version weiterläuft. Als root:
+
+```bash
+# 1. Welche Version läuft wirklich?
+readlink /opt/jf-manager/current                      # z. B. releases/3.2.3
+grep JF_VERSION /etc/jf-manager/jfctl.conf
+
+# 2. Nur wenn beide Versionen abweichen: eingetragene Version auf die laufende setzen
+sed -i 's/^JF_VERSION=.*/JF_VERSION=3.2.3/' /etc/jf-manager/jfctl.conf
+
+# 3. Fehlenden Schlüssel eintragen (bisheriges Verhalten, bleibt stehen)
+grep -q '^CSP_REPORT_ONLY=' /etc/jf-manager/app.env || echo 'CSP_REPORT_ONLY=false' >> /etc/jf-manager/app.env
+
+# 4. Backup prüfen, aktualisieren, kontrollieren
+jfctl backup list
+jfctl update --version 3.3.1
+readlink /opt/jf-manager/current                      # releases/3.3.1
+jfctl doctor
+```
+
+- Die Reihenfolge einhalten und für diese Schritte nicht `jfctl config set` verwenden. `config set` schreibt die Version aus `jfctl.conf` in die Compose-Konfiguration; ein Neustart würde dann neue Images ohne Migration starten.
+- Meldet `jfctl backup list` ein fehlendes Repository und gab es noch nie eine Sicherung, das Repository vorab von Hand anlegen. Der alte `jfctl` kann das noch nicht: `RESTIC_PASSWORD_FILE=/etc/jf-manager/backup.pass restic -r <JF_BACKUP_REPO aus jfctl.conf> init`.
+- Ab 3.3.1 erkennt `jfctl` beide Probleme selbst. Spätere Updates brauchen diese Schritte nicht mehr.
+- Keine Datenbankmigrationen.
+
+### Behoben
+
+- **`jfctl update` wechselt wieder wirklich auf die neue Version.** Seit 3.1.0 brach ein Update in Stufe 4 mit „unerwarteter Abbruch“ ab, wenn in `/etc/jf-manager/app.env` kein `CSP_REPORT_ONLY` stand. Das ist der Normalfall. Der Rückfall auf die alte Version lief dann nur in einem Teilprozess, und das Update machte danach weiter. Am Ende meldete jfctl „Update abgeschlossen“ und trug die neue Version ein, gestartet blieb aber die alte (#25). Ein fehlender Schlüssel gilt jetzt als „CSP durchsetzen“. Ein Rückfall läuft nur noch im eigentlichen Update-Prozess. Weicht die eingetragene Version von der laufenden ab, meldet `jfctl doctor` das, und `jfctl update` geht von der tatsächlich laufenden Version aus.
+- **Fehlendes Backup-Repository blockiert Sicherung und Update nicht mehr.** `jfctl backup create` und `jfctl update` meldeten bei einem fehlenden Repository nur „nicht erreichbar oder Passwort falsch“ und legten es nie an. Jetzt unterscheiden sie: Repository fehlt, Passwort falsch, Ziel nicht erreichbar. Die Prüfung läuft vor dem Wartungsfenster. Hat die Installation noch nie eine Sicherung abgeschlossen, legt jfctl das Repository selbst an. Fehlt es nach erfolgreichen Sicherungen, bricht jfctl ab, statt still ein leeres Repository anzulegen. Neu: `jfctl backup init`. `jfctl doctor` prüft das Repository mit (#25).
+
+## [3.3.0] – 2026-11-02
+
+### Neu
+
+- **Gemeinsame Dienste für alle Abteilungen.** Für Termine der ganzen Organisation, etwa eine Vollversammlung, gibt es beim Anlegen die Abteilung „Alle Abteilungen (gemeinsamer Dienst)“. Das können nur Konten mit organisationsweitem Zugriff wählen. Solche Dienste erscheinen in jeder Abteilung, gekennzeichnet mit „Alle Abteilungen“. Jede Abteilungsleitung erfasst dort die Anwesenheit ihrer eigenen Mitglieder. Bearbeiten und Löschen bleiben organisationsweiten Konten vorbehalten.
+- **Abteilung in der Dienstliste.** In der Ansicht „Alle Abteilungen“ steht bei jedem Dienst, zu welcher Abteilung er gehört (am Desktop und mobil).
+
+### Geändert
+
+- **Kommende Dienste in der richtigen Reihenfolge.** Unter „Kommend“ steht der nächste Dienst immer oben, vergangene Dienste tauchen dort nicht mehr auf. Vorher konnte ein Ladevorgang im Hintergrund nach dem Anmelden oder beim Wechsel der Abteilung die Liste mit allen Diensten in absteigender Reihenfolge überschreiben.
+- **„Anwesenheit offen“ als eigener Bereich.** Vergangene Dienste, bei denen noch Anwesenheiten fehlen, stehen am Desktop über den kommenden Diensten in einem eigenen Bereich (wie bisher schon in der mobilen Ansicht).
+- **Neues Übungs-Handout zum Arbeiten während der Ausbildung.** PDF und Druckansicht zeigen auf der ersten Seite den Ablaufplan maßstäblich: Die Höhe eines Blocks entspricht seiner Dauer, Blöcke für mehrere oder alle Gruppen sind ein durchgehender Kasten, mit Ort und Ausbildern. Danach folgen „Wer ist wo?“ mit allen Einsätzen je Ausbilder und unbesetzten Stationen, Laufzettel je Gruppe und ein eigenes Blatt je Station zum Austeilen (Durchgänge zum Abhaken, Lernziel, Sicherheit, Material-Checkliste, Ablauf, Notizlinien). Zum Schluss kommen eine Packliste zum Abhaken und die Anmerkungen.
+- **Handout im Branding der Organisation.** Das Handout übernimmt das gewählte Farbschema und das Logo der Organisation (ohne eigenes Logo das JF-Manager-Zeichen). Block-Inhalte behalten Überschriften, Listen und Hervorhebungen; Bilder werden auch als WebP oder SVG eingebettet. Am Bildschirm erscheint das Handout als weißes Blatt auf dem Seitenhintergrund.
+
+### Behoben
+
+- **Neue Dienste landen auch bei Admin-Konten in der richtigen Abteilung.** Ist oben eine Abteilung gewählt, wird der Dienst genau dort angelegt. Fehlt die Abteilung, etwa weil im Browser nach dem Update noch die alte Oberfläche lief, speichert das System bei organisationsweiten Konten keinen Dienst ohne Abteilung mehr. Stattdessen bittet es um die Auswahl, außer es gibt nur eine Abteilung. In der Ansicht „Alle Abteilungen“ fragt das Formular nach der Abteilung. Dienste, die durch den Fehler ohne Abteilung gespeichert wurden, erscheinen jetzt als gemeinsame Dienste und lassen sich im Formular einer Abteilung zuordnen (#25).
+
+### Sicherheit
+
+- `pyasn1` (indirekte Abhängigkeit, ASN.1-Verarbeitung) auf 0.6.5 aktualisiert, um vier bekannte Sicherheitslücken zu schließen.
+- `follow-redirects` (indirekte Abhängigkeit der Oberfläche über axios) auf 1.16.2 aktualisiert: Bei Weiterleitungen konnten Zugangsdaten an ein anderes Ziel gelangen.
+
 ## [3.2.3] – 2026-10-30
 
 ### Behoben

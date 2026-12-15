@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import AppPage from '@/components/layout/AppPage.vue'
+import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import QualificationForm from '@/components/qualifications/organisms/QualificationForm.vue'
@@ -32,20 +34,13 @@ function handleCancel() {
 </script>
 
 <template>
-  <div class="edit-view">
-    <div class="view-header">
-      <div>
-        <h1 class="title">Qualifikation bearbeiten</h1>
-        <p class="subtitle">Passe die Details dieser Qualifikation an.</p>
-      </div>
-      <Button
-        label="Zurück"
-        icon="pi pi-arrow-left"
-        severity="secondary"
-        outlined
-        @click="handleCancel"
-      />
-    </div>
+  <AppPage class="edit-view">
+    <OverviewHeader
+      title="Qualifikation bearbeiten"
+      subtitle="Passe die Details dieser Qualifikation an."
+      :back-to="qualificationId ? `/qualifications/${qualificationId}` : '/qualifications'"
+      back-label="Qualifikation"
+    />
 
     <QualificationForm
       v-if="qualificationId"
@@ -65,36 +60,10 @@ function handleCancel() {
       <p>Die Qualifikation konnte nicht gefunden werden.</p>
       <Button label="Zur Übersicht" @click="router.push('/qualifications')" />
     </div>
-  </div>
+  </AppPage>
 </template>
 
 <style scoped>
-.edit-view {
-  padding: 1.5rem;
-  max-width: 900px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-}
-
-.view-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-}
-
-.title {
-  margin: 0;
-  font-size: 1.75rem;
-}
-
-.subtitle {
-  margin: 0;
-  color: var(--text-color-secondary);
-}
-
 .invalid-state {
   display: flex;
   flex-direction: column;
@@ -109,16 +78,5 @@ function handleCancel() {
 
 .invalid-state i {
   font-size: 2rem;
-}
-
-@media (max-width: 768px) {
-  .edit-view {
-    padding: 1rem;
-  }
-
-  .view-header {
-    flex-direction: column-reverse;
-    align-items: flex-start;
-  }
 }
 </style>

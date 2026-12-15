@@ -50,6 +50,15 @@
           <template v-if="editingId !== et.id">
             <i class="pi pi-bookmark type-icon"></i>
             <span class="type-name">{{ et.name }}</span>
+            <label class="type-parents" :for="`type-parents-${et.id}`" :title="parentHint">
+              <ToggleSwitch
+                :model-value="!!et.parent_visible"
+                :input-id="`type-parents-${et.id}`"
+                :disabled="!canEdit || !canManageParentNotes || saving"
+                @update:model-value="toggleParents(et, $event as boolean)"
+              />
+              <span>Für Eltern</span>
+            </label>
             <div class="type-actions">
               <Button
                 icon="pi pi-pencil"
@@ -98,6 +107,8 @@
         </div>
       </div>
 
+      <p class="parents-hint">{{ parentHint }}</p>
+
       <!-- Add button -->
       <div v-if="!showAddForm" class="mt-3">
         <Button
@@ -114,14 +125,18 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { computed, ref, onMounted } from 'vue'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
 import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
 import ProgressSpinner from 'primevue/progressspinner'
+import ToggleSwitch from 'primevue/toggleswitch'
 import SettingsCategoryCard from '../atoms/SettingsCategoryCard.vue'
 import { eventTypesApi } from '@/api/members'
+import { useAuthStore } from '@/stores/auth'
+import { useEventsStore } from '@/stores/events'
+import { getApiErrorMessage } from '@/utils/apiError'
 import type { EventType } from '@/types/api'
 
 interface Props {
@@ -131,6 +146,25 @@ defineProps<Props>()
 
 const confirm = useConfirm()
 const toast = useToast()
+const authStore = useAuthStore()
+const eventsStore = useEventsStore()
+/** Issue #58: only holders of the parent-notes right decide which types parents see. */
+const canManageParentNotes = computed(() => authStore.hasPerm('members.manage_parent_notes'))
+const parentHint = 'Einträge eines Typs „Für Eltern“ sind voreingestellt im Elternportal sichtbar; pro Eintrag änderbar.'
+
+async function toggleParents(et: EventType, value: boolean) {
+  saving.value = true
+  try {
+    const updated = await eventsStore.updateEventType(et.id, { parent_visible: value })
+    const idx = eventTypes.value.findIndex(t => t.id === et.id)
+    if (idx !== -1) eventTypes.value[idx] = updated
+    eventsStore.invalidateEventTypesCache()
+  } catch (err) {
+    toast.add({ severity: 'error', summary: 'Fehler', detail: getApiErrorMessage(err, 'Fehler beim Speichern'), life: 4000 })
+  } finally {
+    saving.value = false
+  }
+}
 
 const eventTypes = ref<EventType[]>([])
 const loading = ref(false)
@@ -253,6 +287,20 @@ onMounted(loadEventTypes)
 .type-name {
   flex: 1;
   font-weight: 500;
+}
+
+.type-parents {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  color: var(--p-text-muted-color);
+}
+
+.parents-hint {
+  margin: 0.25rem 0 0;
+  font-size: 0.8rem;
+  color: var(--p-text-muted-color);
 }
 
 .type-actions {

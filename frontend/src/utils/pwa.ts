@@ -41,6 +41,13 @@ export async function disableDevicePush() {
   await subscription?.unsubscribe()
 }
 
+/** Ends this device's subscription when it was set up by another account. */
+export async function discardForeignDevicePush(userId: number) {
+  const owner = localStorage.getItem('pushOwner')
+  if (owner === null || owner === String(userId)) return
+  await disableDevicePush()
+}
+
 export async function installApp() {
   if (!installPrompt.value) return
   const prompt = installPrompt.value

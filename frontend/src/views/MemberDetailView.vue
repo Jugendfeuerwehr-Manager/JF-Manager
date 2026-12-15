@@ -1,13 +1,9 @@
 <template>
-  <div class="member-detail">
+  <AppPage class="member-detail">
     <StateView v-if="loading" kind="loading" title="Mitglied wird geladen …" />
 
     <template v-else-if="member">
-      <nav aria-label="Brotkrumen" class="breadcrumb">
-        <router-link to="/members">Mitglieder</router-link>
-        <i class="pi pi-angle-right" aria-hidden="true"></i>
-        <span aria-current="page">{{ member.full_name }}</span>
-      </nav>
+      <PageBackLink to="/members" label="Mitglieder" class="page-back" />
 
       <section class="detail-card profile-head" aria-labelledby="member-name">
         <PrivateAvatar
@@ -26,6 +22,8 @@
             <li v-if="member.birthday"><i class="pi pi-calendar" aria-hidden="true"></i><span>{{ member.age }} Jahre<span class="profile-head__extra"> · geb. {{ formatDate(member.birthday) }}</span></span></li>
             <li v-if="member.group"><i class="pi pi-users" aria-hidden="true"></i>{{ member.group.name }}</li>
             <li v-if="member.joined" class="profile-head__extra"><i class="pi pi-sign-in" aria-hidden="true"></i>Mitglied seit {{ formatDate(member.joined) }}</li>
+            <li v-if="member.left_at"><i class="pi pi-sign-out" aria-hidden="true"></i>Ausgetreten am {{ formatDate(member.left_at) }}<template v-if="member.anonymize_due"> · Anonymisierung am {{ formatDate(member.anonymize_due) }}</template></li>
+            <li v-if="member.anonymized_at"><i class="pi pi-eye-slash" aria-hidden="true"></i>Anonymisiert am {{ formatDate(member.anonymized_at) }}</li>
           </ul>
         </div>
         <div class="profile-head__actions">
@@ -60,6 +58,14 @@
       </section>
 
       <div class="detail-columns">
+        <div class="detail-main">
+        <!-- Health data sits in the main column: it matters at exercises and trips. -->
+        <HealthNotesCard
+          v-if="member.has_health_notes !== undefined"
+          :member-id="memberId"
+          :has-notes="!!member.has_health_notes"
+          :can-edit="authStore.hasPerm('members.change_member')"
+        />
         <section class="detail-card detail-tabs" aria-label="Bereiche">
           <Tabs v-model:value="activeTab" lazy scrollable>
             <TabList>
@@ -118,7 +124,7 @@
                         <span class="row-list__date">{{ formatDate(event.datetime) }}</span>
                         <span class="row-list__text">
                           <span class="row-list__title">{{ event.event_type?.name ?? 'Eintrag' }}</span>
-                          <span v-if="event.notes" class="row-list__meta">{{ event.notes }}</span>
+                          <span v-if="noteExcerpt(event)" class="row-list__meta">{{ noteExcerpt(event) }}</span>
                         </span>
                       </li>
                     </ol>
@@ -134,7 +140,18 @@
                 <SpecialTasksManager :member-id="memberId" />
               </TabPanel>
               <TabPanel value="events">
-                <EventsManager :member-id="memberId" />
+                <EventsManager
+                  :member-id="memberId"
+                  :member-name="member?.name"
+                  :can-manage-parent-notes="!!member?.can_manage_parent_notes"
+                />
+              </TabPanel>
+              <TabPanel value="membership">
+                <MembershipTimeline
+                  :key="membershipKey"
+                  :member-id="memberId"
+                  :can-edit="authStore.hasPerm('members.change_member')"
+                />
               </TabPanel>
               <TabPanel value="attendance">
                 <AttendanceTab :member-id="memberId" />
@@ -148,6 +165,7 @@
             </TabPanels>
           </Tabs>
         </section>
+        </div>
 
         <aside class="detail-aside">
           <section class="detail-card aside-card" aria-labelledby="emergency-heading">
@@ -198,15 +216,29 @@
             </dl>
           </section>
 
+          <section v-if="extraRows.length" class="detail-card aside-card" aria-labelledby="extra-fields-heading">
+            <h2 id="extra-fields-heading">Zusatzangaben</h2>
+            <dl class="kv">
+              <template v-for="row in extraRows" :key="row.key">
+                <dt>{{ row.label }}</dt>
+                <dd>{{ row.value }}</dd>
+              </template>
+            </dl>
+          </section>
+
           <section class="detail-card aside-card">
             <ChangeLogCard kind="member" :record-id="memberId" />
+          </section>
+
+          <section class="detail-card aside-card">
+            <ConsentPanel :subject="{ field: 'member', id: memberId }" :can-edit="authStore.hasPerm('members.change_member')" :can-export="authStore.hasPerm('members.export_member')" />
           </section>
 
           <section v-if="canLinkAccounts" class="detail-card aside-card">
             <AccountLinkCard kind="member" :record-id="memberId" :record-name="`${member.name} ${member.lastname}`" />
           </section>
 
-          <section class="detail-card aside-card" aria-labelledby="notes-heading">
+          <section v-if="member.notes !== undefined" class="detail-card aside-card" aria-labelledby="notes-heading">
             <div class="aside-card__title">
               <i class="pi pi-shield" aria-hidden="true"></i>
               <h2 id="notes-heading">Hinweise und Bemerkungen</h2>
@@ -238,20 +270,38 @@
       @confirm="handleDeletionStrategy"
       @cancel="showDeletionDialog = false"
     />
-  </div>
+
+    <IdCardPrintDialog v-if="member && showIdCardDialog" v-model:visible="showIdCardDialog" :member="member" />
+
+    <MemberLeaveDialog
+      v-if="member"
+      v-model="showLeaveDialog"
+      :member-name="member.full_name"
+      :joined="member.joined"
+      :statuses="membersStore.statuses"
+      :loading="membersStore.loading"
+      @confirm="handleLeave"
+    />
+  </AppPage>
 </template>
 
 <script setup lang="ts">
+import { noteExcerpt } from '@/utils/noteText'
+import AppPage from '@/components/layout/AppPage.vue'
+import PageBackLink from '@/components/layout/PageBackLink.vue'
 import { telHref } from '@/utils/contactHref'
 import ContactLink from '@/components/common/ContactLink.vue'
 import { ref, computed, onMounted, reactive } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
-import { membersApi, parentsApi } from '@/api/members'
+import { membersApi } from '@/api/members'
+import { useMembersStore } from '@/stores/members'
 import { qualificationsApi } from '@/api/qualifications'
 import { servicebookApi } from '@/api/servicebook'
 import { useAuthStore } from '@/stores/auth'
+import { useMemberFieldsStore } from '@/stores/memberFields'
+import { extraFieldText, memberDepartmentIds } from '@/utils/extraFields'
 import { classifyApiError } from '@/utils/apiError'
 import type { Member, Parent } from '@/types/api'
 import type { Event } from '@/types/events'
@@ -271,6 +321,8 @@ import Menu from 'primevue/menu'
 import PrivateAvatar from '@/components/common/PrivateAvatar.vue'
 import AccountLinkCard from '@/components/members/organisms/AccountLinkCard.vue'
 import ChangeLogCard from '@/components/members/organisms/ChangeLogCard.vue'
+import HealthNotesCard from '@/components/members/organisms/HealthNotesCard.vue'
+import ConsentPanel from '@/components/privacy/organisms/ConsentPanel.vue'
 import QualificationDuplicatesPanel from '@/components/members/organisms/QualificationDuplicatesPanel.vue'
 import StateView, { stateForError } from '@/components/common/StateView.vue'
 import StatusBadge, { type StatusSeverity } from '@/components/common/StatusBadge.vue'
@@ -282,6 +334,10 @@ import SpecialTasksManager from '@/components/members/profile/SpecialTasksManage
 import MemberEquipmentTab from '@/components/members/profile/MemberEquipmentTab.vue'
 import AttendanceTab from '@/components/members/profile/AttendanceTab.vue'
 import MemberDeletionDialog from '@/components/members/molecules/MemberDeletionDialog.vue'
+import MemberLeaveDialog from '@/components/members/molecules/MemberLeaveDialog.vue'
+import IdCardPrintDialog from '@/components/members/organisms/IdCardPrintDialog.vue'
+import MembershipTimeline from '@/components/membership/organisms/MembershipTimeline.vue'
+import type { LeavePayload } from '@/types/membership'
 
 type SourceState = 'loading' | 'forbidden' | 'offline' | 'error' | null
 
@@ -290,17 +346,29 @@ const route = useRoute()
 const confirm = useConfirm()
 const toast = useToast()
 const authStore = useAuthStore()
+const membersStore = useMembersStore()
 // Account management links the member to the person's own staff account (PORTAL-04).
 const canLinkAccounts = computed(() => authStore.hasPerm('users.change_customuser'))
 // Reloads the qualification list after duplicates were merged (PORTAL-04.4).
 const qualificationsKey = ref(0)
 
 const member = ref<Member | null>(null)
+const memberFieldsStore = useMemberFieldsStore()
+const extraRows = computed(() => {
+  if (!member.value) return []
+  const values = member.value.extra_fields ?? {}
+  return memberFieldsStore.applicableTo(memberDepartmentIds(member.value)).map((definition) => ({
+    key: definition.key,
+    label: definition.label,
+    value: extraFieldText(definition, values[definition.key])
+  }))
+})
 const parents = ref<Parent[]>([])
 const loading = ref(true)
 const loadingParents = ref(false)
 const menu = ref()
-const activeTab = ref('overview')
+// "?tab=events" opens a tab directly, e.g. from the feedback sheet of a service (issue #58).
+const activeTab = ref(typeof route.query.tab === 'string' ? route.query.tab : 'overview')
 const notesVisible = ref(false)
 
 const attendances = ref<Attendance[]>([])
@@ -314,16 +382,33 @@ const sources = reactive({
 })
 
 const showDeletionDialog = ref(false)
+const showLeaveDialog = ref(false)
+// ?ausweis=1 (after taking an application over) opens the card printing right away.
+const showIdCardDialog = ref(route.query.ausweis === '1')
 const deletionLoading = ref(false)
 const deletionConflict = ref({ memberName: '', transactionCount: 0 })
 
 const memberId = Number(route.params.id)
 const RECENT_SERVICES = 14
 
-const menuItems = ref([
+const menuItems = computed(() => [
   {
     label: 'Aktionen',
     items: [
+      ...(!member.value?.anonymized_at
+        ? [{ label: 'DJF-Ausweis drucken', icon: 'pi pi-id-card', command: () => (showIdCardDialog.value = true) }]
+        : []),
+      // Guided leave instead of a bare date field; the date starts the anonymization deadline.
+      ...(authStore.hasPerm('members.change_member') && !member.value?.anonymized_at
+        ? [
+            member.value?.left_at
+              ? { label: 'Austritt zurücknehmen', icon: 'pi pi-replay', command: () => confirmWithdrawLeave() }
+              : { label: 'Austritt erfassen', icon: 'pi pi-sign-out', command: () => openLeaveDialog() }
+          ]
+        : []),
+      ...(authStore.hasPerm('members.anonymize_member') && !member.value?.anonymized_at
+        ? [{ label: 'Anonymisieren', icon: 'pi pi-eye-slash', command: () => confirmAnonymize() }]
+        : []),
       {
         label: 'Löschen',
         icon: 'pi pi-trash',
@@ -334,6 +419,7 @@ const menuItems = ref([
 ])
 
 onMounted(async () => {
+  memberFieldsStore.ensureLoaded()
   await loadMember()
 })
 
@@ -482,6 +568,7 @@ const tabs = computed(() => [
   { value: 'qualifications', label: 'Qualifikationen', count: sources.qualifications.state ? 0 : qualifications.value.length },
   { value: 'specialtasks', label: 'Sonderaufgaben' },
   { value: 'events', label: 'Einträge', count: sources.events.state ? 0 : events.value.length },
+  { value: 'membership', label: 'Mitgliedschaft' },
   { value: 'attendance', label: 'Anwesenheit' },
   { value: 'equipment', label: 'Ausrüstung' },
   { value: 'attachments', label: 'Anhänge' },
@@ -532,7 +619,9 @@ const confirmDelete = () => {
   )
 
   confirm.require({
-    message: `Möchten Sie ${member.value?.full_name} wirklich löschen?`,
+    message: orphanedParents.length
+      ? `Möchten Sie ${member.value?.full_name} endgültig löschen? Elternteile ohne weiteres Kind werden mitgelöscht: ${orphanedParents.map((p) => p.full_name).join(', ')}.`
+      : `Möchten Sie ${member.value?.full_name} endgültig löschen?`,
     header: 'Löschen bestätigen',
     icon: 'pi pi-exclamation-triangle',
     acceptLabel: 'Ja, löschen',
@@ -547,41 +636,7 @@ const confirmDelete = () => {
           detail: 'Mitglied wurde gelöscht',
           life: 3000
         })
-        if (orphanedParents.length > 0) {
-          const parentNames = orphanedParents.map((p) => p.full_name).join(', ')
-          confirm.require({
-            message: `${orphanedParents.length === 1 ? 'Der folgende Elternteil hat' : 'Die folgenden Elternteile haben'} nun kein verknüpftes Mitglied mehr: ${parentNames}. Möchten Sie ${orphanedParents.length === 1 ? 'diesen' : 'diese'} ebenfalls löschen?`,
-            header: 'Eltern ohne Kind',
-            icon: 'pi pi-exclamation-triangle',
-            acceptLabel: 'Ja, löschen',
-            rejectLabel: 'Behalten',
-            accept: async () => {
-              try {
-                await Promise.all(orphanedParents.map((p) => parentsApi.delete(p.id)))
-                toast.add({
-                  severity: 'success',
-                  summary: 'Eltern gelöscht',
-                  detail: `${orphanedParents.length === 1 ? 'Elternteil wurde' : 'Elternteile wurden'} gelöscht`,
-                  life: 3000
-                })
-              } catch {
-                toast.add({
-                  severity: 'error',
-                  summary: 'Fehler',
-                  detail: 'Elternteile konnten nicht gelöscht werden',
-                  life: 3000
-                })
-              } finally {
-                router.push('/members')
-              }
-            },
-            reject: () => {
-              router.push('/members')
-            }
-          })
-        } else {
-          router.push('/members')
-        }
+        router.push('/members')
       } catch (err: unknown) {
         const axiosErr = err as { response?: { status?: number; data?: { transaction_count?: number; member_name?: string } } }
         if (axiosErr.response?.status === 409 && axiosErr.response.data?.transaction_count !== undefined) {
@@ -598,6 +653,64 @@ const confirmDelete = () => {
             life: 3000
           })
         }
+      }
+    }
+  })
+}
+
+const membershipKey = ref(0)
+
+async function openLeaveDialog() {
+  if (!membersStore.statuses.length) await membersStore.fetchStatuses()
+  showLeaveDialog.value = true
+}
+
+async function handleLeave(payload: LeavePayload & { left_at: string }) {
+  try {
+    member.value = await membersStore.recordLeave(memberId, payload)
+    showLeaveDialog.value = false
+    membershipKey.value++
+    const due = member.value.anonymize_due ? ` Anonymisierung am ${formatDate(member.value.anonymize_due)}.` : ''
+    toast.add({ severity: 'success', summary: 'Austritt erfasst', detail: `Ausgetreten am ${formatDate(payload.left_at)}.${due}`, life: 5000 })
+  } catch {
+    toast.add({ severity: 'error', summary: 'Fehler', detail: membersStore.error ?? 'Austritt konnte nicht gespeichert werden', life: 5000 })
+  }
+}
+
+const confirmWithdrawLeave = () => {
+  confirm.require({
+    message: `Der Austritt von ${member.value?.full_name} wird zurückgenommen. Die geplante Anonymisierung entfällt. Einen geänderten Status bitte bei Bedarf unter „Bearbeiten“ zurücksetzen.`,
+    header: 'Austritt zurücknehmen',
+    icon: 'pi pi-replay',
+    acceptLabel: 'Zurücknehmen',
+    rejectLabel: 'Abbrechen',
+    accept: async () => {
+      try {
+        member.value = await membersStore.recordLeave(memberId, { left_at: null })
+        membershipKey.value++
+        toast.add({ severity: 'success', summary: 'Austritt zurückgenommen', life: 3000 })
+      } catch {
+        toast.add({ severity: 'error', summary: 'Fehler', detail: membersStore.error ?? 'Austritt konnte nicht zurückgenommen werden', life: 5000 })
+      }
+    }
+  })
+}
+
+// DSGVO: identity goes, statistics (gender, birth year, joined/left, attendance) stay.
+const confirmAnonymize = () => {
+  confirm.require({
+    message: `${member.value?.full_name} wird anonymisiert: Name, Kontaktdaten, Bemerkungen, Bild, Anhänge, Verlaufseinträge und Einwilligungen werden gelöscht, Elternteile ohne weiteres Kind ebenfalls. Erhalten bleiben Geschlecht, Jahrgang, Ein- und Austritt, Abteilung, Anwesenheit und Qualifikationen. Das lässt sich nicht rückgängig machen.`,
+    header: 'Mitglied anonymisieren',
+    icon: 'pi pi-exclamation-triangle',
+    acceptLabel: 'Anonymisieren',
+    rejectLabel: 'Abbrechen',
+    acceptClass: 'p-button-danger',
+    accept: async () => {
+      try {
+        member.value = await membersStore.anonymizeMember(memberId)
+        toast.add({ severity: 'success', summary: 'Anonymisiert', detail: 'Personenbezogene Daten wurden entfernt', life: 3000 })
+      } catch {
+        toast.add({ severity: 'error', summary: 'Fehler', detail: membersStore.error ?? 'Anonymisieren fehlgeschlagen', life: 5000 })
       }
     }
   })
@@ -620,30 +733,10 @@ async function handleDeletionStrategy(strategy: MemberDeletionStrategy) {
 </script>
 
 <style scoped>
-.member-detail {
-  display: flex;
-  flex-direction: column;
-  gap: var(--jf-space-2);
-  max-width: 1400px;
-  margin: 0 auto;
-}
-
-.breadcrumb {
-  display: flex;
-  align-items: center;
-  gap: var(--jf-space-1);
-  font-size: var(--jf-text-sm);
-  color: var(--jf-color-text-muted);
-}
-
-.breadcrumb a {
-  color: var(--jf-color-primary);
-  font-weight: var(--jf-weight-semibold);
-  text-decoration: none;
-}
-
-.breadcrumb i {
-  font-size: 0.75rem;
+/* The back link belongs to the profile card below it, like the eyebrow of a page header. */
+.page-back {
+  align-self: flex-start;
+  margin-bottom: calc(-1 * var(--jf-space-2));
 }
 
 .detail-card {
@@ -790,8 +883,15 @@ async function handleDeletionStrategy(strategy: MemberDeletionStrategy) {
   gap: var(--jf-space-3);
 }
 
-.detail-tabs {
+.detail-main {
   flex: 2 1 520px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--jf-space-3);
+  min-width: 0;
+}
+
+.detail-tabs {
   min-width: 0;
   overflow: hidden;
 }
@@ -1105,13 +1205,6 @@ async function handleDeletionStrategy(strategy: MemberDeletionStrategy) {
 }
 
 @media (max-width: 767px) {
-  .member-detail {
-    gap: var(--jf-space-1-5);
-  }
-
-  .breadcrumb {
-    display: none;
-  }
 
   .profile-head {
     align-items: flex-start;

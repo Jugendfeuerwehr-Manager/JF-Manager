@@ -3,10 +3,16 @@
  * Canonical source — import from here, not from @/types/api.
  */
 
+export type StatusCategory = 'applicant' | 'trial' | 'active' | 'passive' | 'left' | 'transferred'
+
 export interface Status {
   id: number
   name: string
   color: string
+  category: StatusCategory
+  /** null: central stage, visible in every department */
+  department: number | null
+  sort_order: number
 }
 
 export interface Group {
@@ -30,6 +36,17 @@ export interface Member {
   mobile: string
   notes: string
   joined: string | null
+  left_at?: string | null
+  /** Set once the member was anonymized (DSGVO); the row then holds no personal data. */
+  anonymized_at?: string | null
+  /** Only for holders of the health right; the text itself has its own endpoint. */
+  has_health_notes?: boolean
+  /** Detail only: the parent-notes right in one of the member's departments (issue #58). */
+  can_manage_parent_notes?: boolean
+  /** Date of the automatic anonymization after leaving (DSGVO), if any. */
+  anonymize_due?: string | null
+  /** Detail endpoint: how join and leave date count in the annual report. */
+  movement?: import('@/types/membership').MemberMovement
   identityCardNumber: string
   canSwimm: boolean
   gender: 'male' | 'female' | 'diverse' | ''
@@ -40,8 +57,37 @@ export interface Member {
   avatar_url: string | null
   parents?: import('@/types/parents').Parent[]
   has_alert: boolean
+  /** list endpoint */
   department_ids: number[]
+  /** detail endpoint: the same ids under the model field's name */
+  departments?: number[]
+  /** Values of additional member fields, keyed by ``MemberFieldDefinition.key``. */
+  extra_fields?: ExtraFieldValues
 }
+
+export type ExtraFieldValue = string | number | boolean
+export type ExtraFieldValues = Record<string, ExtraFieldValue>
+export type MemberFieldType = 'text' | 'textarea' | 'number' | 'date' | 'select' | 'checkbox'
+
+/** An additional member field of the organisation (department null) or one department. */
+export interface MemberFieldDefinition {
+  id: number
+  department: number | null
+  key: string
+  label: string
+  field_type: MemberFieldType
+  options: string[]
+  help_text: string
+  position: number
+  active: boolean
+  in_use: boolean
+}
+
+export type MemberFieldDefinitionInput = Pick<
+  MemberFieldDefinition,
+  'department' | 'label' | 'field_type' | 'options' | 'help_text'
+> &
+  Partial<Pick<MemberFieldDefinition, 'key' | 'position' | 'active'>>
 
 export interface MemberCreate {
   name: string
@@ -55,6 +101,7 @@ export interface MemberCreate {
   mobile?: string
   notes?: string
   joined?: string | null
+  left_at?: string | null
   identityCardNumber?: string
   canSwimm?: boolean
   gender?: 'male' | 'female' | 'diverse' | ''

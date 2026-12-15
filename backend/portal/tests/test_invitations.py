@@ -9,7 +9,7 @@ from django.contrib.auth.models import Group, Permission
 from django.core import mail
 from django.core.cache import cache
 from django.core.exceptions import ImproperlyConfigured
-from django.test import TestCase, override_settings
+from django.test import TestCase, TransactionTestCase, override_settings
 from django.utils import timezone
 from rest_framework.test import APIClient
 
@@ -24,7 +24,7 @@ STRONG = "Feuerwehr-Zugang-2026!"
 
 
 def token_from_mail(message):
-    return re.search(r"passwort-festlegen\?token=([\w-]+)", message.body).group(1)
+    return re.search(r"passwort-festlegen#token=([\w-]+)", message.body).group(1)
 
 
 @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
@@ -145,11 +145,15 @@ class InviteTests(InvitationTestBase):
         new_token = token_from_mail(mail.outbox[1])
         self.assertNotEqual(old_token, new_token)
         anonymous = APIClient()
-        self.assertEqual(anonymous.get(f"/api/v1/portal/invitations/accept/?token={old_token}").status_code, 404)
-        self.assertEqual(anonymous.get(f"/api/v1/portal/invitations/accept/?token={new_token}").status_code, 200)
+
+        def info(token):
+            return anonymous.get("/api/v1/portal/invitations/accept/", HTTP_X_INVITATION_TOKEN=token)
+
+        self.assertEqual(info(old_token).status_code, 404)
+        self.assertEqual(info(new_token).status_code, 200)
         revoked = self.client.post(f"/api/v1/portal/invitations/{first['id']}/revoke/")
         self.assertEqual(revoked.json()["state"], "revoked")
-        self.assertEqual(anonymous.get(f"/api/v1/portal/invitations/accept/?token={new_token}").status_code, 404)
+        self.assertEqual(info(new_token).status_code, 404)
         self.assertEqual(self.client.post(f"/api/v1/portal/invitations/{first['id']}/revoke/").status_code, 409)
         self.assertEqual(self.invite_parent().status_code, 201)  # a revoked invitation frees the record
 
@@ -178,17 +182,39 @@ class AcceptTests(InvitationTestBase):
         return self.anonymous.post("/api/v1/portal/invitations/accept/", {**data, **overrides}, format="json")
 
     def test_info_shows_only_the_invited_address(self):
-        data = self.anonymous.get(f"/api/v1/portal/invitations/accept/?token={self.token}").json()
+        data = self.anonymous.get("/api/v1/portal/invitations/accept/", HTTP_X_INVITATION_TOKEN=self.token).json()
         self.assertEqual(data["email"], "eva@example.invalid")
         self.assertEqual(data["kind"], "parent")
         self.assertNotIn("Mia", str(data))
+
+    def test_accept_records_the_notice_version_and_voluntary_photo_consents(self):
+        from privacy.models import LegalPage
+        from privacy.services import legal
+
+        page = legal.get_page(LegalPage.Kind.PRIVACY)
+        legal.save_draft(page, title="Datenschutz", body="<p>Wir verarbeiten …</p>", user=self.staff)
+        legal.publish(page, user=self.staff)
+        self.assertEqual(self.accept(photo_internal=True).status_code, 201)
+        user = User.objects.get(username="eva@example.invalid")
+        self.assertEqual(user.consent_records.get().text_version, "privacy:v1")
+        child = self.parent.children.get()
+        self.assertEqual(list(child.consent_records.values_list("kind", "status")), [("photo_internal", "granted")])
+
+    def test_token_stays_out_of_urls(self):
+        # URLs end up in proxy and web server logs (DSGVO): the mailed link carries
+        # the token in the fragment, the lookup only reads the header.
+        self.assertNotIn("?token=", mail.outbox[0].body)
+        response = self.anonymous.get(f"/api/v1/portal/invitations/accept/?token={self.token}")
+        self.assertEqual(response.status_code, 404)
 
     def test_accept_creates_a_linked_portal_account_that_can_log_in(self):
         response = self.accept()
         self.assertEqual(response.status_code, 201, response.content)
         user = User.objects.get(username="eva@example.invalid")
         self.assertTrue(user.is_portal_account)
-        self.assertTrue(user.dsgvo_external)
+        ack = user.consent_records.get(kind="privacy_notice_ack")
+        self.assertEqual((ack.status, ack.source, ack.text_version), ("granted", "self", ""))
+        self.assertFalse(self.parent.children.first().consent_records.exists())  # photos stay opt-in
         self.assertEqual((user.first_name, user.last_name), ("Eva", "Beispiel"))
         link = user.account_link
         self.assertEqual((link.parent, link.status, link.linked_by), (self.parent, "confirmed", self.staff))
@@ -245,3 +271,38 @@ class AcceptTests(InvitationTestBase):
     def test_rate_limit(self):
         codes = [self.accept(token=f"falsch{i}").status_code for i in range(6)]
         self.assertEqual(codes[-1], 429)
+
+
+@override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+class AcceptOutsideTestTransactionTests(TransactionTestCase):
+    """Without the test transaction from TestCase: in production a request has no
+    surrounding transaction, so accept() must open its own (bug report 3.4.1:
+    "select_for_update cannot be used outside of a transaction")."""
+
+    def setUp(self):
+        from portal.invitations import invite
+
+        staff = User.objects.create_user("leitung", password="x")
+        child = Member.objects.create(name="Mia", lastname="Beispiel")
+        self.parent = Parent.objects.create(name="Eva", lastname="Beispiel", email="eva@example.invalid")
+        self.parent.children.add(child)
+        invite(self.parent, staff)
+        self.token = token_from_mail(mail.outbox[0])
+
+    def test_accept_works_without_a_surrounding_transaction(self):
+        from portal.invitations import accept
+
+        user = accept(self.token, STRONG)
+        self.assertEqual(Invitation.objects.get().accepted_user, user)
+
+    def test_failed_accept_leaves_no_half_created_account(self):
+        from portal.invitations import accept
+
+        with (
+            mock.patch("portal.invitations._record_consents", side_effect=RuntimeError("boom")),
+            self.assertRaises(RuntimeError),
+        ):
+            accept(self.token, STRONG)
+        self.assertFalse(User.objects.filter(email="eva@example.invalid").exists())
+        self.assertFalse(AccountLink.objects.exists())
+        self.assertEqual(accept(self.token, STRONG).email, "eva@example.invalid")  # the link still works

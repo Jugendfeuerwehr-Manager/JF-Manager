@@ -1,7 +1,6 @@
 {
   "/src/components/MfaSettings.vue": 2,
   "/src/components/admin/organisms/DepartmentsPanel.vue": 3,
-  "/src/components/admin/organisms/GroupsPanel.vue": 10,
   "/src/components/admin/organisms/UsersPanel.vue": 8,
   "/src/components/common/SearchInput.vue": 1,
   "/src/components/departments/atoms/DepartmentSwitcher.vue": 3,

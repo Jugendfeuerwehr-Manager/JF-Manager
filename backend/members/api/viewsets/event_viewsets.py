@@ -5,14 +5,17 @@ EventViewSet and EventTypeViewSet — member lifecycle event tracking.
 from django.db.models import Count, Q
 from django_filters.rest_framework import DjangoFilterBackend
 from drf_spectacular.utils import extend_schema, extend_schema_view
-from rest_framework import filters, viewsets
-from rest_framework.exceptions import ValidationError
+from rest_framework import filters, serializers, viewsets
+from rest_framework.decorators import action
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
 
 from departments.mixins import DepartmentScopeViewSetMixin
 from jf_manager_backend.permissions import DepartmentRoleModelPermissions
 from members.api_serializers import EventSerializer, EventTypeSerializer
 from members.models import Event, EventType
+from members.services import parent_notes
 
 
 class EventRolePermissions(DepartmentRoleModelPermissions):
@@ -73,12 +76,29 @@ class EventTypeViewSet(DepartmentScopeViewSetMixin, viewsets.ModelViewSet):
 
         return qs.filter(Q(department_id__in=allowed_ids) | Q(department__isnull=True)).order_by("name")
 
+    def _validate_parent_default(self, serializer):
+        """Only holders of the parent-notes right decide that a type is shown to parents."""
+        before = bool(serializer.instance and serializer.instance.parent_visible)
+        after = serializer.validated_data.get("parent_visible", before)
+        if after == before:
+            return
+        department = serializer.validated_data.get(
+            "department", getattr(serializer.instance, "department", None) if serializer.instance else None
+        )
+        department_id = (
+            department.pk if department is not None else self._resolve_requested_department(self.request.user)
+        )
+        if not self._has_right_in_department(self.request.user, parent_notes.PERMISSION, department_id):
+            raise PermissionDenied("Keine Berechtigung für Elternrückmeldungen.")
+
     def perform_create(self, serializer):
         self._validate_target_department(serializer)
+        self._validate_parent_default(serializer)
         super().perform_create(serializer)
 
     def perform_update(self, serializer):
         self._validate_target_department(serializer)
+        self._validate_parent_default(serializer)
         super().perform_update(serializer)
 
 
@@ -91,18 +111,25 @@ class EventTypeViewSet(DepartmentScopeViewSetMixin, viewsets.ModelViewSet):
     destroy=extend_schema(summary="Delete event"),
 )
 class EventViewSet(DepartmentScopeViewSetMixin, viewsets.ModelViewSet):
-    queryset = Event.objects.select_related("member", "type").order_by("-datetime")
+    queryset = Event.objects.select_related("member", "type", "created_by").order_by("-datetime")
     serializer_class = EventSerializer
     permission_classes = [IsAuthenticated, EventRolePermissions]
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
-    filterset_fields = ["member", "type"]
+    filterset_fields = ["member", "type", "service", "parent_visible"]
+    # Encrypted texts are not searchable; plain internal texts are (setting privacy__encrypt_entry_notes).
     search_fields = ["member__name", "member__lastname", "notes", "type__name"]
     ordering_fields = ["datetime"]
     ordering = ["-datetime"]
 
     def get_queryset(self):
         user = self.request.user
-        base_qs = Event.objects.select_related("member", "type").prefetch_related("member__departments")
+        base_qs = (
+            Event.objects.select_related("member", "type", "created_by", "updated_by", "service")
+            .prefetch_related("member__departments")
+            # Entries shown to parents exist only for holders of the parent-notes right (issue #58).
+            .filter(parent_notes.visible_entries_q(user))
+            .distinct()
+        )
         requested_dept = self._resolve_requested_department(user)
         org_wide = self._user_is_org_wide(user)
         if org_wide and requested_dept is None and user.has_perm("members.view_event"):
@@ -132,10 +159,57 @@ class EventViewSet(DepartmentScopeViewSetMixin, viewsets.ModelViewSet):
         if not any(self._has_right_in_department(self.request.user, permission, pk) for pk in department_ids):
             raise ValidationError({"member": "Keine Berechtigung für Ereignisse dieses Mitglieds."})
 
+    def _validate_parent_notes(self, serializer):
+        """Creating, changing or showing an entry to parents needs the parent-notes right for the member."""
+        instance = serializer.instance
+        member = serializer.validated_data.get("member", getattr(instance, "member", None))
+        touches_parents = serializer.validated_data.get("parent_visible", False) or bool(
+            instance and instance.parent_visible
+        )
+        if touches_parents and not parent_notes.may_manage(self.request.user, member):
+            raise PermissionDenied("Keine Berechtigung für Elternrückmeldungen.")
+
     def perform_create(self, serializer):
         self._validate_target_member(serializer)
-        serializer.save()
+        self._validate_parent_notes(serializer)
+        event = serializer.save(created_by=self.request.user, updated_by=self.request.user)
+        parent_notes.after_save(event, self.request.user, was_parent_visible=False)
 
     def perform_update(self, serializer):
         self._validate_target_member(serializer)
-        serializer.save()
+        self._validate_parent_notes(serializer)
+        was_parent_visible = serializer.instance.parent_visible
+        event = serializer.save(updated_by=self.request.user)
+        parent_notes.after_save(event, self.request.user, was_parent_visible=was_parent_visible)
+
+    def perform_destroy(self, instance):
+        if instance.parent_visible and not parent_notes.may_manage(self.request.user, instance.member):
+            raise PermissionDenied("Keine Berechtigung für Elternrückmeldungen.")
+        member, was_parent_visible = instance.member, instance.parent_visible
+        instance.delete()
+        parent_notes.after_delete(member, self.request.user, was_parent_visible=was_parent_visible)
+
+    class _TextSerializer(serializers.Serializer):
+        notes = serializers.CharField()
+
+    @extend_schema(
+        summary="Text of an entry",
+        description=(
+            "Entries shown to parents need the parent-notes right and a fresh confirmation; "
+            "every disclosure is logged (issue #58)."
+        ),
+        responses={200: _TextSerializer},
+    )
+    @action(detail=True, methods=["get"], url_path="text")
+    def text(self, request, pk=None):
+        from users.step_up import require_step_up
+
+        event = self.get_object()
+        if event.parent_visible:
+            if not parent_notes.may_manage(request.user, event.member):
+                raise PermissionDenied("Keine Berechtigung für Elternrückmeldungen.")
+            require_step_up(request)
+            parent_notes.audit(request.user, event.member, "parent_note_view")
+        response = Response({"notes": event.text})
+        response["Cache-Control"] = "private, no-store"
+        return response

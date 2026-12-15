@@ -78,6 +78,13 @@ describe('App layout shell', () => {
     expect(wrapper.get('.layout-content').classes()).toContain('layout-content--full-width')
   })
 
+  it('keeps the settings inside the normal page frame', () => {
+    route.path = '/settings/general'
+    const classes = renderAt(1440).get('.layout-content').classes()
+    expect(classes).not.toContain('layout-content--full-width')
+    expect(classes).not.toContain('layout-content--wide')
+  })
+
   it('lifts the content width cap only for wide routes', () => {
     expect(renderAt(1920).get('.layout-content').classes()).not.toContain('layout-content--wide')
     route.path = '/training'

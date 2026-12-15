@@ -6,6 +6,7 @@ import { userApi } from '@/api/user'
 import type { UserInfo } from '@/types/api'
 import { hardNavigate } from '@/utils/navigation'
 import router from '@/router'
+import { disableDevicePush } from '@/utils/pwa'
 import type { AxiosResponse, InternalAxiosRequestConfig } from 'axios'
 
 const mockFetchDepartments = vi.fn().mockResolvedValue(undefined)
@@ -23,6 +24,7 @@ vi.mock('@/router', () => ({
   }
 }))
 vi.mock('@/utils/navigation', () => ({ hardNavigate: vi.fn() }))
+vi.mock('@/utils/pwa', () => ({ disableDevicePush: vi.fn().mockResolvedValue(undefined) }))
 vi.mock('@/stores/departments', () => ({
   useDepartmentsStore: () => ({
     fetchDepartments: mockFetchDepartments,
@@ -65,8 +67,6 @@ function createMockUser(overrides: Partial<UserInfo> = {}): UserInfo {
     last_login: '2026-04-12T00:00:00Z',
     avatar: null,
     avatar_url: null,
-    dsgvo_internal: true,
-    dsgvo_external: false,
     groups: [],
     permissions: [],
     department_roles: [],
@@ -319,6 +319,17 @@ describe('Auth Store', () => {
         expect(store.user).toBeNull()
         expect(hardNavigate).toHaveBeenCalledWith('/login')
       })
+
+      it('ends the push subscription of this device (#51)', async () => {
+        vi.mocked(authApi.logout).mockResolvedValue(createMockAxiosResponse({ authenticated: false }))
+        const store = useAuthStore()
+        store.session = { authenticated: true }
+        store.user = createMockUser()
+
+        await store.logout()
+
+        expect(disableDevicePush).toHaveBeenCalled()
+      })
     })
 
     describe('session expiry', () => {
@@ -333,6 +344,16 @@ describe('Auth Store', () => {
         expect(store.user).toBeNull()
         expect(hardNavigate).toHaveBeenCalledTimes(1)
         expect(hardNavigate).toHaveBeenCalledWith('/login?expired=1')
+      })
+
+      it('keeps the push subscription of this device (#51)', () => {
+        const store = useAuthStore()
+        store.session = { authenticated: true }
+        store.user = createMockUser()
+
+        store.handleSessionExpired()
+
+        expect(disableDevicePush).not.toHaveBeenCalled()
       })
     })
 

@@ -2,6 +2,7 @@
 
 from django.conf import settings
 from django.core.checks import Error, Tags, register
+from django.db import DatabaseError, connection
 
 PROCESS_LOCAL_CACHES = {
     "django.core.cache.backends.locmem.LocMemCache",
@@ -26,3 +27,30 @@ def shared_cache_check(app_configs, **kwargs):
             )
         ]
     return []
+
+
+@register(Tags.compatibility, deploy=True)
+def database_encoding_check(app_configs, **kwargs):
+    """PostgreSQL must store text as UTF-8 (issue #49).
+
+    A SQL_ASCII database refuses every escaped umlaut in jsonb ("Straße" in a
+    form label) and cannot compare or search umlauts case-insensitively.
+    """
+    if connection.vendor != "postgresql":
+        return []
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SHOW server_encoding")
+            encoding = cursor.fetchone()[0]
+    except DatabaseError:
+        return []  # An unreachable database is reported elsewhere.
+    if encoding.upper() == "UTF8":
+        return []
+    return [
+        Error(
+            f"Die Datenbank verwendet den Zeichensatz {encoding} statt UTF8; Umlaute in Formularen lassen sich "
+            "nicht speichern.",
+            hint="Umstellen mit: sudo jfctl doctor (siehe docs/operations/ops-jfctl.md).",
+            id="users.E002",
+        )
+    ]

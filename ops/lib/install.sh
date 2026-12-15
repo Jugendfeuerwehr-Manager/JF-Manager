@@ -102,6 +102,8 @@ install_collect() {
         fi
     fi
     ask JF_BACKUP_REPO "Backup-Ziel (Restic-Repository: Pfad, sftp:…, s3:…)" "$JF_BACKUP_REPO"
+    ask JF_RESTIC "Sicherungsprogramm Restic: bundled (jfctl lädt die neueste offizielle Version und hält sie aktuell, empfohlen) oder system (selbst installiert)" "$JF_RESTIC"
+    case $JF_RESTIC in bundled|system) ;; *) die "$EX_USAGE" "JF_RESTIC muss bundled oder system sein." ;; esac
     if [ "$JF_ACTION" = restore ]; then
         ask_secret JF_BACKUP_PASSWORD "Passwort des vorhandenen Backup-Repositorys"
         [ -n "$JF_BACKUP_PASSWORD" ] || die "$EX_USAGE" "Für die Wiederherstellung ist das Backup-Passwort nötig."
@@ -190,7 +192,7 @@ install_preflight() {
         err "Administratorpasswort zu kurz (mindestens 12 Zeichen)"; failed=1
     fi
     if [ "$JF_ACTION" = restore ]; then
-        if have restic; then
+        if restic_available; then
             # Password via environment, never as argument.
             if RESTIC_REPOSITORY="$JF_BACKUP_REPO" RESTIC_PASSWORD="$JF_BACKUP_PASSWORD" restic cat config >/dev/null 2>&1; then
                 ok "Backup-Repository lesbar, Passwort korrekt"
@@ -224,7 +226,7 @@ EOF
 }
 
 # --- steps ----------------------------------------------------------------------
-_inst_packages() { ad_install_packages; }
+_inst_packages() { ad_install_packages; restic_ensure; }
 
 _inst_config() {
     mkdir -p "$JF_ETC"; chmod 700 "$JF_ETC"
@@ -242,6 +244,10 @@ _inst_config() {
         install -m 600 /dev/null "$JF_APP_ENV"
         kv_set "$JF_APP_ENV" DJANGO_SECRET_KEY "$(gen_secret 48)"
         kv_set "$JF_APP_ENV" FIELD_ENCRYPTION_KEY "$(gen_fernet_key)"
+    fi
+    # Seals of admission applications; created once, never replaced (existing seals keep their key).
+    if [ -z "$(kv_get "$JF_APP_ENV" ADMISSIONS_SEAL_KEY || true)" ]; then
+        kv_set "$JF_APP_ENV" ADMISSIONS_SEAL_KEY "$(openssl rand -base64 32 | tr -d '\n')"
     fi
     # Values derived from the answers; secrets above stay untouched on resume.
     kv_set "$JF_APP_ENV" DEBUG False

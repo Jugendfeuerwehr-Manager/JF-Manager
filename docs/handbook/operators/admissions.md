@@ -1,0 +1,82 @@
+# Aufnahme und Jahresmeldung
+
+## Digitaler Aufnahmeantrag
+
+### Formular gestalten
+
+1. Öffne **Aufnahme › Formulare** und lege ein Formular an. Wähle, ob es für die **ganze
+   Organisation** oder eine Abteilung gilt. Die Vorlage „Jugendfeuerwehr“ enthält Personalien,
+   Erziehungsberechtigte, Gesundheit, Passbild, Datenschutz, Einwilligungen, Verpflichtung und
+   Unterschriften.
+2. Oben siehst du die **Seiten** des Formulars als Schritte. Ziehe Bausteine aus der linken Palette
+   an die gewünschte Stelle oder tippe sie an. Die Palette sortiert nach Ziel: Mitgliedsdaten,
+   Zusatzfelder, Personen und Rechtliches, Inhalt. Was es nur einmal geben darf (z. B. Vorname,
+   Datenschutz, eine Unterschrift je Person), wird nach dem Einfügen ausgegraut.
+3. Tippe ein Element an: Es klappt direkt im Formular auf. Dort legst du Beschriftung, Pflichtangabe
+   und Sichtbarkeit (z. B. nur unter 18) fest; rechts siehst du live, wie es am Handy aussieht.
+4. Jede Angabe landet am Mitglied. Fehlt dir ein Feld, lege mit **Zusatzfeld anlegen** ein eigenes
+   an (z. B. Schule, T-Shirt-Größe). Es erscheint danach auch in der Mitgliedsbearbeitung unter
+   „Zusatzangaben“ und in **Einstellungen › Mitglieder › Zusatzfelder**.
+5. **Einwilligung …** öffnet einen Dialog: vorhandene Einwilligungsart wählen oder direkt eine neue
+   anlegen (mit dem Recht für die Datenschutz-Einstellungen).
+6. Unter **Zugang & Einstellungen** legst du fest, ob das Formular nur mit Voucher oder auch
+   **öffentlich** erreichbar ist. Öffentliche Formulare der Organisation nennen nur die Abteilungen,
+   die du dort anhakst; Link und QR-Code für Website und Aushang stehen daneben.
+7. **Veröffentlichen** zeigt eine Prüfliste. Offene Punkte, etwa eine noch nicht veröffentlichte
+   Datenschutzerklärung, stehen dort mit Link zur passenden Einstellung. Änderungen gelten nur für
+   neue Anträge.
+
+Der Entwurf speichert sich beim Bearbeiten von selbst („Entwurf gespeichert“ oben). Antragstellende
+sehen Änderungen erst nach **Veröffentlichen**; bereits eingereichte Anträge behalten ihre Version.
+
+**Welche Formulare du siehst und ändern darfst:** Die Liste folgt dem **Abteilungs-Switcher** oben.
+Sie zeigt die Formulare der gewählten Abteilung und die der ganzen Organisation. Formulare der ganzen
+Organisation ändern nur Personen mit organisationsweitem Zugriff (z. B. Jugendwart); mit einer
+Abteilungsrolle sind sie als **Nur lesbar** markiert. Lege für deine Abteilung dann ein eigenes an.
+
+**Formular löschen:** In der Liste oder im Formular über **Löschen** (auch unter
+**Zugang & Einstellungen**). Das geht, solange niemand mit dem Formular einen Antrag gestellt hat;
+Versionen und ausgegebene Voucher werden mitgelöscht, der Dialog nennt ihre Anzahl. Gibt es schon
+Anträge, nimm unter **Zugang & Einstellungen** den Haken bei **Aktiv** heraus: Dann kommen keine
+neuen Anträge mehr, die vorhandenen bleiben lesbar.
+
+### Voucher ausgeben
+
+1. **Aufnahme › Voucher › Voucher erstellen**, Formular wählen, optional Vor- und Nachname
+   vorausfüllen. Bei Formularen der Organisation wählst du hier die Abteilung, an die der Antrag geht.
+2. Der Code und der QR-Code werden **nur jetzt** angezeigt. Drucke die Karte als PDF oder lass den
+   QR-Code direkt scannen. Ein verlorener Code wird widerrufen und neu erstellt.
+
+### Antrag prüfen, beschließen, übernehmen
+
+1. Neue Anträge erscheinen im **Eingang** und unter **Aufnahme › Anträge**. Jeder Antrag ist beim
+   Einreichen versiegelt; die Siegel-Anzeige zeigt, ob er unverändert ist.
+2. Der Beschluss des Ausschusses wird am Antrag oder gesammelt unter **Aufnahme › Sitzungen**
+   erfasst und ebenfalls versiegelt. Ein Beschluss lässt sich nicht ändern; nach „Zurückgestellt“
+   kann ein neuer Beschluss folgen.
+3. Nach der Annahme **übernimmst** du den Antrag: Das Mitglied wird angelegt, Erziehungsberechtigte
+   werden neu angelegt oder mit vorhandenen Eltern verknüpft, Einwilligungen werden mit Wortlaut
+   gespeichert. Optional werden die Eltern ins Portal eingeladen.
+4. **Versiegelter Export** erzeugt ein PDF mit Prüf-QR-Code. Unter `/aufnahme/pruefen/…` kann jeder
+   prüfen, ob der Antrag seit dem Export verändert wurde, ohne persönliche Daten zu sehen.
+
+## Austritt
+
+Austritte erfasst du im Mitglied über **Austritt erfassen**, mit Datum, Art und Grund für die Jahresmeldung. Die Schritte stehen unter [Austritt erfassen](members.md#austritt-erfassen). Fehlende Gründe trägst du im Reiter **Mitgliedschaft** nach.
+
+## Jahresmeldung
+
+1. Öffne **Mitglieder › Jahresmeldung**, wähle Abteilung und Berichtsjahr.
+2. Unter **Organisation** einmalig die 21-stellige Organisations-ID der DJF eintragen.
+3. Betreuer:innen und Aktivitäten trägst du von Hand ein; alles andere wird aus den Mitgliedsdaten
+   berechnet.
+4. Ist die Ampel rot, nennt die Meldung den Widerspruch; unter **Hinweise** stehen die betroffenen
+   Mitglieder.
+5. Übertrage die Werte mit den Kopier-Knöpfen ins Statistikportal und **schreibe** die Meldung
+   nach dem Stichtag **fest**. Das Folgejahr rechnet dann mit diesen Zahlen weiter.
+
+![Jahresmeldung mit Plausibilitätsprüfung, Bereichen und Kopier-Knöpfen je Wert](../images/annual-report.png)
+
+*Die Zeilen stehen in derselben Reihenfolge wie im Statistikportal der DJF. **Excel** lädt die Werte als Tabelle herunter.*
+
+Die Zahlen entstehen aus dem Verlauf im Reiter **Mitgliedschaft**: Zugänge, Abgänge mit Grund und die Stufen aus **Einstellungen › Mitglieder › Mitgliedstatus**. Welche Kategorie eine Stufe hat, bestimmt, wie sie in der Meldung zählt. Stimmt eine Zahl nicht, korrigiere den Verlauf am Mitglied, nicht die Meldung.
