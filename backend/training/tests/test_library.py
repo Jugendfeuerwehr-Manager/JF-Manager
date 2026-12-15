@@ -169,7 +169,15 @@ class LibrarySearchTests(TestCase):
 
     def test_ordering_by_last_use(self):
         response = self.client.get(URL, {"ordering": "-last_used_date"})
-        self.assertEqual([row["title"] for row in response.data["results"]][:2], ["Schlauchkegeln", "Mastwurf"])
+        self.assertEqual(
+            [row["title"] for row in response.data["results"]], ["Schlauchkegeln", "Mastwurf", "Kim-Spiel"]
+        )
+
+    def test_never_used_blocks_stay_last_in_both_directions(self):
+        response = self.client.get(URL, {"ordering": "last_used_date"})
+        self.assertEqual(
+            [row["title"] for row in response.data["results"]], ["Mastwurf", "Schlauchkegeln", "Kim-Spiel"]
+        )
 
     def test_facets_count_each_group_without_its_own_filter(self):
         response = self.client.get(f"{URL}facets/", {"category": self.knoten.pk})

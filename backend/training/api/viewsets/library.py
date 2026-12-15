@@ -18,7 +18,7 @@ from inventory.models import Item
 from jf_manager_backend.html_safety import sanitize_rich_html
 from jf_manager_backend.permissions import OrgWideWritePermission
 from members.models import Attachment
-from training.api.filters import LibraryBlockFilter
+from training.api.filters import LibraryBlockFilter, NullsLastOrderingFilter
 from training.api.permissions import LIBRARY_PERMISSION, CanManageLibrary, holds_library_permission_in_department
 from training.api.serializers import (
     LibraryBlockCategorySerializer,
@@ -92,7 +92,7 @@ class LibraryBlockTagViewSet(viewsets.ModelViewSet):
 class LibraryBlockViewSet(viewsets.ModelViewSet):
     permission_classes = [CanManageLibrary]
     # ``search`` is handled by LibraryBlockFilter (title, text, tags, category, material).
-    filter_backends = [DjangoFilterBackend, filters.OrderingFilter]
+    filter_backends = [DjangoFilterBackend, NullsLastOrderingFilter]
     filterset_class = LibraryBlockFilter
     ordering_fields = ["title", "created_at", "default_duration_minutes", "usage_count", "last_used_date"]
     ordering = ["title"]

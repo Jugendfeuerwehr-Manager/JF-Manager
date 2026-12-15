@@ -1,10 +1,34 @@
 """Django-filter FilterSets for Training API."""
 
-from django.db.models import Q
+from django.db.models import F, Q
 from django_filters import rest_framework as filters
+from rest_framework.filters import OrderingFilter
 
 from training.library import DURATION_BUCKETS, duration_q, origin_q, usage_q
 from training.models import LibraryBlock, LibraryBlockTag, TrainingBlock, TrainingSession
+
+
+class NullsLastOrderingFilter(OrderingFilter):
+    """Ordering that puts empty values last in both directions, on every database.
+
+    PostgreSQL sorts NULL first when descending, SQLite last: without this, blocks that
+    were never used would top the list "last used" in production only.
+    """
+
+    def filter_queryset(self, request, queryset, view):
+        ordering = self.get_ordering(request, queryset, view)
+        if not ordering:
+            return queryset
+        expressions = []
+        for field in ordering:
+            if not isinstance(field, str):
+                expressions.append(field)
+                continue
+            if field.startswith("-"):
+                expressions.append(F(field[1:]).desc(nulls_last=True))
+                continue
+            expressions.append(F(field).asc(nulls_last=True))
+        return queryset.order_by(*expressions)
 
 
 class TrainingSessionFilter(filters.FilterSet):
