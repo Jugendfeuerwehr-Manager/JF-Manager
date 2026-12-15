@@ -9,6 +9,7 @@ import openpyxl
 from django.db import transaction
 from django.db.models import ProtectedError, Q
 from django.http import HttpResponse
+from django.utils import timezone
 from django_filters.rest_framework import DjangoFilterBackend
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
@@ -34,6 +35,7 @@ from members.api_serializers import (
 )
 from members.field_access import hidden_fields
 from members.models import Attachment, Group, Member, Status
+from members.selectors import current_members
 from membership.models import MembershipEvent
 from privacy.services.erasure import ErasureError, anonymize_member, erase_member
 from users.step_up import StepUpForExports
@@ -300,16 +302,19 @@ class MemberViewSet(ExportAuditMixin, DepartmentScopeViewSetMixin, viewsets.Mode
 
     @extend_schema(
         summary="Get member statistics",
-        description="Statistics about members: total, by gender, status, group, age, swim capability",
+        description=(
+            "Statistics about current members: total, by gender, status, group, age, swim capability. "
+            "Members who have left or were anonymized are not counted."
+        ),
     )
     @action(detail=False, methods=["get"])
     def statistics(self, request):
         from collections import Counter
-        from datetime import date
 
         from django.db.models import Count
 
-        qs = self.get_queryset()
+        today = timezone.localdate()
+        qs = current_members(self.get_queryset(), today)
         total = qs.count()
 
         # Gender distribution
@@ -336,7 +341,6 @@ class MemberViewSet(ExportAuditMixin, DepartmentScopeViewSetMixin, viewsets.Mode
             by_group.append({"name": "Keine Gruppe", "count": no_group_count})
 
         # Age statistics
-        today = date.today()
         ages = []
         for birthday in qs.filter(birthday__isnull=False).values_list("birthday", flat=True):
             age = today.year - birthday.year - ((today.month, today.day) < (birthday.month, birthday.day))
