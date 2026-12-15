@@ -1,12 +1,10 @@
 <template>
-  <div class="library-edit">
-    <header class="library-edit__bar">
-      <RouterLink :to="backTarget" class="library-edit__back">
-        <i class="pi pi-arrow-left" aria-hidden="true"></i>
-        {{ blockId ? 'Zurück zum Baustein' : 'Zurück zur Bibliothek' }}
-      </RouterLink>
-      <h1 class="library-edit__title">{{ heading }}</h1>
-    </header>
+  <AppPage class="library-edit">
+    <OverviewHeader
+      :title="heading"
+      :back-to="backTarget"
+      :back-label="blockId ? 'Zurück zum Baustein' : 'Zurück zur Bibliothek'"
+    />
 
     <div v-if="loading" class="library-edit__state" role="status">
       <ProgressSpinner style="width: 2.5rem; height: 2.5rem" aria-label="Baustein wird geladen" />
@@ -24,7 +22,7 @@
         @cancel="router.push(backTarget)"
       />
     </section>
-  </div>
+  </AppPage>
 </template>
 
 <script setup lang="ts">
@@ -32,6 +30,8 @@ import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import Message from 'primevue/message'
 import ProgressSpinner from 'primevue/progressspinner'
+import AppPage from '@/components/layout/AppPage.vue'
+import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 import { useToast } from 'primevue/usetoast'
 import LibraryBlockForm from '@/components/training/molecules/LibraryBlockForm.vue'
 import { useLibraryStore } from '@/stores/library'
@@ -83,23 +83,9 @@ function onSaved(id: number) {
 </script>
 
 <style scoped>
-.library-edit {
-  display: flex;
-  flex-direction: column;
-  gap: var(--jf-space-2);
-  max-width: 1360px;
-  margin: 0 auto;
-  padding: var(--jf-space-3) var(--jf-space-3) var(--jf-space-5);
-  box-sizing: border-box;
-}
-.library-edit__bar { display: flex; flex-direction: column; gap: var(--jf-space-0-5); }
-.library-edit__back { display: inline-flex; align-items: center; gap: var(--jf-space-1); min-height: var(--jf-touch-target); color: var(--jf-color-text-muted); text-decoration: none; }
-.library-edit__back:hover { color: var(--jf-color-text); }
-.library-edit__title { margin: 0; font-size: var(--jf-text-2xl); font-weight: var(--jf-weight-bold); }
 .library-edit__state { display: flex; justify-content: center; padding: var(--jf-space-5); }
 .library-edit__card { padding: var(--jf-space-3); border: 1px solid var(--jf-color-border); border-radius: var(--jf-radius-lg); background: var(--jf-color-card); }
 @media (max-width: 640px) {
-  .library-edit { padding: var(--jf-space-2); }
   .library-edit__card { padding: var(--jf-space-2); }
 }
 </style>

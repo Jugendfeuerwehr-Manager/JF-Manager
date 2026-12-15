@@ -29,7 +29,7 @@
         <h2 id="manage-tags">Tags</h2>
         <form class="library-manage__add" @submit.prevent="addTag">
           <label for="manage-new-tag" class="sr-only">Neuer Tag</label>
-          <InputText id="manage-new-tag" v-model="newTag" placeholder="Neuer Tag …" class="w-full" />
+          <InputText id="manage-new-tag" v-model="newTag" placeholder="Neuer Tag …" class="library-manage__add-input" />
           <Button type="submit" label="Hinzufügen" :loading="savingTag" :disabled="!newTag.trim()" />
         </form>
         <div class="library-manage__tags">
@@ -203,6 +203,8 @@ function removeTag(tag: LibraryBlockTag) {
 .library-manage__name { flex: 1; }
 .library-manage__hint { margin: 0; color: var(--jf-color-text-muted); font-size: var(--jf-text-sm); }
 .library-manage__add { display: flex; gap: var(--jf-space-1); }
+.library-manage__add-input { flex: 1; min-width: 0; }
+.library-manage__add :deep(.p-button) { flex-shrink: 0; }
 .library-manage__tags { display: flex; flex-wrap: wrap; gap: var(--jf-space-0-5); }
 .library-manage__tag { display: inline-flex; align-items: center; gap: 0.125rem; padding-left: var(--jf-space-1-5); border-radius: 999px; background: var(--jf-color-ground); }
 .library-manage__form { display: flex; flex-direction: column; gap: var(--jf-space-2); }

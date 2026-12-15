@@ -2,7 +2,6 @@
   <AppPage class="library">
     <OverviewHeader
       title="Übungsbibliothek"
-      eyebrow="Ausbildung"
       subtitle="Bausteine, Kategorien und Tags für die Übungsplanung"
       :back-to="{ name: 'training' }"
       back-label="Übungsplanung"
