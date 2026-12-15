@@ -4,6 +4,29 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+## [3.9.1] – 2026-12-15
+
+### Hinweise zum Update
+
+Keine Datenbankmigration, keine Änderung an Rollenvorlagen. Als root:
+
+```bash
+jfctl backup list
+jfctl update --version 3.9.1
+jfctl doctor
+```
+
+- Wer von einer Version vor 3.9.0 aktualisiert, beachtet zusätzlich die Hinweise zu 3.9.0 (und ggf. 3.8.0, 3.7.0, 3.6.0 und 3.5.1).
+
+### Behoben
+
+- **Anhänge im Handout (#67):** Wer das Handout einer Übung länger als fünf Minuten offen hatte, konnte Anhänge nicht mehr öffnen; im Browser wie auf dem Handy passierte beim Klick nichts. Anhang-Links gelten jetzt 12 Stunden, Anmeldung und Rechte werden weiterhin bei jedem Abruf geprüft. Anhänge im Handout, an Mitgliedern und an Qualifikationen öffnen in einer neuen Dateivorschau (PDFs und Bilder, auch mobil) mit **Herunterladen** und **In neuem Tab öffnen**; Ladefehler werden angezeigt statt still zu scheitern.
+- **Sicherheitsupdate Frontend:** Vite 7.3.8 gegen die Lücke im Dev-Server (GHSA-p4f5-76q4-ffq7 / CVE-2026-140097). Ausgelieferte Installationen nutzen den Dev-Server nicht und waren nicht betroffen; das Update betrifft Entwicklungsumgebungen mit `npm run dev`.
+
+### Tests
+
+- Anhänge: abgelaufene Links, entzogene Rechte, Abmeldung; Öffnen und Herunterladen in der Dateivorschau.
+
 ## [3.9.0] – 2026-12-13
 
 ### Hinweise zum Update
