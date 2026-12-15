@@ -4,10 +4,33 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+## [3.9.2] – 2026-12-15
+
+### Hinweise zum Update
+
+Keine Datenbankmigration, keine Änderung an Rollenvorlagen. Als root:
+
+```bash
+jfctl backup list
+jfctl update --version 3.9.2
+jfctl doctor
+```
+
+- Wer von einer Version vor 3.9.0 aktualisiert, beachtet zusätzlich die Hinweise zu 3.9.0 (und ggf. 3.8.0, 3.7.0, 3.6.0 und 3.5.1).
+
 ### Geändert
 
 - **Zurück in den richtigen Monat.** Der Link „Ausbildung“ im Planer führt jetzt in den Kalendermonat der bearbeiteten Übung statt in den aktuellen Monat.
 - **Titel direkt im Planer ändern.** Ein Klick auf den Titel einer Übung macht ihn bearbeitbar; Enter oder Wegklicken übernimmt, Esc bricht ab. Die Änderung wird wie die übrigen Planänderungen mit „Speichern“ übernommen. Nur wer den Plan bearbeiten darf, kann den Titel ändern.
+
+### Behoben
+
+- **Ausgetretene Mitglieder in der Statistik (#66):** Die Statistik unter **Mitglieder** und die Kachel **Mitglieder** auf dem Dashboard zählten ehemalige Mitglieder mit: Mitglieder mit vergangenem Austrittsdatum, mit Status „Ausgetreten“ oder „Übergetreten“ und anonymisierte Mitglieder. Beide zählen jetzt nur aktuelle Mitglieder, nach derselben Regel wie die Meldungen im Dienstbuch; wer heute austritt oder ein Austrittsdatum in der Zukunft hat, zählt noch mit. Der Kopf der Statistik zeigt die Zahl der aktuellen Mitglieder statt der Zahl der Listeneinträge. Die Mitgliederliste zeigt Ausgetretene weiterhin, als ausgetreten markiert.
+
+### Tests
+
+- Mitglieder-Statistik und Dashboard-Kachel: alle Austrittsvarianten, fremde Abteilung, fehlendes Recht, nicht angemeldet.
+- Planer: Monat aus `?month=` im Kalender.
 
 ## [3.9.1] – 2026-12-15
 
