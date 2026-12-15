@@ -9,7 +9,12 @@ import type {
   LibraryBlockList,
   LibraryBlockTag,
   LibraryBlockUpdate,
+  LibraryBlockUsageSession,
+  LibraryFacets,
+  LibraryQuery,
+  MaterialOption,
 } from '@/types/training'
+import { getApiErrorMessage } from '@/utils/apiError'
 
 export const useLibraryStore = defineStore('trainingLibrary', () => {
   // ── State ────────────────────────────────────────────────────────────────
@@ -21,6 +26,9 @@ export const useLibraryStore = defineStore('trainingLibrary', () => {
   const saving = ref(false)
   const error = ref<string | null>(null)
   const totalCount = ref(0)
+  const facets = ref<LibraryFacets | null>(null)
+  // Guards against out-of-order responses while the search is typed.
+  let searchGeneration = 0
 
   // ── Getters ──────────────────────────────────────────────────────────────
   const hasBlocks = computed(() => blocks.value.length > 0)
@@ -51,19 +59,69 @@ export const useLibraryStore = defineStore('trainingLibrary', () => {
     }
   }
 
-  async function fetchBlock(id: number) {
+  /** List and facet counts for one library search; only the latest search updates the state. */
+  async function search(query: LibraryQuery) {
+    const generation = ++searchGeneration
     loading.value = true
     error.value = null
     try {
-      const response = await libraryApi.get(id)
-      currentBlock.value = response.data
-      return currentBlock.value
+      const [list, counts] = await Promise.all([libraryApi.list(query), libraryApi.facets(query)])
+      if (generation !== searchGeneration) return
+      blocks.value = list.data.results
+      totalCount.value = list.data.count
+      facets.value = counts.data
     } catch (e: unknown) {
-      error.value = 'Fehler beim Laden des Bibliotheksblocks'
-      throw e
+      if (generation !== searchGeneration) return
+      error.value = getApiErrorMessage(e, 'Bausteine konnten nicht geladen werden')
     } finally {
-      loading.value = false
+      if (generation === searchGeneration) loading.value = false
     }
+  }
+
+  /** Central inventory items for the material list of a library block. */
+  async function searchMaterials(query: string): Promise<MaterialOption[]> {
+    return (await libraryApi.materialOptions(query)).data
+  }
+
+  async function fetchUsages(id: number): Promise<LibraryBlockUsageSession[]> {
+    return (await libraryApi.usages(id)).data
+  }
+
+  async function createCategory(data: Omit<LibraryBlockCategory, 'id'>) {
+    await libraryCategoriesApi.create(data)
+    await fetchCategories()
+  }
+
+  async function updateCategory(id: number, data: Partial<LibraryBlockCategory>) {
+    await libraryCategoriesApi.update(id, data)
+    await fetchCategories()
+  }
+
+  async function deleteCategory(id: number) {
+    await libraryCategoriesApi.delete(id)
+    await fetchCategories()
+  }
+
+  async function createTag(name: string) {
+    await libraryTagsApi.create({ name })
+    await fetchTags()
+  }
+
+  async function deleteTag(id: number) {
+    await libraryTagsApi.delete(id)
+    await fetchTags()
+  }
+
+  // Does not touch `loading`: that flag belongs to the block list next to the detail view.
+  async function fetchBlock(id: number) {
+    const response = await libraryApi.get(id)
+    currentBlock.value = response.data
+    return response.data
+  }
+
+  /** All blocks for the export selection; leaves the current search result alone. */
+  async function listAllBlocks() {
+    return (await libraryApi.list({ limit: 1000, ordering: 'title' })).data.results
   }
 
   async function createBlock(data: LibraryBlockCreate) {
@@ -84,9 +142,12 @@ export const useLibraryStore = defineStore('trainingLibrary', () => {
         tags: response.data.tags,
         color: response.data.color,
         is_public: response.data.is_public,
+        source_instance_url: response.data.source_instance_url,
         created_at: response.data.created_at,
         usage_count: 0,
         last_used_date: null,
+        media_count: response.data.media.length,
+        material_count: response.data.materials.length,
       }
       blocks.value.push(listItem)
       return response.data
@@ -118,6 +179,7 @@ export const useLibraryStore = defineStore('trainingLibrary', () => {
           tags: response.data.tags,
           color: response.data.color,
           is_public: response.data.is_public,
+          material_count: response.data.materials.length,
         }
       }
       return response.data
@@ -163,8 +225,6 @@ export const useLibraryStore = defineStore('trainingLibrary', () => {
     error.value = null
     try {
       const response = await libraryApi.importBlocks(pkg)
-      // Refresh list after import
-      await fetchBlocks()
       return response.data
     } catch (e: unknown) {
       error.value = 'Fehler beim Importieren'
@@ -199,10 +259,20 @@ export const useLibraryStore = defineStore('trainingLibrary', () => {
     saving,
     error,
     totalCount,
+    facets,
     hasBlocks,
     blocksByCategory,
     fetchBlocks,
+    search,
+    searchMaterials,
+    fetchUsages,
+    createCategory,
+    updateCategory,
+    deleteCategory,
+    createTag,
+    deleteTag,
     fetchBlock,
+    listAllBlocks,
     createBlock,
     updateBlock,
     deleteBlock,

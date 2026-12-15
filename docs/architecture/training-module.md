@@ -42,6 +42,14 @@ Structure:
 - LibraryBlock
   - reusable lesson building blocks
   - category/tag metadata and optional federation export UUID
+  - same content fields as a planned block (content, duration, colour, Nextcloud folder,
+    learning objective, safety notes, material); one form edits both
+    (`frontend/src/components/training/molecules/BlockFormFields.vue`)
+- LibraryBlockMaterial
+  - material need of a library block, copied into the planned block on adoption
+  - the library is shared by all departments, so only central inventory items
+    (`department=NULL`) are linked; department items are stored as free text
+    (`training/library.py`). Export/import carries name and quantity only.
 - TrainingMedia
   - generic media storage for blocks/library blocks
 
@@ -65,6 +73,13 @@ Base routes under `/api/v1/training/`:
   - `GET/POST /library/`
   - `GET/PATCH/DELETE /library/{id}/`
   - `GET /library/{id}/usages/`
+  - `GET /library/facets/` – hit counts per category, tag, duration, usage and origin; each group
+    is counted without its own filter
+  - `GET /library/material_options/` – central inventory items (requires `can_manage_library`)
+  - list filters: `search` (title, description, content, objective, tags, category, material),
+    `category`, `tag` (repeatable), `duration` (`short|medium|long|xlong`), `usage` (`unused|stale`),
+    `origin` (`own|imported`), `is_public`; `ordering` also by `usage_count` and `last_used_date`.
+    Values of one filter are OR-ed, filters are AND-ed; lists are sent as repeated keys.
   - `POST /library/{id}/upload_image/`
   - `GET/DELETE /library/{id}/media/`
   - `GET/POST/DELETE /library/{id}/attachments/`
@@ -97,9 +112,11 @@ Primary frontend locations:
   - `frontend/src/views/training/TrainingPlannerView.vue`
   - `frontend/src/views/training/TrainingMobilePlannerView.vue`
   - `frontend/src/views/training/TrainingHandoutView.vue`
-  - `frontend/src/views/training/LibraryView.vue`
+  - `frontend/src/views/training/LibraryView.vue` (search, facets, detail drawer; state in the URL)
+  - `frontend/src/views/training/LibraryBlockEditView.vue` (`/training/library/new`, `/training/library/:id/edit`)
 - store
   - `frontend/src/stores/training.ts`
+  - `frontend/src/stores/library.ts`
 - api client
   - `frontend/src/api/training.ts`
 - types

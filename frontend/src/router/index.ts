@@ -602,6 +602,18 @@ const router = createRouter({
           meta: { wide: true }
         },
         {
+          path: 'training/library/new',
+          name: 'training-library-new',
+          component: () => import('@/views/training/LibraryBlockEditView.vue'),
+          props: (route) => ({ initialTitle: typeof route.query.title === 'string' ? route.query.title : '' })
+        },
+        {
+          path: 'training/library/:id(\\d+)/edit',
+          name: 'training-library-edit',
+          component: () => import('@/views/training/LibraryBlockEditView.vue'),
+          props: (route) => ({ blockId: Number(route.params.id) })
+        },
+        {
           path: 'training/sessions/:id/plan',
           name: 'training-planner',
           component: () => import('@/views/training/TrainingPlannerView.vue'),

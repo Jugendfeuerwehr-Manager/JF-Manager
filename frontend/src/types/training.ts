@@ -50,9 +50,12 @@ export interface LibraryBlockList {
   tags: LibraryBlockTag[]
   color: string
   is_public: boolean
+  source_instance_url: string
   created_at: string
   usage_count: number
   last_used_date: string | null
+  media_count: number
+  material_count: number
 }
 
 export interface LibraryBlockDetail {
@@ -61,6 +64,9 @@ export interface LibraryBlockDetail {
   title: string
   description: string
   content: string
+  learning_objective: string
+  safety_notes: string
+  materials: BlockMaterial[]
   default_duration_minutes: number
   category: LibraryBlockCategory | null
   category_id?: number | null
@@ -74,12 +80,19 @@ export interface LibraryBlockDetail {
   created_at: string
   updated_at: string
   media: TrainingMedia[]
+  usage_count: number
+  last_used_date: string | null
+  /** Global library editors, or the author with the right from a department role. */
+  can_edit: boolean
 }
 
 export interface LibraryBlockCreate {
   title: string
   description?: string
   content?: string
+  learning_objective?: string
+  safety_notes?: string
+  materials?: BlockMaterial[]
   default_duration_minutes?: number
   category_id?: number | null
   tag_ids?: number[]
@@ -89,6 +102,37 @@ export interface LibraryBlockCreate {
 }
 
 export type LibraryBlockUpdate = Partial<LibraryBlockCreate>
+
+/** Duration buckets of the library filter: ≤15, 16–30, 31–60, >60 minutes. */
+export type LibraryDurationBucket = 'short' | 'medium' | 'long' | 'xlong'
+export type LibraryUsageFilter = 'unused' | 'stale'
+export type LibraryOriginFilter = 'own' | 'imported'
+export type LibraryOrdering = 'title' | '-last_used_date' | '-usage_count' | '-created_at' | 'default_duration_minutes'
+
+/** Library search: values of one facet are OR-ed, facets are AND-ed (backend LibraryBlockFilter). */
+export interface LibraryQuery {
+  search?: string
+  category?: number | null
+  tag?: number[]
+  duration?: LibraryDurationBucket[]
+  usage?: LibraryUsageFilter[]
+  origin?: LibraryOriginFilter[]
+  ordering?: LibraryOrdering
+  limit?: number
+  offset?: number
+}
+
+/** Hit counts per facet value; each group is counted without its own filter. */
+export interface LibraryFacets {
+  total: number
+  categories: Record<string, number>
+  tags: Record<string, number>
+  duration: Record<LibraryDurationBucket, number>
+  usage: Record<LibraryUsageFilter, number>
+  origin: Record<LibraryOriginFilter, number>
+  /** What the page may offer; the backend still decides every request. */
+  rights: { create: boolean; manage: boolean; delete: boolean }
+}
 
 // Federation export/import
 export interface LibraryBlockExportPackage {
@@ -153,6 +197,18 @@ export interface BlockMaterial {
   variant: number | null
   quantity: number
   label: string
+}
+
+/** Content fields that library blocks and planned blocks share (one form: BlockFormFields). */
+export interface BlockFormValue {
+  title: string
+  content: string
+  duration_minutes: number
+  color: string
+  nextcloud_folder_url: string
+  learning_objective: string
+  safety_notes: string
+  materials: BlockMaterial[]
 }
 
 export interface MaterialOption {

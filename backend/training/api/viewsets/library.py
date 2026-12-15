@@ -5,7 +5,8 @@ import os
 import uuid as uuid_lib
 
 from django.contrib.contenttypes.models import ContentType
-from django.db.models import Count, Max
+from django.db.models import Count, IntegerField, Max, OuterRef, Q, Subquery
+from django.db.models.functions import Coalesce
 from django_filters.rest_framework import DjangoFilterBackend
 from PIL import Image as PilImage
 from rest_framework import filters, status, viewsets
@@ -13,11 +14,12 @@ from rest_framework.decorators import action
 from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
 
+from inventory.models import Item
 from jf_manager_backend.html_safety import sanitize_rich_html
 from jf_manager_backend.permissions import OrgWideWritePermission
 from members.models import Attachment
-from training.api.filters import LibraryBlockFilter
-from training.api.permissions import CanManageLibrary
+from training.api.filters import LibraryBlockFilter, NullsLastOrderingFilter
+from training.api.permissions import LIBRARY_PERMISSION, CanManageLibrary, holds_library_permission_in_department
 from training.api.serializers import (
     LibraryBlockCategorySerializer,
     LibraryBlockDetailSerializer,
@@ -26,7 +28,8 @@ from training.api.serializers import (
     LibraryBlockTagSerializer,
     TrainingMediaSerializer,
 )
-from training.models import LibraryBlock, LibraryBlockCategory, LibraryBlockTag, TrainingMedia
+from training.library import facets, imported_materials, replace_materials
+from training.models import LibraryBlock, LibraryBlockCategory, LibraryBlockMaterial, LibraryBlockTag, TrainingMedia
 
 # ── Image processing helper (shared with block.py) ────────────────────────────
 
@@ -60,6 +63,16 @@ def _resize_and_optimise(original_file, filename: str):
     return buf, f"{base}{ext}"
 
 
+def library_rights(user):
+    """What the page may offer; CanManageLibrary still decides every request."""
+    editor = user.has_perm(LIBRARY_PERMISSION)
+    return {
+        "create": editor or holds_library_permission_in_department(user),
+        "manage": editor,
+        "delete": editor and user.has_perm("training.delete_libraryblock"),
+    }
+
+
 class LibraryBlockCategoryViewSet(viewsets.ModelViewSet):
     permission_classes = [CanManageLibrary, OrgWideWritePermission]
     queryset = LibraryBlockCategory.objects.all()
@@ -78,20 +91,73 @@ class LibraryBlockTagViewSet(viewsets.ModelViewSet):
 
 class LibraryBlockViewSet(viewsets.ModelViewSet):
     permission_classes = [CanManageLibrary]
-    filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
+    # ``search`` is handled by LibraryBlockFilter (title, text, tags, category, material).
+    filter_backends = [DjangoFilterBackend, NullsLastOrderingFilter]
     filterset_class = LibraryBlockFilter
-    search_fields = ["title", "description"]
-    ordering_fields = ["title", "created_at", "default_duration_minutes"]
+    ordering_fields = ["title", "created_at", "default_duration_minutes", "usage_count", "last_used_date"]
     ordering = ["title"]
 
     def get_queryset(self):
+        media = (
+            TrainingMedia.objects.filter(
+                content_type=ContentType.objects.get_for_model(LibraryBlock), object_id=OuterRef("pk")
+            )
+            .order_by()
+            .values("object_id")
+            .annotate(count=Count("pk"))
+            .values("count")
+        )
+        materials = (
+            LibraryBlockMaterial.objects.filter(block=OuterRef("pk"))
+            .order_by()
+            .values("block")
+            .annotate(count=Count("pk"))
+            .values("count")
+        )
         return (
             LibraryBlock.objects.select_related("category", "created_by")
-            .prefetch_related("tags")
+            .prefetch_related("tags", "materials__item", "materials__variant")
             .annotate(
                 usage_count=Count("session_blocks", distinct=True),
                 last_used_date=Max("session_blocks__session__date"),
+                media_count=Coalesce(Subquery(media, output_field=IntegerField()), 0),
+                material_count=Coalesce(Subquery(materials, output_field=IntegerField()), 0),
             )
+        )
+
+    def _filtered(self, exclude):
+        data = self.request.query_params.copy()
+        for key in ("limit", "offset", "ordering", exclude):
+            data.pop(key, None)
+        return LibraryBlockFilter(data=data, queryset=self.get_queryset(), request=self.request).qs
+
+    @action(detail=False, methods=["get"])
+    def facets(self, request):
+        """Counts per category, tag, duration, usage and origin for the current search.
+
+        Each group is counted without its own filter, so a selected chip still shows its neighbours."""
+        return Response({**facets(self._filtered), "rights": library_rights(request.user)})
+
+    @action(detail=False, methods=["get"])
+    def material_options(self, request):
+        """Central inventory items only: library blocks are shared by all departments."""
+        if not library_rights(request.user)["create"]:
+            return Response({"detail": "Keine Berechtigung."}, status=status.HTTP_403_FORBIDDEN)
+        items = Item.objects.filter(department__isnull=True)
+        search = request.query_params.get("search", "").strip()
+        if search:
+            items = items.filter(Q(name__icontains=search))
+        items = items.prefetch_related("variants").order_by("name", "pk")[:30]
+        return Response(
+            [
+                {
+                    "id": item.pk,
+                    "name": item.name or f"Artikel #{item.pk}",
+                    "unit": item.base_unit,
+                    "variants": [{"id": variant.pk, "label": str(variant)} for variant in item.variants.all()],
+                }
+                for item in items
+            ]
         )
 
     def get_serializer_class(self):
@@ -227,10 +293,14 @@ class LibraryBlockViewSet(viewsets.ModelViewSet):
                 "category": category,
                 "color": item.get("color", ""),
                 "nextcloud_folder_url": item.get("nextcloud_folder_url", ""),
+                "learning_objective": str(item.get("learning_objective") or ""),
+                "safety_notes": str(item.get("safety_notes") or ""),
                 "source_instance_url": source_url,
             }
             block, created = LibraryBlock.objects.update_or_create(export_uuid=export_uuid, defaults=defaults)
             block.tags.set(tag_objects)
+            if "materials" in item:
+                replace_materials(block, imported_materials(item["materials"]))
             if created:
                 created_count += 1
             else:
