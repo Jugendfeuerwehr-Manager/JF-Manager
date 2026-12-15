@@ -4,7 +4,12 @@
       <span class="stats-panel__title">
         <i class="pi pi-chart-bar"></i>
         Statistiken
-        <Tag :value="`${totalMembers} Mitglieder`" severity="secondary" class="ml-2" />
+        <Tag
+          v-if="stats"
+          :value="`${stats.total} ${stats.total === 1 ? 'aktuelles Mitglied' : 'aktuelle Mitglieder'}`"
+          severity="secondary"
+          class="ml-2"
+        />
       </span>
       <i :class="['pi', expanded ? 'pi-chevron-up' : 'pi-chevron-down']"></i>
     </div>
@@ -138,7 +143,6 @@ interface Props {
   stats: MemberStats | null
   loading: boolean
   expanded: boolean
-  totalMembers: number
 }
 
 const props = defineProps<Props>()
