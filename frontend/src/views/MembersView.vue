@@ -38,7 +38,6 @@
       :stats="stats"
       :loading="statsLoading"
       :expanded="statsExpanded"
-      :total-members="membersStore.pagination.count"
       @toggle="toggleStats"
     />
 
@@ -133,7 +132,7 @@ let pendingDeleteMember: Member | null = null
 
 const { filters, lazyParams, loadData, restoreSaved, onPage, onSort, onFilterChange } = useMembersTableState()
 const { isMobileSearchMode, onSearchFocus, closeMobileSearch } = useMembersMobileSearch()
-const { stats, statsLoading, statsExpanded, toggleStats } = useMembersStats()
+const { stats, statsLoading, statsExpanded, toggleStats, loadStats } = useMembersStats()
 const { isMobile } = useMobile()
 
 const subtitle = computed(() => {
@@ -144,6 +143,8 @@ const subtitle = computed(() => {
 })
 
 onMounted(async () => {
+  // Counts only, so the collapsed header already shows the current member count (#66).
+  void loadStats()
   await Promise.all([membersStore.fetchStatuses(), membersStore.fetchGroups(), restoreSaved()])
   loadData()
 })
