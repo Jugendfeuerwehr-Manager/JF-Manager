@@ -4,10 +4,34 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+## [3.10.0] – 2026-12-15
+
+### Hinweise zum Update
+
+Als root:
+
+```bash
+jfctl backup list
+jfctl update --version 3.10.0
+jfctl doctor
+```
+
+Migration `training.0012_library_block_material` (Lernziel, Sicherheitshinweise und Materialbedarf an Bibliotheksbausteinen; bestehende Bausteine bleiben unverändert). Keine Änderung an Rollenvorlagen.
+
+- Wer von einer Version vor 3.9.0 aktualisiert, beachtet zusätzlich die Hinweise zu 3.9.0 (und ggf. 3.8.0, 3.7.0, 3.6.0 und 3.5.1).
+
 ### Neu
 
 - **Übungsbibliothek neu gestaltet:** zentrale Suche über Titel, Inhalt, Tags, Kategorie und Material, Kategorie-Chips und Filter für Dauer, Tags, Verwendung und Herkunft mit Trefferzahlen, Karten- oder Listenansicht, Sortierung nach letzter Verwendung. Ein Baustein öffnet sich zum Lesen (mit Verwendungen); Bearbeiten hat eine eigene Seite. Kategorien, Tags und Import/Export liegen unter **Verwalten**.
 - **Ein Formular für Bausteine:** Bibliothek und Planer bearbeiten dieselben Felder. Bibliotheksbausteine haben jetzt Lernziel, Sicherheitshinweise und Material; beim Einplanen werden sie mitkopiert. In der Bibliothek lassen sich nur zentrale Inventarartikel verknüpfen, alles andere bleibt Freitext.
+
+### Behoben
+
+- **Planer:** Die Bibliotheksauswahl im Planer filterte nicht nach Tags (`tags` statt `tag`).
+
+### Tests
+
+- Bibliothek: Suche über alle Felder, Facetten mit Trefferzahlen, Sortierung nach letzter Verwendung (nie verwendete Bausteine zuletzt, auch auf PostgreSQL), Material nur aus zentralen Artikeln, Übernahme von Lernziel, Sicherheitshinweisen und Material in den Plan; Rechte anonym, fehlendes Recht, fremde Abteilung, berechtigt und Abteilungsredaktion. Browser: Liste, Suche, Lesen, Verwalten und Anlegen auf Desktop und Handy.
 
 ## [3.9.2] – 2026-12-15
 
