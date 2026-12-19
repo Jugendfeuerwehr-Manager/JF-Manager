@@ -4,6 +4,29 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+## [3.10.1] – 2026-12-19
+
+### Hinweise zum Update
+
+Keine Datenbankmigration, keine Änderung an Rollenvorlagen. Als root:
+
+```bash
+jfctl backup list
+jfctl update --version 3.10.1
+jfctl doctor
+```
+
+- Wer von einer Version vor 3.9.0 aktualisiert, beachtet zusätzlich die Hinweise zu 3.9.0 (und ggf. 3.8.0, 3.7.0, 3.6.0 und 3.5.1).
+
+### Behoben
+
+- **PDF-Vorschau in Produktion (#75):** Die Dateivorschau zeigte PDFs nicht an, etwa Anhänge an Übungen im Handout. Die Sicherheitsrichtlinie (CSP) der Installation blockierte das Laden der Datei in die PDF-Ansicht. Die Vorschau übergibt die Datei jetzt direkt, die Sicherheitsrichtlinie bleibt unverändert streng. Weiterhin gilt: Jeder Abruf eines Anhangs braucht eine Anmeldung mit dem Recht, die Übung zu lesen; ein Link allein reicht nicht.
+
+### Tests
+
+- Browser: Übungsanhänge für Betreuer (mit „Übungsanhänge“ lesen), Jugendleiter und Abteilungsjugendwart – PDF im Handout öffnen und gezeichnet sehen, bytegleich herunterladen, alle Dateiadressen der API; ohne Anmeldung, ohne Übungsrecht und für eine fremde Abteilung keine Datei. Lauf auch gegen den gebauten Stand mit der CSP aus `nginx.conf`.
+- PDF-Ansicht: pdf.js bekommt nie eine Adresse, verständliche Meldung bei unlesbarem PDF.
+
 ## [3.10.0] – 2026-12-15
 
 ### Hinweise zum Update
