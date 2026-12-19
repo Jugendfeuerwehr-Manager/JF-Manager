@@ -17,6 +17,11 @@
  *    attendance of a service; the parent is told by mail and inbox without the text and reads it
  *    in the portal; the director reveals the encrypted text in the child's profile after a
  *    step-up (logged), edits it without a new message and deletes it, and the portal is empty.
+ * 7. Exercise attachments (#75): Betreuer (plus "Übungsanhänge lesen", as reported), Jugendleiter
+ *    and Abteilungsjugendwart each open the handout of a released exercise, see the PDF drawn in
+ *    the app's viewer, download it byte for byte within a time budget, and fetch every file
+ *    address the API hands out. The links alone grant nothing: anonymous visitors, a role
+ *    without training rights and the same roles for another department's exercise get no file.
  *
  * Invitation mails stay in the demo's memory; the script mints the link for the open
  * invitation through manage.py shell. The invitation itself goes through the real API.
@@ -25,6 +30,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
 const { execFileSync } = require('node:child_process');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 
@@ -43,7 +49,7 @@ if (!['localhost', '127.0.0.1'].includes(new URL(base).hostname)) throw new Erro
 const login = JSON.parse(fs.readFileSync(path.join(demoDir, 'login.json'), 'utf8'));
 const run = Date.now().toString(36);
 const PASSWORD = 'Feuerwehr-Zugang-2026!';
-const scenarios = (process.env.JF_E2E_SCENARIOS || 'parent,servicebook,forms,meetings,removal,feedback').split(',');
+const scenarios = (process.env.JF_E2E_SCENARIOS || 'parent,servicebook,forms,meetings,removal,feedback,attachments').split(',');
 
 /** Runs Python in the demo backend; the last output line is parsed as JSON. */
 function django(code) {
@@ -98,6 +104,66 @@ function youthDirector(tag) {
   MFADevice.objects.create(user=user, secret=generate_secret(), confirmed_at=timezone.now())
   print(json.dumps(user.username))`);
 }
+
+/** Account with a standard role template (plus single rights) in the first department, with MFA. */
+function roleAccount(tag, specKey, extra = []) {
+  return django(`
+  import json
+  from django.contrib.auth.models import Group, Permission
+  from django.utils import timezone
+  from departments.models import Department, UserDepartmentRole
+  from departments.role_catalog import ROLE_SPECS
+  from users.mfa import generate_secret
+  from users.models import CustomUser, MFADevice
+  department = Department.objects.order_by("pk").first()
+  spec = next((spec for spec in ROLE_SPECS if spec.key == "${specKey}"), None)
+  names = [*(spec.permissions if spec else ()), *${JSON.stringify(extra)}]
+  group = Group.objects.create(name="E2E ${tag} ${run}")
+  group.permissions.set([Permission.objects.get(content_type__app_label=name.split(".")[0], codename=name.split(".")[1])
+      for name in names])
+  user = CustomUser.objects.create_user("e2e.${tag}.${run}", password="${PASSWORD}", first_name="E2E", last_name="${tag}")
+  UserDepartmentRole.objects.create(user=user, department=department).groups.add(group)
+  MFADevice.objects.create(user=user, secret=generate_secret(), confirmed_at=timezone.now())
+  print(json.dumps(user.username))`);
+}
+
+/** A valid one-page PDF showing `label`, padded with an unreferenced binary stream to about `size` bytes. */
+function samplePdf(label, size) {
+  const parts = [];
+  const offsets = [];
+  let length = 0;
+  const push = chunk => {
+    const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk, 'latin1');
+    parts.push(buffer);
+    length += buffer.length;
+  };
+  const object = (body, stream) => {
+    offsets.push(length);
+    push(`${offsets.length} 0 obj\n${body}\n`);
+    if (stream) {
+      push('stream\n');
+      push(stream);
+      push('\nendstream\n');
+    }
+    push('endobj\n');
+  };
+  const text = Buffer.from(`BT /F1 28 Tf 72 720 Td (${label}) Tj ET`, 'latin1');
+  const filler = crypto.randomBytes(Math.max(0, size - 1024));
+  push('%PDF-1.4\n%\xe2\xe3\xcf\xd3\n');
+  object('<< /Type /Catalog /Pages 2 0 R >>');
+  object('<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+  object('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>');
+  object(`<< /Length ${text.length} >>`, text);
+  object('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
+  object(`<< /Length ${filler.length} >>`, filler);
+  const xref = length;
+  push(`xref\n0 ${offsets.length + 1}\n0000000000 65535 f \n`);
+  for (const offset of offsets) push(`${String(offset).padStart(10, '0')} 00000 n \n`);
+  push(`trailer\n<< /Size ${offsets.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return Buffer.concat(parts);
+}
+
+const sha256 = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
 
 /** Signs in with password and the account's current authenticator code. */
 async function signInWithMfa(tab, username) {
@@ -717,6 +783,160 @@ async function main() {
       step('Rückmeldung gelöscht, das Portal ist wieder leer');
       await portal.close();
       await staff.close();
+    }
+    // --- 7. exercise attachments for department roles (#75) ---------------
+    if (scenarios.includes('attachments')) {
+      // Large enough that a slow path shows up; the budget covers loading and drawing in the viewer.
+      const pdfSize = Number(process.env.JF_E2E_PDF_BYTES || 4 * 1024 * 1024);
+      const budget = Number(process.env.JF_E2E_FILE_BUDGET_MS || 6000);
+      const pdf = samplePdf(`E2E Knotenkunde ${run}`, pdfSize);
+      const pdfPath = path.join(demoDir, `e2e-anhang-${run}.pdf`);
+      fs.writeFileSync(pdfPath, pdf);
+      const setup = django(`
+  import io
+  import json
+  from datetime import timedelta
+  from django.contrib.contenttypes.models import ContentType
+  from django.core.files.base import ContentFile
+  from django.utils import timezone
+  from PIL import Image
+  from departments.models import Department
+  from jf_manager_backend.private_media import private_media_url
+  from members.attachment_links import preview_url
+  from members.models import Attachment
+  from training.models import TrainingBlock, TrainingMedia, TrainingSession
+  own, foreign = Department.objects.order_by("pk")[:2]
+  with open(${JSON.stringify(pdfPath)}, "rb") as handle:
+      pdf = handle.read()
+  def exercise(department, title):
+      session = TrainingSession.objects.create(title=title, date=timezone.localdate() + timedelta(days=3),
+          start_time="18:00", end_time="20:00", department=department, status="published")
+      block = TrainingBlock.objects.create(session=session, title="Knotenkunde ${run}",
+          content="<p>Mastwurf und Kreuzknoten</p>", duration_minutes=30)
+      owner = ContentType.objects.get_for_model(block)
+      attachment = Attachment.objects.create(content_type=owner, object_id=block.pk, name="Knotenkunde ${run}.pdf",
+          file=ContentFile(pdf, name="knotenkunde.pdf"))
+      image = io.BytesIO()
+      Image.new("RGB", (64, 32), (200, 30, 30)).save(image, "PNG")
+      media = TrainingMedia.objects.create(content_type=owner, object_id=block.pk, original_filename="skizze.png",
+          file=ContentFile(image.getvalue(), name="skizze.png"))
+      return {"session": session.pk, "block": block.pk, "attachment": attachment.pk,
+          "preview": preview_url(attachment), "media": private_media_url("training", media.pk)}
+  print(json.dumps({"own": exercise(own, "E2E Anhänge ${run}"), "foreign": exercise(foreign, "E2E Fremd ${run}")}))`);
+      fs.unlinkSync(pdfPath);
+
+      /** Status and bytes of a file address for the given browser context (its own cookies). */
+      const fetchFile = async (context, route) => {
+        const response = await context.request.get(new URL(route, base).href, {maxRedirects: 0});
+        return {status: response.status(), body: await response.body(), type: response.headers()['content-type']};
+      };
+      const isPdf = body => body.subarray(0, 5).toString('latin1') === '%PDF-';
+      const assertNoFile = (result, who) => {
+        assert.ok([401, 403, 404].includes(result.status), `${who}: Status ${result.status}, erwartet 401/403/404`);
+        assert.ok(!isPdf(result.body) && !result.body.subarray(0, 4).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47])),
+          `${who}: keine Dateibytes`);
+      };
+
+      // The links themselves grant nothing.
+      const anonymous = await browser.newContext();
+      for (const route of [setup.own.preview, setup.own.media, `/api/v1/attachments/${setup.own.attachment}/download/`]) {
+        assertNoFile(await fetchFile(anonymous, route), `Anonym ${route}`);
+      }
+      await anonymous.close();
+      step('Anhang-Links liefern ohne Anmeldung keine Datei');
+
+      const outsider = roleAccount('ohne-uebungsrecht', '', ['members.view_member']);
+      const outsiderContext = await browser.newContext();
+      await signInWithMfa(await outsiderContext.newPage(), outsider);
+      for (const route of [setup.own.preview, setup.own.media]) {
+        assertNoFile(await fetchFile(outsiderContext, route), `Ohne Übungsrecht ${route}`);
+      }
+      await outsiderContext.close();
+      step('Rolle ohne Übungsrecht erhält die Datei auch mit gültigem Link nicht');
+
+      const roles = [
+        // As configured in #75: the Betreuer template plus "Übungsanhänge" (read).
+        {tag: 'betreuer', label: 'Betreuer', spec: 'supervisor', extra: ['training.view_trainingmedia']},
+        {tag: 'jugendleiter', label: 'Jugendleiter', spec: 'youth_leader', extra: []},
+        {tag: 'abteilungsjugendwart', label: 'Abteilungsjugendwart', spec: 'department_youth_director', extra: []},
+      ];
+      for (const role of roles) {
+        const username = roleAccount(role.tag, role.spec, role.extra);
+        const context = await browser.newContext({viewport: {width: 1280, height: 900}, acceptDownloads: true});
+        const tab = await context.newPage();
+        const failures = [];
+        tab.on('response', response => {
+          if (/\/api\/v1\/(private-media|attachment-preview)\//.test(response.url()) && !response.ok()) {
+            failures.push(`${response.status()} ${response.url()}`);
+          }
+        });
+        // CSP violations and pdf.js errors only show up in the console.
+        tab.on('console', message => {
+          if (message.type() === 'error' && /Content Security Policy|pdf/i.test(message.text())) failures.push(message.text().slice(0, 300));
+        });
+        await signInWithMfa(tab, username);
+
+        // In the handout, as a trainer opens it before the service.
+        await tab.goto(`${base}/training/sessions/${setup.own.session}/handout`);
+        const link = tab.locator('.handout-attachments a', {hasText: `Knotenkunde ${run}.pdf`});
+        await link.waitFor({timeout: 15000});
+        const started = Date.now();
+        await link.click();
+        const viewer = tab.locator('.file-viewer');
+        const outcome = await Promise.race([
+          viewer.locator('.pdf__pages', {hasText: /^1 Seite$/}).waitFor({timeout: budget * 3}).then(() => 'ok'),
+          viewer.getByText('Die Datei konnte nicht geladen werden', {exact: false}).waitFor({timeout: budget * 3})
+            .then(() => 'error'),
+          viewer.getByRole('alert').waitFor({timeout: budget * 3}).then(() => 'pdf-error'),
+        ]).catch(() => 'timeout');
+        assert.equal(outcome, 'ok', `${role.label}: PDF in der Vorschau (${outcome}; Fehler: ${failures.join(' | ') || 'keine'})`);
+        // The page is actually drawn, not just counted.
+        await tab.waitForFunction(() => {
+          const canvas = document.querySelector('.file-viewer .pdf__page canvas');
+          if (!canvas || !canvas.width) return false;
+          const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+          for (let i = 0; i < pixels.length; i += 4) if (pixels[i] < 128 && pixels[i + 3] > 0) return true;
+          return false;
+        }, null, {timeout: budget});
+        const shown = Date.now() - started;
+        assert.ok(shown <= budget, `${role.label}: PDF nach ${shown} ms gezeichnet, Budget ${budget} ms`);
+        step(`${role.label}: PDF aus dem Handout in der Vorschau gezeichnet (${shown} ms)`);
+
+        const [download] = await Promise.all([
+          tab.waitForEvent('download'),
+          viewer.getByRole('link', {name: 'Herunterladen'}).click(),
+        ]);
+        assert.equal(download.suggestedFilename(), `Knotenkunde ${run}.pdf`, `${role.label}: Dateiname`);
+        assert.equal(sha256(fs.readFileSync(await download.path())), sha256(pdf), `${role.label}: Download bytegleich`);
+        await viewer.getByRole('button', {name: /close|schließen/i}).click().catch(() => tab.keyboard.press('Escape'));
+        step(`${role.label}: Anhang heruntergeladen, Inhalt bytegleich`);
+
+        // Every address the API hands out for this block, as the planner and the handout use them.
+        const block = await (await context.request.get(`${base}/api/v1/training/blocks/${setup.own.block}/attachments/`)).json();
+        assert.equal(block.length, 1, `${role.label}: Anhangsliste des Bausteins`);
+        const fileUrl = new URL(block[0].file_url, base);
+        assert.equal(fileUrl.origin, new URL(base).origin,
+          `${role.label}: file_url zeigt auf ${fileUrl.origin}, die App läuft auf ${new URL(base).origin}`);
+        const downloadStarted = Date.now();
+        const viaApi = await fetchFile(context, fileUrl.pathname);
+        const downloadTime = Date.now() - downloadStarted;
+        assert.equal(viaApi.status, 200, `${role.label}: file_url ${viaApi.status}`);
+        assert.equal(viaApi.type, 'application/pdf', `${role.label}: PDF wird als PDF ausgeliefert`);
+        assert.equal(sha256(viaApi.body), sha256(pdf), `${role.label}: file_url bytegleich`);
+        assert.ok(downloadTime <= budget, `${role.label}: Abruf ${downloadTime} ms, Budget ${budget} ms`);
+        const direct = await fetchFile(context, `/api/v1/attachments/${setup.own.attachment}/download/`);
+        assert.equal(direct.status, 200, `${role.label}: Download-Endpunkt ${direct.status}`);
+        const image = await fetchFile(context, setup.own.media);
+        assert.equal(image.status, 200, `${role.label}: Übungsbild ${image.status}`);
+        assert.equal(image.type, 'image/png', `${role.label}: Übungsbild als PNG`);
+        step(`${role.label}: alle Dateiadressen der API liefern die Datei (${downloadTime} ms)`);
+
+        // Same role, other department: a valid link to a foreign exercise yields nothing.
+        assertNoFile(await fetchFile(context, setup.foreign.preview), `${role.label} fremde Abteilung (Anhang)`);
+        assertNoFile(await fetchFile(context, setup.foreign.media), `${role.label} fremde Abteilung (Bild)`);
+        step(`${role.label}: Anhänge einer fremden Abteilung bleiben gesperrt`);
+        await context.close();
+      }
     }
   } finally {
     await browser.close();
