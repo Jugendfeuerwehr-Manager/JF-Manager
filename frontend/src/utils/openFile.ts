@@ -1,4 +1,4 @@
-import { reactive } from 'vue'
+import { markRaw, reactive } from 'vue'
 import apiClient from '@/api'
 import { mediaBlob } from '@/utils/privateMedia'
 
@@ -18,12 +18,14 @@ export const fileViewer = reactive({
   error: '',
   name: '',
   url: '',
+  /** Inhalt für die PDF-Ansicht (pdf.js liest die Bytes, nicht die blob:-Adresse). */
+  blob: null as Blob | null,
   kind: 'other' as ViewerKind,
 })
 
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp']
 
-function readBytes(blob: Blob): Promise<ArrayBuffer> {
+export function readBytes(blob: Blob): Promise<ArrayBuffer> {
   if (typeof blob.arrayBuffer === 'function') return blob.arrayBuffer()
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
@@ -47,7 +49,7 @@ export async function sniff(blob: Blob): Promise<{ kind: ViewerKind; type: strin
 
 export function closeFileViewer(): void {
   if (fileViewer.url) URL.revokeObjectURL(fileViewer.url)
-  Object.assign(fileViewer, { open: false, loading: false, error: '', name: '', url: '', kind: 'other' })
+  Object.assign(fileViewer, { open: false, loading: false, error: '', name: '', url: '', blob: null, kind: 'other' })
 }
 
 export function openApiFile(path: string, _mime = 'application/pdf', name = 'Dokument'): Promise<void> {
@@ -69,7 +71,9 @@ async function show(name: string, load: () => Promise<Blob>): Promise<void> {
     const data = await load()
     const { kind, type } = await sniff(data)
     if (!fileViewer.open) return
-    fileViewer.url = URL.createObjectURL(new Blob([data], { type }))
+    const blob = new Blob([data], { type })
+    fileViewer.blob = markRaw(blob)
+    fileViewer.url = URL.createObjectURL(blob)
     fileViewer.kind = kind
   } catch {
     fileViewer.error = 'Die Datei konnte nicht geladen werden. Vielleicht wurde sie entfernt oder die Berechtigung fehlt.'

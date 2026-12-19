@@ -12,7 +12,7 @@
     <p v-if="fileViewer.loading" class="state" role="status"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i> Datei wird geladen …</p>
     <Message v-else-if="fileViewer.error" severity="error" :closable="false">{{ fileViewer.error }}</Message>
     <template v-else-if="fileViewer.url">
-      <PdfPages v-if="fileViewer.kind === 'pdf'" :src="fileViewer.url" class="frame" />
+      <PdfPages v-if="fileViewer.kind === 'pdf' && fileViewer.blob" :data="fileViewer.blob" class="frame" />
       <img v-else-if="fileViewer.kind === 'image'" :src="fileViewer.url" :alt="fileViewer.name" class="image" />
       <p v-else class="state">Für diese Datei gibt es keine Vorschau. Bitte herunterladen.</p>
     </template>
