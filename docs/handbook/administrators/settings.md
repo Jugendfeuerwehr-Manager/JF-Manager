@@ -28,10 +28,16 @@ Der Einrichtungsassistent verlinkt Gruppen, Anwesenheitsstatus, Ereignisarten, Q
 
 Unter **Mitglieder → Gruppen** legst du fest, ob ein Mitglied mehreren Gruppen angehören darf, etwa „Dienstbetrieb“ und „Leistungsspange“.
 
+![Karte „Gruppen“ mit Organisationsstandard und Einstellung je Abteilung](../images/settings-groups.png)
+
 - **Standard der Organisation:** gilt für jede Abteilung ohne eigene Einstellung und für zentrale Gruppen. Ohne Einstellung gilt „nur eine Gruppe“, wie vor dieser Funktion.
 - **Pro Abteilung:** „Wie Organisation“, „Nur eine Gruppe“ oder „Mehrere Gruppen erlaubt“. Das Abzeichen rechts zeigt, was gerade gilt.
 - **Zurückstellen auf „Nur eine Gruppe“** gelingt erst, wenn kein Mitglied der betroffenen Abteilungen mehr in mehreren Gruppen ist. Beim Speichern nennt ein Hinweis die betroffenen Mitglieder mit ihren Gruppen; ordne sie in der Gruppenübersicht einer Gruppe zu und speichere dann erneut. Es wird nichts automatisch entfernt. Wer die Mitglieder einer Abteilung nicht sehen darf, sieht nur ihre Anzahl.
 - **Wer darf das?** Eine Abteilung ändert, wer dort „Gruppen bearbeiten“ hat (etwa Jugendwart oder Abteilungsjugendwart). Den Standard der Organisation ändert nur die organisationsweite Verwaltung mit demselben Recht. Andere sehen die Einstellung nur lesend.
+
+![Hinweis beim Umstellen: betroffene Mitglieder mit ihren Gruppen](../images/settings-groups-conflict.png)
+
+*Zurück auf „Nur eine Gruppe“ geht erst, wenn niemand mehr in mehreren Gruppen ist.*
 
 Ausbildungsdienste erreichen jedes Mitglied, das in mindestens einer gewählten Gruppe ist, und laden es trotzdem nur einmal ein.
 

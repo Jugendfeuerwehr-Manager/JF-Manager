@@ -6,7 +6,10 @@
 
 1. Öffne **Mitglieder** und lege einen neuen Eintrag an.
 2. Trage die verfügbaren Stammdaten und Kontaktinformationen ein.
-3. Ordne das Mitglied der passenden Abteilung und Gruppe zu. Wo die Abteilung mehrere Gruppen erlaubt, wählst du im Feld **Gruppen** auch mehrere aus, etwa „Dienstbetrieb“ und „Leistungsspange“.
+3. Ordne das Mitglied der passenden Abteilung und Gruppe zu. Wo die Abteilung mehrere Gruppen erlaubt, wählst du im Feld **Gruppen** auch mehrere aus, etwa „Dienstbetrieb“ und „Leistungsspange“. Angeboten werden nur Gruppen der Abteilungen des Mitglieds.
+
+   ![Feld „Gruppen“ mit Mehrfachauswahl im Mitgliederformular](../images/member-edit-groups.png)
+
 4. Ergänze Eltern beziehungsweise Erziehungsberechtigte und speichere den Datensatz.
 5. Öffne anschließend das Mitgliederprofil und prüfe die Angaben.
 
@@ -67,6 +70,10 @@ In der Mitgliederübersicht helfen Suche und Filter beim Finden von Personen. Mi
 
 Unter **Gruppen** legst du organisatorische Gruppen an und ordnest Mitglieder zu, zum Beispiel nach Ausbildungsgruppe. Gruppen können auch bei der Auswahl von Empfängern oder Teilnehmern helfen.
 
+![Gruppenübersicht einer Abteilung mit mehreren Gruppen pro Mitglied](../images/groups-board.png)
+
+*Spalten je Gruppe; „auch Leistungsgruppe“ zeigt eine weitere Gruppe des Mitglieds. Oben steht, was in der Abteilung gilt.*
+
 Jede Gruppe ist eine Spalte. **Ohne Gruppe** zeigt alle, die in keiner der angezeigten Gruppen sind. Oben steht, was in der Abteilung gilt: **Eine Gruppe pro Mitglied** oder **Mehrere Gruppen pro Mitglied erlaubt**. Das stellt die Verwaltung unter [Einstellungen → Mitglieder → Gruppen](../administrators/settings.md#gruppen-eine-oder-mehrere-pro-mitglied) ein.
 
 | Was du tust | Eine Gruppe pro Mitglied | Mehrere Gruppen erlaubt |
@@ -76,6 +83,10 @@ Jede Gruppe ist eine Spalte. **Ohne Gruppe** zeigt alle, die in keiner der angez
 | **✕** auf der Karte | entfernt aus dieser Gruppe | entfernt nur aus dieser Gruppe |
 | Karte nach **Ohne Gruppe** ziehen | entfernt aus der Gruppe | entfernt aus der Gruppe, aus der du ziehst |
 | Menü **⋮** der Karte | Gruppe wechseln (eine Auswahl, auch „Ohne Gruppe“) | Häkchen je Gruppe setzen oder entfernen |
+
+![Kartenmenü mit Häkchen je Gruppe](../images/groups-card-menu.png)
+
+*Das Menü ⋮ einer Karte: Häkchen setzen oder entfernen, auch per Tastatur.*
 
 Ist ein Mitglied in weiteren Gruppen, zeigt die Karte „auch …“ beziehungsweise „+2 Gruppen“; die vollständige Liste erscheint, wenn du mit der Maus darauf zeigst. Das Menü ist auch per Tastatur (Tab, Enter) und auf dem Telefon bedienbar, wo Ziehen unpraktisch ist. Jede Änderung wird sofort gespeichert und bestätigt. Lehnt der Server sie ab, etwa weil die Abteilung nur eine Gruppe erlaubt, bleibt das Board unverändert und eine Meldung nennt den Grund. Ohne das Recht, Mitglieder zu bearbeiten, ist die Übersicht nur lesbar.
 
