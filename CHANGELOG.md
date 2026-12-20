@@ -4,25 +4,36 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+## [3.11.0] – 2026-12-20
+
 ### Hinweise zum Update
 
-Datenbankmigrationen `members.0044` bis `members.0046`: Jedes Mitglied behält seine bisherige Gruppe; sie wird in die neue Mehrfachzuordnung übernommen. Ohne weitere Einstellung gilt wie bisher „eine Gruppe pro Abteilung“. Keine Änderung an Rollenvorlagen. Als root vor dem Update eine Sicherung anlegen:
+Datenbankmigrationen `members.0044` bis `members.0046`. Jedes Mitglied behält seine bisherige Gruppe; sie wird in die neue Mehrfachzuordnung übernommen. Ohne weitere Einstellung gilt wie bisher „eine Gruppe pro Abteilung“. Keine Änderung an Rollenvorlagen. Als root vorher eine Sicherung anlegen:
 
 ```bash
 jfctl backup create
-jfctl update
+jfctl update --version 3.11.0
 jfctl doctor
 ```
 
 - **API-Änderung für eigene Skripte:** Mitglieder liefern `groups` (Liste) statt `group`/`group_id`. Schreibzugriffe senden `groups` als Liste von IDs. Betroffen sind außerdem die Personendaten im Portal, Kontoverknüpfungen und die Anmeldeliste der Teilnahme (`group_ids`). Details in `docs/api/reference.md`.
+- Wer von einer Version vor 3.9.0 aktualisiert, beachtet zusätzlich die Hinweise zu 3.9.0 (und ggf. 3.8.0, 3.7.0, 3.6.0 und 3.5.1).
 
 ### Neu
 
-- **Mitglieder in mehreren Gruppen (#76), Datenmodell:** Ein Mitglied kann jetzt mehreren Gruppen angehören, etwa „Dienstbetrieb“ und „Leistungsspange“. Ob das erlaubt ist, legst du unter Einstellungen → Mitglieder → Gruppen pro Abteilung fest, mit einem Standard für die Organisation. Ohne Einstellung bleibt es bei einer Gruppe. Zurück auf „nur eine Gruppe“ geht erst, wenn niemand mehr in mehreren Gruppen ist; die Einstellung nennt dann die betroffenen Mitglieder. Ausbildungsdienste erreichen jedes Mitglied, das in mindestens einer gewählten Gruppe ist, und laden es trotzdem nur einmal ein. Teilnahmeregeln zu Gruppen berücksichtigen alle Gruppen eines Mitglieds. Mitgliederliste, Filter, Statistik, Excel-Export, Listen-PDF, Dienstbuch-Anmeldungen, Bestellungen und Portal zeigen alle Gruppen. Die Spond-Synchronisation ersetzt die Gruppe im Einzelmodus wie bisher und fügt im Mehrfachmodus nur hinzu. Der Übungsplaner warnt, wenn Mitglieder in zwei gleichzeitig eingeplanten Gruppen sind.
+- **Mitglieder in mehreren Gruppen (#76):** Ein Mitglied kann jetzt mehreren Gruppen angehören, etwa „Dienstbetrieb“ und „Leistungsspange“. Ob das erlaubt ist, legst du unter Einstellungen → Mitglieder → Gruppen pro Abteilung fest, mit einem Standard für die Organisation. Ohne Einstellung bleibt es bei einer Gruppe. Zurück auf „nur eine Gruppe“ geht erst, wenn niemand mehr in mehreren Gruppen ist; die Einstellung nennt dann die betroffenen Mitglieder (Namen nur für Konten, die die Mitglieder sehen dürfen).
+- **Gruppenübersicht:** Ziehen fügt eine Gruppe hinzu, Shift + Ziehen verschiebt, ✕ entfernt aus dieser Gruppe. Beim Ziehen zeigt eine Vorschau, was das Loslassen bewirkt, und erinnert an Shift. Das Menü an jeder Karte setzt Gruppen per Häkchen und ist per Tastatur bedienbar. Ein Chip zeigt die weiteren Gruppen. Im Mitgliederformular gibt es eine Mehrfachauswahl, wo die Abteilung das erlaubt.
+- **Übungen und Teilnahme:** Ausbildungsdienste erreichen jedes Mitglied, das in mindestens einer gewählten Gruppe ist, und laden es trotzdem nur einmal ein. Teilnahmeregeln zu Gruppen berücksichtigen alle Gruppen eines Mitglieds. Der Übungsplaner warnt, wenn Mitglieder in zwei gleichzeitig eingeplanten Gruppen sind.
+- Mitgliederliste, Filter, Statistik, Excel-Export, Listen-PDF, Dienstbuch-Anmeldungen, Bestellungen und Portal zeigen alle Gruppen. Die Spond-Synchronisation ersetzt die Gruppe im Einzelmodus wie bisher und fügt im Mehrfachmodus nur hinzu.
 
 ### Behoben
 
 - Im Mitgliederformular ließ sich die Gruppe nicht leeren; beim Speichern blieb die alte Gruppe stehen.
+
+### Tests
+
+- Migration hin und zurück; Gruppen-Service (Einzel- und Mehrfachmodus, fremde Abteilung, Verschieben); neue Endpunkte für anonym, fehlendes Recht, fremde Abteilung und berechtigt; Einstellung mit Versionskonflikt und Konfliktliste mit Namen bzw. nur Anzahl. Ein Mitglied in zwei Gruppen wird von Diensten beider Gruppen erfasst und nur einmal benachrichtigt.
+- Browser: Gruppenübersicht, Kartenmenü, Mitgliederformular, Einstellung mit Konfliktdialog, Rechte und Handyansicht (`scripts/e2e/groups.cjs`, Ergebnis in `docs/planning/groups-browser-acceptance.md`).
 
 ## [3.10.1] – 2026-12-19
 
