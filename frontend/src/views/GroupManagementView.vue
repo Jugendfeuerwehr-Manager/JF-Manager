@@ -28,7 +28,14 @@
           @input="onSearchInput"
         />
       </IconField>
-      <p v-if="canEdit" class="board-hint">{{ hint }}</p>
+      <p v-if="canEdit && hint === 'mixed'" class="board-hint">
+        Ziehen fügt hinzu, wo mehrere Gruppen erlaubt sind, sonst verschiebt es.
+        <kbd>Shift</kbd> + Ziehen verschiebt immer.
+      </p>
+      <p v-else-if="canEdit && hint === 'multiple'" class="board-hint">
+        Ziehen fügt hinzu, <kbd>Shift</kbd> + Ziehen verschiebt, ✕ entfernt aus dieser Gruppe.
+      </p>
+      <p v-else-if="canEdit" class="board-hint">Mitglieder per Ziehen oder über das Menü der Karte zuordnen.</p>
     </div>
 
     <StateView v-if="loadState === 'loading'" kind="loading" title="Gruppen werden geladen …" />
@@ -44,7 +51,7 @@
     <div
       v-else
       class="group-board"
-      @dragover.prevent
+      @dragover.prevent="onBoardDragOver"
       @dragend="onDragEnd"
     >
       <!-- "Ohne Gruppe" column -->
@@ -252,6 +259,10 @@
       </template>
     </Dialog>
 
+    <div v-if="dragPreview" class="drag-preview" role="status" aria-live="polite">
+      <span>{{ dragPreview.text }}</span>
+      <span v-if="dragPreview.shiftTip"><kbd>Shift</kbd> halten zum Verschieben</span>
+    </div>
   </AppPage>
 </template>
 
@@ -349,11 +360,11 @@ const rules = computed(() => {
   })
 })
 
-const hint = computed(() => {
+const hint = computed<'mixed' | 'multiple' | 'single'>(() => {
   const modes = new Set(rules.value.map((rule) => rule.multiple))
-  if (modes.size > 1) return 'Ziehen fügt hinzu, wo mehrere Gruppen erlaubt sind, sonst verschiebt es. Shift + Ziehen verschiebt immer.'
-  if (modes.has(true)) return 'Ziehen fügt hinzu, Shift + Ziehen verschiebt, ✕ entfernt aus dieser Gruppe.'
-  return 'Mitglieder per Ziehen oder über das Menü der Karte zuordnen.'
+  if (modes.size > 1) return 'mixed'
+  if (modes.has(true)) return 'multiple'
+  return 'single'
 })
 
 const multiCount = computed(() =>
@@ -374,6 +385,28 @@ const filteredGroupMembers = (groupId: number) =>
 const draggingMemberId = ref<number | null>(null)
 const draggingFromGroupId = ref<number | null>(null)
 const dragOverId = ref<string | null>(null)
+const shiftHeld = ref(false)
+
+// dragover fires continuously and carries the modifier state, so the preview follows the Shift key.
+function onBoardDragOver(event: DragEvent) {
+  shiftHeld.value = event.shiftKey
+}
+
+/** Live preview while dragging: what letting go here would do, and that Shift moves instead. */
+const dragPreview = computed<{ text: string; shiftTip: boolean } | null>(() => {
+  if (draggingMemberId.value === null || dragOverId.value === null) return null
+  const member = store.members.find((m) => m.id === draggingMemberId.value)
+  if (!member) return null
+  const from = groupById(draggingFromGroupId.value)
+  const to = dragOverId.value === UNASSIGNED_KEY ? null : groupById(Number(dragOverId.value))
+  const gesture = resolveDrop({ member, from, to, shift: shiftHeld.value })
+  if (!gesture) return null
+  if (isRefusal(gesture)) return { text: gesture.refused, shiftTip: false }
+  const moving = gesture.remove.length > 0 && gesture.add.length > 0
+  const shiftTip = !!to?.allows_multiple && from !== null && !shiftHeld.value
+  if (to === null) return { text: `Loslassen entfernt aus „${from?.name ?? ''}“.`, shiftTip: false }
+  return { text: `Loslassen ${moving ? 'verschiebt nach' : 'fügt hinzu zu'} „${to.name}“.`, shiftTip }
+})
 
 function onDragStart(member: Member, fromGroupId: number | null) {
   draggingMemberId.value = member.id
@@ -383,12 +416,14 @@ function onDragStart(member: Member, fromGroupId: number | null) {
 function onDragEnd() {
   draggingMemberId.value = null
   dragOverId.value = null
+  shiftHeld.value = false
 }
 
 const groupById = (id: number | null) => (id === null ? null : (store.groups.find((g) => g.id === id) ?? null))
 
 async function onDrop(targetGroupId: number | null, event?: DragEvent) {
   dragOverId.value = null
+  shiftHeld.value = false
   if (draggingMemberId.value === null) return
   const member = store.members.find((m) => m.id === draggingMemberId.value)
   draggingMemberId.value = null
@@ -575,6 +610,46 @@ onMounted(() => {
   margin: 0;
   font-size: var(--jf-text-sm);
   color: var(--jf-color-text-muted);
+}
+
+kbd {
+  display: inline-block;
+  padding: 0 0.4em;
+  border: 1px solid var(--jf-color-border);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--jf-color-card);
+  color: var(--jf-color-text);
+  font-family: inherit;
+  font-size: 0.85em;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.drag-preview {
+  position: fixed;
+  bottom: var(--jf-space-4);
+  left: 50%;
+  z-index: 20;
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--jf-space-1) var(--jf-space-2);
+  max-width: calc(100vw - 2 * var(--jf-space-4));
+  padding: var(--jf-space-1) var(--jf-space-3);
+  border-radius: 999px;
+  background: var(--jf-color-text);
+  color: var(--jf-color-card);
+  font-size: var(--jf-text-sm);
+  box-shadow: var(--jf-shadow-lg);
+  pointer-events: none;
+}
+
+.drag-preview kbd {
+  background: transparent;
+  color: inherit;
+  border-color: currentcolor;
 }
 
 /* ─── Board ──────────────────────────────────────────────────────────────── */

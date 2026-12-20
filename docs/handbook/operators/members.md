@@ -84,6 +84,8 @@ Jede Gruppe ist eine Spalte. **Ohne Gruppe** zeigt alle, die in keiner der angez
 | Karte nach **Ohne Gruppe** ziehen | entfernt aus der Gruppe | entfernt aus der Gruppe, aus der du ziehst |
 | Menü **⋮** der Karte | Gruppe wechseln (eine Auswahl, auch „Ohne Gruppe“) | Häkchen je Gruppe setzen oder entfernen |
 
+Während du ziehst, steht unten eine Vorschau, was beim Loslassen passiert, etwa „Loslassen fügt hinzu zu „Leistungsspange““. Wo Ziehen hinzufügt, erinnert sie an **Shift** zum Verschieben; hältst du Shift gedrückt, wechselt die Vorschau sofort auf „verschiebt nach …“.
+
 ![Kartenmenü mit Häkchen je Gruppe](../images/groups-card-menu.png)
 
 *Das Menü ⋮ einer Karte: Häkchen setzen oder entfernen, auch per Tastatur.*

@@ -162,6 +162,25 @@ describe('GroupManagementView', () => {
       wrapper.unmount()
     })
 
+    it('previews the drop while dragging and follows the Shift key', async () => {
+      const wrapper = render()
+      await flushPromises()
+      const columns = wrapper.findAll('.group-column')
+      const card = columns[1]!.findAll('.member-group-card').find((c) => c.text().includes('Jonas'))!
+      await card.trigger('dragstart', { dataTransfer: dataTransfer() })
+      await columns[2]!.trigger('dragover')
+      const preview = wrapper.get('.drag-preview')
+      expect(preview.attributes('role')).toBe('status')
+      expect(preview.text()).toContain('Loslassen fügt hinzu zu „Leistungsspange Vorbereitung 2027“.')
+      expect(preview.text()).toContain('Shift halten zum Verschieben')
+      await columns[2]!.trigger('dragover', { shiftKey: true })
+      expect(wrapper.get('.drag-preview').text()).toContain('Loslassen verschiebt nach „Leistungsspange Vorbereitung 2027“.')
+      expect(wrapper.get('.drag-preview').text()).not.toContain('Shift halten')
+      await card.trigger('dragend')
+      expect(wrapper.find('.drag-preview').exists()).toBe(false)
+      wrapper.unmount()
+    })
+
     it('✕ removes from that group only', async () => {
       const wrapper = render()
       await flushPromises()
