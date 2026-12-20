@@ -253,6 +253,8 @@ function toggleMenu(event: MouseEvent) {
 .card-btn {
   flex-shrink: 0;
   width: var(--jf-touch-target);
+  min-width: var(--jf-touch-target);
   height: var(--jf-touch-target);
+  min-height: var(--jf-touch-target);
 }
 </style>
