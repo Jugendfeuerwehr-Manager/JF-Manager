@@ -28,7 +28,7 @@ vi.mock('@/composables/usePrivateMedia', () => ({ usePrivateMedia: () => ({ valu
 const member = (id: number, name: string, groupId: number | null) => ({
   id, name, lastname: 'Muster', full_name: `${name} Muster`, avatar_url: null,
   status: { id: 1, name: 'Aktiv', color: '#2e7d32' },
-  group: groupId ? { id: groupId, name: `Gruppe ${groupId}` } : null,
+  groups: groupId ? [{ id: groupId, name: `Gruppe ${groupId}` }] : [],
 })
 
 function render() {

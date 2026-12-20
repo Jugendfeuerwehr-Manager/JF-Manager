@@ -84,7 +84,7 @@ const parentRows = computed<DataRow[]>(() => {
 const groupText = computed(() => {
   const g = data.value?.group
   if (!g) return ''
-  return [g.group, g.departments.join(', ')].filter(Boolean).join(' · ') || '–'
+  return [g.groups.join(', '), g.departments.join(', ')].filter(Boolean).join(' · ') || '–'
 })
 const period = (start?: string | null, end?: string | null) =>
   [start && `ab ${day(start)}`, end && `bis ${day(end)}`].filter(Boolean).join(' ')

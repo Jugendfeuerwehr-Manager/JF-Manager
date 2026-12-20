@@ -61,6 +61,42 @@ The product has two different group concepts:
 
 Use member groups for organization data and auth groups for permissions.
 
+## Group Membership
+
+Since issue #76 a member can belong to several member groups, if the department allows it.
+
+### Model
+
+- `Member.groups` is a many-to-many field to `members.Group` (`related_name="members"`). It replaces the former foreign key `Member.group`.
+- Migrations `members.0044`–`0046` add the field, copy every existing assignment and drop the foreign key. The reverse migration keeps the group with the smallest id per member.
+- `members.GroupPolicy` stores whether a department allows several groups per member (`allow_multiple_groups`). One row per department, plus one organisation row with `department=NULL`.
+- Lookup order: department row → organisation row → `False`. Central groups (`department=NULL`) follow the organisation row. Without any row the old behaviour applies: one group per department.
+- For now the policy is edited in the Django admin only. The admin refuses to switch a row to "one group" while members of the affected departments still have several groups.
+
+### Service
+
+`members/services/groups.py` is the only place that writes group memberships:
+
+- `validate_groups(department_ids, groups)`: every group belongs to one of the member's departments or is central; in single mode at most one group per department (`single_group_only`). Foreign groups are refused with `foreign_department`.
+- `set_groups(member, groups)`: replaces all groups (member form).
+- `change_groups(member, add, remove)`: changes only the difference (group board). A move is `add` and `remove` in one call. In single mode a plain `add` to a second group is refused, never turned into a silent move.
+- `prune_foreign_groups(member)`: drops groups of departments the member left.
+- `members_in_groups(group_ids, queryset)`: members in at least one of the groups, each exactly once. It filters through a subquery on the through table instead of a join plus `distinct()`, so callers can still slice, use `.only()` and send exactly one notification per member.
+- `assign_synced_group(member, group)`: used by the Spond sync. Single mode replaces the group within the same department; multiple mode only adds, so manual assignments survive.
+
+Write paths lock the member row (`select_for_update`) and run in one transaction.
+
+### API
+
+- Member list and detail return `groups: [{id, name, department}]`. The fields `group` and `group_id` are gone.
+- Create and update accept `groups` as a list of ids. In multipart requests the value may be a JSON string, so `"[]"` clears all groups.
+- `POST /api/v1/members/{id}/groups/` with `{"add": [ids], "remove": [ids]}` changes the difference and returns the member's groups. It needs `members.change_member` plus the right in the department of every group that changes.
+- `?group=<id>` filters members in that group, also through a second group.
+- `GET /api/v1/members/statistics/` counts memberships per group; a member in two groups counts in both.
+- Training sessions target every member in at least one of their groups (`participation/targeting.py`); eligibility rules on groups check the intersection with all groups of the member.
+
+Error codes: `single_group_only`, `foreign_department`.
+
 ## Excel Export Changes
 
 ### Members export
@@ -72,6 +108,8 @@ Use member groups for organization data and auth groups for permissions.
 Example:
 
 `GET /api/v1/members/export-excel/?columns=name,lastname,email,group,departments`
+
+The column key stays `group`; the column is titled "Gruppen" and lists all group names, comma-separated.
 
 ### Member list export
 

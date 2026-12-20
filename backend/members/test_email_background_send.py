@@ -23,10 +23,9 @@ class BackgroundSendTests(APITestCase):
         cls.dept = Department.objects.create(name="A", code="bg-a")
         cls.group = Group.objects.create(name="Gruppe A", department=cls.dept)
         for name in ("Ada", "Ben"):
-            member = Member.objects.create(
-                name=name, lastname="Beispiel", email=f"{name.lower()}@example.test", group=cls.group
-            )
+            member = Member.objects.create(name=name, lastname="Beispiel", email=f"{name.lower()}@example.test")
             member.departments.add(cls.dept)
+            member.groups.add(cls.group)
         cls.sender = get_user_model().objects.create_user(username="bg-sender", password="test-only-password")
         send_group = AuthGroup.objects.create(name="BG sender")
         send_group.permissions.add(Permission.objects.get(codename="can_send_member_emails"))

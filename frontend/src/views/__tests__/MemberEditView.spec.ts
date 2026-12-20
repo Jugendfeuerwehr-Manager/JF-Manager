@@ -29,7 +29,7 @@ window.HTMLElement.prototype.scrollIntoView ??= function () {}
 const member = {
   id: 5, name: 'Lena', lastname: 'Weber', full_name: 'Lena Weber', birthday: '2014-03-14', age: 12, email: '', street: '',
   zip_code: '', city: '', phone: '', mobile: '', notes: '', joined: null, identityCardNumber: '', canSwimm: true, gender: '',
-  status: { id: 1, name: 'Aktiv', color: '#16a34a' }, group: null, storage_location: null, avatar: null, avatar_url: null,
+  status: { id: 1, name: 'Aktiv', color: '#16a34a' }, groups: [], storage_location: null, avatar: null, avatar_url: null,
   has_alert: false, department_ids: [1],
   parents: [{ id: 8, name: 'Daniel', lastname: 'Weber', full_name: 'Daniel Weber', phone: '', mobile: '', email: '', children: [5] }],
 }
@@ -47,7 +47,33 @@ describe('MemberEditView', () => {
     auth.isOrgWide = false
     members.fetchMemberById.mockResolvedValue(member)
     members.updateMember.mockResolvedValue(member)
+    members.groupOptions = []
     memberFields.applicableTo.mockReturnValue([])
+  })
+
+  it('sends an empty group list so a member without groups stays without groups', async () => {
+    const wrapper = render()
+    await flushPromises()
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    const body = members.updateMember.mock.calls[0]![1] as FormData
+    expect(body.get('groups')).toBe('[]')
+    wrapper.unmount()
+  })
+
+  it('keeps groups the select does not show when saving', async () => {
+    members.groupOptions = [{ label: 'Gruppe 1', value: 3 }] as never[]
+    members.fetchMemberById.mockResolvedValue({
+      ...member,
+      groups: [{ id: 3, name: 'Gruppe 1', department: 1 }, { id: 9, name: 'Leistungsspange', department: 1 }],
+    })
+    const wrapper = render()
+    await flushPromises()
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    const body = members.updateMember.mock.calls[0]![1] as FormData
+    expect(JSON.parse(body.get('groups') as string).sort()).toEqual([3, 9])
+    wrapper.unmount()
   })
 
   it('shows additional fields of the member and sends all of them, cleared ones too', async () => {

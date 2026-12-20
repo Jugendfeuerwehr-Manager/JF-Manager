@@ -604,6 +604,7 @@ const joinKindOptions = toOptions(JOIN_KIND_LABELS)
 const exitKindOptions = toOptions(EXIT_KIND_LABELS)
 const exitReasonOptions = toOptions(EXIT_REASON_LABELS)
 const groupOptions = computed(() => membersStore.groupOptions)
+const keptGroupIds = ref<number[]>([])
 const departmentOptions = computed(() =>
   departmentsStore.departments.map((d) => ({ label: `${d.name} (${d.code})`, value: d.id })),
 )
@@ -718,7 +719,7 @@ onMounted(async () => {
         identityCardNumber: member.identityCardNumber,
         canSwimm: member.canSwimm,
         status: member.status?.id || null,
-        group: member.group?.id || null,
+        group: member.groups.find((g) => membersStore.groups.some((option) => option.id === g.id))?.id ?? null,
         storage_location: member.storage_location,
         avatar_url: member.avatar_url,
         departments: memberDepartmentIds(member),
@@ -729,11 +730,9 @@ onMounted(async () => {
       })
       memberParents.value = member.parents ?? []
 
-      const groupStillAvailable =
-        formData.group === null || membersStore.groups.some((group) => group.id === formData.group)
-      if (!groupStillAvailable) {
-        formData.group = null
-      }
+      // The field shows one group; the others (another department, or a second group where several
+      // are allowed) are sent back unchanged so saving the form never drops them (issue #76).
+      keptGroupIds.value = member.groups.map((g) => g.id).filter((id) => id !== formData.group)
 
       birthdayText.value = formatDateGerman(formData.birthday)
       joinedText.value = formatDateGerman(formData.joined)
@@ -980,7 +979,9 @@ async function handleSubmit() {
     formDataToSend.append('canSwimm', String(formData.canSwimm))
     
     if (formData.status !== null) formDataToSend.append('status', String(formData.status))
-    if (formData.group !== null) formDataToSend.append('group', String(formData.group))
+    // JSON text: the only way to send "no group" in multipart.
+    const groupIds = formData.group === null ? keptGroupIds.value : [...keptGroupIds.value, formData.group]
+    formDataToSend.append('groups', JSON.stringify(groupIds))
     if (formData.storage_location !== null) formDataToSend.append('storage_location', String(formData.storage_location))
 
     // M2M departments — append each ID as a separate entry; omitted when locked so they stay unchanged

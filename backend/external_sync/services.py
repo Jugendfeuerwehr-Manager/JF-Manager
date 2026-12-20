@@ -743,8 +743,9 @@ class SpondExternalSyncProvider(BaseExternalSyncProvider):
                     )
                     extracted_group_ids = self._extract_member_group_ids(member_data)
                     if target_group_obj is not None:
-                        member_obj.group = target_group_obj
-                        member_obj.save(update_fields=["group"])
+                        from members.services.groups import assign_synced_group
+
+                        assign_synced_group(member_obj, target_group_obj)
                         logger.debug(
                             "Spond sync group assignment: member_external_id=%s member=%s %s context_group=%s resolved_group=%s extracted_group_ids=%s",
                             member_external_id,
@@ -802,7 +803,7 @@ class SpondExternalSyncProvider(BaseExternalSyncProvider):
                             "street",
                             "zip_code",
                             "city",
-                            *(["group"] if sync_groups else []),
+                            *(["groups"] if sync_groups else []),
                             *(["departments"] if sync_departments else []),
                         ],
                     },

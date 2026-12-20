@@ -78,7 +78,7 @@ def _member_card(member):
         "name": member.get_full_name(),
         "birth_year": member.birthday.year if member.birthday else None,
         "departments": sorted(d.name for d in member.departments.all()),
-        "group": member.group.name if member.group_id else None,
+        "groups": sorted(group.name for group in member.groups.all()),
     }
 
 
@@ -89,8 +89,8 @@ def _parent_card(parent):
         "id": parent.pk,
         "name": parent.get_full_name(),
         "children": [
-            {"first_name": child.name, "group": child.group.name if child.group_id else None}
-            for child in parent.children.select_related("group").order_by("name")
+            {"first_name": child.name, "groups": sorted(group.name for group in child.groups.all())}
+            for child in parent.children.prefetch_related("groups").order_by("name")
         ],
     }
 
@@ -259,7 +259,8 @@ def pending_for(user):
     if user.is_portal_account:
         return None
     return (
-        AccountLink.objects.select_related("member__group", "parent", "linked_by")
+        AccountLink.objects.select_related("member", "parent", "linked_by")
+        .prefetch_related("member__groups", "member__departments")
         .filter(user=user, status=AccountLink.Status.PENDING)
         .first()
     )

@@ -60,10 +60,11 @@
               :key="member.id"
               :member="member"
               :groups="store.groups"
+              :current-group-id="null"
               :is-dragging="draggingMemberId === member.id"
-              @dragstart="onDragStart(member, $event)"
+              @dragstart="onDragStart(member, null)"
               @dragend="onDragEnd"
-              @move-to-group="moveMember(member, $event)"
+              @move-to-group="moveMember(member, null, $event)"
             />
           </TransitionGroup>
           <div
@@ -170,10 +171,11 @@
               :key="member.id"
               :member="member"
               :groups="store.groups"
+              :current-group-id="group.id"
               :is-dragging="draggingMemberId === member.id"
-              @dragstart="onDragStart(member, $event)"
+              @dragstart="onDragStart(member, group.id)"
               @dragend="onDragEnd"
-              @move-to-group="moveMember(member, $event)"
+              @move-to-group="moveMember(member, group.id, $event)"
             />
           </TransitionGroup>
           <div
@@ -291,27 +293,24 @@ const subtitle = computed(() => {
   return `${memberCountLabel(totalMemberCount.value)} · ${groups === 1 ? '1 Gruppe' : `${groups} Gruppen`}`
 })
 
-const groupExistsInBoard = (groupId: number | null | undefined) => {
-  if (!groupId) return false
-  return store.groups.some((group) => group.id === groupId)
-}
+// "Ohne Gruppe": in none of the groups shown on this board (others may belong to another department).
+const inBoard = (member: Member) => member.groups.some((g) => store.groups.some((group) => group.id === g.id))
 
 const filteredUnassigned = computed(() =>
-  store.members.filter((member) => {
-    const hasUnknownGroup = member.group && !groupExistsInBoard(member.group.id)
-    return (!member.group || hasUnknownGroup) && matchesSearch(member)
-  }),
+  store.members.filter((member) => !inBoard(member) && matchesSearch(member)),
 )
 
 const filteredGroupMembers = (groupId: number) =>
-  store.members.filter((m) => m.group?.id === groupId && matchesSearch(m))
+  store.members.filter((m) => m.groups.some((g) => g.id === groupId) && matchesSearch(m))
 
 // ─── Drag-and-drop ────────────────────────────────────────────────────────────
 const draggingMemberId = ref<number | null>(null)
+const draggingFromGroupId = ref<number | null>(null)
 const dragOverId = ref<string | null>(null)
 
-function onDragStart(member: Member, _event: DragEvent) {
+function onDragStart(member: Member, fromGroupId: number | null) {
   draggingMemberId.value = member.id
+  draggingFromGroupId.value = fromGroupId
 }
 
 function onDragEnd() {
@@ -327,33 +326,33 @@ async function onDrop(targetGroupId: number | null) {
   const member = store.members.find((m) => m.id === draggingMemberId.value)
   if (!member) return
 
-  const currentGroupId = member.group?.id ?? null
-  if (currentGroupId === targetGroupId) return
+  const fromGroupId = draggingFromGroupId.value
+  if (fromGroupId === targetGroupId) return
 
   draggingMemberId.value = null
-  await moveMember(member, targetGroupId)
+  await moveMember(member, fromGroupId, targetGroupId)
 }
 
 // ─── Move member (shared by DnD and menu) ────────────────────────────────────
-async function moveMember(member: Member, targetGroupId: number | null) {
+async function moveMember(member: Member, fromGroupId: number | null, targetGroupId: number | null) {
   const targetName =
     targetGroupId === null
       ? 'Ohne Gruppe'
       : (store.groups.find((g) => g.id === targetGroupId)?.name ?? 'Gruppe')
 
   try {
-    await store.assignMember(member.id, targetGroupId)
+    await store.moveMember(member.id, fromGroupId, targetGroupId)
     toast.add({
       severity: 'success',
       summary: 'Verschoben',
       detail: `${member.full_name} → ${targetName}`,
       life: 2500,
     })
-  } catch {
+  } catch (error) {
     toast.add({
       severity: 'error',
       summary: 'Nicht verschoben',
-      detail: `${member.full_name} bleibt in der bisherigen Gruppe.`,
+      detail: getApiErrorMessage(error, `${member.full_name} bleibt in der bisherigen Gruppe.`),
       life: 4000,
     })
   }
@@ -423,7 +422,7 @@ async function saveRename(group: Group) {
 
 // ─── Delete group ─────────────────────────────────────────────────────────────
 function confirmDeleteGroup(group: Group) {
-  const count = store.members.filter((m) => m.group?.id === group.id).length
+  const count = store.members.filter((m) => m.groups.some((g) => g.id === group.id)).length
   const detail =
     count > 0
       ? `Die Gruppe „${group.name}" hat ${count} Mitglied${count === 1 ? '' : 'er'}. Diese werden keiner Gruppe mehr zugewiesen.`

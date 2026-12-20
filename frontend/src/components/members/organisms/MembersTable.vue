@@ -27,7 +27,7 @@
           </template>
         </Column>
         <Column header="Gruppe">
-          <template #body="{ data }">{{ data.group?.name ?? '–' }}</template>
+          <template #body="{ data }">{{ groupNames(data.groups) || '–' }}</template>
         </Column>
         <Column field="birthday" header="Geburtstag" sortable>
           <template #body="{ data }">{{ formatDate(data.birthday) }}</template>
@@ -65,6 +65,7 @@
 </template>
 
 <script setup lang="ts">
+import { groupNames } from '@/utils/groupNames'
 import Card from 'primevue/card'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'

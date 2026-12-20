@@ -61,7 +61,13 @@ def build_people(service, user=None):
     if extra:
         for member in Member.objects.filter(pk__in=extra).only("pk", "name", "lastname"):
             members[member.pk] = member
-    groups = dict(Member.objects.filter(pk__in=members, group__isnull=False).values_list("pk", "group__name"))
+    groups = {}
+    for member_id, name in (
+        Member.groups.through.objects.filter(member_id__in=members)
+        .order_by("group__name")
+        .values_list("member_id", "group__name")
+    ):
+        groups[member_id] = f"{groups[member_id]}, {name}" if member_id in groups else name
     counted_as_staff = members_recorded_as_staff(service, list(members))
     waiting = sorted(
         (r for r in registrations.values() if r.state == Registration.State.WAITLISTED),

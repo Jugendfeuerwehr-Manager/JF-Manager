@@ -7,13 +7,13 @@ export interface AccountLinkMember {
   name: string
   birth_year: number | null
   departments: string[]
-  group: string | null
+  groups: string[]
 }
 
 export interface AccountLinkParent {
   id: number
   name: string
-  children: { first_name: string, group: string | null }[]
+  children: { first_name: string, groups: string[] }[]
 }
 
 export interface AccountLink {

@@ -106,7 +106,7 @@ export interface RegistrationRow {
   member_id: number
   name: string
   lastname: string
-  group_id: number | null
+  group_ids: number[]
   in_target: boolean
   state: DisplayState
   waitlist_position: number | null

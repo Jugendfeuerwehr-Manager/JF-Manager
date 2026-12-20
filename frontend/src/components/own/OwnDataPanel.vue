@@ -21,7 +21,7 @@
 
       <section v-if="data.group" class="card" aria-labelledby="own-group">
         <h2 id="own-group">Gruppe und Abteilung</h2>
-        <p>{{ [data.group.group, data.group.departments.join(', ')].filter(Boolean).join(' · ') || '–' }}</p>
+        <p>{{ [data.group.groups.join(', '), data.group.departments.join(', ')].filter(Boolean).join(' · ') || '–' }}</p>
       </section>
 
       <section class="card" aria-labelledby="own-evidence">

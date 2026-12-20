@@ -55,6 +55,11 @@ export const membersApi = {
     })
   },
 
+  /** Adds and removes groups in one step; a move sends both (issue #76). Returns the groups afterwards. */
+  changeGroups(id: number, change: { add?: number[], remove?: number[] }) {
+    return apiClient.post<Group[]>(`/members/${id}/groups/`, change)
+  },
+
   /** Health notes travel separately and need a fresh confirmation (Art. 9 DSGVO). */
   health(id: number) {
     return apiClient.get<{ health_notes: string }>(`/members/${id}/health/`)

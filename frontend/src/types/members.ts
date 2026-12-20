@@ -51,7 +51,8 @@ export interface Member {
   canSwimm: boolean
   gender: 'male' | 'female' | 'diverse' | ''
   status: Status | null
-  group: Group | null
+  /** A member can be in several groups where the department allows it (issue #76). */
+  groups: Group[]
   storage_location: number | null
   avatar: string | null
   avatar_url: string | null
@@ -106,7 +107,8 @@ export interface MemberCreate {
   canSwimm?: boolean
   gender?: 'male' | 'female' | 'diverse' | ''
   status?: number | null
-  group?: number | null
+  /** Replaces all groups; sent as a JSON list text in multipart so ``[]`` arrives too. */
+  groups?: number[]
   storage_location?: number | null
   avatar?: File | null
 }

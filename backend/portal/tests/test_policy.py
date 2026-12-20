@@ -76,12 +76,12 @@ class PersonViewTests(TestCase):
             name="Mia",
             lastname="Beispiel",
             birthday=born(12),
-            group=group,
             notes=MARKER,
             identityCardNumber="JF-1",
             street="Lindenweg 4",
         )
         cls.child.departments.add(cls.mitte)
+        cls.child.groups.add(group)
         cls.parent = Parent.objects.create(name="Eva", lastname="Beispiel", phone="0151", notes=MARKER)
         cls.other_parent = Parent.objects.create(
             name="Paul", lastname="Beispiel", phone="0170", notes=MARKER, share_contact_with_coparent=True
@@ -107,7 +107,7 @@ class PersonViewTests(TestCase):
         data = self.get(self.child).json()
         self.assertEqual(data["contact"]["street"], "Lindenweg 4")
         self.assertEqual(data["age"], 12)
-        self.assertEqual(data["group"], {"group": "Gruppe 2", "departments": ["Mitte"]})
+        self.assertEqual(data["group"], {"groups": ["Gruppe 2"], "departments": ["Mitte"]})
         self.assertEqual(data["qualifications"][0]["type"], "Jugendflamme 1")
         for hidden in ("membership", "identity", "swimming", "special_tasks", "equipment", "other_parents"):
             self.assertNotIn(hidden, data)

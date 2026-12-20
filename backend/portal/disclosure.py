@@ -45,9 +45,9 @@ def parent_contact(parent):
 
 def _group(member, policies, audience, department_ids):
     shown = [d for d in department_ids if policies.department_value(d, "group", audience) == "visible"]
-    group = member.group if member.group_id and member.group.department_id in [*shown, None] else None
+    groups = sorted(g.name for g in member.groups.all() if g.department_id in [*shown, None])
     return {
-        "group": group.name if group else None,
+        "groups": groups,
         "departments": sorted(d.name for d in member.departments.all() if d.pk in shown),
     }
 

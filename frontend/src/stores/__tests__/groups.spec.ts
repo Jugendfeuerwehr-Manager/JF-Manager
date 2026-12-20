@@ -2,7 +2,8 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 import type { AxiosResponse, InternalAxiosRequestConfig } from 'axios'
 import { useGroupsStore } from '../groups'
-import { groupsApi } from '@/api/members'
+import { groupsApi, membersApi } from '@/api/members'
+import type { Member } from '@/types/members'
 
 vi.mock('@/api/members')
 
@@ -45,6 +46,47 @@ describe('Groups Store', () => {
 
       expect(groupsApi.create).toHaveBeenCalledWith({ name: 'Beta' })
       expect(store.groups).toEqual([createdGroup])
+    })
+  })
+
+  describe('changeMemberGroups', () => {
+    const alpha = { id: 1, name: 'Alpha', department: 7 }
+    const beta = { id: 2, name: 'Beta', department: 7 }
+
+    function storeWithMember() {
+      const store = useGroupsStore()
+      store.groups = [alpha, beta]
+      store.members = [{ id: 5, name: 'Mia', lastname: 'Muster', groups: [alpha] } as unknown as Member]
+      return store
+    }
+
+    it('adds a group and takes the server answer', async () => {
+      vi.mocked(membersApi.changeGroups).mockResolvedValue(createMockAxiosResponse([alpha, beta]))
+      const store = storeWithMember()
+
+      await store.changeMemberGroups(5, { add: [2] })
+
+      expect(membersApi.changeGroups).toHaveBeenCalledWith(5, { add: [2] })
+      expect(store.members[0]!.groups.map((g) => g.id)).toEqual([1, 2])
+    })
+
+    it('moves with one request that adds and removes', async () => {
+      vi.mocked(membersApi.changeGroups).mockResolvedValue(createMockAxiosResponse([beta]))
+      const store = storeWithMember()
+
+      await store.moveMember(5, 1, 2)
+
+      expect(membersApi.changeGroups).toHaveBeenCalledWith(5, { add: [2], remove: [1] })
+      expect(store.members[0]!.groups).toEqual([beta])
+    })
+
+    it('rolls back the optimistic change when the server refuses', async () => {
+      vi.mocked(membersApi.changeGroups).mockRejectedValue(new Error('single_group_only'))
+      const store = storeWithMember()
+
+      await expect(store.changeMemberGroups(5, { add: [2] })).rejects.toThrow('single_group_only')
+
+      expect(store.members[0]!.groups).toEqual([alpha])
     })
   })
 })

@@ -350,12 +350,15 @@ def sync_slots(session, participation, items, *, force=False):
 # ---------------------------------------------------------------- registrations
 
 
-def registration_payload(member, registration, mode, result, *, notes, position, in_target=True):
+def registration_payload(member, registration, mode, result, *, notes, position, in_target=True, group_ids=None):
+    """``group_ids`` from a list caller's single query; one member alone looks its groups up."""
+    if group_ids is None:
+        group_ids = sorted(member.groups.values_list("pk", flat=True))
     body = {
         "member_id": member.pk,
         "name": member.name,
         "lastname": member.lastname,
-        "group_id": member.group_id,
+        "group_ids": group_ids,
         "in_target": in_target,
         "state": display_state(mode, registration),
         "waitlist_position": position,
@@ -416,6 +419,12 @@ def build_rows(session, participation, user):
     )
     positions = {r.member_id: i for i, r in enumerate(waiting, start=1)}
     notes = can_read_notes(user, session)
+    extra = list(extra)
+    group_ids = {}
+    for member_id, group_id in Member.groups.through.objects.filter(
+        member_id__in=[m.pk for m in members + extra]
+    ).values_list("member_id", "group_id"):
+        group_ids.setdefault(member_id, []).append(group_id)
     rows = []
     for member, in_target in [(m, True) for m in members] + [(m, False) for m in extra]:
         registration = registrations.get(member.pk)
@@ -428,6 +437,7 @@ def build_rows(session, participation, user):
                 notes=notes,
                 position=positions.get(member.pk),
                 in_target=in_target,
+                group_ids=sorted(group_ids.get(member.pk, [])),
             )
         )
     return rows, truncated

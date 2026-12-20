@@ -51,6 +51,8 @@ import type { Member, Group } from '@/types/members'
 interface Props {
   member: Member
   groups: Group[]
+  /** Group of the board column the card sits in; null in "Ohne Gruppe". */
+  currentGroupId: number | null
   isDragging?: boolean
 }
 
@@ -75,13 +77,14 @@ const moveMenuItems = computed<MenuItem[]>(() => {
     {
       label: 'Ohne Gruppe',
       icon: 'pi pi-ban',
+      disabled: props.currentGroupId === null,
       command: () => emit('move-to-group', null),
     },
     { separator: true },
     ...props.groups.map((g) => ({
       label: g.name,
       icon: 'pi pi-tag',
-      disabled: props.member.group?.id === g.id,
+      disabled: props.currentGroupId === g.id,
       command: () => emit('move-to-group', g.id),
     })),
   ]

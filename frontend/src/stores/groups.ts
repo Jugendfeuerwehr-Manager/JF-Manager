@@ -75,26 +75,37 @@ export const useGroupsStore = defineStore('groups', () => {
   async function deleteGroup(id: number): Promise<void> {
     await groupsApi.delete(id)
     groups.value = groups.value.filter((g) => g.id !== id)
-    // Clear group reference on any member that had this group
+    // Drop the deleted group from every member that had it
     members.value.forEach((m) => {
-      if (m.group?.id === id) m.group = null
+      m.groups = m.groups.filter((g) => g.id !== id)
     })
   }
 
-  async function assignMember(memberId: number, groupId: number | null): Promise<void> {
-    // Optimistic update
+  /** Adds and removes groups of one member; optimistic, rolled back when the server refuses. */
+  async function changeMemberGroups(memberId: number, change: { add?: number[], remove?: number[] }): Promise<void> {
     const member = members.value.find((m) => m.id === memberId)
-    const previousGroup = member?.group ?? null
+    const previous = member ? [...member.groups] : []
     if (member) {
-      member.group = groupId ? (groups.value.find((g) => g.id === groupId) ?? null) : null
+      const remove = new Set(change.remove ?? [])
+      const kept = member.groups.filter((g) => !remove.has(g.id))
+      const added = groups.value.filter((g) => change.add?.includes(g.id) && !kept.some((k) => k.id === g.id))
+      member.groups = [...kept, ...added]
     }
     try {
-      await membersApi.update(memberId, { group: groupId })
+      const response = await membersApi.changeGroups(memberId, change)
+      if (member) member.groups = response.data
     } catch (err) {
-      // Rollback on failure
-      if (member) member.group = previousGroup
+      if (member) member.groups = previous
       throw err
     }
+  }
+
+  /** Board move: leave ``fromGroupId`` (if any) and join ``toGroupId`` (if any) in one request. */
+  function moveMember(memberId: number, fromGroupId: number | null, toGroupId: number | null): Promise<void> {
+    return changeMemberGroups(memberId, {
+      add: toGroupId === null ? [] : [toGroupId],
+      remove: fromGroupId === null ? [] : [fromGroupId],
+    })
   }
 
   return {
@@ -108,6 +119,7 @@ export const useGroupsStore = defineStore('groups', () => {
     createGroup,
     updateGroup,
     deleteGroup,
-    assignMember,
+    changeMemberGroups,
+    moveMember,
   }
 })

@@ -614,8 +614,8 @@ class MemberListViewSet(ExportAuditMixin, viewsets.ModelViewSet):
 
         entries = (
             MemberListEntry.objects.filter(member_list=member_list)
-            .select_related("member", "member__status", "member__group")
-            .prefetch_related("member__parent_set", "member__departments")
+            .select_related("member", "member__status")
+            .prefetch_related("member__parent_set", "member__departments", "member__groups")
             .order_by("member__lastname", "member__name")
         )
 
@@ -682,7 +682,7 @@ class MemberListViewSet(ExportAuditMixin, viewsets.ModelViewSet):
                 elif col_key == "status":
                     value = member.status.name if member.status else ""
                 elif col_key == "group":
-                    value = member.group.name if member.group else ""
+                    value = ", ".join(group.name for group in member.groups.all())
                 elif col_key == "identityCardNumber":
                     value = member.identityCardNumber
                 elif col_key == "canSwimm":
