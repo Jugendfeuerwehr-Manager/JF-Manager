@@ -71,7 +71,7 @@ Since issue #76 a member can belong to several member groups, if the department 
 - Migrations `members.0044`–`0046` add the field, copy every existing assignment and drop the foreign key. The reverse migration keeps the group with the smallest id per member.
 - `members.GroupPolicy` stores whether a department allows several groups per member (`allow_multiple_groups`). One row per department, plus one organisation row with `department=NULL`.
 - Lookup order: department row → organisation row → `False`. Central groups (`department=NULL`) follow the organisation row. Without any row the old behaviour applies: one group per department.
-- For now the policy is edited in the Django admin only. The admin refuses to switch a row to "one group" while members of the affected departments still have several groups.
+- The policy is edited under Settings → Members → Groups (`GroupPolicyCard.vue`, store `groupPolicies`), service `members/services/group_policies.py: set_policy`. Switching a row to "one group" is refused while members of the affected scope still have several groups; the organisation row covers central groups and every department without a row. The Django admin applies the same check.
 
 ### Service
 
@@ -95,7 +95,11 @@ Write paths lock the member row (`select_for_update`) and run in one transaction
 - `GET /api/v1/members/statistics/` counts memberships per group; a member in two groups counts in both.
 - Training sessions target every member in at least one of their groups (`participation/targeting.py`); eligibility rules on groups check the intersection with all groups of the member.
 
-Error codes: `single_group_only`, `foreign_department`.
+- `GET /api/v1/group-policies/` returns `organization` and the departments in the caller's scope, each with `value` (department: `null` = like the organisation), `effective`, `editable`, `version` and `members_in_several_groups`.
+- `PUT /api/v1/group-policies/org/` and `PUT /api/v1/group-policies/{department_id}/` take `{"allow_multiple_groups": true|false|null, "version": n}` and answer 204. `null` removes the department row; the organisation needs a value.
+- `GET /api/v1/groups/` reports `allows_multiple` per group, so board and form need no extra request.
+
+Error codes: `single_group_only`, `foreign_department`; for the policy 409 `stale` and 409 `multiple_groups_in_use` (`count`, `members` with `id`, `full_name`, `groups`, and `hidden_count`).
 
 ## Excel Export Changes
 

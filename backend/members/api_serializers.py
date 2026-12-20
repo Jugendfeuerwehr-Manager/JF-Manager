@@ -9,7 +9,7 @@ from jf_manager_backend.private_media import private_media_url
 from membership.models import MembershipEvent
 
 from .field_access import MemberFieldAccessMixin
-from .models import Attachment, Event, EventType, Group, Member, Parent, Status
+from .models import Attachment, Event, EventType, Group, GroupPolicy, Member, Parent, Status
 
 User = get_user_model()
 
@@ -21,9 +21,20 @@ class StatusSerializer(serializers.ModelSerializer):
 
 
 class GroupSerializer(serializers.ModelSerializer):
+    # Whether a member may be in this group and further groups of its department (GroupPolicy).
+    allows_multiple = serializers.SerializerMethodField()
+
     class Meta:
         model = Group
-        fields = ["id", "name", "department"]
+        fields = ["id", "name", "department", "allows_multiple"]
+
+    def get_allows_multiple(self, obj) -> bool:
+        # One query per response: nested serializers share the root's context.
+        policies = self.context.get("_group_policies")
+        if policies is None:
+            policies = dict(GroupPolicy.objects.values_list("department_id", "allow_multiple_groups"))
+            self.context["_group_policies"] = policies
+        return policies.get(obj.department_id, policies.get(None, False))
 
 
 class ParentSerializer(serializers.ModelSerializer):

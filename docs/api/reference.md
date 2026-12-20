@@ -94,6 +94,10 @@ POST   /api/v1/groups/
 PATCH  /api/v1/groups/{id}/
 DELETE /api/v1/groups/{id}/
 
+GET    /api/v1/group-policies/
+PUT    /api/v1/group-policies/org/                {"allow_multiple_groups": bool, "version": n}
+PUT    /api/v1/group-policies/{department_id}/    {"allow_multiple_groups": bool|null, "version": n}
+
 GET    /api/v1/parents/
 POST   /api/v1/parents/
 PATCH  /api/v1/parents/{id}/

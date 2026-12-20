@@ -8,7 +8,7 @@ Die Einstellungsnavigation zeigt nur Kategorien, für die du Rechte hast. Änder
 | Allgemein | Anwendungsname, Organisationsbezeichnung, Logo, Farbe | Logo ist öffentlich; keine privaten Dokumente hochladen |
 | Bezeichnungen | Modulnamen für Mitglieder, Dienstbuch und Ausbildungsplanung | Ändert Navigationstexte, keine Daten oder Rechte |
 | Anmeldeseite | Überschrift, Einleitung, Kopf-/Fußzeile und Formularhinweis | Öffentlich sichtbarer reiner Text; leere Felder ausblenden |
-| Mitglieder | Mitgliedstatus (Stufen und ihre Kategorie für die Jahresmeldung), Zusatzfelder, Eintragstypen | Kategorie einer Stufe bestimmt die Jahresmeldung; benutzte Zusatzfelder lassen sich nur deaktivieren |
+| Mitglieder | Gruppen (eine oder mehrere pro Mitglied), Mitgliedstatus (Stufen und ihre Kategorie für die Jahresmeldung), Zusatzfelder, Eintragstypen | Kategorie einer Stufe bestimmt die Jahresmeldung; benutzte Zusatzfelder lassen sich nur deaktivieren; „Nur eine Gruppe“ lässt sich erst speichern, wenn niemand mehr in mehreren Gruppen ist |
 | Dienste | Standardzeiten und Dienstkonfiguration | Neue Termine prüfen; Beginn muss vor Ende liegen |
 | Übungsstandards | Standardbeginn/-ende und Bausteindauer | Gilt für neue Übungen/Bausteine; Dauer 1–480 Minuten |
 | Bestellungen | Bestellkonfiguration und Fachverwaltungen | Zulässige Statusübergänge und Benachrichtigungen gemeinsam prüfen |
@@ -23,6 +23,17 @@ Die Einstellungsnavigation zeigt nur Kategorien, für die du Rechte hast. Änder
 ## Fachstammdaten
 
 Der Einrichtungsassistent verlinkt Gruppen, Anwesenheitsstatus, Ereignisarten, Qualifikations- und Aufgabentypen, Übungsvorlagen, Inventar und Bestellartikel/-abläufe. Diese Bereiche benötigen die jeweilige Fachrolle. Prüfe vor Änderungen, ob vorhandene Daten oder zugewiesene Rollen betroffen sind.
+
+### Gruppen: eine oder mehrere pro Mitglied
+
+Unter **Mitglieder → Gruppen** legst du fest, ob ein Mitglied mehreren Gruppen angehören darf, etwa „Dienstbetrieb“ und „Leistungsspange“.
+
+- **Standard der Organisation:** gilt für jede Abteilung ohne eigene Einstellung und für zentrale Gruppen. Ohne Einstellung gilt „nur eine Gruppe“, wie vor dieser Funktion.
+- **Pro Abteilung:** „Wie Organisation“, „Nur eine Gruppe“ oder „Mehrere Gruppen erlaubt“. Das Abzeichen rechts zeigt, was gerade gilt.
+- **Zurückstellen auf „Nur eine Gruppe“** gelingt erst, wenn kein Mitglied der betroffenen Abteilungen mehr in mehreren Gruppen ist. Beim Speichern nennt ein Hinweis die betroffenen Mitglieder mit ihren Gruppen; ordne sie in der Gruppenübersicht einer Gruppe zu und speichere dann erneut. Es wird nichts automatisch entfernt. Wer die Mitglieder einer Abteilung nicht sehen darf, sieht nur ihre Anzahl.
+- **Wer darf das?** Eine Abteilung ändert, wer dort „Gruppen bearbeiten“ hat (etwa Jugendwart oder Abteilungsjugendwart). Den Standard der Organisation ändert nur die organisationsweite Verwaltung mit demselben Recht. Andere sehen die Einstellung nur lesend.
+
+Ausbildungsdienste erreichen jedes Mitglied, das in mindestens einer gewählten Gruppe ist, und laden es trotzdem nur einmal ein.
 
 ### Eintragstypen für Eltern
 

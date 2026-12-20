@@ -19,6 +19,8 @@ export interface Group {
   id: number
   name: string
   department?: number | null
+  /** Read-only: a member may be in this group and further groups of its department (issue #76). */
+  allows_multiple?: boolean
 }
 
 export interface Member {

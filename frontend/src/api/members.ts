@@ -13,6 +13,7 @@ import type {
 } from '@/types/api'
 import type { EventCreate, EventListParams } from '@/types/events'
 import type { LeavePayload } from '@/types/membership'
+import type { GroupPolicyOverview, GroupPolicyTarget, GroupPolicyWrite } from '@/types/groupPolicies'
 import type { MemberDeletionStrategy, MemberDeletionConflict } from '@/types/inventory'
 
 // Re-export commonly used types so other modules can import them from this file
@@ -187,6 +188,17 @@ export const groupsApi = {
   delete(id: number) {
     return apiClient.delete(`/groups/${id}/`)
   }
+}
+
+/** Whether members may be in several groups, per department (issue #76). */
+export const groupPoliciesApi = {
+  list() {
+    return apiClient.get<GroupPolicyOverview>('/group-policies/')
+  },
+
+  update(target: GroupPolicyTarget, data: GroupPolicyWrite) {
+    return apiClient.put<void>(`/group-policies/${target}/`, data)
+  },
 }
 
 export const eventsApi = {
