@@ -74,7 +74,7 @@ describe('Groups Store', () => {
       vi.mocked(membersApi.changeGroups).mockResolvedValue(createMockAxiosResponse([beta]))
       const store = storeWithMember()
 
-      await store.moveMember(5, 1, 2)
+      await store.changeMemberGroups(5, { add: [2], remove: [1] })
 
       expect(membersApi.changeGroups).toHaveBeenCalledWith(5, { add: [2], remove: [1] })
       expect(store.members[0]!.groups).toEqual([beta])

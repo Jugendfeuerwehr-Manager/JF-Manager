@@ -8,7 +8,7 @@ Für geplante Dienste legst du fest, wer sich anmelden darf, wie viele Plätze e
 
 | Einstellung | Bedeutung |
 | --- | --- |
-| **Abmeldung** | Alle aus der Zielgruppe sind erwartet und melden sich bei Bedarf ab. Positionen gibt es in diesem Modus nicht. |
+| **Abmeldung** | Alle aus der Zielgruppe sind erwartet und melden sich bei Bedarf ab. Positionen gibt es in diesem Modus nicht. Zur Zielgruppe gehört, wer in mindestens einer Gruppe der Übung ist – jede Person einmal, auch bei mehreren Gruppen. |
 | **Anmeldung** | Nur wer sich anmeldet, nimmt teil. Plätze werden in der Reihenfolge der Anmeldung vergeben. |
 | **Zuteilung** | Personen bewerben sich, du verteilst die Plätze auf einem Board und veröffentlichst das Ergebnis. |
 | **Fristen** | Anmelde- und Abmeldeschluss. Danach sind Änderungen nur noch durch die Leitung möglich. |

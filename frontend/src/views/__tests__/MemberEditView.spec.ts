@@ -6,8 +6,9 @@ import MemberEditView from '../MemberEditView.vue'
 const { auth, members, departments, memberFields, push } = vi.hoisted(() => ({
   auth: { isOrgWide: false },
   members: {
-    loading: false, statuses: [{ id: 1, name: 'Aktiv', color: '#16a34a' }, { id: 2, name: 'Probezeit', color: '#0284c7' }], groups: [],
-    statusOptions: [{ label: 'Aktiv', value: 1 }, { label: 'Probezeit', value: 2 }], groupOptions: [],
+    loading: false, statuses: [{ id: 1, name: 'Aktiv', color: '#16a34a' }, { id: 2, name: 'Probezeit', color: '#0284c7' }],
+    groups: [] as { id: number, name: string, department: number | null, allows_multiple: boolean }[],
+    statusOptions: [{ label: 'Aktiv', value: 1 }, { label: 'Probezeit', value: 2 }],
     fetchStatuses: vi.fn(), fetchGroups: vi.fn(), fetchMemberById: vi.fn(), updateMember: vi.fn(), createMember: vi.fn(),
   },
   departments: { loading: false, departments: [{ id: 1, name: 'Musterstadt-Nord', code: 'NORD' }], fetchDepartments: vi.fn() },
@@ -47,7 +48,7 @@ describe('MemberEditView', () => {
     auth.isOrgWide = false
     members.fetchMemberById.mockResolvedValue(member)
     members.updateMember.mockResolvedValue(member)
-    members.groupOptions = []
+    members.groups = []
     memberFields.applicableTo.mockReturnValue([])
   })
 
@@ -61,8 +62,8 @@ describe('MemberEditView', () => {
     wrapper.unmount()
   })
 
-  it('keeps groups the select does not show when saving', async () => {
-    members.groupOptions = [{ label: 'Gruppe 1', value: 3 }] as never[]
+  it('keeps groups the field does not offer when saving', async () => {
+    members.groups = [{ id: 3, name: 'Gruppe 1', department: 1, allows_multiple: false }]
     members.fetchMemberById.mockResolvedValue({
       ...member,
       groups: [{ id: 3, name: 'Gruppe 1', department: 1 }, { id: 9, name: 'Leistungsspange', department: 1 }],
@@ -73,6 +74,29 @@ describe('MemberEditView', () => {
     await flushPromises()
     const body = members.updateMember.mock.calls[0]![1] as FormData
     expect(JSON.parse(body.get('groups') as string).sort()).toEqual([3, 9])
+    expect(wrapper.get('label[for="group"]').text()).toBe('Gruppe')
+    wrapper.unmount()
+  })
+
+  it('offers several groups where the department allows it and only groups of its departments', async () => {
+    members.groups = [
+      { id: 3, name: 'Dienstbetrieb', department: 1, allows_multiple: true },
+      { id: 4, name: 'Leistungsspange', department: 1, allows_multiple: true },
+      { id: 8, name: 'Gruppe Süd', department: 2, allows_multiple: false },
+    ]
+    members.fetchMemberById.mockResolvedValue({
+      ...member,
+      groups: [{ id: 3, name: 'Dienstbetrieb', department: 1 }, { id: 4, name: 'Leistungsspange', department: 1 }],
+    })
+    const wrapper = render()
+    await flushPromises()
+    expect(wrapper.get('label[for="group"]').text()).toBe('Gruppen')
+    expect(wrapper.text()).toContain('Mehrere Gruppen möglich')
+    expect(wrapper.text()).not.toContain('Gruppe Süd')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    const body = members.updateMember.mock.calls[0]![1] as FormData
+    expect(JSON.parse(body.get('groups') as string).sort()).toEqual([3, 4])
     wrapper.unmount()
   })
 

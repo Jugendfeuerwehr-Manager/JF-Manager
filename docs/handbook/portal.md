@@ -29,7 +29,7 @@ Nach dem Anmelde- oder Abmeldeschluss sind Änderungen nur noch über die Leitun
 
 ### Daten prüfen und Änderungen beantragen
 
-Unter **Daten** siehst du die freigegebenen Stammdaten. Stimmt etwas nicht, beantragst du die Änderung direkt dort. Die Leitung prüft den Antrag und übernimmt ihn oder lehnt ihn mit Begründung ab; du siehst den Stand am jeweiligen Feld.
+Unter **Daten** siehst du die freigegebenen Stammdaten, darunter alle Gruppen aus freigegebenen Abteilungen. Stimmt etwas nicht, beantragst du die Änderung direkt dort. Die Leitung prüft den Antrag und übernimmt ihn oder lehnt ihn mit Begründung ab; du siehst den Stand am jeweiligen Feld.
 
 ### Rückmeldungen lesen
 

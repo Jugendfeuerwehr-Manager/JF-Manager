@@ -6,7 +6,7 @@
 
 1. Öffne **Mitglieder** und lege einen neuen Eintrag an.
 2. Trage die verfügbaren Stammdaten und Kontaktinformationen ein.
-3. Ordne das Mitglied der passenden Gruppe und Abteilung zu.
+3. Ordne das Mitglied der passenden Abteilung und Gruppe zu. Wo die Abteilung mehrere Gruppen erlaubt, wählst du im Feld **Gruppen** auch mehrere aus, etwa „Dienstbetrieb“ und „Leistungsspange“.
 4. Ergänze Eltern beziehungsweise Erziehungsberechtigte und speichere den Datensatz.
 5. Öffne anschließend das Mitgliederprofil und prüfe die Angaben.
 
@@ -66,6 +66,20 @@ In der Mitgliederübersicht helfen Suche und Filter beim Finden von Personen. Mi
 ### Gruppen organisieren
 
 Unter **Gruppen** legst du organisatorische Gruppen an und ordnest Mitglieder zu, zum Beispiel nach Ausbildungsgruppe. Gruppen können auch bei der Auswahl von Empfängern oder Teilnehmern helfen.
+
+Jede Gruppe ist eine Spalte. **Ohne Gruppe** zeigt alle, die in keiner der angezeigten Gruppen sind. Oben steht, was in der Abteilung gilt: **Eine Gruppe pro Mitglied** oder **Mehrere Gruppen pro Mitglied erlaubt**. Das stellt die Verwaltung unter [Einstellungen → Mitglieder → Gruppen](../administrators/settings.md#gruppen-eine-oder-mehrere-pro-mitglied) ein.
+
+| Was du tust | Eine Gruppe pro Mitglied | Mehrere Gruppen erlaubt |
+| --- | --- | --- |
+| Karte in eine andere Spalte ziehen | verschiebt | fügt hinzu; das Mitglied bleibt in der bisherigen Gruppe |
+| **Shift** gedrückt halten und ziehen | verschiebt | verschiebt |
+| **✕** auf der Karte | entfernt aus dieser Gruppe | entfernt nur aus dieser Gruppe |
+| Karte nach **Ohne Gruppe** ziehen | entfernt aus der Gruppe | entfernt aus der Gruppe, aus der du ziehst |
+| Menü **⋮** der Karte | Gruppe wechseln (eine Auswahl, auch „Ohne Gruppe“) | Häkchen je Gruppe setzen oder entfernen |
+
+Ist ein Mitglied in weiteren Gruppen, zeigt die Karte „auch …“ beziehungsweise „+2 Gruppen“; die vollständige Liste erscheint, wenn du mit der Maus darauf zeigst. Das Menü ist auch per Tastatur (Tab, Enter) und auf dem Telefon bedienbar, wo Ziehen unpraktisch ist. Jede Änderung wird sofort gespeichert und bestätigt. Lehnt der Server sie ab, etwa weil die Abteilung nur eine Gruppe erlaubt, bleibt das Board unverändert und eine Meldung nennt den Grund. Ohne das Recht, Mitglieder zu bearbeiten, ist die Übersicht nur lesbar.
+
+Beispiel: Mia ist im „Dienstbetrieb“ und bereitet sich zusätzlich auf die Leistungsspange vor. Ziehe ihre Karte in „Leistungsspange“; sie steht danach in beiden Spalten und wird zu Übungen beider Gruppen eingeladen, aber nie doppelt.
 
 **Mitgliedergruppen** und **Berechtigungsgruppen** erfüllen unterschiedliche Aufgaben: Mitgliedergruppen organisieren Jugendliche; Rollen und Einzelrechte unter **Benutzer & Rechte** bestimmen Zugriffsrechte für angemeldete Benutzer.
 

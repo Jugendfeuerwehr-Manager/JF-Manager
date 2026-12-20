@@ -203,10 +203,23 @@
               </div>
 
               <div class="field">
-                <label for="group">Gruppe</label>
-                <Select
+                <label for="group">{{ severalGroups ? 'Gruppen' : 'Gruppe' }}</label>
+                <MultiSelect
+                  v-if="severalGroups"
                   input-id="group"
-                  v-model="formData.group"
+                  v-model="formData.groups"
+                  :options="groupOptions"
+                  option-label="label"
+                  option-value="value"
+                  placeholder="Keine Gruppe"
+                  display="chip"
+                  :show-toggle-all="false"
+                  :loading="membersStore.loading"
+                />
+                <Select
+                  v-else
+                  input-id="group"
+                  v-model="singleGroup"
                   :options="groupOptions"
                   option-label="label"
                   option-value="value"
@@ -214,6 +227,7 @@
                   show-clear
                   :loading="membersStore.loading"
                 />
+                <p v-if="severalGroups" class="hint">Mehrere Gruppen möglich, z. B. „Dienstbetrieb“ und „Leistungsspange“.</p>
               </div>
 
               <div class="field">
@@ -573,7 +587,8 @@ const formData = reactive({
   identityCardNumber: '',
   canSwimm: false,
   status: null as number | null,
-  group: null as number | null,
+  /** Groups the field offers (central and the member's departments); see keptGroupIds. */
+  groups: [] as number[],
   storage_location: null as number | null,
   avatar_url: null as string | null,
   departments: [] as number[],
@@ -603,7 +618,21 @@ const toOptions = <T extends string>(labels: Record<T, string>) =>
 const joinKindOptions = toOptions(JOIN_KIND_LABELS)
 const exitKindOptions = toOptions(EXIT_KIND_LABELS)
 const exitReasonOptions = toOptions(EXIT_REASON_LABELS)
-const groupOptions = computed(() => membersStore.groupOptions)
+/** Groups of the member's departments and central ones (issue #76). */
+const selectableGroups = computed(() =>
+  membersStore.groups.filter((g) => g.department == null || formData.departments.includes(g.department)),
+)
+const selectableIds = computed(() => new Set(selectableGroups.value.map((g) => g.id)))
+const groupOptions = computed(() => selectableGroups.value.map((g) => ({ label: g.name, value: g.id })))
+/** Several groups where any offered group allows it; the server still checks each department. */
+const severalGroups = computed(() => selectableGroups.value.some((g) => g.allows_multiple))
+const singleGroup = computed<number | null>({
+  get: () => formData.groups.find((id) => selectableIds.value.has(id)) ?? null,
+  set: (id) => {
+    formData.groups = [...formData.groups.filter((other) => !selectableIds.value.has(other)), ...(id === null ? [] : [id])]
+  },
+})
+/** Groups the user cannot see in the field (not loaded for them); sent back unchanged. */
 const keptGroupIds = ref<number[]>([])
 const departmentOptions = computed(() =>
   departmentsStore.departments.map((d) => ({ label: `${d.name} (${d.code})`, value: d.id })),
@@ -719,7 +748,7 @@ onMounted(async () => {
         identityCardNumber: member.identityCardNumber,
         canSwimm: member.canSwimm,
         status: member.status?.id || null,
-        group: member.groups.find((g) => membersStore.groups.some((option) => option.id === g.id))?.id ?? null,
+        groups: member.groups.filter((g) => membersStore.groups.some((option) => option.id === g.id)).map((g) => g.id),
         storage_location: member.storage_location,
         avatar_url: member.avatar_url,
         departments: memberDepartmentIds(member),
@@ -730,9 +759,8 @@ onMounted(async () => {
       })
       memberParents.value = member.parents ?? []
 
-      // The field shows one group; the others (another department, or a second group where several
-      // are allowed) are sent back unchanged so saving the form never drops them (issue #76).
-      keptGroupIds.value = member.groups.map((g) => g.id).filter((id) => id !== formData.group)
+      // Groups the user does not see are sent back unchanged so saving never drops them (issue #76).
+      keptGroupIds.value = member.groups.map((g) => g.id).filter((id) => !formData.groups.includes(id))
 
       birthdayText.value = formatDateGerman(formData.birthday)
       joinedText.value = formatDateGerman(formData.joined)
@@ -980,7 +1008,7 @@ async function handleSubmit() {
     
     if (formData.status !== null) formDataToSend.append('status', String(formData.status))
     // JSON text: the only way to send "no group" in multipart.
-    const groupIds = formData.group === null ? keptGroupIds.value : [...keptGroupIds.value, formData.group]
+    const groupIds = [...keptGroupIds.value, ...formData.groups.filter((id) => selectableIds.value.has(id))]
     formDataToSend.append('groups', JSON.stringify(groupIds))
     if (formData.storage_location !== null) formDataToSend.append('storage_location', String(formData.storage_location))
 

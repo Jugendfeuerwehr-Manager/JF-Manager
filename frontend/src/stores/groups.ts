@@ -100,14 +100,6 @@ export const useGroupsStore = defineStore('groups', () => {
     }
   }
 
-  /** Board move: leave ``fromGroupId`` (if any) and join ``toGroupId`` (if any) in one request. */
-  function moveMember(memberId: number, fromGroupId: number | null, toGroupId: number | null): Promise<void> {
-    return changeMemberGroups(memberId, {
-      add: toGroupId === null ? [] : [toGroupId],
-      remove: fromGroupId === null ? [] : [fromGroupId],
-    })
-  }
-
   return {
     groups,
     members,
@@ -120,6 +112,5 @@ export const useGroupsStore = defineStore('groups', () => {
     updateGroup,
     deleteGroup,
     changeMemberGroups,
-    moveMember,
   }
 })

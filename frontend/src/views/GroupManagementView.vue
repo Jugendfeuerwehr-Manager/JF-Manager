@@ -6,6 +6,17 @@
       </template>
     </OverviewHeader>
 
+    <div v-if="rules.length" class="board-rules">
+      <StatusBadge
+        v-for="rule in rules"
+        :key="rule.key"
+        :label="rule.label"
+        :severity="rule.multiple ? 'info' : 'neutral'"
+        :icon="rule.multiple ? 'pi pi-clone' : 'pi pi-stop'"
+      />
+      <RouterLink v-if="canChangePolicy" to="/settings/member" class="board-rules__link">Einstellung ändern</RouterLink>
+    </div>
+
     <div class="board-toolbar">
       <IconField class="board-search">
         <InputIcon class="pi pi-search" />
@@ -17,7 +28,7 @@
           @input="onSearchInput"
         />
       </IconField>
-      <p class="board-hint">Mitglieder per Ziehen oder über „Gruppe wechseln“ zuordnen.</p>
+      <p v-if="canEdit" class="board-hint">{{ hint }}</p>
     </div>
 
     <StateView v-if="loadState === 'loading'" kind="loading" title="Gruppen werden geladen …" />
@@ -41,7 +52,7 @@
         class="group-column unassigned-column"
         :class="{ 'drop-target': dragOverId === UNASSIGNED_KEY }"
         @dragover.prevent="dragOverId = UNASSIGNED_KEY"
-        @drop.prevent="onDrop(null)"
+        @drop.prevent="onDrop(null, $event)"
       >
         <div class="column-header">
           <div class="column-title-row">
@@ -61,10 +72,13 @@
               :member="member"
               :groups="store.groups"
               :current-group-id="null"
+              :department-names="departmentNames"
+              :can-edit="canEdit"
               :is-dragging="draggingMemberId === member.id"
               @dragstart="onDragStart(member, null)"
               @dragend="onDragEnd"
-              @move-to-group="moveMember(member, null, $event)"
+              @toggle="toggleGroup(member, $event)"
+              @clear="clearDepartment(member, $event)"
             />
           </TransitionGroup>
           <div
@@ -89,7 +103,7 @@
         class="group-column"
         :class="{ 'drop-target': dragOverId === String(group.id) }"
         @dragover.prevent="dragOverId = String(group.id)"
-        @drop.prevent="onDrop(group.id)"
+        @drop.prevent="onDrop(group.id, $event)"
       >
         <div class="column-header">
           <div class="column-title-row">
@@ -172,10 +186,14 @@
               :member="member"
               :groups="store.groups"
               :current-group-id="group.id"
+              :department-names="departmentNames"
+              :can-edit="canEdit"
               :is-dragging="draggingMemberId === member.id"
               @dragstart="onDragStart(member, group.id)"
               @dragend="onDragEnd"
-              @move-to-group="moveMember(member, group.id, $event)"
+              @toggle="toggleGroup(member, $event)"
+              @remove="apply(member, resolveRemove(member, group))"
+              @clear="clearDepartment(member, $event)"
             />
           </TransitionGroup>
           <div
@@ -248,20 +266,37 @@ import IconField from 'primevue/iconfield'
 import InputIcon from 'primevue/inputicon'
 import InputText from 'primevue/inputtext'
 import StateView, { stateForError, type StateKind } from '@/components/common/StateView.vue'
+import StatusBadge from '@/components/common/StatusBadge.vue'
 import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 import MemberGroupCard from '@/components/members/atoms/MemberGroupCard.vue'
 import { useQueryTableState } from '@/composables/useQueryTableState'
+import { useAuthStore } from '@/stores/auth'
+import { useDepartmentsStore } from '@/stores/departments'
 import { useGroupsStore } from '@/stores/groups'
 import type { Group, Member } from '@/types/members'
 import { classifyApiError, getApiErrorMessage } from '@/utils/apiError'
+import {
+  isRefusal,
+  resolveClear,
+  resolveDrop,
+  resolveRemove,
+  resolveToggle,
+  type GroupGesture,
+} from '@/utils/groupMembership'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 const UNASSIGNED_KEY = '__unassigned__'
 
 // ─── Store / services ─────────────────────────────────────────────────────────
 const store = useGroupsStore()
+const auth = useAuthStore()
+const departmentsStore = useDepartmentsStore()
 const confirm = useConfirm()
 const toast = useToast()
+
+// The server decides; this only hides gestures that would be refused anyway.
+const canEdit = computed(() => auth.hasPerm('members.change_member'))
+const canChangePolicy = computed(() => auth.hasPerm('members.change_group'))
 
 // ─── Search ───────────────────────────────────────────────────────────────────
 const { getString, syncToUrl } = useQueryTableState()
@@ -290,8 +325,40 @@ const totalMemberCount = computed(() => store.members.length)
 const subtitle = computed(() => {
   if (loadState.value === 'loading') return 'Gruppen werden geladen …'
   const groups = store.groups.length
-  return `${memberCountLabel(totalMemberCount.value)} · ${groups === 1 ? '1 Gruppe' : `${groups} Gruppen`}`
+  const base = `${memberCountLabel(totalMemberCount.value)} · ${groups === 1 ? '1 Gruppe' : `${groups} Gruppen`}`
+  return multiCount.value ? `${base} · ${multiCount.value} in mehreren Gruppen` : base
 })
+
+const departmentNames = computed<Record<number, string>>(() =>
+  Object.fromEntries(departmentsStore.departments.map((department) => [department.id, department.name])),
+)
+
+/** Rule per department on the board: several groups allowed or one (GroupPolicy). */
+const rules = computed(() => {
+  const byDepartment = new Map<number | null, boolean>()
+  store.groups.forEach((group) => {
+    const key = group.department ?? null
+    byDepartment.set(key, (byDepartment.get(key) ?? false) || !!group.allows_multiple)
+  })
+  const several = byDepartment.size > 1
+  return [...byDepartment.entries()].map(([department, multiple]) => {
+    const text = multiple ? 'mehrere Gruppen pro Mitglied' : 'eine Gruppe pro Mitglied'
+    const name = department === null ? 'Zentrale Gruppen' : (departmentNames.value[department] ?? 'Abteilung')
+    const label = several ? `${name}: ${text}` : (multiple ? 'Mehrere Gruppen pro Mitglied erlaubt' : 'Eine Gruppe pro Mitglied')
+    return { key: String(department), label, multiple }
+  })
+})
+
+const hint = computed(() => {
+  const modes = new Set(rules.value.map((rule) => rule.multiple))
+  if (modes.size > 1) return 'Ziehen fügt hinzu, wo mehrere Gruppen erlaubt sind, sonst verschiebt es. Shift + Ziehen verschiebt immer.'
+  if (modes.has(true)) return 'Ziehen fügt hinzu, Shift + Ziehen verschiebt, ✕ entfernt aus dieser Gruppe.'
+  return 'Mitglieder per Ziehen oder über das Menü der Karte zuordnen.'
+})
+
+const multiCount = computed(() =>
+  store.members.filter((member) => member.groups.filter((g) => store.groups.some((group) => group.id === g.id)).length > 1).length,
+)
 
 // "Ohne Gruppe": in none of the groups shown on this board (others may belong to another department).
 const inBoard = (member: Member) => member.groups.some((g) => store.groups.some((group) => group.id === g.id))
@@ -318,44 +385,50 @@ function onDragEnd() {
   dragOverId.value = null
 }
 
-async function onDrop(targetGroupId: number | null) {
+const groupById = (id: number | null) => (id === null ? null : (store.groups.find((g) => g.id === id) ?? null))
+
+async function onDrop(targetGroupId: number | null, event?: DragEvent) {
   dragOverId.value = null
-
   if (draggingMemberId.value === null) return
-
   const member = store.members.find((m) => m.id === draggingMemberId.value)
-  if (!member) return
-
-  const fromGroupId = draggingFromGroupId.value
-  if (fromGroupId === targetGroupId) return
-
   draggingMemberId.value = null
-  await moveMember(member, fromGroupId, targetGroupId)
+  if (!member) return
+  const gesture = resolveDrop({
+    member,
+    from: groupById(draggingFromGroupId.value),
+    to: groupById(targetGroupId),
+    shift: !!event?.shiftKey,
+  })
+  await apply(member, gesture)
 }
 
-// ─── Move member (shared by DnD and menu) ────────────────────────────────────
-async function moveMember(member: Member, fromGroupId: number | null, targetGroupId: number | null) {
-  const targetName =
-    targetGroupId === null
-      ? 'Ohne Gruppe'
-      : (store.groups.find((g) => g.id === targetGroupId)?.name ?? 'Gruppe')
-
+// ─── Change groups (drag, menu, ✕) ──────────────────────────────────────────
+async function apply(member: Member, gesture: GroupGesture) {
+  if (gesture === null) return
+  if (isRefusal(gesture)) {
+    toast.add({ severity: 'warn', summary: 'Nicht möglich', detail: gesture.refused, life: 4000 })
+    return
+  }
   try {
-    await store.moveMember(member.id, fromGroupId, targetGroupId)
-    toast.add({
-      severity: 'success',
-      summary: 'Verschoben',
-      detail: `${member.full_name} → ${targetName}`,
-      life: 2500,
-    })
+    await store.changeMemberGroups(member.id, { add: gesture.add, remove: gesture.remove })
+    toast.add({ severity: 'success', summary: 'Gespeichert', detail: gesture.message, life: 2500 })
   } catch (error) {
     toast.add({
       severity: 'error',
-      summary: 'Nicht verschoben',
-      detail: getApiErrorMessage(error, `${member.full_name} bleibt in der bisherigen Gruppe.`),
-      life: 4000,
+      summary: 'Nicht gespeichert',
+      detail: getApiErrorMessage(error, `Die Gruppen von ${member.full_name} bleiben unverändert.`),
+      life: 5000,
     })
   }
+}
+
+function toggleGroup(member: Member, groupId: number) {
+  const group = groupById(groupId)
+  if (group) void apply(member, resolveToggle(member, group))
+}
+
+function clearDepartment(member: Member, departmentId: number | null) {
+  void apply(member, resolveClear(member, departmentId))
 }
 
 // ─── Create group ─────────────────────────────────────────────────────────────
@@ -461,7 +534,10 @@ async function load() {
   }
 }
 
-onMounted(load)
+onMounted(() => {
+  void load()
+  if (!departmentsStore.departments.length) void departmentsStore.fetchDepartments()
+})
 </script>
 
 <style scoped>
@@ -478,6 +554,17 @@ onMounted(load)
   flex-wrap: wrap;
   align-items: center;
   gap: var(--jf-space-1) var(--jf-space-2);
+}
+
+.board-rules {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--jf-space-1) var(--jf-space-2);
+}
+
+.board-rules__link {
+  font-size: var(--jf-text-sm);
 }
 
 .board-search {
