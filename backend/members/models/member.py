@@ -54,7 +54,8 @@ class Member(models.Model):
     canSwimm = models.BooleanField(default=False, verbose_name="Kann schwimmen")
     # Values of MemberFieldDefinition, keyed by its ``key``.
     extra_fields = models.JSONField(default=dict, blank=True, verbose_name="Zusatzangaben")
-    group = models.ForeignKey(Group, on_delete=models.SET_NULL, null=True, blank=True)
+    # Several groups per member only where GroupPolicy allows it; write through members.services.groups.
+    groups = models.ManyToManyField(Group, blank=True, related_name="members", verbose_name="Gruppen")
     status = models.ForeignKey(Status, on_delete=models.SET_NULL, null=True, blank=True)
 
     # Lagerplatz - Referenz zu einem Lagerort aus dem Inventory

@@ -1,6 +1,6 @@
 # Übungsplanung von der Idee bis zur Nachbereitung
 
-Die **Ausbildung** zeigt einen Kalender mit allen gespeicherten Übungen. Lege eine Übung mit Datum, Beginn, Ende, Ort, Beschreibung und teilnehmenden Gruppen an. Im Planer stellst du den Ablauf aus Bausteinen zusammen: eigene Inhalte oder Bausteine aus der **Bibliothek**, je Gruppe in einer eigenen Bahn. Ein Baustein ohne Gruppe gilt für alle Gruppen. Änderungen sammelt der Planer als Entwurf; **Speichern** übernimmt den ganzen Plan auf einmal, **Rückgängig** und **Wiederholen** helfen beim Ausprobieren. Hat jemand anderes inzwischen gespeichert, bleibt dein Entwurf erhalten und du vergleichst ihn mit dem Serverstand.
+Die **Ausbildung** zeigt einen Kalender mit allen gespeicherten Übungen. Lege eine Übung mit Datum, Beginn, Ende, Ort, Beschreibung und teilnehmenden Gruppen an. Eingeladen ist jedes Mitglied, das in mindestens einer der gewählten Gruppen ist; wer in mehreren davon ist, wird nur einmal eingeladen. Im Planer stellst du den Ablauf aus Bausteinen zusammen: eigene Inhalte oder Bausteine aus der **Bibliothek**, je Gruppe in einer eigenen Bahn. Ein Baustein ohne Gruppe gilt für alle Gruppen. Änderungen sammelt der Planer als Entwurf; **Speichern** übernimmt den ganzen Plan auf einmal, **Rückgängig** und **Wiederholen** helfen beim Ausprobieren. Hat jemand anderes inzwischen gespeichert, bleibt dein Entwurf erhalten und du vergleichst ihn mit dem Serverstand.
 
 ![Übungsplaner mit Gruppenbahnen und gespeicherten Bausteinen](../images/planner.png)
 
@@ -18,7 +18,7 @@ Die Bausteine einer Station sind **verknüpft**: Änderst du Station 1 für eine
 
 ### Planungswarnungen und Veröffentlichen
 
-Der Planer prüft den Entwurf laufend auf überlappende Gruppen, doppelt eingeplante Ausbilder und Orte (auch in anderen Übungen desselben Tages) und rechnerischen Materialmangel. Der Bereich **Planungswarnungen** ist eingeklappt; **Anzeigen** listet die Warnungen mit Sprung zum Baustein. Warnungen verhindern das Speichern nicht. Wer trotz Warnungen **Veröffentlicht**, gibt eine kurze Begründung an. Übungen, die du nicht planen darfst, erscheinen nur anonym.
+Der Planer prüft den Entwurf laufend auf überlappende Gruppen (auch wenn Mitglieder in zwei gleichzeitig eingeplanten Gruppen sind; genannt wird nur ihre Anzahl), doppelt eingeplante Ausbilder und Orte (auch in anderen Übungen desselben Tages) und rechnerischen Materialmangel. Der Bereich **Planungswarnungen** ist eingeklappt; **Anzeigen** listet die Warnungen mit Sprung zum Baustein. Warnungen verhindern das Speichern nicht. Wer trotz Warnungen **Veröffentlicht**, gibt eine kurze Begründung an. Übungen, die du nicht planen darfst, erscheinen nur anonym.
 
 Mit dem Veröffentlichen entsteht im **Dienstbuch** der zugehörige Dienst. Ein Klick auf einen Dienstbucheintrag öffnet wie gewohnt **Dienst bearbeiten**; zur Übung gelangst du über den Kalender oder das Kalendersymbol am Eintrag.
 

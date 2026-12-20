@@ -7,6 +7,7 @@
         :saving="settingsStore.loading"
         @save="handleSave"
       />
+      <GroupPolicyCard v-if="authStore.hasPerm('members.view_group')" />
       <MemberSyncJobsCard :can-edit="settingsStore.canChangeCategory('member')" />
       <StatusesManager :can-edit="settingsStore.canChangeCategory('member')" />
       <MemberFieldsManager />
@@ -19,7 +20,9 @@
 import { onMounted } from 'vue'
 import { useToast } from 'primevue/usetoast'
 import { useSettingsStore } from '@/stores/settings'
+import { useAuthStore } from '@/stores/auth'
 import MemberSettingsForm from '../../molecules/MemberSettingsForm.vue'
+import GroupPolicyCard from '../../molecules/GroupPolicyCard.vue'
 import MemberSyncJobsCard from '../../molecules/MemberSyncJobsCard.vue'
 import StatusesManager from '../../molecules/StatusesManager.vue'
 import MemberFieldsManager from '../../molecules/MemberFieldsManager.vue'
@@ -27,6 +30,7 @@ import EventTypesManager from '../../molecules/EventTypesManager.vue'
 import type { MemberSettings } from '@/types/settings'
 
 const settingsStore = useSettingsStore()
+const authStore = useAuthStore()
 const toast = useToast()
 
 onMounted(async () => {

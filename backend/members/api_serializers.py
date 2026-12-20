@@ -9,7 +9,7 @@ from jf_manager_backend.private_media import private_media_url
 from membership.models import MembershipEvent
 
 from .field_access import MemberFieldAccessMixin
-from .models import Attachment, Event, EventType, Group, Member, Parent, Status
+from .models import Attachment, Event, EventType, Group, GroupPolicy, Member, Parent, Status
 
 User = get_user_model()
 
@@ -21,9 +21,20 @@ class StatusSerializer(serializers.ModelSerializer):
 
 
 class GroupSerializer(serializers.ModelSerializer):
+    # Whether a member may be in this group and further groups of its department (GroupPolicy).
+    allows_multiple = serializers.SerializerMethodField()
+
     class Meta:
         model = Group
-        fields = ["id", "name", "department"]
+        fields = ["id", "name", "department", "allows_multiple"]
+
+    def get_allows_multiple(self, obj) -> bool:
+        # One query per response: nested serializers share the root's context.
+        policies = self.context.get("_group_policies")
+        if policies is None:
+            policies = dict(GroupPolicy.objects.values_list("department_id", "allow_multiple_groups"))
+            self.context["_group_policies"] = policies
+        return policies.get(obj.department_id, policies.get(None, False))
 
 
 class ParentSerializer(serializers.ModelSerializer):
@@ -87,7 +98,7 @@ class MemberListSerializer(MemberFieldAccessMixin, serializers.ModelSerializer):
     """Lightweight serializer for list views"""
 
     status = StatusSerializer(read_only=True)
-    group = GroupSerializer(read_only=True)
+    groups = GroupSerializer(many=True, read_only=True)
     parents = serializers.SerializerMethodField()
     age = serializers.IntegerField(source="get_age", read_only=True)
     full_name = serializers.CharField(source="get_full_name", read_only=True)
@@ -113,7 +124,7 @@ class MemberListSerializer(MemberFieldAccessMixin, serializers.ModelSerializer):
             "anonymized_at",
             "gender",
             "status",
-            "group",
+            "groups",
             "parents",
             "avatar_url",
             "has_alert",
@@ -151,10 +162,7 @@ class MemberDetailSerializer(MemberFieldAccessMixin, serializers.ModelSerializer
     status_id = serializers.PrimaryKeyRelatedField(
         queryset=Status.objects.all(), source="status", write_only=True, required=False
     )
-    group = GroupSerializer(read_only=True)
-    group_id = serializers.PrimaryKeyRelatedField(
-        queryset=Group.objects.all(), source="group", write_only=True, required=False
-    )
+    groups = GroupSerializer(many=True, read_only=True)
     parents = serializers.SerializerMethodField()
     age = serializers.IntegerField(source="get_age", read_only=True)
     full_name = serializers.CharField(source="get_full_name", read_only=True)
@@ -188,8 +196,7 @@ class MemberDetailSerializer(MemberFieldAccessMixin, serializers.ModelSerializer
             "gender",
             "status",
             "status_id",
-            "group",
-            "group_id",
+            "groups",
             "storage_location",
             "parents",
             "avatar",
@@ -264,6 +271,60 @@ class ExtraFieldsField(serializers.JSONField):
         return super().to_internal_value(data)
 
 
+class GroupIdsField(serializers.Field):
+    """Group ids of a member; the member form sends multipart, so a JSON list text is accepted too.
+
+    A JSON text is the only way to send "no group" in multipart (an empty list leaves no field).
+    """
+
+    default_error_messages = {
+        "invalid": "Gruppen konnten nicht gelesen werden.",
+        "does_not_exist": "Unbekannte Gruppe.",
+    }
+
+    def get_value(self, dictionary):
+        if self.field_name not in dictionary:
+            return serializers.empty
+        if hasattr(dictionary, "getlist"):
+            values = dictionary.getlist(self.field_name)
+            return values[0] if len(values) == 1 and str(values[0]).lstrip().startswith("[") else values
+        return dictionary[self.field_name]
+
+    def to_internal_value(self, data):
+        if isinstance(data, str):
+            try:
+                data = json.loads(data or "[]")
+            except ValueError:
+                self.fail("invalid")
+        if not isinstance(data, list):
+            self.fail("invalid")
+        try:
+            ids = {int(value) for value in data if value not in ("", None)}
+        except (TypeError, ValueError):
+            self.fail("invalid")
+        groups = list(Group.objects.filter(pk__in=ids))
+        if len(groups) != len(ids):
+            self.fail("does_not_exist")
+        return groups
+
+    def to_representation(self, value):
+        return [group.pk for group in value.all()]
+
+
+class MemberGroupChangeSerializer(serializers.Serializer):
+    """Groups to add to and remove from one member (board: a move sends both)."""
+
+    add = serializers.PrimaryKeyRelatedField(queryset=Group.objects.all(), many=True, required=False, default=list)
+    remove = serializers.PrimaryKeyRelatedField(queryset=Group.objects.all(), many=True, required=False, default=list)
+
+    def validate(self, attrs):
+        if not attrs["add"] and not attrs["remove"]:
+            raise serializers.ValidationError("Keine Gruppe angegeben.")
+        if {group.pk for group in attrs["add"]} & {group.pk for group in attrs["remove"]}:
+            raise serializers.ValidationError("Eine Gruppe kann nicht gleichzeitig hinzugefügt und entfernt werden.")
+        return attrs
+
+
 class MemberCreateUpdateSerializer(MemberFieldAccessMixin, serializers.ModelSerializer):
     """Serializer for create/update operations.
 
@@ -276,6 +337,7 @@ class MemberCreateUpdateSerializer(MemberFieldAccessMixin, serializers.ModelSeri
 
     avatar = PrivateAvatarField(kind="member-avatar", required=False, allow_null=True)
     extra_fields = ExtraFieldsField(required=False)
+    groups = GroupIdsField(required=False)
     join_kind = serializers.ChoiceField(
         choices=[(kind.value, kind.label) for kind in MembershipEvent.JOIN_KINDS], required=False, write_only=True
     )
@@ -289,11 +351,7 @@ class MemberCreateUpdateSerializer(MemberFieldAccessMixin, serializers.ModelSeri
     def validate(self, attrs):
         attrs = super().validate(attrs)
 
-        group = attrs.get("group", serializers.empty)
         departments = attrs.get("departments", serializers.empty)
-
-        if group is serializers.empty:
-            group = self.instance.group if self.instance else None
 
         if departments is serializers.empty:
             if self.instance:
@@ -301,18 +359,11 @@ class MemberCreateUpdateSerializer(MemberFieldAccessMixin, serializers.ModelSeri
             else:
                 departments = []
 
-        if group and group.department_id is not None:
-            department_ids = {department.id for department in departments}
+        if "groups" in attrs:
+            # Checked again when saving (members.services.groups is the only write path).
+            from members.services.groups import validate_groups
 
-            if group.department_id not in department_ids:
-                if "group" in attrs:
-                    raise serializers.ValidationError(
-                        {"group": "Die gewählte Gruppe gehört nicht zu den zugewiesenen Abteilungen."}
-                    )
-
-                # Existing group no longer matches after department move:
-                # auto-clear it to keep member visible/manageable.
-                attrs["group"] = None
+            validate_groups([department.id for department in departments], attrs["groups"])
 
         if "extra_fields" in attrs:
             attrs["extra_fields"] = self._clean_extra_fields(attrs["extra_fields"], departments)
@@ -354,7 +405,7 @@ class MemberCreateUpdateSerializer(MemberFieldAccessMixin, serializers.ModelSeri
             "canSwimm",
             "gender",
             "status",
-            "group",
+            "groups",
             "storage_location",
             "avatar",
             "departments",

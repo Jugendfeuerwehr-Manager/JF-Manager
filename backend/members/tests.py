@@ -1,4 +1,6 @@
+from django.contrib.auth import get_user_model
 from django.test import TestCase
+from rest_framework.test import APIClient
 
 from departments.models import Department
 from members.api_serializers import EventSerializer, MemberCreateUpdateSerializer
@@ -17,28 +19,26 @@ class MemberDepartmentGroupConsistencyTests(TestCase):
 
         serializer = MemberCreateUpdateSerializer(
             instance=member,
-            data={"group": self.group_a.id, "departments": [self.department_b.id]},
+            data={"groups": [self.group_a.id], "departments": [self.department_b.id]},
             partial=True,
         )
 
         self.assertFalse(serializer.is_valid())
-        self.assertIn("group", serializer.errors)
+        self.assertIn("groups", serializer.errors)
 
     def test_clears_existing_group_when_departments_change_to_another_org(self):
-        member = Member.objects.create(name="Eva", lastname="Muster", group=self.group_a)
+        member = Member.objects.create(name="Eva", lastname="Muster")
         member.departments.set([self.department_a])
+        member.groups.add(self.group_a)
+        admin = get_user_model().objects.create_superuser("admin-dgc", password="x")
+        client = APIClient()
+        client.force_authenticate(admin)
 
-        serializer = MemberCreateUpdateSerializer(
-            instance=member,
-            data={"departments": [self.department_b.id]},
-            partial=True,
-        )
+        response = client.patch(f"/api/v1/members/{member.pk}/", {"departments": [self.department_b.id]}, format="json")
 
-        self.assertTrue(serializer.is_valid(), serializer.errors)
-        updated_member = serializer.save()
-
-        self.assertIsNone(updated_member.group)
-        self.assertSetEqual(set(updated_member.departments.values_list("id", flat=True)), {self.department_b.id})
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertFalse(member.groups.exists())
+        self.assertSetEqual(set(member.departments.values_list("id", flat=True)), {self.department_b.id})
 
 
 class MemberEventTypeDepartmentConsistencyTests(TestCase):

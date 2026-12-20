@@ -2,7 +2,7 @@
 
 ## Organisation, Abteilung und Gruppe
 
-Die **Organisation** ist eure gesamte Installation. **Abteilungen** trennen fachliche Zuständigkeiten und Daten. Eine **Mitgliedergruppe** ordnet Personen für die Arbeit zusammen, etwa nach Alter oder Mannschaft. Eine Berechtigungsrolle legt dagegen fest, was ein angemeldetes Konto tun darf.
+Die **Organisation** ist eure gesamte Installation. **Abteilungen** trennen fachliche Zuständigkeiten und Daten. Eine **Mitgliedergruppe** ordnet Personen für die Arbeit zusammen, etwa nach Alter oder Mannschaft. Ein Mitglied hat je Abteilung eine Gruppe; ist es so eingestellt, kann es mehreren Gruppen angehören, etwa „Dienstbetrieb“ und „Leistungsspange“. Eine Berechtigungsrolle legt dagegen fest, was ein angemeldetes Konto tun darf.
 
 Prüfe vor dem Anlegen, Bearbeiten oder Exportieren immer die gewählte Abteilung. Der Umschalter begrenzt die Ansicht; er erteilt keine zusätzlichen Rechte. Organisationen ohne aktive Abteilung können organisationsweite Mitgliederlisten führen. Bei bestehenden Abteilungen gehört eine Liste genau einer Abteilung. Unklare Altlisten werden erst nach administrativer Klärung wieder freigegeben.
 

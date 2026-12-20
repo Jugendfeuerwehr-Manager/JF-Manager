@@ -33,14 +33,10 @@ def target_members(session):
     "active" flag in the data model (membership state is the free-form ``status``, which a rule can
     filter on), so every member record counts. Returns ``None`` for a session without groups and department.
     """
-    from members.models import Member
+    from participation.targeting import target_queryset
 
-    group_ids = list(session.groups.values_list("pk", flat=True))
-    if group_ids:
-        queryset = Member.objects.filter(group_id__in=group_ids)
-    elif session.department_id:
-        queryset = Member.objects.filter(departments=session.department_id)
-    else:
+    queryset = target_queryset(session)
+    if queryset is None:
         return None
     return queryset.order_by("lastname", "name", "pk").only("pk", "name", "lastname")[: MAX_TARGET + 1]
 

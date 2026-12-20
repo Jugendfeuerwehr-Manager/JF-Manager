@@ -18,8 +18,8 @@ const api = vi.mocked(accountLinksApi)
 
 const link = {
   id: 4, status: 'pending', user: { id: 2, username: 'leitung', name: 'Tobias Lehmann' },
-  member: { id: 9, name: 'Tobias Lehmann', birth_year: 1990, departments: ['Mitte'], group: null },
-  parent: { id: 3, name: 'Tobias Lehmann', children: [{ first_name: 'Ella', group: 'Gruppe 1' }] },
+  member: { id: 9, name: 'Tobias Lehmann', birth_year: 1990, departments: ['Mitte'], groups: [] },
+  parent: { id: 3, name: 'Tobias Lehmann', children: [{ first_name: 'Ella', groups: ['Gruppe 1'] }] },
   linked_by: 'Alex Sommer', linked_at: '', confirmed_at: null, rejected_at: null,
 }
 

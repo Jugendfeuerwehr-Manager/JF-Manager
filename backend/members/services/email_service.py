@@ -172,7 +172,9 @@ class EmailRecipientCollector:
         if recipient_type == "all":
             selected = base_qs
         elif recipient_type == "group":
-            selected = base_qs.filter(group=group) if group is not None else base_qs.none()
+            from members.services.groups import members_in_groups
+
+            selected = members_in_groups([group.pk], base_qs) if group is not None else base_qs.none()
         elif recipient_type == "individual":
             selected = base_qs.filter(pk=member.pk) if member is not None else base_qs.none()
         elif recipient_type == "multiple":

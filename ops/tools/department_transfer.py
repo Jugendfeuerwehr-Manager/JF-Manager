@@ -27,7 +27,7 @@ AREAS = {
 # Relations whose departmental owners must agree. Child records are preserved
 # by identity; their scope follows the parent, without copying or rewriting.
 EDGES = (
-    ("members.Member", "group", "members.Member", "members.Group"),
+    ("members.Member", "groups", "members.Member", "members.Group"),
     ("members.MemberListEntry", "member", "members.MemberList", "members.Member"),
     ("servicebook.Attendance", "person", "servicebook.Service", "members.Member"),
     ("servicebook.Service", "training_session", "servicebook.Service", "training.TrainingSession"),

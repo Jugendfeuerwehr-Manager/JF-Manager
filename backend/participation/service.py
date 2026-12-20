@@ -123,22 +123,18 @@ def deadlines(session, participation, defaults=None):
 
 def is_target_member(session, member_id):
     """Q1: members of the session's groups; without groups all members of its department."""
-    members = Member.objects.filter(pk=member_id)
-    group_ids = list(session.groups.values_list("pk", flat=True))
-    if group_ids:
-        return members.filter(group_id__in=group_ids).exists()
-    if session.department_id:
-        return members.filter(departments=session.department_id).exists()
-    return False
+    from participation.targeting import target_queryset
+
+    members = target_queryset(session)
+    return members is not None and members.filter(pk=member_id).exists()
 
 
 def target_sessions_for(member):
     """Sessions whose target group contains ``member`` (queryset, not yet filtered by time or status)."""
     through = TrainingSession.groups.through
     group_link = through.objects.filter(trainingsession_id=OuterRef("pk"))
-    condition = Q()
-    if member.group_id:
-        condition |= Q(Exists(group_link.filter(group_id=member.group_id)))
+    member_groups = Member.groups.through.objects.filter(member_id=member.pk).values("group_id")
+    condition = Q(Exists(group_link.filter(group_id__in=member_groups)))
     department_ids = list(member.departments.values_list("pk", flat=True))
     if department_ids:
         condition |= ~Q(Exists(group_link)) & Q(department_id__in=department_ids)

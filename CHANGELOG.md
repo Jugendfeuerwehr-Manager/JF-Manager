@@ -4,6 +4,26 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+### Hinweise zum Update
+
+Datenbankmigrationen `members.0044` bis `members.0046`: Jedes Mitglied behält seine bisherige Gruppe; sie wird in die neue Mehrfachzuordnung übernommen. Ohne weitere Einstellung gilt wie bisher „eine Gruppe pro Abteilung“. Keine Änderung an Rollenvorlagen. Als root vor dem Update eine Sicherung anlegen:
+
+```bash
+jfctl backup create
+jfctl update
+jfctl doctor
+```
+
+- **API-Änderung für eigene Skripte:** Mitglieder liefern `groups` (Liste) statt `group`/`group_id`. Schreibzugriffe senden `groups` als Liste von IDs. Betroffen sind außerdem die Personendaten im Portal, Kontoverknüpfungen und die Anmeldeliste der Teilnahme (`group_ids`). Details in `docs/api/reference.md`.
+
+### Neu
+
+- **Mitglieder in mehreren Gruppen (#76), Datenmodell:** Ein Mitglied kann jetzt mehreren Gruppen angehören, etwa „Dienstbetrieb“ und „Leistungsspange“. Ob das erlaubt ist, legst du unter Einstellungen → Mitglieder → Gruppen pro Abteilung fest, mit einem Standard für die Organisation. Ohne Einstellung bleibt es bei einer Gruppe. Zurück auf „nur eine Gruppe“ geht erst, wenn niemand mehr in mehreren Gruppen ist; die Einstellung nennt dann die betroffenen Mitglieder. Ausbildungsdienste erreichen jedes Mitglied, das in mindestens einer gewählten Gruppe ist, und laden es trotzdem nur einmal ein. Teilnahmeregeln zu Gruppen berücksichtigen alle Gruppen eines Mitglieds. Mitgliederliste, Filter, Statistik, Excel-Export, Listen-PDF, Dienstbuch-Anmeldungen, Bestellungen und Portal zeigen alle Gruppen. Die Spond-Synchronisation ersetzt die Gruppe im Einzelmodus wie bisher und fügt im Mehrfachmodus nur hinzu. Der Übungsplaner warnt, wenn Mitglieder in zwei gleichzeitig eingeplanten Gruppen sind.
+
+### Behoben
+
+- Im Mitgliederformular ließ sich die Gruppe nicht leeren; beim Speichern blieb die alte Gruppe stehen.
+
 ## [3.10.1] – 2026-12-19
 
 ### Hinweise zum Update

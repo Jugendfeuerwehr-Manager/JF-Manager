@@ -13,7 +13,7 @@ function member(overrides: Partial<Member> = {}): Member {
     id: 1, name: 'Lena', lastname: 'Weber', full_name: 'Lena Weber', birthday: '2014-03-14', age: 12,
     email: '', street: '', zip_code: '', city: '', phone: '', mobile: '', notes: '', joined: null,
     identityCardNumber: '', canSwimm: true, gender: '', status: { id: 1, name: 'Aktiv', color: '#16a34a' } as Member['status'],
-    group: { id: 2, name: 'Gruppe B' } as Member['group'], storage_location: null, avatar: null, avatar_url: null,
+    groups: [{ id: 2, name: 'Gruppe B' }] as Member['groups'], storage_location: null, avatar: null, avatar_url: null,
     parents: [
       { id: 7, name: 'Daniel', lastname: 'Weber', full_name: 'Daniel Weber', phone: '', mobile: '' },
       { id: 8, name: 'Katrin', lastname: 'Weber', full_name: 'Katrin Weber', phone: '', mobile: '0171 1234567' },

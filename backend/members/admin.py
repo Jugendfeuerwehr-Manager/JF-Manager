@@ -1,6 +1,7 @@
+from django import forms
 from django.contrib import admin
 
-from .models import Attachment, Event, EventType, Group, Member, Parent, Status
+from .models import Attachment, Event, EventType, Group, GroupPolicy, Member, Parent, Status
 
 # No import/export here: bulk exports of personal data run through the API,
 # which scopes by department, asks for step-up and writes an ExportAudit.
@@ -15,12 +16,20 @@ class EventsInline(admin.TabularInline):
 # Register your models here.
 @admin.register(Member)
 class MemberAdmin(admin.ModelAdmin):
-    list_display = ["lastname", "name", "group", "status", "canSwimm", "birthday"]
-    list_editable = ["group", "canSwimm", "status"]
+    list_display = ["lastname", "name", "group_names", "status", "canSwimm", "birthday"]
+    list_editable = ["canSwimm", "status"]
+    # Group membership follows GroupPolicy; it changes only through members.services.groups (API).
+    exclude = ["groups"]
     search_fields = ["name", "lastname"]
     ordering = ["lastname"]
     inlines = (EventsInline,)
-    # autocomplete_fields = ['manager',]
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).prefetch_related("groups")
+
+    @admin.display(description="Gruppen")
+    def group_names(self, obj):
+        return ", ".join(group.name for group in obj.groups.all())
 
 
 @admin.register(Parent)
@@ -32,6 +41,37 @@ class ParentAdmin(admin.ModelAdmin):
 @admin.register(Group)
 class GroupAdmin(admin.ModelAdmin):
     search_fields = ["name"]
+
+
+class GroupPolicyForm(forms.ModelForm):
+    class Meta:
+        model = GroupPolicy
+        fields = ["department", "allow_multiple_groups"]
+
+    def clean(self):
+        from members.services.groups import conflicts_when_single
+
+        cleaned = super().clean()
+        if cleaned.get("allow_multiple_groups"):
+            return cleaned
+        department = cleaned.get("department")
+        count = conflicts_when_single(department.pk if department else None).count()
+        if count:
+            raise forms.ValidationError(f"{count} Mitglieder sind noch in mehreren Gruppen. Zuerst bereinigen.")
+        return cleaned
+
+
+@admin.register(GroupPolicy)
+class GroupPolicyAdmin(admin.ModelAdmin):
+    form = GroupPolicyForm
+    list_display = ["__str__", "allow_multiple_groups", "updated_at"]
+    readonly_fields = ["updated_by", "updated_at", "version"]
+
+    def save_model(self, request, obj, form, change):
+        obj.updated_by = request.user
+        if change:
+            obj.version += 1
+        super().save_model(request, obj, form, change)
 
 
 @admin.register(Status)

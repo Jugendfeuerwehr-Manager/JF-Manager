@@ -23,8 +23,11 @@ DAY = date(2026, 10, 10)
 
 
 class EvaluationTests(RuleFixtureMixin, TestCase):
-    def member(self, **kwargs):
-        return Member.objects.create(name="Max", lastname="Muster", **kwargs)
+    def member(self, group=None, **kwargs):
+        row = Member.objects.create(name="Max", lastname="Muster", **kwargs)
+        if group is not None:
+            row.groups.add(group)
+        return row
 
     def check(self, r, member, day=DAY):
         return evaluate_members(r, [member.pk], day)[member.pk]
@@ -206,7 +209,7 @@ class EvaluationTests(RuleFixtureMixin, TestCase):
                 user = User.objects.create_user(f"u{n}-{i}")
                 AccountLink.objects.create(user=user, member=m, status="confirmed")
                 SpecialTask.objects.create(task=self.task, user=user, start_date=date(2020, 1, 1))
-            with self.assertNumQueries(5):
+            with self.assertNumQueries(6):
                 facts = load_facts([m.pk for m in members])
             self.assertEqual(len(facts), n)
 

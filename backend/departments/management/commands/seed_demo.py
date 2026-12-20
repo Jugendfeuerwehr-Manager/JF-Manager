@@ -167,6 +167,7 @@ class Command(BaseCommand):
         self.seed_organisation()
         self.seed_accounts(password)
         self.seed_members()
+        self.seed_multiple_groups()
         self.seed_portal(password)
         self.seed_qualifications()
         self.seed_staff_link()
@@ -275,7 +276,6 @@ class Command(BaseCommand):
                     gender=gender,
                     birthday=birthday,
                     joined=self.today - timedelta(days=self.rng.randint(30, 6 * 365)),
-                    group=self.groups[code][index % len(self.groups[code])],
                     status=status,
                     email=f"{first.lower()}.{last.lower()}@{DEMO_DOMAIN}".replace("ü", "ue").replace("ö", "oe"),
                     mobile=self.phone() if age >= 12 else "",
@@ -285,6 +285,7 @@ class Command(BaseCommand):
                     **self.address(),
                 )
                 member.departments.add(department)
+                member.groups.add(self.groups[code][index % len(self.groups[code])])
                 parent = Parent.objects.create(
                     name=self.rng.choice(["Kerstin", "Michael", "Sandra", "Thomas", "Julia", "Andreas"]),
                     lastname=last,
@@ -301,6 +302,16 @@ class Command(BaseCommand):
                     datetime=self.today - timedelta(days=self.rng.randint(20, 400)),
                     notes="Mit Bravour bestanden.",
                 )
+
+    def seed_multiple_groups(self):
+        """Mitte allows several groups per member (issue #76): some of Gruppe 1 also train in the
+        Leistungsgruppe. The other departments keep one group per member."""
+        from members.models import GroupPolicy
+
+        GroupPolicy.objects.create(department=self.departments["mitte"], allow_multiple_groups=True)
+        first, _second, special = self.groups["mitte"]
+        for member in [m for m in self.members["mitte"] if first in m.groups.all()][:3]:
+            member.groups.add(special)
 
     def seed_portal(self, password):
         """Fictitious portal access (PORTAL-01.2b): one parent with two children, one member.
@@ -328,7 +339,6 @@ class Command(BaseCommand):
             gender="female",
             birthday=self.today.replace(year=self.today.year - 8) - timedelta(days=40),
             joined=self.today - timedelta(days=200),
-            group=self.groups["kinder"][0],
             status=self.statuses["Aktiv"],
             canSwimm=True,
             street=parent.street,
@@ -336,6 +346,7 @@ class Command(BaseCommand):
             city=parent.city,
         )
         sibling.departments.add(self.departments["kinder"])
+        sibling.groups.add(self.groups["kinder"][0])
         parent.children.add(sibling)
         self.members["kinder"].append(sibling)
 
@@ -496,12 +507,12 @@ class Command(BaseCommand):
             gender="female",
             birthday=self.today.replace(year=self.today.year - 12) - timedelta(days=80),
             joined=self.today - timedelta(days=400),
-            group=self.groups["mitte"][0],
             status=self.statuses["Aktiv"],
             canSwimm=True,
             **address,
         )
         daughter.departments.add(self.departments["mitte"])
+        daughter.groups.add(self.groups["mitte"][0])
         self.members["mitte"].append(daughter)
         parent = Parent.objects.create(
             name=leader.first_name, lastname=leader.last_name, email=leader.email, mobile=leader.mobile_phone, **address

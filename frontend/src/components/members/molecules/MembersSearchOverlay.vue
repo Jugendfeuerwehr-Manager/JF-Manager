@@ -73,6 +73,7 @@
 </template>
 
 <script setup lang="ts">
+import { groupNames } from '@/utils/groupNames'
 import { ref, watch } from 'vue'
 import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
@@ -114,7 +115,7 @@ function memberInitials(member: Member) {
 
 function memberGroupsLabel(member: Member): string {
   const labels: string[] = []
-  if (member.group?.name) labels.push(member.group.name)
+  if (member.groups?.length) labels.push(groupNames(member.groups))
   if (member.department_ids?.length) {
     for (const deptId of member.department_ids) {
       const name = props.departments.find((d) => d.id === deptId)?.name

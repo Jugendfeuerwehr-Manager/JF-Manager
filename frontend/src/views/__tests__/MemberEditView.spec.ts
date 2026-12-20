@@ -6,8 +6,9 @@ import MemberEditView from '../MemberEditView.vue'
 const { auth, members, departments, memberFields, push } = vi.hoisted(() => ({
   auth: { isOrgWide: false },
   members: {
-    loading: false, statuses: [{ id: 1, name: 'Aktiv', color: '#16a34a' }, { id: 2, name: 'Probezeit', color: '#0284c7' }], groups: [],
-    statusOptions: [{ label: 'Aktiv', value: 1 }, { label: 'Probezeit', value: 2 }], groupOptions: [],
+    loading: false, statuses: [{ id: 1, name: 'Aktiv', color: '#16a34a' }, { id: 2, name: 'Probezeit', color: '#0284c7' }],
+    groups: [] as { id: number, name: string, department: number | null, allows_multiple: boolean }[],
+    statusOptions: [{ label: 'Aktiv', value: 1 }, { label: 'Probezeit', value: 2 }],
     fetchStatuses: vi.fn(), fetchGroups: vi.fn(), fetchMemberById: vi.fn(), updateMember: vi.fn(), createMember: vi.fn(),
   },
   departments: { loading: false, departments: [{ id: 1, name: 'Musterstadt-Nord', code: 'NORD' }], fetchDepartments: vi.fn() },
@@ -29,7 +30,7 @@ window.HTMLElement.prototype.scrollIntoView ??= function () {}
 const member = {
   id: 5, name: 'Lena', lastname: 'Weber', full_name: 'Lena Weber', birthday: '2014-03-14', age: 12, email: '', street: '',
   zip_code: '', city: '', phone: '', mobile: '', notes: '', joined: null, identityCardNumber: '', canSwimm: true, gender: '',
-  status: { id: 1, name: 'Aktiv', color: '#16a34a' }, group: null, storage_location: null, avatar: null, avatar_url: null,
+  status: { id: 1, name: 'Aktiv', color: '#16a34a' }, groups: [], storage_location: null, avatar: null, avatar_url: null,
   has_alert: false, department_ids: [1],
   parents: [{ id: 8, name: 'Daniel', lastname: 'Weber', full_name: 'Daniel Weber', phone: '', mobile: '', email: '', children: [5] }],
 }
@@ -47,7 +48,56 @@ describe('MemberEditView', () => {
     auth.isOrgWide = false
     members.fetchMemberById.mockResolvedValue(member)
     members.updateMember.mockResolvedValue(member)
+    members.groups = []
     memberFields.applicableTo.mockReturnValue([])
+  })
+
+  it('sends an empty group list so a member without groups stays without groups', async () => {
+    const wrapper = render()
+    await flushPromises()
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    const body = members.updateMember.mock.calls[0]![1] as FormData
+    expect(body.get('groups')).toBe('[]')
+    wrapper.unmount()
+  })
+
+  it('keeps groups the field does not offer when saving', async () => {
+    members.groups = [{ id: 3, name: 'Gruppe 1', department: 1, allows_multiple: false }]
+    members.fetchMemberById.mockResolvedValue({
+      ...member,
+      groups: [{ id: 3, name: 'Gruppe 1', department: 1 }, { id: 9, name: 'Leistungsspange', department: 1 }],
+    })
+    const wrapper = render()
+    await flushPromises()
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    const body = members.updateMember.mock.calls[0]![1] as FormData
+    expect(JSON.parse(body.get('groups') as string).sort()).toEqual([3, 9])
+    expect(wrapper.get('label[for="group"]').text()).toBe('Gruppe')
+    wrapper.unmount()
+  })
+
+  it('offers several groups where the department allows it and only groups of its departments', async () => {
+    members.groups = [
+      { id: 3, name: 'Dienstbetrieb', department: 1, allows_multiple: true },
+      { id: 4, name: 'Leistungsspange', department: 1, allows_multiple: true },
+      { id: 8, name: 'Gruppe Süd', department: 2, allows_multiple: false },
+    ]
+    members.fetchMemberById.mockResolvedValue({
+      ...member,
+      groups: [{ id: 3, name: 'Dienstbetrieb', department: 1 }, { id: 4, name: 'Leistungsspange', department: 1 }],
+    })
+    const wrapper = render()
+    await flushPromises()
+    expect(wrapper.get('label[for="group"]').text()).toBe('Gruppen')
+    expect(wrapper.text()).toContain('Mehrere Gruppen möglich')
+    expect(wrapper.text()).not.toContain('Gruppe Süd')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    const body = members.updateMember.mock.calls[0]![1] as FormData
+    expect(JSON.parse(body.get('groups') as string).sort()).toEqual([3, 4])
+    wrapper.unmount()
   })
 
   it('shows additional fields of the member and sends all of them, cleared ones too', async () => {

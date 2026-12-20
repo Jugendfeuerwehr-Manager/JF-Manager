@@ -9,6 +9,7 @@
 </template>
 
 <script setup lang="ts">
+import { groupNames } from '@/utils/groupNames'
 import { computed } from 'vue'
 import PrivateAvatar from '@/components/common/PrivateAvatar.vue'
 import type { Member } from '@/types/members'
@@ -16,7 +17,7 @@ import type { Member } from '@/types/members'
 const props = defineProps<{ member: Member }>()
 
 const initials = computed(() => `${props.member.name?.[0] ?? ''}${props.member.lastname?.[0] ?? ''}`.toUpperCase())
-const meta = computed(() => [props.member.age ? `${props.member.age} Jahre` : '', props.member.group?.name ?? ''].filter(Boolean).join(' · '))
+const meta = computed(() => [props.member.age ? `${props.member.age} Jahre` : '', groupNames(props.member.groups)].filter(Boolean).join(' · '))
 </script>
 
 <style scoped>

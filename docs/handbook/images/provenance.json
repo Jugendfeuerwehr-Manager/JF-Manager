@@ -28,5 +28,14 @@
     "source_commit": "8ffd1cbdc9815b9ad46e5c33c544318acbe75e81",
     "script": "scripts/docs/capture-rights.cjs",
     "scope": "Benutzer & Rechte: role table, individual rights, effective rights, role template editor."
+  },
+  "groups": {
+    "captured_on": "2026-12-20",
+    "source_commit": "31b9ebf4641cc4df6f165aac3b04377b4ee9fd1a",
+    "script": "scripts/e2e/groups.cjs",
+    "accounts": [
+      "leitung.mitte, leitung.nord, betreuer.nord, admin (synthetic demo accounts)"
+    ],
+    "scope": "Several groups per member (#76): group board, card menu, member form, settings card and conflict dialog."
   }
 }

@@ -49,7 +49,8 @@ class QualificationModelTest(TestCase):
         # Member erstellen
         group = Group.objects.create(name="Jugendfeuerwehr")
         status = Status.objects.create(name="Aktiv")
-        self.member = Member.objects.create(name="Max", lastname="Mustermann", group=group, status=status)
+        self.member = Member.objects.create(name="Max", lastname="Mustermann", status=status)
+        self.member.groups.add(group)
 
         # Qualifikationstypen
         self.expiring_type = QualificationType.objects.create(name="Sprechfunk", expires=True, validity_period=24)

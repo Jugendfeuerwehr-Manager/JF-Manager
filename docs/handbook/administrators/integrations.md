@@ -33,7 +33,7 @@ Die Weboberfläche verwendet auch bei SSO Cookie-Sitzungen. Sie speichert kein J
 Unter **Einstellungen → Mitglieder → Mitglieder Synchronisation** verwaltest du Aufträge. Spond ist implementiert; HiOrg ist ein Platzhalter.
 
 1. Anbieter, Bereich (Organisation oder Abteilung) und Betriebsmodus wählen. Zugangsdaten geschützt hinterlegen.
-2. Bei Spond prüfen, ob Gruppen zu Mitgliedergruppen oder Abteilungen werden beziehungsweise nur Mitglieder übernommen werden sollen.
+2. Bei Spond prüfen, ob Gruppen zu Mitgliedergruppen oder Abteilungen werden beziehungsweise nur Mitglieder übernommen werden sollen. Erlaubt die Abteilung nur eine Gruppe, ersetzt der Abgleich die Gruppe des Mitglieds in dieser Abteilung. Erlaubt sie mehrere, fügt er die Spond-Gruppe hinzu; von Hand zugeordnete Gruppen bleiben erhalten.
 3. Verbindung testen. Anfangs manuell ausführen und Löschungen im Prüfmodus behandeln.
 4. Ergebnis und Laufhistorie prüfen; erst danach Intervallbetrieb freigeben.
 5. Vor einer Bereinigung die Löschvorschau kontrollieren. Automatisches Löschen nur nach fachlicher Prüfung des Verfahrens aktivieren.

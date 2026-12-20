@@ -87,11 +87,16 @@ PATCH  /api/v1/members/{id}/
 DELETE /api/v1/members/{id}/
 GET    /api/v1/members/statistics/
 GET    /api/v1/members/export-excel/
+POST   /api/v1/members/{id}/groups/        {"add": [ids], "remove": [ids]}
 
 GET    /api/v1/groups/
 POST   /api/v1/groups/
 PATCH  /api/v1/groups/{id}/
 DELETE /api/v1/groups/{id}/
+
+GET    /api/v1/group-policies/
+PUT    /api/v1/group-policies/org/                {"allow_multiple_groups": bool, "version": n}
+PUT    /api/v1/group-policies/{department_id}/    {"allow_multiple_groups": bool|null, "version": n}
 
 GET    /api/v1/parents/
 POST   /api/v1/parents/
@@ -102,6 +107,15 @@ GET    /api/v1/statuses/
 GET    /api/v1/events/
 GET    /api/v1/event-types/
 ```
+
+**Breaking change (multiple groups, issue #76):** members carry `groups` (list of `{id, name, department}`) instead of `group`/`group_id`. Writes send `groups` as a list of ids (in multipart as a JSON string). Further payloads that changed:
+
+- Portal person data: `group` is now `{"groups": [names], "departments": [names]}`.
+- Account links: `member.groups` and `children[].groups` are lists of names.
+- Participation staff rows: `group_ids` (list) instead of `group_id`.
+- Orders keep `member_group` as a string; with several groups it lists the names, comma-separated.
+
+Details: `docs/domains/members-lists-groups-exports.md`.
 
 ### Member Lists
 
