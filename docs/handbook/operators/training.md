@@ -18,7 +18,7 @@ Die Bausteine einer Station sind **verknüpft**: Änderst du Station 1 für eine
 
 ### Planungswarnungen und Veröffentlichen
 
-Der Planer prüft den Entwurf laufend auf überlappende Gruppen, doppelt eingeplante Ausbilder und Orte (auch in anderen Übungen desselben Tages) und rechnerischen Materialmangel. Der Bereich **Planungswarnungen** ist eingeklappt; **Anzeigen** listet die Warnungen mit Sprung zum Baustein. Warnungen verhindern das Speichern nicht. Wer trotz Warnungen **Veröffentlicht**, gibt eine kurze Begründung an. Übungen, die du nicht planen darfst, erscheinen nur anonym.
+Der Planer prüft den Entwurf laufend auf überlappende Gruppen (auch wenn Mitglieder in zwei gleichzeitig eingeplanten Gruppen sind; genannt wird nur ihre Anzahl), doppelt eingeplante Ausbilder und Orte (auch in anderen Übungen desselben Tages) und rechnerischen Materialmangel. Der Bereich **Planungswarnungen** ist eingeklappt; **Anzeigen** listet die Warnungen mit Sprung zum Baustein. Warnungen verhindern das Speichern nicht. Wer trotz Warnungen **Veröffentlicht**, gibt eine kurze Begründung an. Übungen, die du nicht planen darfst, erscheinen nur anonym.
 
 Mit dem Veröffentlichen entsteht im **Dienstbuch** der zugehörige Dienst. Ein Klick auf einen Dienstbucheintrag öffnet wie gewohnt **Dienst bearbeiten**; zur Übung gelangst du über den Kalender oder das Kalendersymbol am Eintrag.
 
