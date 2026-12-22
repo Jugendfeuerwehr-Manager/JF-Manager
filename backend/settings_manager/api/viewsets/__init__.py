@@ -506,7 +506,7 @@ class SettingsViewSet(viewsets.ViewSet):
             context = {}
             if category == "oidc":
                 merged["acr_mappings"] = list(config.acr_mappings.values("acr_value", "level"))
-                context["stored_mfa_mode"] = self._stored_mfa_mode()
+                context["stored_mode"] = self._stored_oidc_mode()
             merged.update(request.data)
             serializer = serializer_class(data=merged, context=context)
             serializer.is_valid(raise_exception=True)
@@ -519,12 +519,12 @@ class SettingsViewSet(viewsets.ViewSet):
                     exc.message_dict if hasattr(exc, "message_dict") else exc.messages
                 ) from exc
             if category == "oidc":
-                self._save_oidc_assurance(request, config, serializer.validated_data, context["stored_mfa_mode"])
+                self._save_oidc_assurance(request, config, serializer.validated_data, context["stored_mode"])
             result = self._get_ldap_settings() if category == "ldap" else self._get_oidc_settings(request)
         return Response(serializer_class(result).data)
 
     @staticmethod
-    def _stored_mfa_mode():
+    def _stored_oidc_mode():
         # Read separately for the log: only this column, never the request or a secret.
         return OIDCConfig.objects.order_by("id").values_list("mfa_mode", flat=True).first()
 
@@ -537,7 +537,7 @@ class SettingsViewSet(viewsets.ViewSet):
             security_log.warning(
                 "oidc_acr_mappings_changed actor=%s count=%s", request.user.pk, len(data["acr_mappings"])
             )
-        mode = self._stored_mfa_mode()
+        mode = self._stored_oidc_mode()
         if mode != previous_mode:
             security_log.warning("oidc_mfa_mode_changed actor=%s old=%s new=%s", request.user.pk, previous_mode, mode)
 

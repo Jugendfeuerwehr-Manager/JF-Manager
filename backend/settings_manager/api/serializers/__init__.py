@@ -285,7 +285,7 @@ class OIDCSettingsSerializer(serializers.Serializer):
         # Unrelated changes stay possible after the operator withdrew the delegation.
         if (
             mode != modes.LOCAL
-            and mode != self.context.get("stored_mfa_mode")
+            and mode != self.context.get("stored_mode")
             and not settings.OIDC_ALLOW_MFA_DELEGATION
         ):
             raise serializers.ValidationError(
