@@ -23,7 +23,7 @@ async function login(browser, provider, user) {
     await page.goto(`${APP}/login`)
     await page.getByRole('button', { name: new RegExp(`Mit ${provider} anmelden`, 'i') }).click()
     await page.waitForURL(url => url.origin !== APP)
-    const asked = await answerPrompts(page, user, url => url.startsWith(APP))
+    const asked = await answerPrompts(page, user, url => new URL(url).origin === APP)
     await page.waitForURL(url => url.origin === APP && url.pathname !== '/auth/oidc/callback')
     const session = await page.evaluate(async () => (await fetch('/api/v1/auth/session/')).json())
     return { asked, session, path: new URL(page.url()).pathname }
