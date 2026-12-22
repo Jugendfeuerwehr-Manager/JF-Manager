@@ -2,7 +2,9 @@
 
 Stand: 22.12.2026, Grundlage `main` nach v3.11.0. Bezug: Issue #77. Umsetzungsplan: [../planning/sso-mfa-delegation-plan.md](../planning/sso-mfa-delegation-plan.md), SCIM: [../planning/scim-preplanning.md](../planning/scim-preplanning.md).
 
-Dieses Dokument beschreibt, wie JF-Manager die zweite Anmeldestufe und das Step-up an einen externen Identity Provider (IdP) wie Keycloak oder authentik abgeben kann, ohne die Entscheidung über Rechte aus der Hand zu geben. Abschnitt 2 beschreibt den Bestand, ab Abschnitt 3 folgt der Zielzustand. Was „Zielbild“ heißt, ist noch nicht gebaut.
+Dieses Dokument beschreibt, wie JF-Manager die zweite Anmeldestufe und das Step-up an einen externen Identity Provider (IdP) wie Keycloak oder authentik abgeben kann, ohne die Entscheidung über Rechte aus der Hand zu geben. Abschnitt 2 beschreibt den Stand vor Issue #77, ab Abschnitt 3 folgt der Zielzustand.
+
+**Gebaut ist Phase 1:** Vertrauensstufen, Delegation bei der Anmeldung, Bestätigung beim IdP als voller Seitenwechsel, einstellbare Zeiten. **Noch nicht gebaut** sind das Popup (5.2), Back-Channel-Logout und `sso_session_max_age_seconds` (5.3), der Einrichtungsassistent und SCIM.
 
 ## 1. Leitsätze
 
@@ -12,7 +14,7 @@ Dieses Dokument beschreibt, wie JF-Manager die zweite Anmeldestufe und das Step-
 4. **Keine Einzelausnahmen.** Es gibt keinen Schalter „MFA aus für Person X“. Wer weniger Faktoren braucht, bekommt das über seine Rolle (kein Zugriff auf Mitgliederdaten) oder über die Richtlinie seines IdP. Pro-Person-Schalter werden erfahrungsgemäß aus Bequemlichkeit gesetzt und nie wieder entfernt.
 5. **Nur Cookie-Sitzungen.** Der Browser bekommt nie Tokens des IdP. Die einzige geplante Ausnahme vom Token-Verbot ist der SCIM-Zugang des IdP. Seine Grenzen stehen in der [ADR zum Maschinenzugang](adr-scim-machine-access.md).
 
-## 2. Bestand auf `main`
+## 2. Ausgangslage (v3.11.0, vor Phase 1)
 
 | Baustein | Datei | Was er heute tut |
 | --- | --- | --- |
@@ -64,20 +66,15 @@ Intern rechnet JF-Manager mit drei Stufen. Sie lehnen sich an NIST SP 800-63B an
 
 `auth_time` allein genügt nicht: Es belegt, dass sich die Person gerade angemeldet hat, aber nicht womit. Welche Kombination einen frischen zweiten Faktor wirklich belegt, ist gemessen (Abschnitt 4.3).
 
-Die Sitzung speichert den Nachweis:
+Die Sitzung speichert nur, was für Entscheidungen gebraucht wird:
 
 ```python
-session["_auth_assurance"] = {
-    "level": "aal2",            # aal1 | aal2
-    "source": "oidc",           # local | ldap | oidc
-    "acr": "gold",              # Rohwert, nur zur Anzeige im Profil
-    "amr": ["pwd", "otp"],
-    "auth_time": 1766233200,    # vom IdP, Sekunden
-    "verified_at": 1766233205,  # Annahme durch JF-Manager
-}
+session["_auth_assurance"] = {"level": "aal2", "source": "oidc"}  # wer den Faktor geprüft hat
+session[MFA_VERIFIED_KEY] = …  # wann der zweite Faktor zuletzt nachgewiesen wurde
+session[REAUTH_KEY] = …        # wann zuletzt bestätigt wurde
 ```
 
-`MFA_VERIFIED_KEY` und `REAUTH_KEY` bleiben als abgeleitete Werte erhalten, damit `MFAPolicyMiddleware`, `step_up.py` und der Sitzungsstatus nicht gleichzeitig umgebaut werden müssen.
+Rohwerte des IdP (`acr`, `amr`, `auth_time`) werden ausgewertet und nicht gespeichert. Die Quelle zählt: Nimmt der Betrieb die Delegation zurück, gilt ein Nachweis des IdP auch in laufenden Sitzungen nicht mehr.
 
 ### 4.1 Welche Stufe braucht eine Anfrage?
 
@@ -140,6 +137,10 @@ Daraus folgt für JF-Manager:
 3. **Bei authentik muss die „Last validation threshold“ im Flow für JF-Manager 0 sein.** Sonst zählt eine Anmeldung mit gemerktem Faktor nur als Stufe 1. Das ist sicher, sperrt aber Konten mit MFA-Pflicht aus.
 4. **Ein in Keycloak deaktiviertes Konto bleibt in JF-Manager angemeldet**, bis die Sitzungen dort abgemeldet werden oder die SSO-Höchstdauer abläuft. Anleitung und Assistent müssen darauf hinweisen.
 
+### 4.4 IdPs ohne `auth_time`
+
+In den delegierten Modi ist `auth_time` Pflicht; fehlt es, gilt die Anmeldung als `aal1`. Im Modus `local` zählt eine Anmeldung ohne `auth_time` (z. B. Nextcloud) weiter als Bestätigung. Sonst könnten diese Konten nicht einmal einen eigenen zweiten Faktor einrichten. Liefert der IdP `auth_time`, muss es innerhalb der Step-up-Frist liegen.
+
 ## 5. Abläufe
 
 ### 5.1 Anmeldung über den IdP
@@ -182,6 +183,8 @@ Welche Stufe ein Konto braucht, steht erst nach dem Token fest, also nach dem Ko
 Scheitert auch der zweite Request, endet die Anmeldung mit einem klaren Fehlercode. Konten ohne MFA-Pflicht werden nie nach einem Code gefragt.
 
 ### 5.2 Delegiertes Step-up
+
+**Stand Phase 1:** Die Bestätigung läuft als voller Seitenwechsel über `GET /auth/oidc/login/?confirm=1` und den vorhandenen Callback. Danach wiederholt die Person die Aktion. Die Prüfungen sind dieselben wie unten: gleiches Konto (`iss` + `sub`), neues `auth_time`, bei MFA-Pflicht Stufe 2. Angemeldete Person, Session-Key und Rollen bleiben unverändert. Das Popup mit eigenen Adressen folgt in Phase 2.
 
 Heute wiederholt die SPA die abgelehnte Anfrage automatisch, sobald der Dialog bestätigt ist (`api/index.ts`, `_stepUpRetried`). Ein voller Redirect würde den Zustand der SPA verwerfen. Deshalb läuft das delegierte Step-up in einem Popup (Entscheidung vom 22.12.2026), sofern Browser und IdP das zulassen. Sonst folgt ein voller Redirect, und die Person wiederholt die Aktion danach selbst.
 
@@ -379,7 +382,6 @@ erDiagram
     UserSession {
         string oidc_sid "neu, indexiert"
         string assurance_level "neu, Anzeige im Profil"
-        datetime authenticated_at "neu"
     }
     SecurityPolicy {
         int mfa_reverify_seconds "neu"
