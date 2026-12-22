@@ -39,7 +39,7 @@ session[os.environ["STAMP"]] = session.get(os.environ["STAMP"], 0) - int(os.envi
 session.save()`, { SESSION: cookie.value, STAMP: key, SECONDS: String(seconds) })
 }
 
-const inApp = url => url.startsWith(APP) && !url.startsWith(`${APP}/api/`)
+const inApp = url => new URL(url).origin === APP && !new URL(url).pathname.startsWith('/api/')
 const session = page => page.evaluate(async () => (await fetch('/api/v1/auth/session/')).json())
 const shot = async (page, name) => {
   if (!SHOTS) return

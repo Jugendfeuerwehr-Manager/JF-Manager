@@ -279,7 +279,7 @@ function scenarios(idp) {
   return list
 }
 
-const cell = value => String(value).replace(/\|/g, '\\|')
+const cell = value => String(value).replace(/[\\|]/g, '\\$&')
 function row(number, step, r) {
   if (r.note) return `| ${number} | ${cell(step)} | ${cell(r.note)} | | | | |`
   if (r.error) return `| ${number} | ${cell(step)} | ${r.asked.join(' + ') || '–'} | Fehler \`${r.error}\` | | | |`
