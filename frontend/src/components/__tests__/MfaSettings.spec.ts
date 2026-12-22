@@ -67,6 +67,17 @@ describe('MfaSettings', () => {
     wrapper.unmount()
   })
 
+  it('offers no setup while the identity provider supplies the second factor', async () => {
+    supported.value = true
+    mfaStatus.mockResolvedValue({ data: { ...noMfa, managed_by_provider: true } })
+    const wrapper = mount(MfaSettings, { props: { setupRequested: true }, global: { plugins: [PrimeVue] } })
+    await flushPromises()
+    expect(wrapper.text()).toContain('verwaltet dein Anmeldedienst')
+    expect(wrapper.find('button').exists()).toBe(false)
+    expect(mfaSetup).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
   it('keeps the last factor of a mandatory account', async () => {
     supported.value = true
     mfaStatus.mockResolvedValue({ data: { ...noMfa, enabled: true, passkeys: [laptop], recovery_codes_remaining: 10 } })

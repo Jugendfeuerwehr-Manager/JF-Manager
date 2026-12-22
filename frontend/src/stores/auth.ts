@@ -247,12 +247,13 @@ export const useAuthStore = defineStore('auth', () => {
 
   /**
    * Initiate an OIDC login by redirecting the browser to the IdP. The backend
-   * keeps state, nonce, PKCE verifier and return path in the session.
+   * keeps state, nonce, PKCE verifier and return path in the session. With
+   * `confirm` the current session stays and only gets a fresh confirmation.
    */
-  async function loginWithOidc(next?: string) {
+  async function loginWithOidc(next?: string, confirm = false) {
     const { oidcApi } = await import('@/api/oidc')
     const targetNext = next || router.currentRoute.value.fullPath || '/'
-    const response = await oidcApi.getLoginUrl(targetNext)
+    const response = await oidcApi.getLoginUrl(targetNext, confirm)
     window.location.href = response.data.authorization_url
   }
 

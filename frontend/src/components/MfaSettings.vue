@@ -166,10 +166,13 @@ onMounted(async () => {
 <template>
   <section class="mfa-settings" aria-labelledby="mfa-heading">
     <h3 id="mfa-heading"><i class="pi pi-shield" aria-hidden="true" /> Zwei-Faktor-Anmeldung</h3>
-    <Message v-if="auth.mfaSetupRequired" severity="warn" :closable="false">
+    <Message v-if="status?.managed_by_provider" severity="info" :closable="false">
+      Den zweiten Faktor verwaltet dein Anmeldedienst (SSO). Einrichten und ändern kannst du ihn nur dort.
+    </Message>
+    <Message v-else-if="auth.mfaSetupRequired" severity="warn" :closable="false">
       Für die Rollen dieses Kontos ist eine Zwei-Faktor-Anmeldung verpflichtend. Bitte richte sie ein, um fortzufahren.
     </Message>
-    <p class="hint">
+    <p v-if="!status?.managed_by_provider" class="hint">
       Mit einem Passkey (Fingerabdruck, Gesichtserkennung, Geräte-PIN oder Sicherheitsschlüssel) meldest du dich
       ohne Passwort an: „Mit Passkey anmelden“ auf der Anmeldeseite genügt. Alternativ bestätigst du die Anmeldung
       mit Passwort durch einen Code aus einer Authenticator-App (z. B. Aegis, Google Authenticator, Microsoft
@@ -177,7 +180,7 @@ onMounted(async () => {
     </p>
 
     <p v-if="loading" class="hint" role="status">Wird geladen…</p>
-    <template v-else-if="status">
+    <template v-else-if="status && !status.managed_by_provider">
       <div class="status-row">
         <Tag v-if="status.enabled" value="Aktiv" severity="success" icon="pi pi-check" />
         <Tag v-else value="Nicht eingerichtet" severity="secondary" icon="pi pi-minus-circle" />

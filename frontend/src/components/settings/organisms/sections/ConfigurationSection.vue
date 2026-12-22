@@ -93,6 +93,7 @@
           }}<template v-if="field.locked"> · Am Host vorgegeben; hier gesperrt</template> ·
           {{ effectiveLabel(field.effective) }}</small
         >
+        <small v-if="kind === 'security' && SECURITY_HINTS[name]">{{ SECURITY_HINTS[name] }}</small>
         <small v-if="field.secret"
           >Leer lassen erhält den vorhandenen Wert. Geheimnisse werden nicht zurückgegeben.</small
         >
@@ -215,6 +216,13 @@ function unitSeconds(name: string) {
   return { minutes: 60, hours: 3600, days: 86400 }[units.value[name] || 'hours'] || 3600
 }
 
+const SECURITY_HINTS: Record<string, string> = {
+  mfa_reverify_seconds:
+    'Wer mit zweitem Faktor angemeldet ist, bestätigt ihn nach dieser Zeit erneut und arbeitet dann ohne neue Anmeldung weiter. Möglich sind 1 bis 30 Tage. Verwaltungskonten brauchen den zweiten Faktor zusätzlich bei jeder Anmeldung.',
+  step_up_max_age_seconds:
+    'So lange fragt JF-Manager nach einer Bestätigung nicht erneut, etwa bei Exporten oder Änderungen an Rechten. Möglich sind 1 bis 15 Minuten. Abschalten lässt sich die Bestätigung nicht.',
+}
+
 const loading = ref(false),
   saving = ref(false),
   error = ref(''),
@@ -260,10 +268,14 @@ function changes(): Record<string, ConfigurationValue> {
   return result
 }
 const dirty = computed(() => Object.keys(changes()).length > 0)
+function defaultUnit(name: string) {
+  if (name.startsWith('step_up_')) return 'minutes'
+  return name.startsWith('privileged_') ? 'hours' : 'days'
+}
 function reset() {
   confirmKeyRemoval.value = false
   for (const name of Object.keys(category.value?.fields || {})) {
-    if (!units.value[name]) units.value[name] = name.startsWith('privileged_') ? 'hours' : 'days'
+    if (!units.value[name]) units.value[name] = defaultUnit(name)
   }
   form.value = Object.fromEntries(
     Object.keys(category.value?.fields || {}).map((name) => [name, initialValue(name)]),
