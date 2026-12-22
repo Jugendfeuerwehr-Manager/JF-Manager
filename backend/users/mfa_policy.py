@@ -5,6 +5,11 @@ administrative rights and delegating leadership roles ("privileged"), and -
 unless MFA_REQUIRED_FOR_MEMBER_DATA is off - for every account that can read
 member data (minors' personal data, DSGVO Art. 32). Everyone else may opt in.
 Only privileged accounts get the short session profile.
+
+SSO accounts may get their second factor from the identity provider
+(OIDCConfig.mfa_mode, unlocked on the host). Their local factors are then
+ignored, never deleted. In every case the second factor has to be repeated in
+a running session once it is older than ``mfa_reverify_seconds``.
 """
 
 import time
@@ -14,7 +19,7 @@ from django.contrib.auth import logout
 from django.contrib.auth.models import Permission
 from django.http import HttpResponseRedirect, JsonResponse
 
-from users.mfa import MFA_VERIFIED_KEY, has_mfa
+from users.mfa import ASSURANCE_KEY, MFA_VERIFIED_KEY, has_mfa
 
 # Rights that manage accounts, roles, departments or security-relevant settings.
 PRIVILEGED_PERMISSIONS = frozenset(
@@ -57,10 +62,33 @@ ENROLMENT_PATHS = frozenset(
         "/api/v1/auth/mfa/passkeys/register/begin/",
         "/api/v1/auth/mfa/passkeys/register/finish/",
         "/api/v1/users/me/",
+        # SSO accounts confirm at the provider before they enrol.
+        "/api/v1/auth/oidc/public-config/",
+        "/api/v1/auth/oidc/login/",
+        "/api/v1/auth/oidc/callback/",
         # Anonymous browser reports; carry no account data.
         "/api/v1/security/csp-report/",
     }
 )
+# Reachable while the second factor has to be repeated: status, sign-out and the
+# confirmation itself, locally or through the identity provider.
+REVERIFY_PATHS = frozenset(
+    {
+        "/api/v1/auth/session/",
+        "/api/v1/auth/session/logout/",
+        "/api/v1/auth/reauthenticate/",
+        "/api/v1/auth/reauthenticate/passkey-options/",
+        "/api/v1/auth/oidc/public-config/",
+        "/api/v1/auth/oidc/login/",
+        "/api/v1/auth/oidc/callback/",
+        "/api/v1/security/csp-report/",
+    }
+)
+# Own account data the interface needs to show the confirmation.
+REVERIFY_READ_PATHS = frozenset({"/api/v1/auth/mfa/", "/api/v1/users/me/"})
+# Lower bound of mfa_reverify_seconds: younger evidence needs no policy lookup.
+REVERIFY_MINIMUM_SECONDS = 86400
+REVERIFY_CODE = "mfa_reverification_required"
 
 
 def _role_groups(user):
@@ -107,8 +135,24 @@ def privileged_account(user):
     return bool(DELEGATING_ROLE_KEYS & keys)
 
 
+def delegates_mfa(user):
+    """The identity provider supplies the second factor of this SSO account."""
+    if not settings.OIDC_ALLOW_MFA_DELEGATION or getattr(user, "auth_source", None) != "oidc":
+        return False
+    from settings_manager.models import OIDCConfig
+
+    config = OIDCConfig.objects.defer("client_secret").order_by("id").first()
+    return config is not None and config.delegates_mfa
+
+
 def mfa_state(user):
-    """'verify' if the user owns an authenticator, 'enrol' if one is mandatory, else None."""
+    """What an unverified session of ``user`` still owes.
+
+    'provider': second factor from the identity provider, 'verify': the user's own
+    authenticator, 'enrol': one is mandatory but missing, None: nothing.
+    """
+    if delegates_mfa(user):
+        return "provider" if mfa_required(user) else None
     if has_mfa(user):
         return "verify"
     if mfa_required(user):
@@ -121,7 +165,7 @@ def is_mfa_verified(session):
 
 
 class MFAPolicyMiddleware:
-    """Block privileged sessions that lack a verified second factor."""
+    """Block sessions that owe a second factor or whose second factor is too old."""
 
     def __init__(self, get_response):
         self.get_response = get_response
@@ -133,17 +177,18 @@ class MFAPolicyMiddleware:
     def enforce(self, request):
         session = getattr(request, "session", None)
         user = getattr(request, "user", None)
-        if session is None or user is None or not user.is_authenticated or is_mfa_verified(session):
+        if session is None or user is None or not user.is_authenticated:
             return None
-        now = int(time.time())
-        cached = session.get(POLICY_KEY)
-        if cached and now - cached["checked_at"] < POLICY_RECHECK_SECONDS:
-            state = cached["state"]
-        else:
-            state = mfa_state(user)
-            session[POLICY_KEY] = {"state": state, "checked_at": now}
+        if is_mfa_verified(session):
+            if self._evidence_accepted(session, user):
+                return self._enforce_age(request)
+            # From here on the session status reports the missing factor as well.
+            del session[MFA_VERIFIED_KEY]
+        state = self._state(session, user)
         if state is None:
             return None
+        if state == "provider":
+            return self._reverification(request)
         if state == "verify":
             # A login that skipped the second factor (old session, admin form).
             logout(request)
@@ -156,3 +201,48 @@ class MFAPolicyMiddleware:
                 status=403,
             )
         return HttpResponseRedirect(f"{settings.FRONTEND_URL.rstrip('/')}/profile?mfa=setup")
+
+    @staticmethod
+    def _state(session, user):
+        now = int(time.time())
+        cached = session.get(POLICY_KEY)
+        if cached and now - cached["checked_at"] < POLICY_RECHECK_SECONDS:
+            return cached["state"]
+        state = mfa_state(user)
+        session[POLICY_KEY] = {"state": state, "checked_at": now}
+        return state
+
+    def _evidence_accepted(self, session, user):
+        """Provider evidence ends with the delegation; local evidence always counts."""
+        source = (session.get(ASSURANCE_KEY) or {}).get("source")
+        if source == "local" or user.auth_source != user.AuthSource.OIDC:
+            return True
+        state = self._state(session, user)
+        if source is None:
+            # Session from before this release: only an account without any own
+            # factor can owe its evidence to the provider.
+            return state != "enrol"
+        return state not in ("verify", "enrol")
+
+    def _enforce_age(self, request):
+        age = time.time() - request.session[MFA_VERIFIED_KEY]
+        if age < REVERIFY_MINIMUM_SECONDS:
+            return None
+        from settings_manager.runtime_policy import effective_policy
+
+        if age <= effective_policy()["mfa_reverify_seconds"]:
+            return None
+        # Accounts that owe nothing (any more) are not asked again.
+        if self._state(request.session, request.user) not in ("provider", "verify"):
+            return None
+        return self._reverification(request)
+
+    @staticmethod
+    def _reverification(request):
+        if request.path in REVERIFY_PATHS or (request.method == "GET" and request.path in REVERIFY_READ_PATHS):
+            return None
+        if request.path.startswith("/api/"):
+            return JsonResponse(
+                {"detail": "Bitte bestätige den zweiten Faktor erneut.", "code": REVERIFY_CODE}, status=403
+            )
+        return HttpResponseRedirect(f"{settings.FRONTEND_URL.rstrip('/')}/")

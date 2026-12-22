@@ -10,9 +10,9 @@ from django.test import TestCase, override_settings
     CACHES={"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}},
 )
 class OIDCRedirectURITests(TestCase):
-    @patch("users.oidc_views._fetch_discovery_document")
+    @patch("users.services.oidc_tokens.fetch_discovery_document")
     @patch("users.oidc_views._get_oidc_config")
-    @patch("users.oidc_views.requests.post")
+    @patch("users.services.oidc_tokens.requests.post")
     def test_https_forwarded_proto_is_used_for_login_and_token_exchange(self, post, get_config, fetch_discovery):
         get_config.return_value = SimpleNamespace(
             enabled=True,
