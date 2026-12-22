@@ -26,6 +26,7 @@ JF-Manager verwaltet Jugendfeuerwehren und vergleichbare Organisationen (Vereine
 ### 2. Anmeldung: nur Cookie-Sitzungen
 
 - Sitzung + CSRF (`users.session_auth.SessionAuthentication`), MFA und Passkeys. **Kein JWT, keine Token-Anmeldung, keine API-Keys** – auch nicht „nur für einen Test“ oder ein Skript.
+- Einzige Ausnahme: das SCIM-Token des Identity Providers, gültig nur unter `/api/v1/scim/v2/` und nur in den Grenzen von `docs/architecture/adr-scim-machine-access.md`. Weitere Maschinenzugänge brauchen eine eigene ADR.
 
 ### 3. Backend-Schichten
 
