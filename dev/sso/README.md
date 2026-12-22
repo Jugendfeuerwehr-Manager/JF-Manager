@@ -56,6 +56,10 @@ make sso-test      # Anmeldung an JF-Manager über beide IdPs
 | `PROBE_ONLY=11,14` | nur diese Szenarien; ebenso ohne Schreiben |
 | `HEADED=1` | Browser sichtbar |
 | `CHROME_PATH` | anderer Browserpfad |
+| `JF_SSO_IDP=keycloak` / `authentik` | `make sso-test` nur gegen einen IdP |
+| `JF_SSO_SHOTS=<ordner>` | `make sso-test` legt dort Bildschirmfotos ab |
 | `PROBE_BIND=0.0.0.0` | unter Linux nötig, damit Caddy das Messskript auf dem Host erreicht |
+
+`make sso-test` prüft je IdP beide Einstellungen (JF-Manager oder der IdP prüft den zweiten Faktor), danach die Wiederholung nach Ablauf der Frist, zwei Bestätigungen hintereinander und eine manipulierte Anfrage. Es setzt dafür die OIDC-Einstellungen und Testkonten in `jf.localhost` jedes Mal zurück.
 
 Nach einem Versionssprung der Images: `make sso-probe` laufen lassen, die Änderung an `claims-matrix.md` prüfen und mit einchecken.

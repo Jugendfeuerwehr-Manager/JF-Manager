@@ -24,6 +24,7 @@
   ],
   "users": [
     {
+      "id": "00000000-0000-4000-8000-000000000001",
       "username": "kc.admin",
       "enabled": true,
       "email": "kc.admin@example.org",
@@ -47,6 +48,7 @@
       ]
     },
     {
+      "id": "00000000-0000-4000-8000-000000000002",
       "username": "kc.jugendwart",
       "enabled": true,
       "email": "kc.jugendwart@example.org",
@@ -71,6 +73,7 @@
       ]
     },
     {
+      "id": "00000000-0000-4000-8000-000000000003",
       "username": "kc.betreuer",
       "enabled": true,
       "email": "kc.betreuer@example.org",
@@ -88,6 +91,7 @@
       ]
     },
     {
+      "id": "00000000-0000-4000-8000-000000000004",
       "username": "kc.inventar",
       "enabled": true,
       "email": "kc.inventar@example.org",
