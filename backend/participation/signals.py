@@ -32,6 +32,10 @@ staff_response_changed = Signal()
 # "asked" (a planner asks again) or "added" (people were added to a published service).
 staff_asked = Signal()
 
+# Like ``session_changed`` for the staff asked for a service: ``session``, ``kind``, ``old``, ``new``.
+# Independent of the portal.
+staff_session_changed = Signal()
+
 # Sent after commit when staff ask for a response (NOTIF-02.3): ``session`` and ``member_ids`` (target people
 # without a registration who meet the requirements).
 response_requested = Signal()

@@ -25,7 +25,8 @@ def _describe(title, day, clock):
 
 def session_push_text(lead, session, suffix=""):
     """``Bitte um Rückmeldung: Dienstabend · Mi 13.01., 19:00 Uhr``; ``suffix`` is a further sentence."""
-    text = f"{lead}: {_describe(session.title, session.date, session.start_time)}"
+    lead = lead if lead.endswith("?") else f"{lead}:"
+    text = f"{lead} {_describe(session.title, session.date, session.start_time)}"
     return (f"{text}. {suffix}" if suffix else text)[:MAX_LENGTH]
 
 

@@ -10,7 +10,7 @@ from django.utils import timezone
 from training.models import TrainingSession
 
 from . import changes
-from .signals import session_changed, session_published
+from .signals import session_changed, session_published, staff_asked, staff_session_changed
 
 PUBLISHED = TrainingSession.Status.PUBLISHED
 
@@ -30,20 +30,39 @@ def remember_status(sender, instance, raw=False, update_fields=None, **kwargs):
     instance._participation_previous_status = before["status"] if before else None
 
 
+def _restart_reminders(session):
+    TrainingSession.objects.filter(pk=session.pk).update(reminders_from=timezone.now())
+
+
+def _ask_staff(session):
+    """After the commit: the selection is stored after the service itself (issue #57)."""
+    from .audience import asked_ids
+    from .models import StaffResponse
+
+    answered = StaffResponse.objects.filter(session=session).values_list("user_id", flat=True)
+    user_ids = sorted(asked_ids(session) - set(answered))
+    if user_ids:
+        staff_asked.send(sender=TrainingSession, session=session, user_ids=user_ids, reason="published")
+
+
 @receiver(post_save, sender=TrainingSession, dispatch_uid="participation-announce-published")
 def announce_published(sender, instance, created, raw=False, **kwargs):
     if raw or instance.status != PUBLISHED:
         return
     if getattr(instance, "_participation_previous_status", None) == PUBLISHED:
         return
-    # Services that already started or hidden from the portal are not announced.
+    # Services that already started are not announced; members hear only of services shown in the portal.
     from .service import participation_for, session_start
 
     try:
         started = session_start(instance) <= timezone.now()
     except (TypeError, ValueError):  # date/time still given as strings: nothing to announce reliably
         return
-    if started or not participation_for(instance)[0].portal_visible:
+    if started:
+        return
+    _restart_reminders(instance)
+    transaction.on_commit(lambda: _ask_staff(instance))
+    if not participation_for(instance)[0].portal_visible:
         return
     transaction.on_commit(lambda: session_published.send(sender=TrainingSession, session=instance))
 
@@ -84,9 +103,16 @@ def announce_changed(sender, instance, created, raw=False, **kwargs):
     participation = participation_for(instance)[0]
     # Services that already started (by their stored start) are history; hidden ones are not announced.
     started = timezone.make_aware(datetime.combine(before["date"], before["start_time"])) <= timezone.now()
-    if started or not participation.portal_visible:
+    if started:
         return
     old, new, mode = _view(before), _view(now_values), participation.mode
+    if moved:
+        _restart_reminders(instance)
+    transaction.on_commit(
+        lambda: staff_session_changed.send(sender=TrainingSession, session=instance, kind=kind, old=old, new=new)
+    )
+    if not participation.portal_visible:
+        return
     transaction.on_commit(
         lambda: session_changed.send(
             sender=TrainingSession,

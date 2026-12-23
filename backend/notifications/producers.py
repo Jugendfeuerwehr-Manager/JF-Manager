@@ -72,6 +72,13 @@ def _session(session, participation=None):
     }
 
 
+def describe_schedule(values):
+    day = values.get("date")
+    text = _date(day) if hasattr(day, "weekday") else str(day or "")
+    start = values.get("start_time")
+    return f"{text}, {start:%H:%M} Uhr" if hasattr(start, "hour") else text
+
+
 def _frontend(path):
     return f"{settings.FRONTEND_URL.rstrip('/')}{path}"
 
@@ -128,7 +135,21 @@ def _person_label(member, relation):
 
 # ----------------------------------------------------------------------------- portal side (E16, E19)
 def _participant_mail(
-    kind, user, relation, member, session, participation, *, title, push, extra, withdraw, event_key, bundle_key=""
+    kind,
+    user,
+    relation,
+    member,
+    session,
+    participation,
+    *,
+    title,
+    push,
+    extra,
+    withdraw,
+    event_key,
+    bundle_key="",
+    inbox_key="",
+    push_expires_at=None,
 ):
     """``push`` introduces the push text; it must not contain a name."""
     route = f"/portal/termine/{session.pk}"
@@ -148,7 +169,7 @@ def _participant_mail(
         "session": _session(session, participation),
         **extra,
     }
-    group = bundle_key or None
+    group = bundle_key or inbox_key or None
     item = notify(
         kind=kind,
         category=InboxItem.Category.PARTICIPATION,
@@ -157,6 +178,8 @@ def _participant_mail(
         recipients=[user],
         link=route,
         group_key=group,
+        push_expires_at=push_expires_at,
+        counted=not inbox_key,
     )
     queue_email(
         kind,
@@ -182,6 +205,7 @@ def _withdraw_for(state, member, relation):
 
 @receiver(session_published)
 def on_session_published(sender, session, **kwargs):
+    from participation.audience import members_asked_as_staff
     from participation.eligibility import evaluate_members
     from participation.service import deadlines, has_rule, participation_for
     from participation.views import target_members
@@ -190,6 +214,8 @@ def on_session_published(sender, session, **kwargs):
     if not participation.portal_visible:
         return
     members = list(target_members(session) or [])
+    as_staff = members_asked_as_staff(session, [m.pk for m in members], participation)
+    members = [m for m in members if m.pk not in as_staff]  # one person, one question (issue #57)
     if has_rule(participation):
         results = evaluate_members(participation.eligibility, [m.pk for m in members], session.date)
         members = [m for m in members if results[m.pk].ok]  # no invitation for people who cannot take part (E19)
@@ -273,16 +299,10 @@ def on_session_changed(sender, session, kind, old, new, member_ids, **kwargs):
     participation, _ = participation_for(session)
     states = dict(Registration.objects.filter(session=session).values_list("member_id", "state"))
 
-    def describe(values):
-        day = values.get("date")
-        text = _date(day) if hasattr(day, "weekday") else str(day or "")
-        start = values.get("start_time")
-        return f"{text}, {start:%H:%M} Uhr" if hasattr(start, "hour") else text
-
     change = {
         "kind": kind,
-        "old": describe(old),
-        "new": describe(new) if kind != "changed" else f"Ort: {new.get('place') or '–'}",
+        "old": describe_schedule(old),
+        "new": describe_schedule(new) if kind != "changed" else f"Ort: {new.get('place') or '–'}",
     }
     label = "Abgesagt" if kind == "cancelled" else "Geändert"
     stamp = timezone.now().strftime("%Y%m%d%H%M%S")

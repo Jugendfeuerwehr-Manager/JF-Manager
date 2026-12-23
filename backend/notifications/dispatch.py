@@ -31,6 +31,8 @@ PORTAL_KINDS = {
     "session_published": "Neue Dienste",
     "session_changed": "Geänderte oder abgesagte Dienste",
     "response_requested": "Bitten um Rückmeldung",
+    "reminder_open": "Erinnerung: Rückmeldung offen",
+    "reminder_start": "Erinnerung vor dem Dienst",
     "waitlist_placed": "Platz auf der Warteliste",
     "waitlist_promoted": "Nachgerückt",
     "assign_published": "Zuteilung",
@@ -39,6 +41,11 @@ PORTAL_KINDS = {
     "parent_note": "Rückmeldungen zu Diensten und Einträgen",
 }
 STAFF_KINDS = {
+    "staff_invited": "Eigene Dienste: Bitte um Rückmeldung",
+    "staff_changed": "Eigene Dienste: geändert oder abgesagt",
+    "reminder_open": "Eigene Dienste: Erinnerung, wenn die Rückmeldung fehlt",
+    "reminder_start": "Eigene Dienste: Erinnerung nach einer Zusage",
+    "staff_response": "Absagen von Betreuenden",
     "cr_submitted": "Neue Änderungsanträge",
     "reg_received": "Neue Anmeldungen und Bewerbungen",
     "reg_cancelled": "Abmeldungen",
@@ -165,6 +172,8 @@ def _merge_list(name):
 
 MERGERS = {
     "session_published": _merge_session_published,
+    "staff_invited": _merge_session_published,
+    "staff_response": _merge_list("entries"),
     "reg_received": _merge_list("entries"),
     "reg_cancelled": _merge_list("cancellations"),
 }

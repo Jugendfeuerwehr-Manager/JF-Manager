@@ -52,13 +52,32 @@ def event_object(kind, object_id):
     return Order.objects.filter(pk=object_id).first(), "orders.view_order"
 
 
-def enqueue_event(kind, object_id):
+def _told_otherwise(service):
+    """Accounts that get their own push about this service, so "Dienst angelegt" would be a second one."""
+    from participation.audience import asked_ids
+
+    session = service.training_session
+    if session is None or session.status != session.Status.PUBLISHED or service.start <= timezone.now():
+        return set()
+    return asked_ids(session)
+
+
+def enqueue_event(kind, object_id, *, asked_are_told=False):
     if not effective_push()["enabled"]:
         return
     obj, permission = event_object(kind, object_id)
     if not obj:
         return
+    told = _told_otherwise(obj) if kind == "services" and asked_are_told else set()
+
+    def wants(user):
+        from .dispatch import wants as wants_kind
+
+        return wants_kind(user, "staff_invited", "push")
+
     for subscription in PushSubscription.objects.filter(**{kind: True}, user__is_active=True).select_related("user"):
+        if subscription.user_id in told and subscription.participation and wants(subscription.user):
+            continue
         if can_read(subscription.user, obj, permission):
             # Coalesce rapid edits of the same object for this device.
             PushDelivery.objects.get_or_create(subscription=subscription, kind=kind, object_id=object_id)

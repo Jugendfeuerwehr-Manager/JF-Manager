@@ -4,20 +4,19 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('notifications', '0004_superuser_inbox_backfill'),
+        ("notifications", "0004_superuser_inbox_backfill"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='inboxitem',
-            name='push_expires_at',
+            model_name="inboxitem",
+            name="push_expires_at",
             field=models.DateTimeField(blank=True, null=True),
         ),
         migrations.AddField(
-            model_name='inboxitem',
-            name='push_text',
-            field=models.CharField(blank=True, default='', max_length=300),
+            model_name="inboxitem",
+            name="push_text",
+            field=models.CharField(blank=True, default="", max_length=300),
         ),
     ]
