@@ -68,6 +68,7 @@ def board_response(service, departments=None):
     # Same person in both lists (confirmed staff/member link): each row names its counterpart.
     member_links = staff_for_members([p.pk for p in members])
     staff_links = members_for_staff([p.pk for p in staff])
+    answers = staff_answers(service)
     return Response(
         {
             "members": [
@@ -85,11 +86,21 @@ def board_response(service, departments=None):
                     "full_name": p.get_full_name() or p.username,
                     "state": staff_states.get(p.pk),
                     "linked_member_id": staff_links.get(p.pk),
+                    # Planned answer "yes" | "no" (issue #57), never the reason; None without an answer.
+                    "response": answers.get(p.pk),
                 }
                 for p in staff
             ],
         }
     )
+
+
+def staff_answers(service):
+    from participation.models import StaffResponse
+
+    if service.training_session_id is None:
+        return {}
+    return dict(StaffResponse.objects.filter(session=service.training_session_id).values_list("user_id", "state"))
 
 
 def set_attendance(service, model, person_id, state, expected_state, replace_linked=False):

@@ -3,6 +3,7 @@
 from django.dispatch import Signal
 
 # Sent with ``session`` once a planned service became published (and so registrable), after commit.
+# ``members_only`` is set when a hidden service was opened: its staff was asked before (issue #57).
 session_published = Signal()
 
 # Sent with ``session`` and ``registration_ids`` (newly flagged ``Registration.conflict``, PART-03.5), after commit.

@@ -20,11 +20,13 @@ from training.api.permissions import can_manage_training_department
 from training.models import TrainingSession
 from training.visibility import visible_sessions
 
-from . import assignment, changes, service, slots, states
+from . import assignment, audience, changes, service, signals, slots, states
+from .defaults import clean_reminders
 from .eligibility import neutral_audience_notice
-from .models import Mode, Registration, RegistrationEvent, RegistrationSeen, Slot, WaitlistMode
+from .models import Mode, Registration, RegistrationEvent, RegistrationSeen, Slot, StaffResponse, WaitlistMode
 from .rules import Names, summarize, validate_rule
 from .service import ParticipationError
+from .staff_responses import effective_reminders, staff_deadline
 from .views import MAX_TARGET, target_members
 
 HTML_TAG = re.compile(r"<[^>]*>")
@@ -106,6 +108,9 @@ class SlotInput(serializers.Serializer):
         return attrs
 
 
+DEADLINES = ("registration_opens_at", "registration_closes_at", "cancellation_closes_at")
+
+
 class ConfigSerializer(serializers.Serializer):
     mode = serializers.ChoiceField(choices=Mode.choices, required=False)
     portal_visible = serializers.BooleanField(required=False)
@@ -118,6 +123,13 @@ class ConfigSerializer(serializers.Serializer):
     waitlist_mode = serializers.ChoiceField(choices=WaitlistMode.choices, required=False)
     eligibility = serializers.JSONField(required=False, allow_null=True)
     extra_places = serializers.IntegerField(min_value=0, max_value=500, allow_null=True, required=False)
+    # Issue #57: who is asked, who may know the service, and its reminders (null = defaults).
+    restricted = serializers.BooleanField(required=False)
+    staff_request = serializers.BooleanField(allow_null=True, required=False)
+    staff_circles = serializers.ListField(child=serializers.IntegerField(min_value=1), max_length=50, required=False)
+    staff_users = serializers.ListField(child=serializers.IntegerField(min_value=1), max_length=200, required=False)
+    staff_response_closes_at = serializers.DateTimeField(allow_null=True, required=False)
+    reminders = serializers.JSONField(allow_null=True, required=False)
     slots = SlotInput(many=True, required=False)
     revision = serializers.IntegerField(min_value=0)
 
@@ -130,6 +142,26 @@ class ConfigSerializer(serializers.Serializer):
             if key in seen:
                 raise serializers.ValidationError(f"Die Position „{item['label']}“ ist doppelt.")
             seen.add(key)
+        return value
+
+    def validate_reminders(self, value):
+        if value is None:
+            return None
+        if not isinstance(value, dict) or set(value) != {"open", "start"}:
+            raise serializers.ValidationError("Erwartet werden die Reihen „open“ und „start“.")
+        try:
+            return {series: clean_reminders(hours) for series, hours in value.items()}
+        except ValueError as error:
+            raise serializers.ValidationError(str(error)) from error
+
+    def validate_restricted(self, value):
+        session = self.context["session"]
+        if not value or session.restricted:
+            return value
+        if Registration.objects.filter(session=session, state__in=changes.ACTIVE).exists():
+            raise serializers.ValidationError(
+                "Mitglieder sind schon gemeldet; ein Dienst mit Meldungen lässt sich nicht verbergen."
+            )
         return value
 
     def validate_public_note(self, value):
@@ -183,7 +215,7 @@ class ConfigSerializer(serializers.Serializer):
             raise serializers.ValidationError(
                 {"registration_opens_at": "Die Anmeldung muss vor dem Anmeldeschluss beginnen."}
             )
-        for name in ("registration_opens_at", "registration_closes_at", "cancellation_closes_at"):
+        for name in (*DEADLINES, "staff_response_closes_at"):
             value = pick(name)
             if value is not None and value > start:
                 raise serializers.ValidationError({name: "Fristen müssen vor dem Beginn des Dienstes liegen."})
@@ -202,6 +234,9 @@ CONFIG_FIELDS = (
     "waitlist_mode",
     "eligibility",
     "extra_places",
+    "staff_request",
+    "staff_response_closes_at",
+    "reminders",
 )
 
 
@@ -227,7 +262,15 @@ def config_payload(session, participation):
     rule = participation.eligibility
     positions = slots.slots_for(participation)
     held = seated_held(session) if participation.pk else {}
+    defaults = service.effective_defaults(session.department_id)
     body = {name: getattr(participation, name) for name in CONFIG_FIELDS}
+    saved = participation.pk is not None
+    body.update(
+        restricted=session.restricted,
+        staff_circles=sorted(participation.staff_circles.values_list("pk", flat=True)) if saved else [],
+        staff_users=sorted(participation.staff_users.values_list("pk", flat=True)) if saved else [],
+        staff_requested_at=participation.staff_requested_at,
+    )
     body.update(
         slots=[slot_payload(slot, held) for slot in positions],
         capacity=slots.capacity(participation, positions),
@@ -246,8 +289,11 @@ def config_payload(session, participation):
             "registration_opens_at": due.opens_at,
             "registration_closes_at": due.registration_closes_at,
             "cancellation_closes_at": due.cancellation_closes_at,
+            "staff_request": audience.wants_staff_answers(participation, defaults),
+            "staff_response_closes_at": staff_deadline(session, participation, defaults),
+            "reminders": effective_reminders(participation, defaults),
         },
-        defaults=service.effective_defaults(session.department_id),
+        defaults=defaults,
         eligibility_summary=summarize(rule, Names.for_rule(rule)) if rule else None,
         audience_notice=neutral_audience_notice(rule) if rule else None,
     )
@@ -275,6 +321,7 @@ class SessionConfigView(StaffView):
             data = dict(serializer.validated_data)
             revision = data.pop("revision")
             slot_items = data.pop("slots", None)
+            staff = {name: data.pop(name) for name in ("staff_circles", "staff_users", "restricted") if name in data}
             if revision != participation.revision:
                 error = ParticipationError(
                     "stale",
@@ -284,6 +331,7 @@ class SessionConfigView(StaffView):
                 )
                 return error_response(error)
             previous_mode = participation.mode
+            asked_before = audience.asked_ids(session, participation)
             if "eligibility" in data and data["eligibility"] is None:
                 data["eligibility"] = {}
             for name, value in data.items():
@@ -294,6 +342,7 @@ class SessionConfigView(StaffView):
                 slot_items = []
             participation.revision += 1
             participation.save()
+            apply_staff_settings(session, participation, staff, asked_before)
             if slot_items is not None:
                 sync_slots(session, participation, slot_items, force=participation.mode == Mode.OPT_OUT)
             positions = slots.slots_for(participation)
@@ -306,6 +355,35 @@ class SessionConfigView(StaffView):
             changes.apply_mode_change(session, previous_mode, participation)
             service.promote_waitlist(session, participation)
         return Response(config_payload(session, participation))
+
+
+def apply_staff_settings(session, participation, staff, asked_before):
+    """Audience and visibility (issue #57); people added to a published service are asked at once."""
+    if "staff_circles" in staff or "staff_users" in staff:
+        circles = staff.get("staff_circles", participation.staff_circles.values_list("pk", flat=True))
+        users = staff.get("staff_users")
+        if users is None:
+            # Accounts that left the department since are dropped instead of blocking the form.
+            users = audience.department_staff(session.department_id).filter(pk__in=participation.staff_users.all())
+            users = users.values_list("pk", flat=True)
+        circles, users = audience.clean_selection(session.department_id, circles, users)
+        audience.set_selection(participation, circles=circles, users=users)
+    opened = session.restricted and staff.get("restricted") is False
+    if "restricted" in staff:
+        audience.set_restricted(session, staff["restricted"])
+    published = session.status == TrainingSession.Status.PUBLISHED and timezone.now() < service.session_start(session)
+    if not published:
+        return
+    added = sorted(audience.asked_ids(session, participation) - asked_before)
+    if added:
+        transaction.on_commit(
+            lambda: signals.staff_asked.send(sender=TrainingSession, session=session, user_ids=added, reason="added")
+        )
+    if opened and participation.portal_visible:
+        # Members hear of the service only now; its staff was asked before.
+        transaction.on_commit(
+            lambda: signals.session_published.send(sender=TrainingSession, session=session, members_only=True)
+        )
 
 
 def sync_slots(session, participation, items, *, force=False):
@@ -353,7 +431,9 @@ def sync_slots(session, participation, items, *, force=False):
 # ---------------------------------------------------------------- registrations
 
 
-def registration_payload(member, registration, mode, result, *, notes, position, in_target=True, group_ids=None):
+def registration_payload(
+    member, registration, mode, result, *, notes, position, in_target=True, group_ids=None, asked_as_staff=False
+):
     """``group_ids`` from a list caller's single query; one member alone looks its groups up."""
     if group_ids is None:
         group_ids = sorted(member.groups.values_list("pk", flat=True))
@@ -363,6 +443,8 @@ def registration_payload(member, registration, mode, result, *, notes, position,
         "lastname": member.lastname,
         "group_ids": group_ids,
         "in_target": in_target,
+        # The person answers as staff (issue #57) and is not expected as a participant too.
+        "asked_as_staff": asked_as_staff,
         "state": display_state(mode, registration),
         "waitlist_position": position,
         "eligibility": {"ok": True, "reasons": []} if result is None else {"ok": result.ok, "reasons": result.reasons},
@@ -388,7 +470,7 @@ def counts_for(mode, participation, rows):
     counts = {state: 0 for state in Registration.State.values}
     counts.update(expected=0, no_response=0, conflicts=0, late=0)
     for row in rows:
-        if not row["in_target"] and row["registration"] is None:
+        if row["registration"] is None and (row["asked_as_staff"] or not row["in_target"]):
             continue
         key = row["state"]
         counts[key] += 1
@@ -428,6 +510,7 @@ def build_rows(session, participation, user):
         member_id__in=[m.pk for m in members + extra]
     ).values_list("member_id", "group_id"):
         group_ids.setdefault(member_id, []).append(group_id)
+    as_staff = audience.members_asked_as_staff(session, [m.pk for m in members + extra], participation)
     rows = []
     for member, in_target in [(m, True) for m in members] + [(m, False) for m in extra]:
         registration = registrations.get(member.pk)
@@ -441,6 +524,7 @@ def build_rows(session, participation, user):
                 position=positions.get(member.pk),
                 in_target=in_target,
                 group_ids=sorted(group_ids.get(member.pk, [])),
+                asked_as_staff=member.pk in as_staff,
             )
         )
     return rows, truncated
@@ -532,6 +616,15 @@ class MemberRegistrationView(StaffView):
 REQUEST_INTERVAL = timedelta(hours=1)
 
 
+def asked_recently(last, now):
+    if last is None or now - last >= REQUEST_INTERVAL:
+        return None
+    local = timezone.localtime(last).strftime("%H:%M")
+    return ParticipationError(
+        "too_soon", f"Um {local} Uhr wurde bereits um Rückmeldung gebeten; bitte später erneut.", status=429
+    )
+
+
 class ResponseRequestView(StaffView):
     """Ask target people without a response by portal notice, e-mail and push (NOTIF-02.3).
 
@@ -541,6 +634,8 @@ class ResponseRequestView(StaffView):
 
     def post(self, request, session_id):
         self.session_for(request, session_id, write=True)
+        if request.data.get("audience", "members") == "staff":
+            return self.ask_staff(session_id)
         from notifications.producers import accounts_for_member
 
         now = timezone.now()
@@ -553,20 +648,15 @@ class ResponseRequestView(StaffView):
                 return error_response(ParticipationError("not_open", "Der Dienst ist im Portal nicht sichtbar."))
             if now >= service.session_start(session):
                 return error_response(ParticipationError("deadline_passed", "Der Dienst hat bereits begonnen."))
-            last = participation.response_requested_at
-            if last is not None and now - last < REQUEST_INTERVAL:
-                local = timezone.localtime(last).strftime("%H:%M")
-                return error_response(
-                    ParticipationError(
-                        "too_soon",
-                        f"Um {local} Uhr wurde bereits um Rückmeldung gebeten; bitte später erneut.",
-                        status=429,
-                    )
-                )
+            too_soon = asked_recently(participation.response_requested_at, now)
+            if too_soon:
+                return error_response(too_soon)
             members = target_members(session)
             members = list(members) if members is not None else []
             answered = set(Registration.objects.filter(session=session).values_list("member_id", flat=True))
             members = [m for m in members if m.pk not in answered]
+            as_staff = audience.members_asked_as_staff(session, [m.pk for m in members], participation)
+            members = [m for m in members if m.pk not in as_staff]
             results = service.eligibility_for(session, participation, [m.pk for m in members])
             members = [m for m in members if results.get(m.pk) is None or results[m.pk].ok]
             reachable = [m for m in members if accounts_for_member(m)]
@@ -589,11 +679,43 @@ class ResponseRequestView(StaffView):
             }
         )
 
+    def ask_staff(self, session_id):
+        """Ask the staff who have not answered yet (issue #57); own hourly limit."""
+        now = timezone.now()
+        with transaction.atomic():
+            session = TrainingSession.objects.select_for_update(of=("self",)).get(pk=session_id)
+            participation, persisted = service.participation_for(session)
+            if session.status != TrainingSession.Status.PUBLISHED:
+                return error_response(ParticipationError("not_open", "Der Dienst ist nicht veröffentlicht."))
+            if now >= service.session_start(session):
+                return error_response(ParticipationError("deadline_passed", "Der Dienst hat bereits begonnen."))
+            defaults = service.effective_defaults(session.department_id)
+            if not audience.wants_staff_answers(participation, defaults):
+                return error_response(
+                    ParticipationError("not_open", "Betreuende werden für diesen Dienst nicht um Rückmeldung gebeten.")
+                )
+            too_soon = asked_recently(participation.staff_requested_at, now)
+            if too_soon:
+                return error_response(too_soon)
+            answered = set(StaffResponse.objects.filter(session=session).values_list("user_id", flat=True))
+            ids = sorted(audience.asked_ids(session, participation, defaults) - answered)
+            if not persisted:
+                participation.revision = 1
+            participation.staff_requested_at = now
+            participation.save()
+            if ids:
+                transaction.on_commit(
+                    lambda: signals.staff_asked.send(
+                        sender=TrainingSession, session=session, user_ids=ids, reason="asked"
+                    )
+                )
+        return Response({"asked": len(ids), "without_account": 0, "response_requested_at": now})
+
 
 # ---------------------------------------------------------------- new responses (NOTIF-02.3)
 
 MAX_NEWS_IDS = 500
-NOTICE_KINDS = ("reg_received", "reg_cancelled")
+NOTICE_KINDS = ("reg_received", "reg_cancelled", "staff_response")
 
 
 def new_responses(user, sessions):
@@ -605,8 +727,13 @@ def new_responses(user, sessions):
         .exclude(actor=user)
         .values_list("registration__session_id", "at")
     )
+    answers = (
+        StaffResponse.objects.filter(session__in=sessions)
+        .exclude(created_by=user)
+        .values_list("session_id", "responded_at")
+    )
     counts = {}
-    for session_id, at in events:
+    for session_id, at in [*events, *answers]:
         if session_id not in seen or at > seen[session_id]:
             counts[session_id] = counts.get(session_id, 0) + 1
     return counts
@@ -628,7 +755,7 @@ class NewResponsesView(StaffView):
             session
             for session in visible_sessions(
                 request.user, TrainingSession.objects.filter(pk__in=ids, date__gte=today)
-            ).annotate(responses=Count("registrations"))
+            ).annotate(responses=Count("registrations", distinct=True) + Count("staff_responses", distinct=True))
             if session.responses and can_view(request.user, session)
         ]
         counts = new_responses(request.user, sessions)

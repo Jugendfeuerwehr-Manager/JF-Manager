@@ -234,13 +234,15 @@ class ServiceViewSet(DepartmentScopeViewSetMixin, viewsets.ModelViewSet):
         permission_classes=[IsAuthenticated, StaffAccountRequired],
     )
     def apply_excused(self, request, pk=None):
-        from ..registrations import ApplyExcusedSerializer, apply_excused
+        from ..registrations import ApplyExcusedSerializer, apply_excused, apply_excused_staff
 
         service = self.get_object()
         if not has_department_permission(request.user, "servicebook.change_attendance", service.department_id):
             raise PermissionDenied("Keine Berechtigung zum Bearbeiten der Anwesenheit.")
         data = ApplyExcusedSerializer(data=request.data)
         data.is_valid(raise_exception=True)
+        if data.validated_data["kind"] == "staff":
+            return Response(apply_excused_staff(service, dry_run=data.validated_data["dry_run"]))
         return Response(
             apply_excused(
                 service, dry_run=data.validated_data["dry_run"], member_ids=data.validated_data.get("member_ids")

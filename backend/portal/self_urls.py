@@ -2,6 +2,8 @@
 
 from django.urls import path
 
+from participation.duty_views import DutyDetailView, DutyListView, DutyResponseView
+
 from .self_views import (
     OwnAbsencePreviewView,
     OwnAbsenceView,
@@ -20,6 +22,9 @@ urlpatterns = [
         OwnSessionRegistrationView.as_view(),
         name="own-session-registration",
     ),
+    path("duties/", DutyListView.as_view(), name="own-duties"),
+    path("duties/<int:session_id>/", DutyDetailView.as_view(), name="own-duty"),
+    path("duties/<int:session_id>/response/", DutyResponseView.as_view(), name="own-duty-response"),
     path("absences/preview/", OwnAbsencePreviewView.as_view(), name="own-absence-preview"),
     path("absences/", OwnAbsenceView.as_view(), name="own-absences"),
 ]

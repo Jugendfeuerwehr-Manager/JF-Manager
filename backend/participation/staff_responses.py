@@ -30,6 +30,13 @@ def staff_deadline(session, participation, defaults=None):
     return offset_before(start, defaults["staff_response_offset_h"])
 
 
+def effective_reminders(participation, defaults):
+    """``{"open": [hours], "start": [hours]}`` of the service or its defaults."""
+    if participation.reminders is not None:
+        return participation.reminders
+    return {"open": defaults["reminders_open"], "start": defaults["reminders_start"]}
+
+
 def response_snapshot(response):
     if response is None:
         return {"state": None, "version": 0}
