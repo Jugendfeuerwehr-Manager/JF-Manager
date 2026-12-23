@@ -37,6 +37,7 @@ mozilla-django-oidc = "*"
 spond = "==1.2.1"
 pywebpush = "==2.3.0"
 nh3 = "==0.3.7"
+icalendar = "~=7.3"
 drf-spectacular-sidecar = "*"
 django = "~=5.2.20"
 

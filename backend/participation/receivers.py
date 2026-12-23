@@ -2,6 +2,7 @@
 
 from datetime import datetime
 
+from django.conf import settings
 from django.db import transaction
 from django.db.models.signals import post_save, pre_save
 from django.dispatch import receiver
@@ -28,6 +29,16 @@ def remember_status(sender, instance, raw=False, update_fields=None, **kwargs):
         before = TrainingSession.objects.filter(pk=instance.pk).values(*changes.TRACKED).first()
     instance._participation_before = before
     instance._participation_previous_status = before["status"] if before else None
+
+
+@receiver(post_save, sender=settings.AUTH_USER_MODEL, dispatch_uid="participation-end-calendar-subscriptions")
+def end_calendar_subscriptions(sender, instance, raw=False, **kwargs):
+    """A deactivated account that is activated again starts without old calendar addresses."""
+    if raw or instance.is_active:
+        return
+    from .calendar_feed import revoke_all
+
+    revoke_all(instance.pk, "deactivated")
 
 
 def _restart_reminders(session):

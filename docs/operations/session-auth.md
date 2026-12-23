@@ -38,6 +38,26 @@ Im Profil sieht jede Person ihre aktiven Sitzungen (gekürzte Browserkennung, An
 
 `python manage.py clearsessions` täglich ausführen. Der Befehl entfernt abgelaufene Sitzungen und damit auch deren Geräteeinträge. Bei 90-tägigen Sitzungen wächst die Tabelle sonst unnötig.
 
+## Kalender-Abo: Adresse ohne Anmeldung
+
+Kalender-Apps können sich nicht anmelden. Für sie gibt es die einzige Adresse, die ohne Sitzung persönliche Angaben liefert: `GET /api/v1/calendar/<geheimer Teil>.ics`. Die Funktion ist nach der Installation **aus**. Eingeschaltet wird sie unter Einstellungen → Dienste („Kalender-Abos erlauben“).
+
+| Schutz | Umsetzung |
+| --- | --- |
+| Nicht erratbar | 256 Bit Zufall; gespeichert ist nur der SHA-256-Hash, auch in Sicherungen |
+| Nur einmal sichtbar | Die Adresse erscheint beim Anlegen, danach nie wieder |
+| Anlegen | nur für das eigene Konto, nur nach frischer Bestätigung (Step-up), höchstens 10 je Konto |
+| Inhalt | eigene Dienste, 30 Tage zurück bis 12 Monate voraus; keine Namen, keine Absagegründe; Dienste für ausgewählte Personen ohne Titel und Ort |
+| Reichweite | nur lesen, nur diese Datei; keine Sitzung, kein Cookie, kein Zugang zu anderen Endpunkten |
+| Ende | Widerruf im Profil, Deaktivieren des Kontos, Ausschalten für die Organisation; nach 180 Tagen ohne Abruf läuft die Adresse ab |
+| Auskunft | Unbekannt, widerrufen, abgelaufen und ausgeschaltet ergeben dieselbe Antwort (404) |
+| Protokolle | nginx und Django ersetzen den geheimen Teil durch `[redacted]`; für diese Adresse schreibt nginx kein Fehlerprotokoll |
+| Last | höchstens 60 Abrufe je Stunde und Abo, 120 je Minute und IP-Adresse |
+
+Rollen und Zuordnungen werden bei jedem Abruf neu geprüft. Eine Passwortänderung beendet Abos nicht. Bei Verdacht auf ein fremdes Gerät deshalb auch die Abos im Profil widerrufen; dort steht der letzte Abruf.
+
+Zwei Grenzen lassen sich technisch nicht schließen: Wer die Adresse kennt, kann den Kalender lesen, und ein Kalenderdienst wie Google oder Apple speichert den Inhalt auf eigenen Servern. **Ein vorgeschalteter Reverse Proxy (`tls=proxy`) führt ein eigenes Zugriffsprotokoll.** Dort muss der Pfad `/api/v1/calendar/` ebenfalls maskiert oder vom Protokoll ausgenommen werden.
+
 ## Bestätigung für rechteerweiternde Aktionen (Step-up)
 
 Folgende Aktionen verlangen eine höchstens fünf Minuten alte Bestätigung mit Passwort und, falls eingerichtet, zweitem Faktor. Eine frische Anmeldung zählt ebenfalls als Bestätigung.
@@ -45,6 +65,7 @@ Folgende Aktionen verlangen eine höchstens fünf Minuten alte Bestätigung mit 
 - Schreibzugriffe auf Benutzer-, Gruppen-, Abteilungsrollen-, Rollenvorlagen- und Abteilungsverwaltung (`/api/v1/admin/…`, `/api/v1/departments/`)
 - Änderungen an E-Mail-, LDAP- und OIDC-Einstellungen sowie an LDAP-/OIDC-Zuordnungen
 - MFA einrichten, Wiederherstellungscodes erneuern, MFA deaktivieren
+- ein Kalender-Abo anlegen (das Widerrufen verlangt keine Bestätigung)
 - XLSX-Exporte von Mitgliedern und Listen (abgewiesene Versuche erscheinen im Exportaudit mit 403)
 
 Die Oberfläche zeigt dafür einen Dialog und wiederholt die Aktion nach der Bestätigung automatisch. SSO-Konten ohne eigenes MFA melden sich zur Bestätigung erneut beim Provider an. Passwortwechsel verlangt ohnehin das bisherige Passwort.

@@ -1750,6 +1750,7 @@ Sidecar-Paket als eigener kleiner Schritt.
   - [x] `PART-05.2`: zentrale Sichtbarkeit (`training/visibility.py`) für Übungen, Bausteine, Dienstbuch, Anwesenheit, Berichte, Teilnahme, Push und Mitgliedereinträge; Anlegen mit Personenkreis; Test ruft jede API-Route als nicht berechtigtes Konto auf.
   - [x] `PART-05.3`: Schnittstellen `my/duties/`, `staff-responses/`, `defaults/`, `circles/`; Konfiguration je Dienst; „Als entschuldigt übernehmen“ für Betreuende; eine Person wird nur an einer Stelle gefragt.
   - [x] PART-05.4 / NOTIF-04 Mitteilungen und Erinnerungen: eigene Arten für Betreuende mit Zu- und Absage-Link, Absagen an Planende ohne Grund, zwei Erinnerungsreihen über den Mitteilungs-Worker (Nachtruhe, Nachholen, ohne Doppelversand)
+  - [x] CAL-01 Kalender-Abo (Backend): geheime Adresse mit 256 Bit, nur Hash gespeichert, nur lesend, eigene Dienste ohne Namen und Gründe; Schalter der Organisation (aus), Widerruf, Ablauf, Drosselung, Maskierung in nginx- und Anwendungsprotokollen; Ausnahme in AGENTS.md
 - **Offene Fehler / Risiken:** Echte Push-Zustellung auf iPhone und Android sowie das Abo in Apple- und Google-Kalender kann nur der Nutzer prüfen.
 
 ## 7. Fortlaufendes Arbeitsjournal

@@ -455,9 +455,11 @@ LOGGING = {
             "style": "{",
         },
     },
+    "filters": {"redact_secret_paths": {"()": "jf_manager_backend.log_safety.RedactSecretPaths"}},
     "handlers": {
         "console": {
             "class": "logging.StreamHandler",
+            "filters": ["redact_secret_paths"],
             "formatter": "verbose",
         },
     },

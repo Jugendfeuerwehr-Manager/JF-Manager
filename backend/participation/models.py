@@ -369,3 +369,25 @@ class TemplateParticipation(models.Model):
     class Meta:
         verbose_name = "Teilnahme der Übungsvorlage"
         verbose_name_plural = "Teilnahme der Übungsvorlagen"
+
+
+class CalendarSubscription(models.Model):
+    """Address under which a calendar app reads the own services of one account (CAL-01, issue #57).
+
+    Only the SHA-256 hash of the random address is stored; the address itself is shown once when it
+    is created. Revoking deletes the row. See ``participation.calendar_feed``.
+    """
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="calendar_subscriptions")
+    name = models.CharField(max_length=60, verbose_name="Gerät oder Kalender")
+    token_hash = models.CharField(max_length=64, unique=True, editable=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    last_used_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "Kalender-Abo"
+        verbose_name_plural = "Kalender-Abos"
+        ordering = ["-created_at", "-pk"]
+
+    def __str__(self):
+        return f"{self.name} ({self.user_id})"

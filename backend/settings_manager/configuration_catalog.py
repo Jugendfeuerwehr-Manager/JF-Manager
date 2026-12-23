@@ -38,6 +38,7 @@ FIELD_LABELS = {
     "service_start_time": "Standardbeginn",
     "service_end_time": "Standardende",
     "push_show_title": "Titel in Push-Mitteilungen zeigen",
+    "calendar_feed": "Kalender-Abos erlauben",
     "training_start_time": "Standardbeginn neuer Übungen",
     "training_end_time": "Standardende neuer Übungen",
     "default_block_duration_minutes": "Bausteindauer (Minuten)",

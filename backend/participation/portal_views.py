@@ -105,7 +105,9 @@ def build_items(member, sessions, *, now=None):
         if not participation.portal_visible:
             continue
         registration = registrations.get(session.pk)
-        dept_defaults = defaults.setdefault(session.department_id, service.effective_defaults(session.department_id))
+        if session.department_id not in defaults:
+            defaults[session.department_id] = service.effective_defaults(session.department_id)
+        dept_defaults = defaults[session.department_id]
         due = service.deadlines(session, participation, dept_defaults)
         rule = participation.eligibility
         result = None
