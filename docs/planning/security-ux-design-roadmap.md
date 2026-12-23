@@ -1752,6 +1752,7 @@ Sidecar-Paket als eigener kleiner Schritt.
   - [x] PART-05.4 / NOTIF-04 Mitteilungen und Erinnerungen: eigene Arten für Betreuende mit Zu- und Absage-Link, Absagen an Planende ohne Grund, zwei Erinnerungsreihen über den Mitteilungs-Worker (Nachtruhe, Nachholen, ohne Doppelversand)
   - [x] CAL-01 Kalender-Abo (Backend): geheime Adresse mit 256 Bit, nur Hash gespeichert, nur lesend, eigene Dienste ohne Namen und Gründe; Schalter der Organisation (aus), Widerruf, Ablauf, Drosselung, Maskierung in nginx- und Anwendungsprotokollen; Ausnahme in AGENTS.md
   - [x] PART-05.5 Oberfläche: „Meine Dienste“ für alle Betreuenden, Detailseite mit Zu-/Absage, Karte auf der Übersicht, Personenkreis/Sichtbarkeit/Erinnerungen je Dienst, Rückmeldeliste, Standards und Personenkreise in den Einstellungen, Kalender-Abos im Profil, Dienstbuch mit Zusagen und Übernahme, Kennzeichnung „Nur für Ausgewählte“
+  - [x] PART-05.6 Datenschutz und Dokumentation: Kurztexte, „Krankheit“, Erinnerungsvermerke und abgelaufene Kalender-Abos werden gelöscht, Datenauskunft um Zu-/Absagen, Anwesenheit, Personenkreise und Abos (ohne Adresse) ergänzt, Demodaten, Handbuch, Datenschutzunterlagen, Changelog. Privacy 84, Demodaten 10, Portal-API 28 Tests grün.
 - **Offene Fehler / Risiken:** Echte Push-Zustellung auf iPhone und Android sowie das Abo in Apple- und Google-Kalender kann nur der Nutzer prüfen.
 
 ## 7. Fortlaufendes Arbeitsjournal

@@ -66,12 +66,19 @@ def _hash(token):
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+def _in_use(now=None):
+    since = (now or timezone.now()) - timedelta(days=UNUSED_DAYS)
+    return Q(last_used_at__gte=since) | Q(last_used_at__isnull=True, created_at__gte=since)
+
+
 def usable(now=None):
     """Subscriptions that have not expired from lack of use."""
-    since = (now or timezone.now()) - timedelta(days=UNUSED_DAYS)
-    return CalendarSubscription.objects.filter(
-        Q(last_used_at__gte=since) | Q(last_used_at__isnull=True, created_at__gte=since)
-    )
+    return CalendarSubscription.objects.filter(_in_use(now))
+
+
+def expired(now=None):
+    """The opposite; the daily clean-up deletes them."""
+    return CalendarSubscription.objects.exclude(pk__in=usable(now).values("pk"))
 
 
 def create_subscription(user, name):

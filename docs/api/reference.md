@@ -313,6 +313,31 @@ GET    /api/v1/training/library/{id}/usages/
 POST   /api/v1/training/library/{id}/upload_image/
 GET    /api/v1/training/library/{id}/media/
 DELETE /api/v1/training/library/{id}/media/?media_id={id}
+```
+
+Sessions and service book entries carry `restricted`. A hidden service answers 404 to everybody who is neither selected nor planning.
+
+### Staff answers, reminders and calendar
+
+```
+GET    /api/v1/my/duties/
+GET    /api/v1/my/duties/{session_id}/
+PUT    /api/v1/my/duties/{session_id}/response/      # {state: yes|no, reason_category, reason_note, version}
+
+GET    /api/v1/participation/sessions/{id}/staff-responses/
+PUT    /api/v1/participation/sessions/{id}/staff-responses/{user_id}/
+POST   /api/v1/participation/sessions/{id}/request-response/   # {audience: members|staff}
+
+GET    /api/v1/participation/defaults/
+PUT    /api/v1/participation/defaults/{department_id|org}/     # version required, 409 when stale
+GET    /api/v1/participation/circles/
+POST   /api/v1/participation/circles/
+PUT    /api/v1/participation/circles/{id}/
+
+GET    /api/v1/my/calendar/
+POST   /api/v1/my/calendar/                          # step-up; the address is returned once
+DELETE /api/v1/my/calendar/{id}/
+GET    /api/v1/calendar/{token}.ics                  # no session; read only
 GET    /api/v1/training/library/{id}/attachments/
 POST   /api/v1/training/library/{id}/attachments/
 DELETE /api/v1/training/library/{id}/attachments/

@@ -4,9 +4,31 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+### Hinweise zum Update
+
+**Alles Neue ist zunächst aus.** Nach dem Update fragt kein Dienst nach Rückmeldungen und niemand bekommt Erinnerungen, bis eine Abteilung oder die Organisation das unter Einstellungen → Dienste einschaltet. Ab sofort aktiv sind nur die aussagekräftigeren Push-Texte.
+
+Datenbankmigrationen `participation.0006`/`0007`, `training.0013`/`0014`, `servicebook.0009`, `notifications.0005`/`0006` und `orders.0021`. Neue Abhängigkeit `icalendar`. Keine Änderung an Rollenvorlagen. Als root vorher eine Sicherung anlegen.
+
+- **Erinnerungen** verschickt der vorhandene Push-Dienst, auch die per E-Mail. Er muss dafür laufen; ein neuer Zeitplan ist nicht nötig.
+- **Kalender-Abo mit eigenem Reverse Proxy:** Die Adresse enthält ein Geheimnis. Der mitgelieferte Webserver maskiert sie im Protokoll; ein vorgelagerter Proxy muss den Pfad `/api/v1/calendar/` selbst maskieren. Siehe `docs/operations/session-auth.md`.
+
+### Neu
+
+- **Rückmeldung der Betreuenden (#57):** Betreuende sagen unter „Meine Dienste“ zu oder ab, auf Wunsch mit Pflichtgrund. Planende sehen Zusagen, Absagen und offene Antworten bei den Meldungen, tragen mündliche Antworten nach und übernehmen Absagen bei der Anwesenheit als entschuldigt. Gefragt werden Personenkreise wie „Führung“ oder einzelne Personen.
+- **Automatische Erinnerungen (#57):** Zeitpunkte je Organisation, Abteilung oder Dienst, getrennt für Personen ohne Rückmeldung und für alle, die kommen. Mit Nachtruhe und je Person abschaltbar. Auch Eltern und Mitglieder werden erinnert.
+- **Dienste nur für ausgewählte Personen (#57):** Solche Dienste sind für andere weder im Kalender noch im Dienstbuch, in Auswertungen oder Mitteilungen zu finden. Planende der Abteilung sehen sie.
+- **Kalender-Abo (#57):** Betreuende abonnieren ihre Dienste mit eigenem Status in der Kalender-App. Die geheime Adresse gilt nur lesend, wird nur als Hash gespeichert, einmal angezeigt und ist je Gerät widerrufbar. Der Schalter der Organisation ist standardmäßig aus.
+
 ### Verbessert
 
 - **Push-Mitteilungen mit Inhalt (#57):** Mitteilungen nennen Titel, Datum und Beginn des Dienstes und öffnen ihn direkt. Namen stehen nie darin. Wer keine Titel auf dem Sperrbildschirm möchte, schaltet sie unter Einstellungen → Dienste für die Organisation ab.
+- **Datenschutz:** Kurztexte und der Grund „Krankheit“ werden auch bei Betreuenden 90 Tage nach dem Dienst gelöscht. Die Datenauskunft enthält eigene Zu- und Absagen, Anwesenheiten, Personenkreise und Kalender-Abos (ohne Adresse).
+
+### Tests
+
+- Neue Endpunkte für anonym, fehlendes Recht, fremde Abteilung, Portalkonto und berechtigt. Ein Konto mit Leserecht ruft jeden lesenden Endpunkt auf und findet verborgene Dienste nirgends. Erinnerungen mit fester Uhr (Nachtruhe, Zeitumstellung, Verschiebung, Ausfall, zwei Worker). Kalenderdatei wieder eingelesen, Widerruf, Ablauf, Drosselung und maskierte Protokolle geprüft.
+- Browser: Rückmeldung, Erinnerung, verborgener Dienst und Kalender-Abo in Desktop- und Handyansicht (`scripts/e2e/duties.cjs`, Ergebnis in `docs/planning/duties-browser-acceptance.md`).
 
 ## [3.11.0] – 2026-12-20
 

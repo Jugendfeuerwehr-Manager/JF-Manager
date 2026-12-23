@@ -175,6 +175,7 @@ class Command(BaseCommand):
         self.seed_orders()
         self.seed_training()
         self.seed_staffing()
+        self.seed_staff_responses()
         self.seed_services()
         self.seed_communication()
 
@@ -987,6 +988,43 @@ class Command(BaseCommand):
         draft = {str(m.pk): slots[i % 2].pk for i, m in enumerate(members[:4])}
         board = assignment.save_draft(lager.pk, draft, participation.revision)
         assignment.publish(lager.pk, board["revision"], actor=planner, keep_open=True)
+
+    def seed_staff_responses(self):
+        """PART-05: Mitte asks its staff, reminds twice and has one service for selected people only."""
+        from participation.models import ParticipationDefaults, StaffCircle
+        from participation.service import participation_for
+        from participation.staff_responses import set_staff_response
+        from training.models import TrainingSession
+        from training.workflow import sync_linked_service
+
+        mitte = self.departments["mitte"]
+        leader, carer = self.accounts["leitung.mitte"], self.accounts["betreuer.mitte"]
+        ParticipationDefaults.objects.create(
+            department=mitte, staff_request=True, reminders_open=[24], reminders_start=[24]
+        )
+        circle = StaffCircle.objects.create(department=mitte, name="Führung")
+        circle.users.set([leader, self.accounts["jugendwart"]])
+
+        meeting = TrainingSession.objects.create(
+            title="Führungsbesprechung",
+            date=self.today + timedelta(days=9),
+            start_time=time(19, 0),
+            end_time=time(20, 30),
+            location="Besprechungsraum",
+            department=mitte,
+            created_by=leader,
+            status=TrainingSession.Status.PUBLISHED,
+            restricted=True,
+        )
+        config, _ = participation_for(meeting)
+        config.session, config.portal_visible, config.staff_request = meeting, False, True
+        config.save()
+        config.staff_circles.set([circle])
+        sync_linked_service(meeting)
+
+        exercise = TrainingSession.objects.get(title="Stationsausbildung Wasserförderung", department=mitte)
+        set_staff_response(exercise.pk, carer.pk, "yes", actor=carer)
+        set_staff_response(meeting.pk, leader.pk, "yes", actor=leader)
 
     def attendance(self, service, code, attendance_model, staff_model):
         for member in self.members[code]:

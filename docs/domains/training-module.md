@@ -62,7 +62,17 @@ For sessions with recurrence rules, use series generation to create future dates
 - Read access: authenticated users.
 - Editing requires training permissions (`can_manage_training` / `can_manage_library`).
 
+- Services for selected people (`restricted`) exist only for those people, everybody who already answered, the creator, the lead and planners of the department. Everyone else gets 404, also in the service book, reports, library usages and notifications. New queries must go through `training/visibility.py`.
+
 If you cannot edit sessions or library entries, ask an administrator to assign the required role/group.
+
+## Staff Answers And Reminders
+
+- Staff accounts answer yes or no per service (`participation.StaffResponse`, written only by `participation/staff_responses.py`). Who is asked comes from circles and single people (`participation/audience.py`); a circle never grants a right.
+- The response deadline is soft: later answers are marked late, from the start of the service they are frozen.
+- `notifications/reminders.py` sends two series: without an answer (relative to the deadline) and confirmed (relative to the start). It runs inside `send_push --loop`.
+- `participation/calendar_feed.py` renders the optional calendar subscription. It is the only exception to cookie sessions, see `docs/operations/session-auth.md`.
+- Everything is off until a department or the organisation switches it on (Settings → Services).
 
 ## Routes
 
@@ -71,6 +81,7 @@ If you cannot edit sessions or library entries, ask an administrator to assign t
 - `/training/sessions/:id/plan` – planner
 - `/training/sessions/:id/handout` – handout
 - `/training/sessions/:id/mobile` – mobile planner
+- `/ich/dienste`, `/ich/dienste/:id` – own services with the answer
 
 ## Related Docs
 
