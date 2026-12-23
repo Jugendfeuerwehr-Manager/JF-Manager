@@ -9,6 +9,9 @@
     :total-records="totalRecords"
     :departments="departments"
     :show-departments="showDepartments"
+    :selectable="selectable"
+    :selection="selection"
+    @update:selection="emit('update:selection', $event)"
     @page="emit('page', $event)"
     @sort="emit('sort', $event)"
     @view="emit('view', $event)"
@@ -46,11 +49,15 @@ interface Props {
   totalRecords: number
   departments?: Department[]
   showDepartments?: boolean
+  selectable?: boolean
+  selection?: Member[]
 }
 
 withDefaults(defineProps<Props>(), {
   departments: () => [],
   showDepartments: false,
+  selectable: false,
+  selection: () => [],
 })
 
 const emit = defineEmits<{
@@ -59,6 +66,7 @@ const emit = defineEmits<{
   view: [member: Member]
   edit: [member: Member]
   delete: [member: Member]
+  'update:selection': [members: Member[]]
 }>()
 
 const { isMobile } = useMobile()

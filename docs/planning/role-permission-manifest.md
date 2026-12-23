@@ -8,7 +8,7 @@ Jede Vorlage erhält einen unveränderlichen Schlüssel, Anzeigenamen, Beschreib
 
 | Schlüssel | Anzeigename | Bereich | Anfangs delegierbar | Permission-Bausteine |
 | --- | --- | --- | --- | --- |
-| `youth_director` | Jugendwart | Organisation | nein | `member_editor`, `member_anonymizer`, `member_field_editor`, `admission_editor`, `admission_committee`, `annual_reporter`, `parent_editor`, `portal_inviter`, `portal_policy_editor`, `portal_reviewer`, `group_editor`, `list_editor`, `list_exporter`, `service_editor`, `training_editor`, `library_editor`, `qualification_editor`, `task_editor`, `organization_scope`, `delegation`, `leadership_delegation` |
+| `youth_director` | Jugendwart | Organisation | nein | `member_editor`, `member_anonymizer`, `member_field_editor`, `admission_editor`, `admission_committee`, `annual_reporter`, `parent_editor`, `portal_inviter`, `portal_policy_editor`, `portal_reviewer`, `group_editor`, `list_editor`, `list_exporter`, `document_editor`, `service_editor`, `training_editor`, `library_editor`, `qualification_editor`, `task_editor`, `organization_scope`, `delegation`, `leadership_delegation` |
 | `department_youth_director` | Abteilungsjugendwart | Abteilung | nein | Dieselben Fachbausteine ohne `organization_scope` und `leadership_delegation`, mit `delegation` |
 | `youth_leader` | Jugendleiter | Abteilung | ja, nach Freigabe | `member_reader`, `member_contact_reader`, `member_health_reader`, `parent_reader`, `group_reader`, `list_editor`, `service_editor`, `training_editor`, `qualification_reader` |
 | `supervisor` | Betreuer | Abteilung | ja, nach Freigabe | `member_reader`, `member_health_reader`, `parent_reader`, `service_reader`, `attendance_editor`, `training_reader` |
@@ -45,6 +45,7 @@ Die folgenden Namen existieren als Django-Modellpermissions. `view`/`add`/`chang
 | `group_editor` | `members.view_group`, `members.add_group`, `members.change_group` |
 | `list_editor` | `members.view_memberlist`, `members.add_memberlist`, `members.change_memberlist`, `members.view_memberlistentry`, `members.add_memberlistentry`, `members.change_memberlistentry` |
 | `list_exporter` | `members.export_memberlist`, `members.export_member`; ausschließlich Jugendwart und Abteilungsjugendwart, nicht Jugendleiter oder Betreuer |
+| `document_editor` | `documents.view/add/change_documenttemplate`; Erstellen verlangt zusätzlich `members.export_member` je Mitglied |
 | `service_reader` | `servicebook.view_service`, `servicebook.view_attendance` |
 | `attendance_editor` | `servicebook.view_attendance`, `servicebook.add_attendance`, `servicebook.change_attendance` |
 | `service_editor` | `servicebook.view_service`, `servicebook.add_service`, `servicebook.change_service`, `servicebook.view_attendance`, `servicebook.add_attendance`, `servicebook.change_attendance` |

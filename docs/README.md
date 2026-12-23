@@ -20,6 +20,7 @@ Das [Benutzerhandbuch](handbook/index.md) beschreibt die täglichen Aufgaben und
 - [Rollen und Upgrade bestehender Gruppen](domains/roles-and-permissions.md)
 - [Konfiguration](domains/configuration.md) und [externe Synchronisation](domains/external-sync-spond.md)
 - [Rückmeldungen für Eltern und Einträge im Portal](domains/parent-feedback.md)
+- [Dokumentvorlagen für Urkunden und Serienbriefe](domains/document-templates.md)
 
 ## Betriebsreferenzen
 

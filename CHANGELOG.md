@@ -4,6 +4,18 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+### Hinweise zum Update
+
+Migration `documents.0001_initial` (neue Tabelle, keine Änderung an vorhandenen Daten) und neue Python-Abhängigkeit `docxtpl`. Rollenvorlagen Jugendwart und Abteilungsjugendwart auf Version 13: Bestehende Gruppen erhalten die Rechte für Dokumentvorlagen erst nach **Auf Standard zurücksetzen** und **Speichern** in den Rollenvorlagen.
+
+### Neu
+
+- **Urkunden und Serienbriefe aus Word-Vorlagen (#71):** In der Mitgliederliste lassen sich Mitglieder ankreuzen; **Dokument erstellen** füllt eine DOCX-Vorlage für die Auswahl oder alle Treffer und liefert eine gemeinsame Word-Datei. Vorlagen gelten für eine Abteilung oder die ganze Organisation, nutzen Platzhalter wie `{{ vorname }}` samt Zusatzfeldern und können Eltern, ausgeliehenes Material, Qualifikationen und Sonderaufgaben als Liste oder Tabelle ausgeben. Zwei Beispielvorlagen und eine Übersicht der Platzhalter liegen bei. Es gelten die Rechte und das Protokoll des Mitgliederexports.
+
+### Tests
+
+- Neue Backend-Tests für Rechte, Prüfung und Zusammenführung der Vorlagen, ein Komponententest für den Dialog und die Browserabnahme `scripts/e2e/documents.cjs`.
+
 ## [3.11.0] – 2026-12-20
 
 ### Hinweise zum Update

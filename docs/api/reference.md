@@ -141,6 +141,15 @@ POST   /api/v1/member-lists/{id}/attachments/
 DELETE /api/v1/member-lists/{id}/attachments/{attachment_id}/
 
 GET    /api/v1/member-lists/{id}/export-excel/
+
+GET    /api/v1/document-templates/
+POST   /api/v1/document-templates/                  (multipart, field "file")
+PATCH  /api/v1/document-templates/{id}/
+DELETE /api/v1/document-templates/{id}/
+GET    /api/v1/document-templates/{id}/download/
+GET    /api/v1/document-templates/placeholders/
+GET    /api/v1/document-templates/sample/?kind=letter|certificate
+POST   /api/v1/document-templates/{id}/generate/    {"member_ids": [ids]}
 ```
 
 ### Departments
