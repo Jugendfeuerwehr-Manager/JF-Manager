@@ -64,7 +64,7 @@
           @takeover="sheetOpen = true"
           @feedback="(person) => (feedbackFor = person)"
         />
-        <AttendanceManager v-else-if="tab === 'staff'" :service-id="serviceId" fixed-kind="staff" />
+        <AttendanceManager v-else-if="tab === 'staff'" ref="manager" :service-id="serviceId" fixed-kind="staff" @takeover="staffSheetOpen = true" />
         <ServiceEventsNote v-else-if="service" :service-id="serviceId" :events="service.events" />
       </div>
     </template>
@@ -83,6 +83,7 @@
       @saved="onFeedbackSaved"
     />
 
+    <StaffTakeoverSheet v-if="staffSheetOpen" :service-id="serviceId" @close="staffSheetOpen = false" @applied="manager?.refresh()" />
     <ExcusedTakeoverSheet
       v-if="sheetOpen"
       :service-id="serviceId"
@@ -106,6 +107,7 @@ import AttendanceManager from '@/components/servicebook/organisms/AttendanceMana
 import ServiceRegistrations from '@/components/servicebook/organisms/ServiceRegistrations.vue'
 import ServiceEventsNote from '@/components/servicebook/organisms/ServiceEventsNote.vue'
 import ExcusedTakeoverSheet from '@/components/servicebook/organisms/ExcusedTakeoverSheet.vue'
+import StaffTakeoverSheet from '@/components/servicebook/organisms/StaffTakeoverSheet.vue'
 import ServiceForm from '@/components/servicebook/organisms/ServiceForm.vue'
 import EntryFormSheet from '@/components/members/organisms/EntryFormSheet.vue'
 import { useEventsStore } from '@/stores/events'
@@ -140,6 +142,7 @@ const serviceId = computed(() => Number(route.params.id))
 const service = ref<ServiceDetail | null>(null)
 const state = ref<'forbidden' | 'offline' | 'error' | null>(null)
 const sheetOpen = ref(false)
+const staffSheetOpen = ref(false)
 const manager = ref<{ refresh: () => Promise<void> } | null>(null)
 const eventsStore = useEventsStore()
 /** Person whose feedback sheet is open (issue #58). */

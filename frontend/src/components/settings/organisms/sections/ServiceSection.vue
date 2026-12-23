@@ -1,11 +1,13 @@
 <template>
-  <div class="settings-section">
+  <div class="settings-section flex flex-column gap-4">
     <ServiceSettingsForm
       :settings="settingsStore.service"
       :can-edit="settingsStore.canChangeCategory('service')"
       :saving="settingsStore.loading"
       @save="handleSave"
     />
+    <ParticipationDefaultsCard />
+    <StaffCirclesCard />
   </div>
 </template>
 
@@ -13,7 +15,9 @@
 import { onMounted } from 'vue'
 import { useToast } from 'primevue/usetoast'
 import { useSettingsStore } from '@/stores/settings'
+import ParticipationDefaultsCard from '../../molecules/ParticipationDefaultsCard.vue'
 import ServiceSettingsForm from '../../molecules/ServiceSettingsForm.vue'
+import StaffCirclesCard from '../../molecules/StaffCirclesCard.vue'
 import type { ServiceSettings } from '@/types/settings'
 
 const settingsStore = useSettingsStore()

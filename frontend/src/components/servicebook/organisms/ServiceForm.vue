@@ -119,6 +119,7 @@
         <p id="training-link-hint" class="field-hint">
           Wird als veröffentlichter Termin angelegt und im Portal angekündigt. Blöcke planst du dort.
         </p>
+        <NewServiceAudience v-if="createTrainingSession && audienceDepartment" v-model="audience" :department="audienceDepartment" uid="service-audience" class="training-link__audience" />
         <p v-if="errors.create_training_session" class="field-error" role="alert"><i class="pi pi-exclamation-circle" aria-hidden="true"></i>{{ errors.create_training_session }}</p>
       </div>
       <Button type="button" label="Abbrechen" severity="secondary" text @click="$emit('cancel')" />
@@ -136,7 +137,9 @@ import Button from 'primevue/button'
 import Message from 'primevue/message'
 import Select from 'primevue/select'
 import Checkbox from 'primevue/checkbox'
+import NewServiceAudience from '@/components/participation/NewServiceAudience.vue'
 import UserChipSelector from '@/components/servicebook/atoms/UserChipSelector.vue'
+import { audienceInput, emptyAudience } from '@/types/staffAudience'
 import type { ServiceFormData, ServiceDetail } from '@/types/servicebook'
 import { useUsersStore } from '@/stores/users'
 import { useDepartmentsStore } from '@/stores/departments'
@@ -314,6 +317,10 @@ const showDepartment = computed(
 )
 
 const createTrainingSession = ref(false)
+const audience = ref(emptyAudience())
+const audienceDepartment = computed(() => (typeof formData.value.department === 'number' ? formData.value.department : null))
+// Circles and people belong to one department.
+watch(audienceDepartment, () => { audience.value = emptyAudience() })
 
 // Only new department services can get an exercise; the backend checks the right per department.
 const offerTrainingSession = computed(
@@ -368,7 +375,7 @@ const handleSubmit = () => {
     ...(showDepartment.value && formData.value.department != null
       ? { department: formData.value.department === ORGANISATION ? null : formData.value.department }
       : {}),
-    ...(offerTrainingSession.value && createTrainingSession.value ? { create_training_session: true } : {})
+    ...(offerTrainingSession.value && createTrainingSession.value ? { create_training_session: true, ...audienceInput(audience.value) } : {})
   }
 
   emit('submit', submitData)

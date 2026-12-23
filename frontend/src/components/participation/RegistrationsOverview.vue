@@ -14,6 +14,7 @@
         <li v-if="data.staffing?.required && data.slots?.length"><StatusBadge :label="data.staffing.text" :severity="data.staffing.met ? 'success' : 'warning'" :icon="data.staffing.met ? 'pi pi-check-circle' : 'pi pi-exclamation-triangle'" /></li>
         <li v-if="data.counts.min_participants && !data.slots?.length">Mindestzahl: {{ data.counts.min_participants }}<template v-if="data.counts.seated < data.counts.min_participants"> (noch nicht erreicht)</template></li>
       </ul>
+      <StaffResponsesPanel :session-id="sessionId" :status="data.session.status" />
       <p class="reg-overview__deadlines">
         Anmeldeschluss {{ formatDateTime(data.deadlines.registration_closes_at) }} · Abmeldeschluss {{ formatDateTime(data.deadlines.cancellation_closes_at) }}
       </p>
@@ -85,7 +86,8 @@
           <tr v-for="row in rows" :key="row.member_id">
             <th scope="row">{{ row.name }} {{ row.lastname }}<span v-if="!row.in_target" class="reg-note"> (nicht mehr in der Zielgruppe)</span></th>
             <td>
-              <StatusBadge v-bind="stateLabel(row.state, row.waitlist_position)" />
+              <StatusBadge v-if="asStaff(row)" label="Als Betreuer/in gefragt" severity="neutral" icon="pi pi-user" />
+              <StatusBadge v-else v-bind="stateLabel(row.state, row.waitlist_position)" />
               <div v-if="positionText(row)" class="reg-note">{{ positionText(row) }}</div>
               <div v-if="row.registration?.reason_category" class="reg-note">{{ reasonLabel(row.registration.reason_category) }}</div>
               <div v-if="row.registration?.reason_note" class="reg-note">{{ row.registration.reason_note }}</div>
@@ -163,6 +165,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
 import StatusBadge from '@/components/common/StatusBadge.vue'
+import StaffResponsesPanel from './StaffResponsesPanel.vue'
 import { useParticipationStore } from '@/stores/participation'
 import type { DisplayState, ReasonCategory, RegistrationRow } from '@/api/participation'
 import { REASON_OPTIONS, reasonLabel, stateLabel } from './registrationLabels'
@@ -178,8 +181,11 @@ const filterStates: Record<string, DisplayState[]> = {
 }
 // Members outside the target group only matter while they still hold a registration.
 const visibleRows = computed(() => (data.value?.members ?? []).filter(row => row.in_target || row.registration))
-const rows = computed(() => filter.value === 'all' ? visibleRows.value : visibleRows.value.filter(row => filterStates[filter.value]!.includes(row.state)))
-const countOf = (states: DisplayState[]) => visibleRows.value.filter(row => states.includes(row.state)).length
+const rows = computed(() => filter.value === 'all' ? visibleRows.value : visibleRows.value.filter(row => matches(row, filterStates[filter.value]!)))
+/** Answers as staff and holds no registration: neither open nor expected as a participant (issue #57). */
+const asStaff = (row: RegistrationRow) => !!row.asked_as_staff && !row.registration
+const matches = (row: RegistrationRow, states: DisplayState[]) => !asStaff(row) && states.includes(row.state)
+const countOf = (states: DisplayState[]) => visibleRows.value.filter(row => matches(row, states)).length
 
 const countItems = computed(() => {
   const counts = data.value?.counts
@@ -231,7 +237,7 @@ const quickVerb = computed(() => {
   return null
 })
 const quickRows = computed(() => visibleRows.value
-  .filter(row => row.in_target && row.state === 'no_response')
+  .filter(row => row.in_target && matches(row, ['no_response']))
   .sort((a, b) => `${a.lastname} ${a.name}`.localeCompare(`${b.lastname} ${b.name}`, 'de')))
 
 async function quick(row: RegistrationRow) {

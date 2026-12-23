@@ -49,6 +49,21 @@ describe('AttendanceManager', () => {
     wrapper.unmount()
   })
 
+  it('shows the answers of the staff and offers declined ones as excused (issue #57)', async () => {
+    servicesApi.getAttendanceBoard.mockResolvedValue({ data: { members: [], staff: [
+      { id: 9, full_name: 'Alex Muster', state: null, response: 'no' },
+      { id: 10, full_name: 'Bea Beispiel', state: null, response: 'yes' },
+      { id: 11, full_name: 'Cem Can', state: 'A', response: 'no' },
+    ] } })
+    const wrapper = mount(AttendanceManager, { props: { serviceId: 5, fixedKind: 'staff' }, global })
+    await flushPromises()
+    expect(wrapper.findAll('.person').map(row => row.get('.status-badge').text())).toEqual(['Abgesagt', 'Zugesagt'])
+    expect(wrapper.get('.takeover').text()).toBe('1 Absage als entschuldigt übernehmen')
+    await wrapper.get('.takeover').trigger('click')
+    expect(wrapper.emitted('takeover')).toHaveLength(1)
+    wrapper.unmount()
+  })
+
   it('keeps a just-marked person visible to correct a mis-tap and reports the save', async () => {
     let resolveSave!: (value: unknown) => void
     servicesApi.updateAttendanceBoard.mockImplementation(() => new Promise((resolve) => { resolveSave = resolve }))

@@ -55,6 +55,8 @@ export interface ServiceSettings {
   service_start_time: string  // Format: "HH:MM"
   service_end_time: string    // Format: "HH:MM"
   push_show_title: boolean
+  /** Staff may subscribe to their services with a secret address (CAL-01). */
+  calendar_feed: boolean
 }
 
 export interface OrderSettings {

@@ -46,7 +46,7 @@
           <div class="list-item-info">
             <strong class="session-title-with-icon">
               <i v-if="session.is_recurring" class="pi pi-sync recurrence-icon" title="Terminserie" />
-              {{ session.title }} <TrainingStatusBadge :status="session.status" />
+              {{ session.title }} <TrainingStatusBadge :status="session.status" /> <RestrictedBadge v-if="session.restricted" />
             </strong>
             <span v-if="departmentMeta(session.id).label" class="dept-chip" :style="departmentChipStyle(session.id)">
               {{ departmentMeta(session.id).label }}
@@ -118,6 +118,7 @@
           >
             <i :class="[trainingStatusMeta(session.status).icon, 'session-pill__status']" aria-hidden="true" />
             <span v-if="session.start_time" class="session-pill__time">{{ formatTime(session.start_time) }}</span>
+            <i v-if="session.restricted" class="pi pi-eye-slash session-pill__recurring" aria-hidden="true" />
             <span class="session-pill__title">{{ session.title }}</span>
             <i v-if="session.is_recurring" class="pi pi-sync session-pill__recurring" aria-hidden="true" />
             <span v-if="newCount(session)" class="session-pill__news" aria-hidden="true"><i class="pi pi-inbox" />{{ newCount(session) }}</span>
@@ -170,7 +171,7 @@
           <div class="session-info">
             <strong class="session-title-with-icon">
               <i v-if="session.is_recurring" class="pi pi-sync recurrence-icon" title="Terminserie" />
-              {{ session.title }} <TrainingStatusBadge :status="session.status" />
+              {{ session.title }} <TrainingStatusBadge :status="session.status" /> <RestrictedBadge v-if="session.restricted" />
             </strong>
             <span v-if="departmentMeta(session.id).label" class="dept-chip" :style="departmentChipStyle(session.id)">
               {{ departmentMeta(session.id).label }}
@@ -200,8 +201,10 @@ import { useConfirm } from 'primevue/useconfirm'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
+import RestrictedBadge from '@/components/common/RestrictedBadge.vue'
 import SegmentedControl, { type SegmentedOption } from '@/components/common/SegmentedControl.vue'
 import StateView from '@/components/common/StateView.vue'
+import { RESTRICTED_LABEL } from '@/utils/duties'
 import TrainingSessionForm from '../molecules/TrainingSessionForm.vue'
 import SeriesDialog from '../molecules/SeriesDialog.vue'
 import TrainingTemplatesDialog from './TrainingTemplatesDialog.vue'
@@ -403,6 +406,7 @@ function sessionLabel(session: TrainingCalendarSession): string {
     formatTime(session.start_time),
     session.title,
     trainingStatusMeta(session.status).label,
+    session.restricted ? RESTRICTED_LABEL : '',
     session.is_recurring ? 'Terminserie' : '',
     newCount(session) ? `${newCount(session)} neue Rückmeldung${newCount(session) === 1 ? '' : 'en'}` : '',
     departmentMeta(session.id).label ?? '',

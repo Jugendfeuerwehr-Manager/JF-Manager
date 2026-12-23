@@ -57,12 +57,14 @@ import Menu from 'primevue/menu'
 import ConfirmDialog from 'primevue/confirmdialog'
 import { useSessionTimeout } from '@/composables/useSessionTimeout'
 import DepartmentSwitcher from '@/components/departments/atoms/DepartmentSwitcher.vue'
+import { useDutiesStore } from '@/stores/duties'
 import { useWorkspaceNavigation } from '@/composables/useWorkspaceNavigation'
 const router = useRouter()
 const route = useRoute()
 const authStore = useAuthStore()
 const departmentsStore = useDepartmentsStore()
 const inbox = useInboxStore()
+const duties = useDutiesStore()
 useSessionTimeout()
 const { navHidden } = useWorkspaceNavigation()
 /** Only workspace routes honour the hidden navigation, so it never goes missing elsewhere. */
@@ -87,7 +89,7 @@ function toggleUserMenu(event: Event) { userMenu.value.toggle(event) }
 function handleLogout() { navigationVisible.value = false; void authStore.logout() }
 function handleResize() { isMobile.value = window.innerWidth < 1024; if (!isMobile.value) navigationVisible.value = false }
 watch(() => route.path, () => { navigationVisible.value = false })
-onMounted(() => { window.addEventListener('resize', handleResize); inbox.startPolling() })
+onMounted(() => { window.addEventListener('resize', handleResize); inbox.startPolling(); if (!authStore.mfaSetupRequired) void duties.fetchDuties() })
 onUnmounted(() => { window.removeEventListener('resize', handleResize); inbox.stopPolling() })
 </script>
 <style scoped>

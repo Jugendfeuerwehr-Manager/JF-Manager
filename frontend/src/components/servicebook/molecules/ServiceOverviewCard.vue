@@ -2,6 +2,7 @@
   <article class="overview-card" :class="{ 'overview-card--today': today }">
     <p class="overview-card__when">{{ whenLine }}</p>
     <h3 class="overview-card__title">{{ card.topic || 'Dienst ohne Thema' }}</h3>
+    <RestrictedBadge v-if="card.restricted" class="overview-card__department" />
     <DepartmentTag v-if="departmentVisible" class="overview-card__department" :department-id="card.department" />
     <p v-if="card.groups.length" class="overview-card__groups">{{ card.groups.join(', ') }}</p>
     <dl class="overview-card__counts" :aria-label="`Zähler: ${card.counts.expected} erwartet, ${card.counts.cancelled} abgemeldet, ${card.counts.recorded} erfasst`">
@@ -32,6 +33,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { ServiceOverviewCard } from '@/types/servicebook'
+import RestrictedBadge from '@/components/common/RestrictedBadge.vue'
 import DepartmentTag from '@/components/departments/atoms/DepartmentTag.vue'
 
 const props = defineProps<{ card: ServiceOverviewCard; today?: boolean; showDepartment?: boolean }>()

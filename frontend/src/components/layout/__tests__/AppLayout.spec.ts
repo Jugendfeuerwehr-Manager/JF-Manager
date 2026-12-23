@@ -9,6 +9,8 @@ const { auth, sessionTimeout } = vi.hoisted(() => ({
 }))
 const { inbox } = vi.hoisted(() => ({ inbox: { counts: { total: 0 }, startPolling: vi.fn(), stopPolling: vi.fn() } }))
 vi.mock('@/stores/inbox', () => ({ useInboxStore: () => inbox }))
+const { duties } = vi.hoisted(() => ({ duties: { fetchDuties: vi.fn() } }))
+vi.mock('@/stores/duties', () => ({ useDutiesStore: () => duties }))
 vi.mock('@/stores/auth', () => ({ useAuthStore: () => auth }))
 vi.mock('@/stores/departments', () => ({ useDepartmentsStore: () => ({ activeDepartmentId: 1, departments: [{ id: 1 }] }) }))
 vi.mock('@/composables/useAppSettings', () => ({ useAppSettings: () => ({ websiteTitle: 'JF-Manager' }) }))

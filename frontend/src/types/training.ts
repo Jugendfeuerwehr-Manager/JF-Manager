@@ -1,3 +1,4 @@
+import type { NewServiceAudienceInput } from './staffAudience'
 // ─── Shared ──────────────────────────────────────────────────────────────────
 
 export interface GroupMini {
@@ -285,6 +286,8 @@ export interface RecurrenceRule {
 }
 
 export interface TrainingSessionList {
+  /** Hidden from everybody but selected staff and planners (issue #57). */
+  restricted?: boolean
   status: TrainingStatus
   id: number
   title: string
@@ -314,6 +317,8 @@ export interface PlanWarning {
 }
 
 export interface TrainingSessionDetail {
+  /** Hidden from everybody but selected staff and planners (issue #57). */
+  restricted?: boolean
   status: TrainingStatus
   publish_justification?: string
   publish_warnings?: string[]
@@ -344,7 +349,7 @@ export interface TrainingSessionDetail {
   updated_at: string
 }
 
-export interface TrainingSessionCreate {
+export interface TrainingSessionCreate extends NewServiceAudienceInput {
   status?: TrainingStatus
   publish_justification?: string
   confirm_service_change?: boolean

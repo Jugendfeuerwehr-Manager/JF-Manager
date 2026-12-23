@@ -244,6 +244,7 @@ def overview_card(service):
         "groups": groups,
         "session_id": session.pk if session is not None else None,
         "mode": session_body["mode"] if session_body else None,
+        "restricted": service.restricted,
         "counts": {
             "expected": sum(counts[key] for key in ATTENDING),
             "cancelled": counts["cancelled"],

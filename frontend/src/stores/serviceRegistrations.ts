@@ -7,6 +7,7 @@ import { ref } from 'vue'
 import { servicesApi } from '@/api/servicebook'
 import type {
   ApplyExcusedPreview,
+  ApplyExcusedStaff,
   ServiceOverview,
   ServiceRegistrations,
 } from '@/types/servicebook'
@@ -57,6 +58,11 @@ export const useServiceRegistrationsStore = defineStore('serviceRegistrations', 
       .then((r) => r.data)
   }
 
+  /** Staff who declined (issue #57): `dryRun` only lists them. */
+  function applyExcusedStaff(serviceId: number, dryRun: boolean): Promise<ApplyExcusedStaff> {
+    return servicesApi.applyExcusedStaff(serviceId, dryRun).then((r) => r.data)
+  }
+
   function reset() {
     registrations.value = null
     registrationsError.value = null
@@ -65,6 +71,6 @@ export const useServiceRegistrationsStore = defineStore('serviceRegistrations', 
   return {
     overview, overviewLoading, overviewError,
     registrations, registrationsLoading, registrationsError,
-    fetchOverview, fetchRegistrations, previewExcused, applyExcused, reset,
+    fetchOverview, fetchRegistrations, previewExcused, applyExcused, applyExcusedStaff, reset,
   }
 })

@@ -16,6 +16,7 @@
       <p class="service-row__meta">{{ [timeRange, service.place].filter(Boolean).join(' · ') }}</p>
       <div class="service-row__badges">
         <DepartmentTag v-if="departmentVisible" :department-id="service.department ?? null" />
+        <RestrictedBadge v-if="service.restricted" />
         <TrainingStatusBadge v-if="service.training_status" :status="service.training_status" />
         <StatusBadge v-if="attendanceTotal" severity="success" icon="pi pi-users" :label="attendanceLabel" />
         <StatusBadge v-else-if="isStarted" severity="warning" icon="pi pi-user-plus" label="Anwesenheit offen" />
@@ -56,6 +57,7 @@
 import { computed } from 'vue'
 import Button from 'primevue/button'
 import TrainingStatusBadge from '@/components/training/atoms/TrainingStatusBadge.vue'
+import RestrictedBadge from '@/components/common/RestrictedBadge.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
 import DepartmentTag from '@/components/departments/atoms/DepartmentTag.vue'
 import type { Service } from '@/types/servicebook'
