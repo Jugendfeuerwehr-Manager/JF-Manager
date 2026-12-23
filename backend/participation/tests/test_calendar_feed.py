@@ -371,7 +371,7 @@ class ContentTests(FeedCase):
         self.assertEqual(titles, {"Dienstabend", "Tag -29", "Tag 364"})
 
     def test_text_cannot_add_calendar_entries(self):
-        evil = "Übung\r\nEND:VEVENT\nBEGIN:VEVENT\rSUMMARY:Falsch;x,y\\n\x00\u2028ATTENDEE:mailto:a@b"
+        evil = "Übung\r\nEND:VEVENT\nBEGIN:VEVENT\rSUMMARY:Falsch;x,y\\n\x07\u2028ATTENDEE:mailto:a@b"
         TrainingSession.objects.filter(pk=self.session.pk).update(title=evil, location="A\r\nATTACH:http://x")
         raw = render_calendar(self.anna).decode()
         lines = re.split(r"\r\n(?! )|\r|\n(?! )", raw)
