@@ -9,6 +9,7 @@ from rest_framework.response import Response
 from departments.mixins import DepartmentScopeViewSetMixin
 from servicebook.attendance_report import attendance_report, default_period
 from servicebook.models import Service
+from training.visibility import visible_services
 
 from ..attendance_permissions import permitted_departments
 
@@ -49,7 +50,7 @@ class AttendanceReportViewSet(DepartmentScopeViewSetMixin, viewsets.GenericViewS
         )
 
     def _attendance_services(self, user):
-        services = self.get_queryset()
+        services = visible_services(user, self.get_queryset())
         if user.is_superuser or any(user.has_perm(name) for name in ATTENDANCE_PERMISSIONS):
             return services
         allowed = set()

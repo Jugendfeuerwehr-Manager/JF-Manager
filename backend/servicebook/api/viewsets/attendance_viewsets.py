@@ -11,6 +11,7 @@ from departments.mixins import DepartmentScopeViewSetMixin
 from jf_manager_backend.permissions import DepartmentRoleModelPermissions
 from servicebook.models import Attendance, Service
 from servicebook.selectors import get_attandance_list
+from training.visibility import visible_services
 
 from ..attendance_permissions import filter_by_permission, has_department_permission
 from ..serializers import (
@@ -69,14 +70,14 @@ class AttendanceViewSet(DepartmentScopeViewSetMixin, viewsets.ModelViewSet):
     def get_queryset(self):
         """Get attendance list with optimized queries."""
         self.queryset = get_attandance_list().select_related("person", "service")
-        return super().get_queryset()
+        return visible_services(self.request.user, super().get_queryset(), "service__")
 
     def get_serializer(self, *args, **kwargs):
         serializer = super().get_serializer(*args, **kwargs)
         if "data" not in kwargs:
             return serializer
-        services = Service.objects.all()
         user = self.request.user
+        services = visible_services(user, Service.objects.all())
         requested = self._resolve_requested_department(user)
         if not self._user_is_org_wide(user):
             services = services.filter(department_id__in=self._user_department_ids(user))

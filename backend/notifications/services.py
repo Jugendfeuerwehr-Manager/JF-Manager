@@ -21,6 +21,11 @@ INBOX_PUSH = frozenset({"requests", "participation"})
 def can_read(user, obj, permission):
     if not user.is_active:
         return False
+    if getattr(obj, "restricted", False):
+        from training.visibility import can_see_service
+
+        if not can_see_service(user, obj):  # hidden service (issue #57), also from superior readers
+            return False
     if user.is_superuser or user.is_staff or user.has_perm("departments.can_access_all_departments"):
         return True
     if obj.department_id is None:

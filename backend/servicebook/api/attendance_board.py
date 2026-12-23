@@ -42,7 +42,9 @@ def roster_people(service, departments=None):
                 registrations__session_id=service.training_session_id,
                 registrations__state__in=["registered", "assigned"],
             )
-        members = members.filter(Q(departments=service.department_id) | guests)
+        # A hidden service has no participants besides people already listed (issue #57).
+        listed = guests if service.restricted else Q(departments=service.department_id) | guests
+        members = members.filter(listed)
         staff = staff.filter(
             Q(department_roles__department_id=service.department_id) | Q(service_attendances__service=service)
         )

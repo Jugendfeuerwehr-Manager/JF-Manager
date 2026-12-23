@@ -11,6 +11,8 @@ from members.services.groups import members_in_groups
 
 
 def target_queryset(session):
+    if session.restricted:
+        return Member.objects.none()  # a hidden service is for selected staff only (issue #57)
     group_ids = list(session.groups.values_list("pk", flat=True))
     if group_ids:
         return members_in_groups(group_ids)

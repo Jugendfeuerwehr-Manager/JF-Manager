@@ -472,9 +472,23 @@ class EventSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["id", "created_at", "published_at", "updated_at"]
 
+    def get_fields(self):
+        from servicebook.models import Service
+
+        fields = super().get_fields()
+        # Hidden services have no participants; an unknown and a hidden id get the same answer (issue #57).
+        fields["service"].queryset = Service.objects.filter(restricted=False)
+        return fields
+
+    def _sees(self, service) -> bool:
+        from training.visibility import can_see_service
+
+        request = self.context.get("request")
+        return not service.restricted or bool(request and can_see_service(request.user, service))
+
     def get_service_label(self, obj) -> str | None:
         service = obj.service
-        if service is None:
+        if service is None or not self._sees(service):
             return None
         from django.utils import timezone
 
@@ -489,6 +503,8 @@ class EventSerializer(serializers.ModelSerializer):
 
         data = super().to_representation(instance)
         data["notes"] = sanitize_note_html(instance.text)
+        if instance.service is not None and not self._sees(instance.service):
+            data["service"] = None
         if instance.parent_visible:
             # Only whether there is a text; it has its own endpoint with confirmation and log.
             data["notes"] = None

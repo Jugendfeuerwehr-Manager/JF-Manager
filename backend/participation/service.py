@@ -147,7 +147,7 @@ def target_sessions_for(member):
         condition |= ~Q(Exists(group_link)) & Q(department_id__in=department_ids)
     if not condition:
         return TrainingSession.objects.none()
-    return TrainingSession.objects.filter(condition)
+    return TrainingSession.objects.filter(condition, restricted=False)
 
 
 # ---------------------------------------------------------------- eligibility

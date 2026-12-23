@@ -181,8 +181,10 @@ class LibraryBlockViewSet(viewsets.ModelViewSet):
             .distinct()
         )
         from training.models import TrainingSession
+        from training.visibility import visible_sessions
 
-        qs = TrainingSession.objects.filter(pk__in=sessions).order_by("-date").prefetch_related("groups")
+        qs = visible_sessions(request.user, TrainingSession.objects.filter(pk__in=sessions))
+        qs = qs.order_by("-date").prefetch_related("groups")
         serializer = TrainingSessionListSerializer(qs, many=True, context={"request": request})
         return Response(serializer.data)
 

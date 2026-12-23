@@ -22,7 +22,7 @@ from . import service, templates
 from .models import StaffingTemplate, TemplateParticipation
 from .rules import Names, summarize
 from .service import ParticipationError
-from .staff_views import StaffView, config_payload, error_response, no_markup
+from .staff_views import StaffView, config_payload, error_response, load_session, no_markup
 from .views import may_plan_anywhere
 
 
@@ -129,7 +129,7 @@ class TemplateListView(StaffView):
         if not can_write(request.user, department_id):
             raise PermissionDenied("Keine Berechtigung, Vorlagen für diesen Bereich anzulegen.")
         if values["session"] is not None:
-            session = get_object_or_404(TrainingSession, pk=values["session"])
+            session = load_session(values["session"], request.user)
             if not can_manage_training_department(request.user, session.department_id):
                 raise PermissionDenied("Keine Berechtigung für diesen Dienst.")
             body = templates.snapshot(service.participation_for(session)[0])

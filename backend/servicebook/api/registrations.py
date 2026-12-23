@@ -234,6 +234,8 @@ def overview_payload(services):
         card = overview_card(service)
         counts = card["counts"]
         incomplete = counts["recorded"] < counts["expected"] if counts["expected"] else counts["recorded"] == 0
+        if service.restricted:  # only staff attend
+            incomplete = not service.staff_attendances.exists()
         if incomplete:
             open_cards.append(card)
             if len(open_cards) >= OVERVIEW_LIMIT:

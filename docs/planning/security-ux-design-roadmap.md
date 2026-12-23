@@ -1747,6 +1747,7 @@ Sidecar-Paket als eigener kleiner Schritt.
 - **Fortschritt:**
   - [x] `NOTIF-03`: `InboxItem.push_text` ohne Namen, Direktlink zum Dienst, Schalter „Titel in Push-Mitteilungen zeigen“, erneuter Signalton bei gleichem Dienst.
   - [x] `PART-05.1`: `StaffCircle`, `StaffResponse`, Standards je Abteilung, Auflösung des Personenkreises in beide Richtungen, Antworten mit weicher Frist und Pflichtgrund, Übernahme in Kopien, Serien und Vorlagen.
+  - [x] `PART-05.2`: zentrale Sichtbarkeit (`training/visibility.py`) für Übungen, Bausteine, Dienstbuch, Anwesenheit, Berichte, Teilnahme, Push und Mitgliedereinträge; Anlegen mit Personenkreis; Test ruft jede API-Route als nicht berechtigtes Konto auf.
 - **Offene Fehler / Risiken:** Echte Push-Zustellung auf iPhone und Android sowie das Abo in Apple- und Google-Kalender kann nur der Nutzer prüfen.
 
 ## 7. Fortlaufendes Arbeitsjournal

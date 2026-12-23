@@ -12,6 +12,7 @@ participant.
 
 from django.contrib.auth import get_user_model
 from django.db.models import Exists, OuterRef, Q
+from rest_framework.exceptions import ValidationError
 
 from servicebook.linked_people import members_for_staff, staff_for_members
 from training.models import TrainingSession
@@ -191,6 +192,32 @@ def set_restricted(session, restricted):
         session.restricted = restricted
         session.save(update_fields=["restricted", "updated_at"])
     Service.objects.filter(training_session=session).exclude(restricted=restricted).update(restricted=restricted)
+
+
+def clean_selection(department_id, circle_ids, user_ids):
+    """``(circles, users)`` for the ids, or a field error for anything that does not belong to the department."""
+    circle_ids, user_ids = set(circle_ids), set(user_ids)
+    circles = list(StaffCircle.objects.filter(pk__in=circle_ids, department_id=department_id, archived_at__isnull=True))
+    if len(circles) != len(circle_ids):
+        raise ValidationError({"staff_circles": "Ein Personenkreis gehört nicht zur Abteilung oder ist archiviert."})
+    users = list(department_staff(department_id).filter(pk__in=user_ids))
+    if len(users) != len(user_ids):
+        raise ValidationError({"staff_users": "Eine Person hat keine Rolle in dieser Abteilung."})
+    return circles, users
+
+
+def configure_new_session(session, *, circle_ids=(), user_ids=(), staff_request=None):
+    """Store who is asked together with a new service, before its publication is announced."""
+    if not circle_ids and not user_ids and staff_request is None:
+        return
+    circles, users = clean_selection(session.department_id, circle_ids, user_ids)
+    participation, persisted = participation_for(session)
+    if not persisted:
+        participation.revision = 1
+    if staff_request is not None:
+        participation.staff_request = staff_request
+    participation.save()
+    set_selection(participation, circles=circles, users=users)
 
 
 def set_selection(participation, *, circles=None, users=None):

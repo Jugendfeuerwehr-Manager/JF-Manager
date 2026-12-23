@@ -15,6 +15,7 @@ from jf_manager_backend.permissions import DepartmentRoleModelPermissions
 from portal.permissions import StaffAccountRequired
 from servicebook.models import Attendance, Service
 from servicebook.services.training_link import create_service_with_training_session
+from training.visibility import visible_services
 
 from ..attendance_permissions import attendance_departments, filter_by_permission, has_department_permission
 from ..serializers import (
@@ -57,7 +58,7 @@ class ServiceViewSet(DepartmentScopeViewSetMixin, viewsets.ModelViewSet):
     def get_queryset(self):
         """Get services filtered by department scope."""
         self.queryset = Service.objects.select_related("training_session").prefetch_related("operations_manager")
-        queryset = super().get_queryset()
+        queryset = visible_services(self.request.user, super().get_queryset())
         if self.action in ("attendance_board", "registrations", "apply_excused"):
             # These actions enforce attendance rights instead of service rights.
             return queryset
@@ -137,7 +138,8 @@ class ServiceViewSet(DepartmentScopeViewSetMixin, viewsets.ModelViewSet):
         """
         from servicebook.selectors import get_attendance_over_time_data
 
-        chart_data = get_attendance_over_time_data(services=self.get_queryset())
+        # Hidden services have no participants and would distort the curve of the members.
+        chart_data = get_attendance_over_time_data(services=self.get_queryset().filter(restricted=False))
         return Response(chart_data)
 
     @action(detail=True, methods=["get"])

@@ -18,6 +18,7 @@ from members.models import Member
 from portal.permissions import StaffAccountRequired
 from training.api.permissions import can_manage_training_department
 from training.models import TrainingSession
+from training.visibility import visible_sessions
 
 from . import assignment, changes, service, slots, states
 from .eligibility import neutral_audience_notice
@@ -39,8 +40,10 @@ def display_state(mode, registration):
     return "expected" if mode == Mode.OPT_OUT else "no_response"
 
 
-def load_session(pk):
-    return get_object_or_404(TrainingSession.objects.select_related("department", "created_by"), pk=pk)
+def load_session(pk, user):
+    """404 also for a hidden service the user must not know about (issue #57)."""
+    sessions = visible_sessions(user, TrainingSession.objects.select_related("department", "created_by"))
+    return get_object_or_404(sessions, pk=pk)
 
 
 def can_manage(user, session):
@@ -64,7 +67,7 @@ class StaffView(APIView):
     permission_classes = [StaffAccountRequired, IsAuthenticated]
 
     def session_for(self, request, pk, *, write):
-        session = load_session(pk)
+        session = load_session(pk, request.user)
         allowed = can_manage(request.user, session) if write else can_view(request.user, session)
         if not allowed:
             raise PermissionDenied("Keine Berechtigung für diesen Dienst.")
@@ -623,9 +626,9 @@ class NewResponsesView(StaffView):
         today = timezone.localdate()
         sessions = [
             session
-            for session in TrainingSession.objects.filter(pk__in=ids, date__gte=today).annotate(
-                responses=Count("registrations")
-            )
+            for session in visible_sessions(
+                request.user, TrainingSession.objects.filter(pk__in=ids, date__gte=today)
+            ).annotate(responses=Count("registrations"))
             if session.responses and can_view(request.user, session)
         ]
         counts = new_responses(request.user, sessions)
