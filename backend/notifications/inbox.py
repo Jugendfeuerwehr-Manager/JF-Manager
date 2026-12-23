@@ -90,8 +90,13 @@ def notify(
     link="",
     recipients=None,
     group_key=None,
+    push_text="",
+    push_expires_at=None,
 ):
-    """Create or bundle an inbox entry; returns the item or None without recipients."""
+    """Create or bundle an inbox entry; returns the item or None without recipients.
+
+    ``push_text`` must not contain names (see ``push_text.py``).
+    """
     department_id = getattr(department, "pk", department)
     if recipients is None:
         recipients = staff_with_permission(permission, department_id) if permission else User.objects.none()
@@ -102,11 +107,12 @@ def notify(
     if obj is not None:
         object_type, object_id = f"{obj._meta.app_label}.{obj._meta.model_name}", obj.pk
     now = timezone.now()
+    latest = {"title": title[:200], "push_text": push_text[:300], "push_expires_at": push_expires_at}
     item = None
     if group_key and item_type == InboxItem.ItemType.NOTICE:
         item = InboxItem.objects.select_for_update().filter(group_key=group_key).first()
     if item is not None:
-        InboxItem.objects.filter(pk=item.pk).update(count=F("count") + 1, title=title, updated_at=now)
+        InboxItem.objects.filter(pk=item.pk).update(count=F("count") + 1, updated_at=now, **latest)
         item.refresh_from_db()
         InboxRecipient.objects.filter(item=item).update(read_at=None, hidden_at=None)
     else:
@@ -117,7 +123,7 @@ def notify(
             department_id=department_id,
             object_type=object_type,
             object_id=object_id,
-            title=title[:200],
+            **latest,
             link=link,
             permission=permission,
             group_key=group_key if item_type == InboxItem.ItemType.NOTICE else None,
@@ -129,7 +135,7 @@ def notify(
                 item = InboxItem.objects.create(**values)
         except IntegrityError:  # a parallel event created the bundle first
             item = InboxItem.objects.select_for_update().get(group_key=group_key)
-            InboxItem.objects.filter(pk=item.pk).update(count=F("count") + 1, title=title, updated_at=now)
+            InboxItem.objects.filter(pk=item.pk).update(count=F("count") + 1, updated_at=now, **latest)
             item.refresh_from_db()
     existing = set(InboxRecipient.objects.filter(item=item).values_list("user_id", flat=True))
     InboxRecipient.objects.bulk_create([InboxRecipient(item=item, user_id=uid) for uid in user_ids - existing])

@@ -54,6 +54,7 @@ API: `/api/v1/settings/service/`. Speicher: GlobalPreferenceModel: service__*. F
 | --- | --- | --- |
 | `service_start_time` | TimeField; typabhängige Validierung | lesen/schreiben |
 | `service_end_time` | TimeField; typabhängige Validierung | lesen/schreiben |
+| `push_show_title` | BooleanField; Standard an; aus = Push nennt nur Datum und Uhrzeit | lesen/schreiben |
 
 ### order
 

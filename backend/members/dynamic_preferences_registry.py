@@ -91,6 +91,16 @@ class ServiceEndTime(StringPreference):
     required = False
 
 
+@global_preferences_registry.register
+class PushShowTitle(BooleanPreference):
+    section = service
+    name = "push_show_title"
+    verbose_name = "Titel in Push-Mitteilungen zeigen"
+    help_text = "Aus: Push-Mitteilungen auf dem Sperrbildschirm nennen nur Datum und Uhrzeit eines Dienstes."
+    default = True
+    required = False
+
+
 # Email settings
 @global_preferences_registry.register
 class EmailHost(StringPreference):

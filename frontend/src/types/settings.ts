@@ -54,6 +54,7 @@ export interface MemberSettings {
 export interface ServiceSettings {
   service_start_time: string  // Format: "HH:MM"
   service_end_time: string    // Format: "HH:MM"
+  push_show_title: boolean
 }
 
 export interface OrderSettings {

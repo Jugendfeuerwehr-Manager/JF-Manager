@@ -10,9 +10,11 @@ from django.utils import timezone
 from settings_manager.push_configuration import effective_push
 
 from .models import PushDelivery, PushSubscription
+from .push_text import service_push_text
 from .validation import validate_endpoint
 
 logger = logging.getLogger(__name__)
+MAX_REMINDER_TTL = 12 * 3600
 INBOX_PUSH = frozenset({"requests", "participation"})
 
 
@@ -57,6 +59,14 @@ def enqueue_event(kind, object_id):
             PushDelivery.objects.get_or_create(subscription=subscription, kind=kind, object_id=object_id)
 
 
+def _ttl(item):
+    """Seconds the push provider keeps the message for a device that is offline."""
+    if item is None or item.push_expires_at is None:
+        return 3600
+    left = int((item.push_expires_at - timezone.now()).total_seconds())
+    return min(max(left, 60), MAX_REMINDER_TTL)
+
+
 def deliver_pending(limit=100):
     config = effective_push(include_secret=True)
     if not config["enabled"]:
@@ -86,7 +96,7 @@ def deliver_pending(limit=100):
         if not subscription:
             continue
         allowed = subscription.user.is_active
-        item = None
+        item = obj = None
         if delivery.kind in INBOX_PUSH:
             # NOTIF-01.5: the device owner must still be a recipient who may see the entry.
             from .inbox import may_see
@@ -112,9 +122,10 @@ def deliver_pending(limit=100):
             continue
         payload = {
             "title": "JF-Manager",
-            # Lock screens show no names (4.9.1).
-            "body": {
-                "services": "Ein Dienst wurde angelegt oder geändert. Details findest du im Dienstbuch.",
+            # Lock screens show no names (4.9.1, NOTIF-03).
+            "body": (item.push_text if item is not None else "")
+            or {
+                "services": service_push_text(obj) if delivery.kind == "services" else "",
                 "orders": "Es gibt Neuigkeiten zu einer Bestellung.",
                 "requests": "Es gibt einen neuen Antrag zur Prüfung.",
                 "participation": "Es gibt Neuigkeiten zu einem Termin.",
@@ -122,7 +133,7 @@ def deliver_pending(limit=100):
             }[delivery.kind],
             "url": (item.link if item is not None and item.link else None)
             or {
-                "services": "/servicebook",
+                "services": f"/servicebook/{delivery.object_id}",
                 "orders": "/orders",
                 "requests": "/eingang",
                 "participation": "/portal" if subscription.user.is_portal_account else "/eingang",
@@ -140,7 +151,7 @@ def deliver_pending(limit=100):
                 data=json.dumps(payload),
                 vapid_private_key=config["private_key"],
                 vapid_claims={"sub": config["subject"]},
-                ttl=3600,
+                ttl=_ttl(item),
                 timeout=10,
             )
         except WebPushException as exc:

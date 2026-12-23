@@ -82,7 +82,7 @@ class SettingsViewSet(viewsets.ViewSet):
             ],
         },
         "member": {"prefix": "members", "fields": ["alert_threshold", "alert_threshold_last_entries"]},
-        "service": {"prefix": "service", "fields": ["service_start_time", "service_end_time"]},
+        "service": {"prefix": "service", "fields": ["service_start_time", "service_end_time", "push_show_title"]},
         "order": {"prefix": "orders", "fields": ["equipment_manager_email"]},
         "ldap": {"prefix": "ldap", "fields": []},
         "oidc": {"prefix": "oidc", "fields": []},

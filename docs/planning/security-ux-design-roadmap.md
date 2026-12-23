@@ -1736,6 +1736,18 @@ Sidecar-Paket als eigener kleiner Schritt.
 - **Offene Fehler / Risiken:** Login-Zwischenschritt nur durch Tests belegt; Routen-Audit des Portalausschlusses besteht weiter (Teil der Suite).
 - **Nächster konkreter Schritt:** Browser-/Nutzerabnahme mit Demokonto `leitung.mitte` (ausstehende Verknüpfung bestätigen, Vier-Augen-Sperre, Doppelung zusammenführen); DOC-01 ergänzen.
 
+### NOTIF-03, PART-05, NOTIF-04, CAL-01: Rückmeldung der Betreuenden, Erinnerungen, Kalender-Abo (#57)
+
+- **Status:** in Arbeit.
+- **Verantwortlicher Agent:** Claude, Branch `feat/duty-responses`.
+- **Spezifikation:** Issue #57; Entscheidungen E20 bis E23 in `portal-participation-concept.md`.
+- **Abhängigkeiten:** NOTIF-01/02 (Eingang, E-Mail, Push), PART-01 bis PART-04, PORTAL-04 (verknüpfte Konten), #76 (mehrere Gruppen).
+- **Abnahme:** Betreuende sagen zu oder ab, bei Bedarf mit Pflichtgrund; Planende sehen den Stand; verborgene Dienste sind über keinen Endpunkt erkennbar; Erinnerungen gehen je Zeitpunkt und Person höchstens einmal hinaus; Push nennt Titel und Zeit ohne Personennamen und öffnet den Dienst; das Kalender-Abo zeigt den eigenen Status und lässt sich widerrufen.
+- **Teilschritte mit stabilen IDs:** `NOTIF-03` Push-Texte und Ziel; `PART-05.1` Modelle und Fachlogik; `PART-05.2` verborgene Dienste; `PART-05.3` API; `PART-05.4` Mitteilungen; `NOTIF-04` Erinnerungen; `CAL-01` Kalender-Abo; `PART-05.5` Oberfläche; `PART-05.6` Datenschutz, Dokumentation, Paketabnahme.
+- **Fortschritt:**
+  - [x] `NOTIF-03`: `InboxItem.push_text` ohne Namen, Direktlink zum Dienst, Schalter „Titel in Push-Mitteilungen zeigen“, erneuter Signalton bei gleichem Dienst.
+- **Offene Fehler / Risiken:** Echte Push-Zustellung auf iPhone und Android sowie das Abo in Apple- und Google-Kalender kann nur der Nutzer prüfen.
+
 ## 7. Fortlaufendes Arbeitsjournal
 
 Neue Einträge anhängen. Frühere Ergebnisse nicht nachträglich als erfolgreicher darstellen; Korrekturen als neuen Eintrag dokumentieren. Bei jeder Aktualisierung auch die Wiederaufnahmeübersicht und den betreffenden Paketstatus prüfen.

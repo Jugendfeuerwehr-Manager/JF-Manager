@@ -60,6 +60,10 @@ class InboxItem(models.Model):
     object_type = models.CharField(max_length=40, blank=True, default="")
     object_id = models.PositiveBigIntegerField(null=True, blank=True)
     title = models.CharField(max_length=200)
+    # Titles may contain names; push shows this text instead, or a general one if it is empty (NOTIF-03).
+    push_text = models.CharField(max_length=300, blank=True, default="")
+    # A reminder is worthless after this moment; it limits the storage time at the push provider.
+    push_expires_at = models.DateTimeField(null=True, blank=True)
     link = models.CharField(max_length=300, blank=True, default="")
     permission = models.CharField(max_length=100, blank=True, default="")
     count = models.PositiveIntegerField(default=1)
