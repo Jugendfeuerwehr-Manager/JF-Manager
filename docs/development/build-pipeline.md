@@ -18,10 +18,12 @@ Runs on pushes to `main`, pull requests against `main`, and as a reusable workfl
 | --- | --- |
 | Backend Tests | Full suite on PostgreSQL 17 (same major version as both production paths), migration check, coverage |
 | Backend Lint | Ruff |
-| Dependency Audit | `pip-audit --strict` on the lock file, `npm audit` (runtime clean, tooling below critical) |
+| Dependency Audit | `pip-audit --strict` on the lock file (via `scripts/ci/audit_backend.py`), `npm audit` (runtime clean, tooling below critical) |
 | Frontend Tests & Lint | Type check, ESLint, Vitest with coverage |
 | Operations Tooling | ShellCheck of `ops/` and the container entrypoint, bats tests of `jfctl` (`ops/tests`), production compose file, `nginx -t` with the shipped configuration, `caddy validate`, release package build and checksum verification |
 | Frontend Build Check | Production bundle |
+
+**Audit exceptions:** A backend vulnerability without a published fix that does not affect JF-Manager can be listed with a reason in `scripts/ci/audit-exceptions.toml`. Each run then shows a warning. The job fails again as soon as the advisory names a fixed version, a newer release is no longer affected, or the finding disappears; update the package and remove the entry.
 
 ## 2. Images and Release (`build-push.yml`)
 

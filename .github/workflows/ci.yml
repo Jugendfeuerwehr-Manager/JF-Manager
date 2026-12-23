@@ -126,7 +126,7 @@ jobs:
 
       - name: Run ruff
         working-directory: backend
-        run: ruff check . ../ops/tools --output-format=github
+        run: ruff check . ../ops/tools ../scripts/ci --output-format=github
 
   dependency-audit:
     name: Dependency Audit
@@ -141,12 +141,17 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Test audit script
+        run: python -m unittest discover -s scripts/ci -v
+
+      # Findings without a published fix need an entry in
+      # scripts/ci/audit-exceptions.toml; it expires once a fix is available.
       - name: Audit backend lockfile
         working-directory: backend
         run: |
           pip install pipenv==2026.5.2 pip-audit==2.10.1
           pipenv requirements > /tmp/requirements.txt
-          pip-audit --requirement /tmp/requirements.txt --no-deps --disable-pip --strict
+          python ../scripts/ci/audit_backend.py /tmp/requirements.txt
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
