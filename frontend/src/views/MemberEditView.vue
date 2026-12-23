@@ -675,6 +675,7 @@ const movements = computed(() =>
   plannedMovements(isEditMode.value ? loadedMovement.value : null, movementState(), {
     status: (id) => membersStore.statuses.find((status) => status.id === id)?.name ?? 'ohne Status',
     department: (id) => departmentsStore.departments.find((department) => department.id === id)?.name ?? `Abteilung ${id}`,
+    isOperational: (id) => departmentsStore.departments.find((department) => department.id === id)?.org_kind === 'EA',
     today: toIsoDateLocal(new Date()) ?? ''
   })
 )

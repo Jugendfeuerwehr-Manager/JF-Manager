@@ -209,7 +209,7 @@ class MemberViewSet(ExportAuditMixin, DepartmentScopeViewSetMixin, viewsets.Mode
             movement["left_at"] = data.pop("left_at")
         return movement
 
-    def _record_exit_from_form(self, member, movement):
+    def _record_exit_from_form(self, member, movement, department_ids=None):
         from membership.services import lifecycle
 
         if "left_at" not in movement:
@@ -220,6 +220,7 @@ class MemberViewSet(ExportAuditMixin, DepartmentScopeViewSetMixin, viewsets.Mode
             kind=movement.get("exit_kind"),
             exit_reason=movement.get("exit_reason") or "",
             by=self.request.user,
+            department_ids=department_ids,
         )
 
     def perform_update(self, serializer):
@@ -238,6 +239,9 @@ class MemberViewSet(ExportAuditMixin, DepartmentScopeViewSetMixin, viewsets.Mode
             instance = serializer.save()
             self._save_groups(instance, groups, previous_departments)
             lifecycle.record_stage_change(instance, from_status=previous_status, by=self.request.user)
+            # The leave first: it belongs to the departments the member had, and a former member
+            # does not move between departments any more.
+            self._record_exit_from_form(instance, movement, sorted(previous_departments))
             departments = set(instance.departments.values_list("id", flat=True))
             lifecycle.record_department_changes(
                 instance,
@@ -248,7 +252,6 @@ class MemberViewSet(ExportAuditMixin, DepartmentScopeViewSetMixin, viewsets.Mode
             lifecycle.record_join_date(
                 instance, previous_joined=previous_joined, kind=movement.get("join_kind"), by=self.request.user
             )
-            self._record_exit_from_form(instance, movement)
         # PORTAL-04 (E14): linked staff edit their own record directly, logged as "Eigenänderung".
         log_self_change(self.request.user, instance, before)
 

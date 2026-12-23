@@ -4,6 +4,35 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+### Hinweise zum Update
+
+Datenbankmigration `membership.0003` (neue Art „Einsatzabteilung“, keine Datenänderung). Keine Änderung an Rollenvorlagen.
+
+- Habt ihr eine Einsatzabteilung als eigene Abteilung, stellt für sie einmalig unter **Mitglieder → Jahresmeldung → Organisation** die Art **Einsatzabteilung** ein.
+- Danach falsche Zu- und Abgänge aus früheren Abteilungswechseln prüfen. Der erste Befehl zeigt sie nur an, der zweite korrigiert sie:
+
+```bash
+jfctl backup create
+jfctl admin check-memberships
+jfctl admin check-memberships --fix
+```
+
+### Neu
+
+- **Wechsel in die Einsatzabteilung:** Wechselt ein Mitglied aus der Jugend nur noch in eine Abteilung der Art „Einsatzabteilung“, zählt das in der Jahresmeldung als „Abgang in die Einsatzabteilung“ und braucht keinen Grund.
+- **Falsche Zu- und Abgänge entfernen:** Der Reiter **Mitgliedschaft** hat dafür eine Aktion mit Rückfrage. Bei einem Abgang ohne Grund lässt sich dort auch „Übertritt in die Einsatzabteilung“ wählen.
+- Die Jahresmeldung weist auf Mitglieder mit Status „Ausgetreten“ oder „Übergetreten“ ohne Austrittsdatum hin und kennzeichnet Wechsel in eine andere Abteilung.
+
+### Behoben
+
+- **Jahresmeldung und Mitgliedschaftsverlauf (#80):** Ein Austritt zählt nur noch in der Abteilung, in der das Mitglied zuletzt war, und nur einmal. Bisher meldete eine frühere Abteilung denselben Austritt noch einmal ohne Grund.
+- Aktive Mitglieder erscheinen nicht mehr als abgegangen, wenn ihre Abteilung entfernt und wieder eingetragen wurde.
+- Eine geänderte Abteilung erzeugt bei ausgetretenen Mitgliedern keinen zweiten Abgang mehr.
+
+### Tests
+
+- Austritt vor, mit und nach einem Abteilungswechsel, Rückkehr, Wechsel in die Einsatzabteilung, Altdaten und Prüflauf; Entfernen von Einträgen für anonym, fehlendes Recht, fremde Abteilung und berechtigt.
+
 ## [3.11.0] – 2026-12-20
 
 ### Hinweise zum Update

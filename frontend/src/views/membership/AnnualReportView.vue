@@ -22,6 +22,9 @@
     <p v-if="store.loading && !data" class="adm-page__lead">Berechne …</p>
 
     <template v-if="data">
+      <p v-if="data.organisation.org_kind === 'EA'" class="adm-page__lead">
+        Diese Abteilung ist eine Einsatzabteilung. Eine Jahresmeldung an die Deutsche Jugendfeuerwehr ist für sie nicht nötig.
+      </p>
       <section class="report__status" :data-ok="data.ok" aria-live="polite">
         <p class="report__verdict">
           <i :class="data.ok ? 'pi pi-check-circle' : 'pi pi-exclamation-triangle'" aria-hidden="true"></i>
@@ -106,7 +109,7 @@
         <template v-else>
           <p class="adm-page__lead">
             Jede Zahl der Zu- und Abgänge mit dem Mitglied dahinter. Ändern lässt sie sich im Mitglied: Zugangs- und
-            Abgangsart im Bearbeiten-Dialog, Datum und Grund im Mitgliedschaftsverlauf.
+            Abgangsart und Datum im Bearbeiten-Dialog, fehlende Gründe und falsche Einträge im Reiter „Mitgliedschaft“.
           </p>
           <div v-for="row in data.movements" :key="row.key" class="report__trace">
             <h2 class="report__trace-title">{{ row.label }} <span class="report__hint">({{ row.total }})</span></h2>
@@ -117,6 +120,7 @@
                 <RouterLink :to="`/members/${line.member}`">{{ line.name }}</RouterLink>
                 <span class="report__hint">{{ line.gender }}</span>
                 <span v-if="line.exit_reason" class="report__hint">Grund: {{ EXIT_REASON_LABELS[line.exit_reason] }}</span>
+                <span v-if="line.transfer" class="report__hint">Wechsel in eine andere Abteilung</span>
                 <span v-if="line.source === 'implicit'" class="adm-badge" data-state="deferred" title="Kein Ereignis erfasst: die Meldung zählt das Datum aus den Mitgliedsdaten">
                   nur Datum, ohne Ereignis
                 </span>
@@ -168,10 +172,11 @@
           <AdmField input-id="p-org" label="Organisations-ID (DJF)" hint="21 Zeichen, z. B. DE08215015001100001JF">
             <input id="p-org" v-model="profileDraft.djf_org_id" class="adm-input report__mono" maxlength="21" :disabled="!canEditProfile" />
           </AdmField>
-          <AdmField input-id="p-kind" label="Art">
+          <AdmField input-id="p-kind" label="Art" hint="Wechselt ein Mitglied aus der Jugend nur noch in eine Einsatzabteilung, zählt das als „Abgang in die Einsatzabteilung“.">
             <select id="p-kind" v-model="profileDraft.org_kind" class="adm-input" :disabled="!canEditProfile">
               <option value="JF">Jugendfeuerwehr</option>
               <option value="KF">Kinderfeuerwehr</option>
+              <option value="EA">Einsatzabteilung</option>
             </select>
           </AdmField>
           <AdmField input-id="p-founded" label="Gegründet am">
@@ -318,6 +323,8 @@ async function finalize() {
 
 async function saveProfile() {
   await store.saveProfile(departmentId.value, { ...profileDraft }).catch(() => undefined)
+  // The member form reads the kind of the department from the list.
+  await departments.fetchDepartments()
   load()
 }
 

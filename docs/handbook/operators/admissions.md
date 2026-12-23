@@ -67,7 +67,9 @@ Austritte erfasst du im Mitglied über **Austritt erfassen**, mit Datum, Art und
 ## Jahresmeldung
 
 1. Öffne **Mitglieder › Jahresmeldung**, wähle Abteilung und Berichtsjahr.
-2. Unter **Organisation** einmalig die 21-stellige Organisations-ID der DJF eintragen.
+2. Unter **Organisation** einmalig die 21-stellige Organisations-ID der DJF eintragen. Habt ihr eine
+   eigene Abteilung für den Einsatzdienst, wähle für sie dort die Art **Einsatzabteilung**. Wechsel
+   aus der Jugend dorthin zählen dann als Abgang in die Einsatzabteilung.
 3. Betreuer:innen und Aktivitäten trägst du von Hand ein; alles andere wird aus den Mitgliedsdaten
    berechnet.
 4. Ist die Ampel rot, nennt die Meldung den Widerspruch; unter **Hinweise** stehen die betroffenen
