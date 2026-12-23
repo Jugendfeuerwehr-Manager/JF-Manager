@@ -40,7 +40,7 @@ Im Profil sieht jede Person ihre aktiven Sitzungen (gekürzte Browserkennung, An
 
 ## Kalender-Abo: Adresse ohne Anmeldung
 
-Kalender-Apps können sich nicht anmelden. Für sie gibt es die einzige Adresse, die ohne Sitzung persönliche Angaben liefert: `GET /api/v1/calendar/<geheimer Teil>.ics`. Die Funktion ist nach der Installation **aus**. Eingeschaltet wird sie unter Einstellungen → Dienste („Kalender-Abos erlauben“).
+Kalender-Apps können sich nicht anmelden. Für sie gibt es die einzige Adresse, die ohne Sitzung persönliche Angaben liefert: `GET /api/v1/calendar/<geheimer Teil>.ics`. Die Funktion ist nach der Installation **aus**. Eingeschaltet wird sie unter Einstellungen → Dienste („Kalender-Abo erlauben“).
 
 | Schutz | Umsetzung |
 | --- | --- |

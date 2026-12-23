@@ -106,6 +106,13 @@ class NoticeTests(DutyCase):
         super().setUp()
         self.at(NOW)
 
+    def test_invitation_is_listed_in_the_inbox_of_the_department(self):
+        self.publish()
+        self.client.force_login(self.anna)
+        for department, expected in ((self.dept, 1), (self.other_dept, 0)):
+            data = self.client.get("/api/v1/notifications/inbox/", {"department": department.pk}).json()
+            self.assertEqual(len([row for row in data["results"] if "Dienstabend" in row["title"]]), expected)
+
     def test_publishing_asks_the_circle_even_if_the_portal_does_not_show_the_service(self):
         session = self.publish(portal_visible=False)
         self.assertEqual(self.mails(), [("staff_invited", "anna"), ("staff_invited", "bert")])

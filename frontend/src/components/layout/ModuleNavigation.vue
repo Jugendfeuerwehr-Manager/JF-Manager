@@ -32,7 +32,8 @@ const inbox = useInboxStore()
 const duties = useDutiesStore()
 const search = ref('')
 const requestCount = computed(() => inbox.counts.by_category?.requests ?? 0)
-const settingsRights = ['all', 'general', 'email', 'member', 'service', 'order', 'ldap', 'oidc'].map(category => `settings_manager.view_${category}_settings`)
+// Planners open the section "Dienste" for the reminders and circles of their department (#57).
+const settingsRights = [...['all', 'general', 'email', 'member', 'service', 'order', 'ldap', 'oidc'].map(category => `settings_manager.view_${category}_settings`), 'training.can_manage_training']
 interface NavItem { label: string; icon: string; to: string; permission?: string; admin?: boolean; own?: 'member' | 'children' | 'duties' }
 const sections: { label: string; items: NavItem[] }[] = [
   // PORTAL-04: only for accounts with a confirmed link to their own records.

@@ -1,6 +1,7 @@
 <template>
   <div class="settings-section flex flex-column gap-4">
     <ServiceSettingsForm
+      v-if="settingsStore.canViewCategory('service')"
       :settings="settingsStore.service"
       :can-edit="settingsStore.canChangeCategory('service')"
       :saving="settingsStore.loading"
@@ -24,7 +25,7 @@ const settingsStore = useSettingsStore()
 const toast = useToast()
 
 onMounted(async () => {
-  if (!settingsStore.service) {
+  if (!settingsStore.service && settingsStore.canViewCategory('service')) {
     try {
       await settingsStore.fetchCategorySettings('service')
     } catch {

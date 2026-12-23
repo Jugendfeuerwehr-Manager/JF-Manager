@@ -1753,6 +1753,7 @@ Sidecar-Paket als eigener kleiner Schritt.
   - [x] CAL-01 Kalender-Abo (Backend): geheime Adresse mit 256 Bit, nur Hash gespeichert, nur lesend, eigene Dienste ohne Namen und Gründe; Schalter der Organisation (aus), Widerruf, Ablauf, Drosselung, Maskierung in nginx- und Anwendungsprotokollen; Ausnahme in AGENTS.md
   - [x] PART-05.5 Oberfläche: „Meine Dienste“ für alle Betreuenden, Detailseite mit Zu-/Absage, Karte auf der Übersicht, Personenkreis/Sichtbarkeit/Erinnerungen je Dienst, Rückmeldeliste, Standards und Personenkreise in den Einstellungen, Kalender-Abos im Profil, Dienstbuch mit Zusagen und Übernahme, Kennzeichnung „Nur für Ausgewählte“
   - [x] PART-05.6 Datenschutz und Dokumentation: Kurztexte, „Krankheit“, Erinnerungsvermerke und abgelaufene Kalender-Abos werden gelöscht, Datenauskunft um Zu-/Absagen, Anwesenheit, Personenkreise und Abos (ohne Adresse) ergänzt, Demodaten, Handbuch, Datenschutzunterlagen, Changelog. Privacy 84, Demodaten 10, Portal-API 28 Tests grün.
+  - [x] Browserabnahme `scripts/e2e/duties.cjs` 17/17 gegen den Produktions-Build mit CSP (1440/390 px, hell/dunkel), Ergebnis in `duties-browser-acceptance.md`, Handbuchbilder. Dabei behoben: Planende erreichen Einstellungen → Dienste ohne Einstellungsrecht; Einladungen erscheinen im Eingang der Abteilung. Backend-Suite SQLite, Vitest 919 grün.
 - **Offene Fehler / Risiken:** Echte Push-Zustellung auf iPhone und Android sowie das Abo in Apple- und Google-Kalender kann nur der Nutzer prüfen.
 
 ## 7. Fortlaufendes Arbeitsjournal

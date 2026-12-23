@@ -37,5 +37,14 @@
       "leitung.mitte, leitung.nord, betreuer.nord, admin (synthetic demo accounts)"
     ],
     "scope": "Several groups per member (#76): group board, card menu, member form, settings card and conflict dialog."
+  },
+  "duties": {
+    "captured_on": "2026-12-23",
+    "source_commit": "68dea3fce3ef686e252a49035ff5a5af8df61e91",
+    "script": "scripts/e2e/duties.cjs",
+    "accounts": [
+      "leitung.mitte, ausbilder, betreuer.mitte (synthetic demo accounts)"
+    ],
+    "scope": "Staff answers, reminder settings and calendar subscription (#57)."
   }
 }

@@ -64,6 +64,8 @@ def tell_staff(kind, user, session, participation, *, title, push, extra, state=
         title=title,
         push_text=session_push_text(push, session, options.get("push_suffix", "")),
         push_expires_at=options.get("push_expires_at"),
+        # The inbox is shown per department; without one the entry would be missing there.
+        department=session.department_id,
         obj=session,
         recipients=[user],
         link=route,
