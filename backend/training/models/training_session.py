@@ -47,6 +47,9 @@ class TrainingSession(models.Model):
         help_text="Leerlassen = Alle Gruppen",
     )
 
+    # Only selected people and planners know this service exists (issue #57, training.visibility).
+    restricted = models.BooleanField(default=False, verbose_name="Nur für ausgewählte Personen")
+
     # Recurrence support
     series_parent = models.ForeignKey(
         "self",

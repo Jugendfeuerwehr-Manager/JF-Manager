@@ -1746,6 +1746,7 @@ Sidecar-Paket als eigener kleiner Schritt.
 - **Teilschritte mit stabilen IDs:** `NOTIF-03` Push-Texte und Ziel; `PART-05.1` Modelle und Fachlogik; `PART-05.2` verborgene Dienste; `PART-05.3` API; `PART-05.4` Mitteilungen; `NOTIF-04` Erinnerungen; `CAL-01` Kalender-Abo; `PART-05.5` Oberfläche; `PART-05.6` Datenschutz, Dokumentation, Paketabnahme.
 - **Fortschritt:**
   - [x] `NOTIF-03`: `InboxItem.push_text` ohne Namen, Direktlink zum Dienst, Schalter „Titel in Push-Mitteilungen zeigen“, erneuter Signalton bei gleichem Dienst.
+  - [x] `PART-05.1`: `StaffCircle`, `StaffResponse`, Standards je Abteilung, Auflösung des Personenkreises in beide Richtungen, Antworten mit weicher Frist und Pflichtgrund, Übernahme in Kopien, Serien und Vorlagen.
 - **Offene Fehler / Risiken:** Echte Push-Zustellung auf iPhone und Android sowie das Abo in Apple- und Google-Kalender kann nur der Nutzer prüfen.
 
 ## 7. Fortlaufendes Arbeitsjournal

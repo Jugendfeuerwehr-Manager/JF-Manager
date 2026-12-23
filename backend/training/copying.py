@@ -171,6 +171,7 @@ def copy_session(source, target_date, user, created, **overrides):
         created_by=user,
         **{
             **{field: getattr(source, field) for field in SESSION_FIELDS},
+            "restricted": source.restricted,
             **overrides,
         },
     )

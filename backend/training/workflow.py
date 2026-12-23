@@ -75,6 +75,7 @@ def sync_linked_service(session):
         "place": session.location,
         "description": session.description,
         "department": session.department,
+        "restricted": session.restricted,
     }
     if service is None:
         Service.objects.create(training_session=session, **values)

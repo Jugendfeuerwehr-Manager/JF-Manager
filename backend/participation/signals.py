@@ -23,6 +23,14 @@ registration_changed = Signal()
 # assignment mode, E5): ``session_id``, ``slot_label`` ("" without position) and ``waiting`` (count).
 place_freed = Signal()
 
+# Sent after commit when a staff account answered or a planner recorded the answer (issue #57):
+# ``response_id`` and ``actor_id``.
+staff_response_changed = Signal()
+
+# Sent after commit when staff should answer: ``session`` and ``user_ids``. ``reason`` is "published",
+# "asked" (a planner asks again) or "added" (people were added to a published service).
+staff_asked = Signal()
+
 # Sent after commit when staff ask for a response (NOTIF-02.3): ``session`` and ``member_ids`` (target people
 # without a registration who meet the requirements).
 response_requested = Signal()

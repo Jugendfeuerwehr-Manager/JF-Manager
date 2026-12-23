@@ -20,8 +20,15 @@ COPIED_FIELDS = (
     "waitlist_mode",
     "extra_places",
     "template_source_id",
+    "staff_request",
+    "reminders",
 )
-DEADLINE_FIELDS = ("registration_opens_at", "registration_closes_at", "cancellation_closes_at")
+DEADLINE_FIELDS = (
+    "registration_opens_at",
+    "registration_closes_at",
+    "cancellation_closes_at",
+    "staff_response_closes_at",
+)
 
 
 def shift_deadline(value, days, target_start):
@@ -53,4 +60,6 @@ def copy_configuration(source, target):
     from .templates import copy_slots
 
     copy_slots(row, copy_row)
+    copy_row.staff_circles.set(row.staff_circles.filter(archived_at__isnull=True))
+    copy_row.staff_users.set(row.staff_users.all())
     return copy_row
