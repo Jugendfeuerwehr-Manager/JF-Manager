@@ -1,6 +1,8 @@
 import io
 
 from docx import Document
+from pptx import Presentation
+from pptx.util import Cm
 
 
 def docx_bytes(*paragraphs, header=None, footer=None, table=None, numbered=(), build=None):
@@ -32,3 +34,24 @@ def read(content):
 
 def texts(document):
     return [paragraph.text for paragraph in document.paragraphs if paragraph.text]
+
+
+def pptx_bytes(*slides, build=None):
+    """A PowerPoint file; every argument is the text of one slide."""
+    presentation = Presentation()
+    for text in slides:
+        slide = presentation.slides.add_slide(presentation.slide_layouts[6])
+        slide.shapes.add_textbox(0, 0, Cm(20), Cm(5)).text_frame.text = text
+    if build:
+        build(presentation)
+    output = io.BytesIO()
+    presentation.save(output)
+    return output.getvalue()
+
+
+def slide_texts(content):
+    presentation = Presentation(io.BytesIO(content))
+    return [
+        "|".join(shape.text_frame.text for shape in slide.shapes if shape.has_text_frame)
+        for slide in presentation.slides
+    ]

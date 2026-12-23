@@ -68,11 +68,11 @@ In der Mitgliederübersicht helfen Suche und Filter beim Finden von Personen. Mi
 
 ### Urkunden und Serienbriefe erstellen
 
-Aus einer Word-Datei mit Platzhaltern entsteht für jedes gewählte Mitglied ein ausgefülltes Exemplar. Alle Exemplare stehen in einer gemeinsamen Word-Datei, jedes beginnt auf einer neuen Seite.
+Aus einer Word- oder PowerPoint-Datei mit Platzhaltern entsteht für jedes gewählte Mitglied ein ausgefülltes Exemplar. Alle Exemplare stehen in einer gemeinsamen Datei im Format der Vorlage, jedes beginnt auf einer neuen Seite oder Folie. PowerPoint eignet sich gut für Urkunden, Word für Briefe.
 
 1. Öffne **Mitglieder**, suche oder filtere und setze bei Bedarf Häkchen vor einzelne Mitglieder. Die Auswahl bleibt beim Blättern und Filtern bestehen.
 2. Wähle **Dokument erstellen**, dann die Vorlage und **Ausgewählte Mitglieder** oder **Alle Mitglieder der aktuellen Suche und Filter** (höchstens 200 auf einmal).
-3. **Word-Datei erstellen** lädt das Dokument herunter. Prüfe es, bevor du druckst: Fehlt eine Angabe am Mitglied, bleibt die Stelle leer.
+3. **Word-Datei erstellen** oder **PowerPoint-Datei erstellen** lädt das Dokument herunter. Prüfe es, bevor du druckst: Fehlt eine Angabe am Mitglied, bleibt die Stelle leer.
 
 ![Dialog Dokument erstellen mit Vorlage und Auswahl der Mitglieder](../images/document-generate.png)
 
@@ -80,18 +80,21 @@ Aus einer Word-Datei mit Platzhaltern entsteht für jedes gewählte Mitglied ein
 
 Der Abruf braucht das Recht **Mitglieder · Exportieren**, eine Bestätigung mit deinen Anmeldedaten und wird protokolliert. Nutzt die Vorlage Angaben, die du nicht sehen darfst, entsteht kein Dokument und die Meldung nennt sie. Ausgeliehenes Material zum Beispiel braucht ein Leserecht im Inventar, das Jugendwarte nicht automatisch haben.
 
-**Vorlagen anlegen:** **Dokument erstellen → Vorlagen verwalten**. Lade ein Beispiel herunter, passe es in Word an und lade es wieder hoch. Die Seite listet alle Platzhalter; ein Klick kopiert sie. Beim Hochladen prüft der JF-Manager die Datei und nennt Tippfehler wie `{{ vornahme }}`.
+**Vorlagen anlegen:** **Dokument erstellen → Vorlagen verwalten**. Lade ein Beispiel herunter, passe es an und lade es wieder hoch. **Demo mit allen Möglichkeiten** ist eine Word-Datei, die jeden Platzhalter, alle Listen und Bedingungen einmal zeigt. Die Seite listet alle Platzhalter; ein Klick kopiert sie. Beim Hochladen prüft der JF-Manager die Datei und nennt Tippfehler wie `{{ vornahme }}`.
 
 ![Dokumentvorlagen mit Liste der Platzhalter](../images/document-templates.png)
 
-| Ziel | So schreibst du es in Word |
+| Ziel | So schreibst du es |
 | --- | --- |
 | Angabe einsetzen | `{{ vorname }}`, eigenes Zusatzfeld: `{{ zusatz.schule }}` |
 | Text nur manchmal | `{% if geschlecht == "Weiblich" %}Liebe{% else %}Lieber{% endif %}` |
 | Aufzählung im Satz | `{% for q in qualifikationen %}{{ q.name }} {% endfor %}` |
+| Ganzer Absatz nur manchmal | ein Absatz mit `{%p if ausgetreten %}`, darunter der Text, darunter ein Absatz mit `{%p endif %}` |
 | Tabelle | eine Zeile mit `{%tr for m in material %}`, darunter die Zeile mit `{{ m.artikel }}` und `{{ m.menge }}`, darunter eine Zeile mit `{%tr endfor %}` |
 
-Platzhalter funktionieren auch in Kopf- und Fußzeilen. Fuß- und Endnoten sowie Makros sind nicht möglich, Gesundheitsangaben gibt es bewusst nicht als Platzhalter. Seitenzahlen beginnen je Mitglied bei 1; für „Seite 1 von 2“ nimm in Word das Feld `SectionPages` statt `NumPages`. Ein PDF erzeugst du in Word über **Speichern unter**.
+Platzhalter funktionieren auch in Kopf- und Fußzeilen. Fuß- und Endnoten sowie Makros sind nicht möglich, Gesundheitsangaben gibt es bewusst nicht als Platzhalter. Seitenzahlen beginnen je Mitglied bei 1; für „Seite 1 von 2“ nimm in Word das Feld `SectionPages` statt `NumPages`. Ein PDF erzeugst du in Word oder PowerPoint über **Speichern unter**.
+
+In PowerPoint wird die ganze Vorlage je Mitglied wiederholt, auch bei mehreren Folien. Schreibe Platzhalter direkt auf die Folie, nicht in den Folienmaster. Diagramme, SmartArt und Links auf andere Folien sind nicht möglich; füge sie als Bild ein. Notizen werden nicht übernommen.
 
 ### Gruppen organisieren
 

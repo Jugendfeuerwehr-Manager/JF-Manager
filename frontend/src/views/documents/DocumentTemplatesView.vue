@@ -2,7 +2,7 @@
   <AppPage>
     <OverviewHeader
       title="Dokumentvorlagen"
-      subtitle="Word-Dateien für Urkunden und Serienbriefe"
+      subtitle="Word- und PowerPoint-Dateien für Urkunden und Serienbriefe"
       back-to="/members"
       back-label="Mitglieder"
     >
@@ -18,7 +18,7 @@
         v-else-if="!store.templates.length && !store.error"
         kind="empty"
         title="Noch keine Vorlagen"
-        message="Am schnellsten geht es mit einem Beispiel: herunterladen, in Word anpassen, hier hochladen."
+        message="Am schnellsten geht es mit einem Beispiel: herunterladen, anpassen, hier hochladen."
       />
       <ul v-else class="templates">
         <li v-for="template in store.templates" :key="template.id" class="templates__row">
@@ -38,7 +38,9 @@
       <div class="samples">
         <span>Beispiele zum Anpassen:</span>
         <Button label="Serienbrief" icon="pi pi-download" size="small" text @click="store.downloadSample('letter')" />
-        <Button label="Urkunde" icon="pi pi-download" size="small" text @click="store.downloadSample('certificate')" />
+        <Button label="Urkunde (Word)" icon="pi pi-download" size="small" text @click="store.downloadSample('certificate')" />
+        <Button label="Urkunde (PowerPoint)" icon="pi pi-download" size="small" text @click="store.downloadSample('slides')" />
+        <Button label="Demo mit allen Möglichkeiten" icon="pi pi-download" size="small" text @click="store.downloadSample('demo')" />
       </div>
     </PageSection>
 

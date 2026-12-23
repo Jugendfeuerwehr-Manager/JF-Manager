@@ -1,15 +1,16 @@
 import uuid
+from pathlib import Path
 
 from django.conf import settings
 from django.db import models
 
 
 def document_template_path(instance, filename):
-    return f"document_templates/{uuid.uuid4()}.docx"
+    return f"document_templates/{uuid.uuid4()}{Path(filename).suffix.lower()}"
 
 
 class DocumentTemplate(models.Model):
-    """A Word file with placeholders for certificates and form letters (issue #71).
+    """A Word or PowerPoint file with placeholders for certificates and form letters (issue #71).
 
     ``department`` NULL is a template of the organisation: every department may use it, only
     organisation-wide accounts change it. Uploads are checked by ``documents.services.checking``.
@@ -26,7 +27,7 @@ class DocumentTemplate(models.Model):
         verbose_name="Abteilung",
         help_text="Leer: gilt für die ganze Organisation.",
     )
-    file = models.FileField(upload_to=document_template_path, verbose_name="Word-Datei")
+    file = models.FileField(upload_to=document_template_path, verbose_name="Datei")
     original_filename = models.CharField(max_length=255, verbose_name="Dateiname")
     is_active = models.BooleanField(default=True, verbose_name="Aktiv")
     created_by = models.ForeignKey(

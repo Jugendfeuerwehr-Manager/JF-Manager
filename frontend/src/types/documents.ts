@@ -1,4 +1,4 @@
-/** Word templates for certificates and form letters (issue #71). */
+/** Word and PowerPoint templates for certificates and form letters (issue #71). */
 
 export interface DocumentTemplate {
   id: number
@@ -39,4 +39,4 @@ export interface DocumentPlaceholders {
   lists: DocumentPlaceholderList[]
 }
 
-export type DocumentSampleKind = 'letter' | 'certificate'
+export type DocumentSampleKind = 'letter' | 'certificate' | 'slides' | 'demo'

@@ -148,7 +148,7 @@ PATCH  /api/v1/document-templates/{id}/
 DELETE /api/v1/document-templates/{id}/
 GET    /api/v1/document-templates/{id}/download/
 GET    /api/v1/document-templates/placeholders/
-GET    /api/v1/document-templates/sample/?kind=letter|certificate
+GET    /api/v1/document-templates/sample/?kind=letter|certificate|slides|demo
 POST   /api/v1/document-templates/{id}/generate/    {"member_ids": [ids]}
 ```
 

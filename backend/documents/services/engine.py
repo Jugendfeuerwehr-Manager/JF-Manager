@@ -1,4 +1,4 @@
-"""docxtpl, limited to what document templates need.
+"""Jinja and docxtpl, limited to what document templates need.
 
 Templates come from users, so Jinja runs sandboxed and escaped, and ``checking`` accepts only a
 small part of the language before anything is rendered.
@@ -11,6 +11,11 @@ from docxtpl import DocxTemplate
 from jinja2.sandbox import ImmutableSandboxedEnvironment
 
 TAG = re.compile(r"\{[{%].*?[%}]\}", re.DOTALL)
+
+UNSUPPORTED_PARTS = (
+    ("/word/footnotes.xml", "Fußnoten", "<w:footnoteReference"),
+    ("/word/endnotes.xml", "Endnoten", "<w:endnoteReference"),
+)
 
 
 class TemplateEnvironment(ImmutableSandboxedEnvironment):
@@ -44,6 +49,16 @@ class WordTemplate(DocxTemplate):
 
     def render_footnotes(self, context, jinja_env=None):
         """Templates with footnotes are refused on upload."""
+
+    def problems(self):
+        """What the file contains that cannot be filled."""
+        parts = {str(part.partname): part for part in self.get_docx().part.package.iter_parts()}
+        body = self.get_xml()
+        return [
+            f"{label} werden in Vorlagen nicht unterstützt. Bitte entfernen."
+            for name, label, reference in UNSUPPORTED_PARTS
+            if name in parts and reference in body
+        ]
 
     def sources(self):
         """The Jinja source of the body and of every header and footer."""

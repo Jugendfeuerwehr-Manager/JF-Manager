@@ -8,7 +8,9 @@ from dataclasses import dataclass, field
 
 from jinja2 import TemplateSyntaxError, nodes
 
-from .engine import TemplateEnvironment, WordTemplate
+from .engine import TemplateEnvironment
+from .formats import format_of_content
+from .generation import open_template
 from .placeholders import EXTRA, FIELDS_BY_KEY, LISTS_BY_KEY
 
 MAX_LOOP_DEPTH = 2
@@ -32,10 +34,7 @@ ALLOWED_NODES = (
     nodes.Not,
     nodes.Filter,
 )
-UNSUPPORTED_PARTS = {
-    "word/footnotes.xml": ("Fußnoten", b"<w:footnoteReference"),
-    "word/endnotes.xml": ("Endnoten", b"<w:endnoteReference"),
-}
+DAMAGED = "Die Datei ist beschädigt oder kein gültiges DOCX oder PPTX."
 
 
 class TemplateProblem(Exception):
@@ -59,9 +58,13 @@ def check_template(content, extra_keys):
     checker = _Checker(set(extra_keys))
     env = TemplateEnvironment()
     try:
-        sources = list(WordTemplate(content).sources())
-    except Exception as exc:  # python-docx and lxml raise many types for damaged files
-        raise TemplateProblem(["Die Word-Datei ist beschädigt oder kein gültiges DOCX."]) from exc
+        template = open_template(content)
+        unsupported = template.problems()
+        sources = [] if unsupported else list(template.sources())
+    except Exception as exc:  # python-docx, python-pptx and lxml raise many types for damaged files
+        raise TemplateProblem([DAMAGED]) from exc
+    if unsupported:
+        raise TemplateProblem(unsupported)
     for source in sources:
         checker.check_source(env, source)
     if checker.problems:
@@ -70,23 +73,17 @@ def check_template(content, extra_keys):
 
 
 def _check_package(content):
+    if format_of_content(content) is None:
+        raise TemplateProblem([DAMAGED])
     try:
         with zipfile.ZipFile(io.BytesIO(content)) as archive:
             names = archive.namelist()
-            document = archive.read("word/document.xml")
             markup = [archive.read(name) for name in names if name.lower().endswith((".xml", ".rels"))]
-    except (zipfile.BadZipFile, KeyError, OSError, RuntimeError) as exc:
-        raise TemplateProblem(["Die Word-Datei ist beschädigt oder kein gültiges DOCX."]) from exc
-    # Word never writes a DTD; it only serves entity attacks.
+    except (zipfile.BadZipFile, OSError, RuntimeError) as exc:
+        raise TemplateProblem([DAMAGED]) from exc
+    # Office never writes a DTD; it only serves entity attacks.
     if any(b"<!DOCTYPE" in part or b"<!ENTITY" in part for part in markup):
-        raise TemplateProblem(["Die Word-Datei enthält nicht erlaubte XML-Angaben."])
-    problems = [
-        f"{label} werden in Vorlagen nicht unterstützt. Bitte entfernen."
-        for name, (label, reference) in UNSUPPORTED_PARTS.items()
-        if name in names and reference in document
-    ]
-    if problems:
-        raise TemplateProblem(problems)
+        raise TemplateProblem(["Die Datei enthält nicht erlaubte XML-Angaben."])
 
 
 class _Checker:
@@ -97,7 +94,7 @@ class _Checker:
 
     def check_source(self, env, source):
         # One line per paragraph, so a syntax error can name the text it is in.
-        source = re.sub(r"<w:p([ >])", r"\n<w:p\1", source)
+        source = re.sub(r"<([wa]):p([ >])", r"\n<\1:p\2", source)
         try:
             tree = env.parse(source)
         except TemplateSyntaxError as exc:

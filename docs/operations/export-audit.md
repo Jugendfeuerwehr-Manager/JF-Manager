@@ -2,7 +2,7 @@
 
 Mitglieder-XLSX verlangt `members.view_member` und `members.export_member` im selben zulässigen Bereich. Listen-XLSX verlangt weiterhin `members.view_memberlist` und `members.export_memberlist`. Elternspalten erfordern zusätzlich sichtbare Elternkontakte. Die Leitungsvorlagen Version 2 bieten das neue Mitgliederexportrecht zur ausdrücklichen Übernahme an; bestehende Gruppen werden nicht automatisch erweitert.
 
-Dokumente aus Word-Vorlagen (`POST /api/v1/document-templates/{id}/generate/`) verlangen beide Mitgliederrechte für jedes gewählte Mitglied, dazu das Recht zu jedem genutzten Feld. Sie stehen als Aktion `generate` mit der ID der Vorlage im selben Protokoll.
+Dokumente aus Word- und PowerPoint-Vorlagen (`POST /api/v1/document-templates/{id}/generate/`) verlangen beide Mitgliederrechte für jedes gewählte Mitglied, dazu das Recht zu jedem genutzten Feld. Sie stehen als Aktion `generate` mit der ID der Vorlage im selben Protokoll.
 
 Zeichenfolgen werden als Textzellen geschrieben, Datums- und Zahlenwerte bleiben typisiert. Führende Nullen bleiben erhalten. Excel-unzulässige Steuerzeichen werden entfernt. Formeln aus Benutzereingaben werden nicht ausgeführt.
 

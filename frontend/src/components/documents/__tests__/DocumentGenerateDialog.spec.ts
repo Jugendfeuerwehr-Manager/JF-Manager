@@ -12,7 +12,7 @@ vi.mock('@/api/documents', () => ({ documentsApi }))
 vi.mock('@/api/members', () => ({ membersApi }))
 vi.mock('@/utils/downloadBlob', () => ({ downloadBlob }))
 
-const template = { id: 5, name: 'Urkunde', description: '', is_active: true } as DocumentTemplate
+const template = { id: 5, name: 'Urkunde', description: '', original_filename: 'urkunde.docx', is_active: true } as DocumentTemplate
 
 async function render(props = {}) {
   const wrapper = mount(DocumentGenerateDialog, {
@@ -43,6 +43,15 @@ describe('DocumentGenerateDialog (issue #71)', () => {
     expect(documentsApi.generate).toHaveBeenCalledWith(5, [3, 1])
     expect(downloadBlob).toHaveBeenCalledOnce()
     expect(wrapper.emitted('done')).toEqual([[2]])
+  })
+
+  it('names the file after the format of the template', async () => {
+    documentsApi.list.mockResolvedValue({ data: { results: [{ ...template, original_filename: 'Urkunde.PPTX' }] } })
+    const wrapper = await render()
+    expect(wrapper.text()).toContain('PowerPoint-Datei erstellen')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+    expect(downloadBlob.mock.calls[0]![1]).toMatch(/^Urkunde .*\.pptx$/)
   })
 
   it('uses the filters of the list when nobody is ticked', async () => {

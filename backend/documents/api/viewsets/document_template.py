@@ -17,19 +17,20 @@ from documents.api.serializers import DocumentTemplateSerializer, GenerateDocume
 from documents.models import DocumentTemplate
 from documents.services.checking import TemplateProblem, check_template
 from documents.services.context import MissingRights, build_contexts, exportable_members
+from documents.services.formats import FORMATS, format_of_name
 from documents.services.generation import generate
 from documents.services.placeholders import catalog, extra_definitions
-from documents.services.samples import SAMPLE_NAMES, build_sample
+from documents.services.samples import SAMPLES, build_sample
 from jf_manager_backend.export_audit import ExportAuditMixin
 from jf_manager_backend.mixins import BasePermissionedViewSet
 from jf_manager_backend.renderers import PassthroughRenderer
 from users.step_up import StepUpForExports
 
-DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+BINARY = {(200, entry.content_type): OpenApiTypes.BINARY for entry in FORMATS.values()}
 
 
-def _word_response(content, filename):
-    response = HttpResponse(content, content_type=DOCX)
+def _file_response(content, filename):
+    response = HttpResponse(content, content_type=format_of_name(filename).content_type)
     response["Content-Disposition"] = content_disposition_header(True, filename)
     response["Cache-Control"] = "private, no-store"
     response["X-Content-Type-Options"] = "nosniff"
@@ -38,7 +39,7 @@ def _word_response(content, filename):
 
 @extend_schema_view(
     list=extend_schema(summary="Document templates of the own departments and the organisation"),
-    create=extend_schema(summary="Upload a document template (DOCX with placeholders)"),
+    create=extend_schema(summary="Upload a document template (DOCX or PPTX with placeholders)"),
 )
 class DocumentTemplateViewSet(
     ExportAuditMixin, DepartmentScopeViewSetMixin, BasePermissionedViewSet, viewsets.ModelViewSet
@@ -62,12 +63,12 @@ class DocumentTemplateViewSet(
         self._validate_target_department(serializer)
         serializer.save()
 
-    @extend_schema(summary="Download the template file", responses={(200, DOCX): OpenApiTypes.BINARY})
+    @extend_schema(summary="Download the template file", responses=BINARY)
     @action(detail=True, methods=["get"], renderer_classes=[PassthroughRenderer])
     def download(self, request, pk=None):
         template = self.get_object()
         with template.file.open("rb") as stream:
-            return _word_response(stream.read(), template.original_filename)
+            return _file_response(stream.read(), template.original_filename)
 
     @extend_schema(summary="Placeholders that templates may use")
     @action(detail=False, methods=["get"])
@@ -82,24 +83,29 @@ class DocumentTemplateViewSet(
 
     @extend_schema(
         summary="Example template",
-        parameters=[OpenApiParameter("kind", OpenApiTypes.STR, enum=list(SAMPLE_NAMES))],
-        responses={(200, DOCX): OpenApiTypes.BINARY},
+        parameters=[OpenApiParameter("kind", OpenApiTypes.STR, enum=list(SAMPLES))],
+        responses=BINARY,
     )
     @action(detail=False, methods=["get"], renderer_classes=[PassthroughRenderer])
     def sample(self, request):
         kind = request.query_params.get("kind", "letter")
-        if kind not in SAMPLE_NAMES:
+        if kind not in SAMPLES:
             raise NotFound("Diese Beispielvorlage gibt es nicht.")
-        return _word_response(build_sample(kind), f"{SAMPLE_NAMES[kind]}.docx")
+        department_id = self._resolve_requested_department(request.user)
+        extra_fields = extra_definitions(department_id)
+        if department_id is None:
+            # Only these work in every department the template may be uploaded to.
+            extra_fields = extra_fields.filter(department=None)
+        return _file_response(build_sample(kind, extra_fields), SAMPLES[kind].filename)
 
     @extend_schema(
         summary="Fill the template for the selected members",
         description=(
-            "One Word file with a copy per member. Needs the export right for every member, a fresh "
+            "One file in the format of the template with a copy per member. Needs the export right for every member, a fresh "
             "confirmation and the right to every field the template uses; each call is audited."
         ),
         request=GenerateDocumentSerializer,
-        responses={(200, DOCX): OpenApiTypes.BINARY},
+        responses=BINARY,
     )
     @action(detail=True, methods=["post"], renderer_classes=[PassthroughRenderer])
     def generate(self, request, pk=None):
@@ -124,5 +130,6 @@ class DocumentTemplateViewSet(
             raise PermissionDenied(
                 f"Die Vorlage nutzt Angaben, die du nicht sehen darfst: {', '.join(missing.labels)}."
             ) from missing
-        date = timezone.localdate().isoformat()
-        return _word_response(generate(content, contexts), f"{get_valid_filename(template.name)}_{date}.docx")
+        extension = format_of_name(template.file.name).extension
+        filename = f"{get_valid_filename(template.name)}_{timezone.localdate().isoformat()}{extension}"
+        return _file_response(generate(content, contexts), filename)

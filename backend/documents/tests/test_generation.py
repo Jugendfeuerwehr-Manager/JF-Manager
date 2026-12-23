@@ -1,12 +1,18 @@
 import io
 import zipfile
+from types import SimpleNamespace
 
 from django.test import SimpleTestCase
 from docx.enum.section import WD_SECTION
+from docx.opc.constants import RELATIONSHIP_TYPE as RT
+from docx.opc.packuri import PackURI
+from docx.opc.part import Part
+from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 
 from documents.services.checking import TemplateProblem, check_template
 from documents.services.generation import generate
+from documents.services.placeholders import FIELDS_BY_KEY, LISTS_BY_KEY
 from documents.services.samples import SAMPLES, build_sample
 
 from .helpers import docx_bytes, read, texts
@@ -82,8 +88,24 @@ class CheckTemplateTests(SimpleTestCase):
         self.assertIn("nicht erlaubte", problems(target.getvalue())[0])
 
     def test_samples_are_valid_templates(self):
+        extra = SimpleNamespace(key="schule", label="Schule")
         for kind in SAMPLES:
-            self.assertEqual(problems(build_sample(kind)), [])
+            self.assertEqual(problems(build_sample(kind)), [], kind)
+            self.assertEqual(problems(build_sample(kind, [extra]), ["schule"]), [], kind)
+
+    def test_demo_shows_every_placeholder(self):
+        usage = check_template(build_sample("demo", [SimpleNamespace(key="schule", label="Schule")]), ["schule"])
+        self.assertEqual(usage.fields, set(FIELDS_BY_KEY))
+        self.assertEqual(usage.lists, set(LISTS_BY_KEY))
+        self.assertEqual(usage.extra, {"schule"})
+
+    def test_refuses_footnotes(self):
+        def footnote(document):
+            part = Part(PackURI("/word/footnotes.xml"), "application/xml", b"<x/>", document.part.package)
+            document.part.relate_to(part, RT.FOOTNOTES)
+            document.add_paragraph().add_run()._r.append(OxmlElement("w:footnoteReference"))
+
+        self.assertIn("Fußnoten", problems(docx_bytes(build=footnote))[0])
 
 
 class GenerateTests(SimpleTestCase):
@@ -170,8 +192,6 @@ class GenerateTests(SimpleTestCase):
 
 
 def _numbered(document, *lines):
-    from docx.oxml import OxmlElement
-
     style = document.styles["List Number"].element
     number = style.find(f"{qn('w:pPr')}/{qn('w:numPr')}/{qn('w:numId')}").get(qn("w:val"))
     for line in lines:

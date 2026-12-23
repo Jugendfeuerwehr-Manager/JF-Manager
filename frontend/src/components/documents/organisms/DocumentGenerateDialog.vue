@@ -13,12 +13,12 @@
       v-else-if="!store.activeTemplates.length && !store.error"
       kind="empty"
       title="Noch keine Vorlage"
-      message="Lade zuerst eine Word-Datei mit Platzhaltern hoch, zum Beispiel eine Urkunde oder einen Brief."
+      message="Lade zuerst eine Word- oder PowerPoint-Datei mit Platzhaltern hoch, zum Beispiel eine Urkunde oder einen Brief."
     >
       <Button label="Zu den Vorlagen" icon="pi pi-file-word" @click="emit('manage')" />
     </StateView>
     <form v-else id="document-generate" class="generate" @submit.prevent="submit">
-      <p class="generate__intro">Du erhältst eine Word-Datei. Jedes Mitglied beginnt darin auf einer neuen Seite.</p>
+      <p class="generate__intro">Du erhältst eine Datei im Format der Vorlage. Jedes Mitglied beginnt darin auf einer neuen Seite oder Folie.</p>
 
       <div class="generate__field">
         <label for="document-template">Vorlage</label>
@@ -61,8 +61,8 @@
       <Button
         type="submit"
         form="document-generate"
-        label="Word-Datei erstellen"
-        icon="pi pi-file-word"
+        :label="presentation ? 'PowerPoint-Datei erstellen' : 'Word-Datei erstellen'"
+        :icon="presentation ? 'pi pi-desktop' : 'pi pi-file-word'"
         :disabled="!template || !count || tooMany"
         :loading="store.generating"
       />
@@ -78,7 +78,7 @@ import Message from 'primevue/message'
 import RadioButton from 'primevue/radiobutton'
 import Select from 'primevue/select'
 import StateView from '@/components/common/StateView.vue'
-import { MAX_DOCUMENT_MEMBERS, useDocumentTemplatesStore } from '@/stores/documentTemplates'
+import { isPresentation, MAX_DOCUMENT_MEMBERS, useDocumentTemplatesStore } from '@/stores/documentTemplates'
 import type { MemberListParams } from '@/api/members'
 
 interface Props {
@@ -98,6 +98,7 @@ const templateId = ref<number | null>(null)
 const scope = ref<'selected' | 'matches'>('matches')
 
 const template = computed(() => store.activeTemplates.find((entry) => entry.id === templateId.value) ?? null)
+const presentation = computed(() => template.value !== null && isPresentation(template.value))
 const count = computed(() => (scope.value === 'selected' ? props.selected.length : props.matchCount))
 const tooMany = computed(() => count.value > MAX_DOCUMENT_MEMBERS)
 

@@ -1,7 +1,7 @@
 <template>
   <PageSection
     title="Platzhalter"
-    description="Schreibe sie genau so in deine Word-Datei. Ein Klick kopiert den Platzhalter."
+    description="Schreibe sie genau so in deine Word- oder PowerPoint-Datei. Ein Klick kopiert den Platzhalter."
   >
     <StateView v-if="!placeholders" kind="loading" />
     <div v-else class="placeholders">

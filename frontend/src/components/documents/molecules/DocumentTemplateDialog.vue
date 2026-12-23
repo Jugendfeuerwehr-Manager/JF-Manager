@@ -10,8 +10,8 @@
   >
     <form id="document-template-form" class="template-form" @submit.prevent="submit">
       <div class="template-form__field">
-        <label for="template-file">{{ template ? 'Neue Word-Datei (optional)' : 'Word-Datei (DOCX)' }}</label>
-        <input id="template-file" type="file" accept=".docx" :required="!template" @change="onFile" />
+        <label for="template-file">{{ template ? 'Neue Datei (optional)' : 'Datei (DOCX oder PPTX)' }}</label>
+        <input id="template-file" type="file" accept=".docx,.pptx" :required="!template" @change="onFile" />
         <small v-if="template && !file">Aktuell: {{ template.original_filename }}</small>
       </div>
       <div class="template-form__field">
@@ -95,7 +95,7 @@ watch(
 function onFile(event: Event) {
   file.value = (event.target as HTMLInputElement).files?.[0] ?? null
   store.clearError()
-  if (file.value && !name.value.trim()) name.value = file.value.name.replace(/\.docx$/i, '').slice(0, 150)
+  if (file.value && !name.value.trim()) name.value = file.value.name.replace(/\.(docx|pptx)$/i, '').slice(0, 150)
 }
 
 async function submit() {

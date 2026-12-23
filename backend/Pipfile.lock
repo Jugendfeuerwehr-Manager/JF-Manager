@@ -1,7 +1,7 @@
 {
     "_meta": {
         "hash": {
-            "sha256": "f18b09dbf0d28f638b5181ea38a7727ab3a8c4547ac1616fe97927d1a7778e84"
+            "sha256": "8eebdd960d8b7fe21d5b12d55f798d27c12097186d21239f57acec4cf24625fa"
         },
         "pipfile-spec": 6,
         "requires": {
@@ -1977,6 +1977,15 @@
             "markers": "python_version >= '3.6'",
             "version": "==3.4.8"
         },
+        "python-pptx": {
+            "hashes": [
+                "sha256:160838e0b8565a8b1f67947675886e9fea18aa5e795db7ae531606d68e785cba",
+                "sha256:479a8af0eaf0f0d76b6f00b0887732874ad2e3188230315290cd1f9dd9cc7095"
+            ],
+            "index": "pypi",
+            "markers": "python_version >= '3.8'",
+            "version": "==1.0.2"
+        },
         "pywebpush": {
             "hashes": [
                 "sha256:3d97469fb14d4323c362319d438183737249a4115b50e146ce233e7f01e3cf98",
@@ -2331,6 +2340,14 @@
             "index": "pypi",
             "markers": "python_version >= '3.10'",
             "version": "==3.0.1"
+        },
+        "xlsxwriter": {
+            "hashes": [
+                "sha256:2ccfa028fba09a864806f78894f3b225fe8691cf7cdad01c377fbefffafab97e",
+                "sha256:84de3a3305e003b4d5a8dfaa48af9b62dc0f3c8a216bda967d032e9e6ec738ae"
+            ],
+            "markers": "python_version >= '3.8'",
+            "version": "==3.3.7"
         },
         "yarl": {
             "hashes": [

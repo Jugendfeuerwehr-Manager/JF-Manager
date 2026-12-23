@@ -15,7 +15,7 @@ from members.models import ExportAudit, Member, MemberFieldDefinition, Parent
 from qualifications.models import Qualification, QualificationType
 from users import mfa
 
-from .helpers import docx_bytes, read, texts
+from .helpers import docx_bytes, pptx_bytes, read, slide_texts, texts
 
 URL = "/api/v1/document-templates/"
 EXPORTER = ("documents.view_documenttemplate", "members.view_member", "members.export_member")
@@ -55,6 +55,10 @@ class DocumentTemplateTestCase(APITestCase):
         UserDepartmentRole.objects.create(user=user, department=department or self.north).groups.add(group)
         return user
 
+    def create(self, content=None, name="vorlage.docx", **data):
+        content = docx_bytes("{{ vorname }}") if content is None else content
+        return self.client.post(URL, {"name": "Urkunde", "file": upload(content, name), **data}, format="multipart")
+
     def login(self, *permissions, department=None):
         user = self.user(*permissions, department=department)
         self.client.force_authenticate(user)
@@ -75,10 +79,6 @@ class DocumentTemplateTestCase(APITestCase):
 
 
 class TemplateManagementTests(DocumentTemplateTestCase):
-    def create(self, content=None, name="vorlage.docx", **data):
-        content = docx_bytes("{{ vorname }}") if content is None else content
-        return self.client.post(URL, {"name": "Urkunde", "file": upload(content, name), **data}, format="multipart")
-
     def test_anonymous_and_missing_right(self):
         template = self.template("{{ vorname }}")
         paths = [URL, f"{URL}{template.pk}/", f"{URL}{template.pk}/download/", f"{URL}placeholders/", f"{URL}sample/"]
@@ -144,8 +144,14 @@ class TemplateManagementTests(DocumentTemplateTestCase):
 
     def test_samples_download(self):
         self.login(*EDITOR)
-        for kind in ("letter", "certificate"):
-            self.assertEqual(self.client.get(f"{URL}sample/?kind={kind}").status_code, 200)
+        MemberFieldDefinition.objects.create(key="schule", label="Schule", department=self.south)
+        for kind, extension in (("letter", "docx"), ("certificate", "docx"), ("slides", "pptx"), ("demo", "docx")):
+            response = self.client.get(f"{URL}sample/?kind={kind}")
+            self.assertEqual(response.status_code, 200)
+            self.assertIn(f".{extension}", response["Content-Disposition"])
+            # What is offered here can be uploaded as it is.
+            created = self.create(response.content, f"x.{extension}", department=self.north.pk)
+            self.assertEqual(created.status_code, 201, created.data)
         self.assertEqual(self.client.get(f"{URL}sample/?kind=x").status_code, 404)
 
 
@@ -168,6 +174,21 @@ class GenerateDocumentTests(DocumentTemplateTestCase):
         audit = ExportAudit.objects.get(actor_id=user.pk)
         self.assertEqual((audit.action, audit.object_id, audit.status_code), ("generate", template.pk, 200))
         self.assertEqual(audit.department_ids, [self.north.pk])
+
+    def test_powerpoint_template_gives_powerpoint(self):
+        self.login(*EDITOR, *EXPORTER[1:])
+        content = pptx_bytes("Urkunde für {{ vorname }}")
+        created = self.create(content, "urkunde.pptx", department=self.north.pk, is_active="true")
+        self.assertEqual(created.status_code, 201, created.data)
+        template = DocumentTemplate.objects.get(pk=created.data["id"])
+        response = self.generate(template, self.lena)
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertIn("presentationml", response["Content-Type"])
+        self.assertIn(".pptx", response["Content-Disposition"])
+        self.assertEqual(slide_texts(response.content), [f"Urkunde für {self.lena.name}"])
+        # The content decides, not the name.
+        self.assertEqual(self.create(content, "x.docx", department=self.north.pk).status_code, 400)
+        self.assertEqual(self.create(docx_bytes("x"), "x.pptx", department=self.north.pk).status_code, 400)
 
     def test_one_foreign_member_refuses_the_whole_document(self):
         user = self.login(*EXPORTER)

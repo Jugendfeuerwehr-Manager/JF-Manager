@@ -97,7 +97,7 @@ async function download(page, action, name) {
 
     await check('DOC-1', 'Beispielvorlage herunterladen', async () => {
       await page.goto(base + '/members/document-templates');
-      sample = await download(page, () => page.getByRole('button', { name: 'Urkunde', exact: true }).click(), 'beispiel.docx');
+      sample = await download(page, () => page.getByRole('button', { name: 'Urkunde (Word)', exact: true }).click(), 'beispiel.docx');
       return sample.name;
     });
 
@@ -164,6 +164,28 @@ async function download(page, action, name) {
       const file = await download(page, () => page.getByRole('button', { name: 'Word-Datei erstellen' }).click(), 'treffer.docx');
       assert(docxText(file.target).sections === count, `Abschnitte passen nicht zu ${count} Treffern`);
       return `${count} Mitglieder`;
+    });
+
+    await check('DOC-10', 'PowerPoint-Vorlage ergibt eine Folie je Mitglied', async () => {
+      await page.goto(base + '/members/document-templates');
+      const slides = await download(page, () => page.getByRole('button', { name: 'Urkunde (PowerPoint)' }).click(), 'urkunde.pptx');
+      await page.getByRole('button', { name: 'Vorlage hochladen' }).click();
+      await page.setInputFiles('#template-file', slides.target);
+      await page.fill('#template-name', 'Urkunde als Folie');
+      await page.getByRole('button', { name: 'Hochladen', exact: true }).click();
+      await page.locator('.templates__row', { hasText: 'Urkunde als Folie' }).waitFor();
+      await page.goto(base + '/members');
+      const boxes = page.locator('.p-datatable-tbody input[type=checkbox]');
+      await boxes.nth(0).check();
+      await boxes.nth(1).check();
+      await page.getByRole('button', { name: 'Dokument erstellen' }).first().click();
+      await page.locator('#document-generate .p-select').click();
+      await page.getByRole('option', { name: 'Urkunde als Folie' }).click();
+      const file = await download(page, () => page.getByRole('button', { name: 'PowerPoint-Datei erstellen' }).click(), 'folien.pptx');
+      const code = 'import sys,pptx;print(len(pptx.Presentation(sys.argv[1]).slides))';
+      const count = execFileSync(python, ['-c', code, file.target], { cwd: backend, encoding: 'utf8' }).trim();
+      assert(count === '2', `${count} Folien statt 2`);
+      return file.name;
     });
 
     await check('DOC-7', 'Fehlendes Recht wird benannt', async () => {

@@ -4,6 +4,7 @@ from rest_framework import serializers
 
 from documents.models import DocumentTemplate
 from documents.services.checking import TemplateProblem, check_template
+from documents.services.formats import format_of_name
 from documents.services.generation import MAX_MEMBERS
 from documents.services.placeholders import extra_definitions
 from jf_manager_backend.upload_safety import validate_upload
@@ -44,9 +45,11 @@ class DocumentTemplateSerializer(serializers.ModelSerializer):
         return self._allowed(template, "delete")
 
     def validate_file(self, upload):
-        if Path(upload.name).suffix.lower() != ".docx":
-            raise serializers.ValidationError("Bitte eine Word-Datei im Format DOCX hochladen.")
-        validate_upload(upload)
+        if format_of_name(upload.name) is None:
+            raise serializers.ValidationError(
+                "Bitte eine Datei im Format DOCX (Word) oder PPTX (PowerPoint) hochladen."
+            )
+        validate_upload(upload, presentations=True)
         return upload
 
     def validate(self, attrs):

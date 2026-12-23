@@ -18,6 +18,13 @@ export const MAX_DOCUMENT_MEMBERS = 200
 const SAMPLE_FILES: Record<DocumentSampleKind, string> = {
   letter: 'Beispiel Serienbrief.docx',
   certificate: 'Beispiel Urkunde.docx',
+  slides: 'Beispiel Urkunde.pptx',
+  demo: 'Alle Möglichkeiten.docx',
+}
+
+/** The result has the format of its template. */
+export function isPresentation(template: DocumentTemplate): boolean {
+  return /\.pptx$/i.test(template.original_filename)
 }
 
 export const useDocumentTemplatesStore = defineStore('documentTemplates', () => {
@@ -106,7 +113,7 @@ export const useDocumentTemplatesStore = defineStore('documentTemplates', () => 
     try {
       return await saveFile(
         async () => documentsApi.generate(template.id, await memberIds(members)),
-        `${template.name.replace(/[\\/:*?"<>|]+/g, ' ').trim()} ${toIsoDateLocal(new Date())}.docx`,
+        `${template.name.replace(/[\\/:*?"<>|]+/g, ' ').trim()} ${toIsoDateLocal(new Date())}${isPresentation(template) ? '.pptx' : '.docx'}`,
         'Dokument konnte nicht erstellt werden',
       )
     } finally {

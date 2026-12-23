@@ -24,6 +24,7 @@ django-cleanup = "*"
 phonenumbers = "*"
 openpyxl = "*"
 docxtpl = "~=0.20.2"
+python-pptx = "~=1.0.2"
 python-dateutil = "*"
 tzdata = "*"
 pyjwt = {version = "~=2.15", extras = ["crypto"]}
