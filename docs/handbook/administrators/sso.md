@@ -230,7 +230,7 @@ Meldet euch in einem privaten Browserfenster an und bleibt im ersten Fenster ang
 
 1. **Normales Konto:** Die Anmeldung klappt, Abteilung und Rollen stimmen.
 2. **Verwaltungskonto:** Prüft der Anmeldedienst den zweiten Faktor, fragt er bei jeder Anmeldung danach.
-3. **Sensible Aktion**, etwa eine Rolle ändern: Prüft der Anmeldedienst den zweiten Faktor, bittet JF-Manager nach einigen Minuten um eine Bestätigung dort. Danach kommt ihr auf dieselbe Seite zurück und wiederholt die Aktion.
+3. **Sensible Aktion**, etwa eine Rolle ändern: Prüft der Anmeldedienst den zweiten Faktor, bittet JF-Manager nach einigen Minuten um eine Bestätigung dort. Dafür öffnet sich ein neues Fenster. Danach schließt es sich, und JF-Manager führt die Aktion von selbst aus.
 4. **Entzug:** Person aus einer Gruppe entfernen, neu anmelden und die Rolle prüfen.
 
 ![Dialog Aktion bestätigen mit dem Knopf Beim Anmeldedienst bestätigen](../images/sso-jf-bestaetigen.png)
@@ -249,6 +249,7 @@ Erst wenn alles klappt, solltet ihr **Lokalen Login ausblenden** aktivieren.
 | Der Identity Provider bzw. OIDC Provider ist „nicht erreichbar“ | Meldet auch **Testen** einen Fehler, stimmt die Issuer URL nicht oder der Server von JF-Manager erreicht den Anmeldedienst nicht. Klappt der Test, Client ID und Client Secret erneut kopieren: Auch ein falsches Secret führt zu dieser Meldung. |
 | „Für dieses Konto ist keine Anmeldung möglich.“ | Entweder fehlt eine bestätigte E-Mail-Adresse (authentik: eigene Zuordnung, Keycloak: **Email verified** am Konto), oder es gibt in JF-Manager schon ein Konto mit dieser Adresse. Bestehende Konten verknüpft JF-Manager aus Sicherheitsgründen nicht automatisch. Auch **Gruppen-Mapping voraussetzen** ohne passende Gruppe führt hierher. |
 | „Der Anmeldedienst hat den nötigen zweiten Faktor nicht bestätigt.“ | Die Person hat dort keinen zweiten Faktor. In authentik außerdem die Validierungsschwelle prüfen, in Keycloak den Browser Flow des Clients und die beiden Stufen. |
+| Bei der Bestätigung öffnet sich kein Fenster | Der Browser blockiert Popups. Für die Adresse von JF-Manager erlauben oder **Im selben Fenster fortfahren** wählen; dann gehen nicht gespeicherte Eingaben verloren und die Aktion muss wiederholt werden. |
 | Anmeldung klappt, aber Rollen fehlen | **Groups Claim** und Gruppennamen vergleichen. In Keycloak muss **Full group path** aus sein. |
 | JF-Manager verlangt trotz Umstellung einen eigenen zweiten Faktor | Die Freischaltung auf dem Server fehlt oder JF-Manager wurde danach nicht neu gestartet. |
 

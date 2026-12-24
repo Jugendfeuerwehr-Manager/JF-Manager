@@ -87,9 +87,16 @@ Tests (`backend/api_tests/test_oidc_assurance.py`, Mocks wie in `test_oidc_flow.
 
 Integrationstest (Phase-0-Umgebung, siehe Abschnitt 5): Login `kc.betreuer` → `aal1`; `kc.jugendwart` mit OTP → `aal2`; `kc.admin` mit IdP-Sitzung von gestern → Zwangs-Neuanmeldung; dieselben Fälle mit `ak.*`.
 
-### Phase 2: Delegiertes Step-up im Popup
+### Phase 2: Delegiertes Step-up im Popup (umgesetzt am 24.12.2026)
 
-Der Rückfall auf den vollen Seitenwechsel und die Prüfungen bestehen seit Phase 1.
+Der Rückfall auf den vollen Seitenwechsel und die Prüfungen bestehen seit Phase 1. Abweichungen vom ursprünglichen Plan unten:
+
+- **Kein eigener Callback.** Das Popup nutzt `login/?confirm=1&popup=1` und den vorhandenen Callback. Sonst müsste jede Installation beim IdP eine zweite Redirect-URI eintragen.
+- `method` im 403 entfällt: Der Dialog weiß aus `/auth/mfa/`, wer bestätigt.
+- Statt `step_up_expires_at` liefert der Sitzungsstatus `step_up_confirmed_at`. Die SPA wiederholt die Anfrage nur, wenn dieser Wert neuer ist als vor dem Popup.
+- `login_hint` entfällt. Der Benutzername in JF-Manager muss nicht dem beim IdP entsprechen.
+- Die installierte App auf iOS bekommt immer den Seitenwechsel.
+- Offen: Prüfung von Hand in Firefox, Safari und als installierte App.
 
 Dateien: `users/oidc_step_up_views.py` (neu), `users/step_up.py`, URL-Datei der Auth-Views, `frontend/src/components/security/StepUpDialog.vue`, `frontend/src/api/index.ts`, `frontend/src/stores/auth.ts`, `frontend/src/views/auth/OidcStepUpDone.vue` (neu, Abschlussseite für das Popup).
 
