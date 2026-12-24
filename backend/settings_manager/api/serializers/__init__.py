@@ -2,10 +2,11 @@
 Serializers for Settings API
 """
 
+from django.conf import settings
 from django.contrib.auth.models import Group as AuthGroup
 from rest_framework import serializers
 
-from settings_manager.models import LDAPDepartmentRoleMapping, OIDCGroupMapping
+from settings_manager.models import LDAPDepartmentRoleMapping, OIDCAcrMapping, OIDCConfig, OIDCGroupMapping
 
 from .email_template import (
     EmailTemplateCreateUpdateSerializer,
@@ -258,6 +259,11 @@ class LDAPDepartmentRoleMappingSerializer(RoleMappingValidation, serializers.Mod
         return instance
 
 
+class OIDCAcrMappingSerializer(serializers.Serializer):
+    acr_value = serializers.CharField(max_length=255)
+    level = serializers.ChoiceField(choices=OIDCAcrMapping.Level.choices)
+
+
 class OIDCSettingsSerializer(serializers.Serializer):
     """Serializer for OIDC authentication settings"""
 
@@ -274,7 +280,34 @@ class OIDCSettingsSerializer(serializers.Serializer):
     admin_group = serializers.CharField(required=False, allow_blank=True, max_length=255)
     require_group_mapping = serializers.BooleanField(required=False)
     hide_local_login = serializers.BooleanField(required=False)
-    trust_provider_mfa = serializers.BooleanField(required=False)
+    mfa_mode = serializers.ChoiceField(choices=OIDCConfig.MFAMode.choices, required=False)
+    step_up_acr = serializers.CharField(required=False, allow_blank=True, max_length=255)
+    acr_mappings = OIDCAcrMappingSerializer(many=True, required=False, max_length=20)
+    mfa_delegation_allowed = serializers.BooleanField(required=False, read_only=True)
+
+    def validate(self, attrs):
+        modes = OIDCConfig.MFAMode
+        mode = attrs.get("mfa_mode", modes.LOCAL)
+        # Unrelated changes stay possible after the operator withdrew the delegation.
+        if (
+            mode != modes.LOCAL
+            and mode != self.context.get("stored_mode")
+            and not settings.OIDC_ALLOW_MFA_DELEGATION
+        ):
+            raise serializers.ValidationError(
+                {
+                    "mfa_mode": "Die Abgabe des zweiten Faktors ist auf dem Server nicht freigeschaltet. "
+                    "Freischalten mit: jfctl config set OIDC_ALLOW_MFA_DELEGATION true"
+                }
+            )
+        mappings = {item["acr_value"]: item["level"] for item in attrs.get("acr_mappings", [])}
+        if len(mappings) != len(attrs.get("acr_mappings", [])):
+            raise serializers.ValidationError({"acr_mappings": "Jeder acr-Wert darf nur einmal vorkommen."})
+        if mode == modes.PROVIDER_ACR and mappings.get(attrs.get("step_up_acr", "")) != OIDCAcrMapping.Level.AAL2:
+            raise serializers.ValidationError(
+                {"step_up_acr": "Der angeforderte acr-Wert muss als „Zwei Faktoren“ zugeordnet sein."}
+            )
+        return attrs
 
 
 class OIDCDiscoveryResultSerializer(serializers.Serializer):

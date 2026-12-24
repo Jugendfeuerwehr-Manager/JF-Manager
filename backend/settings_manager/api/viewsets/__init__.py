@@ -2,8 +2,10 @@
 ViewSets for Settings API
 """
 
+import logging
 from contextlib import suppress
 
+from django.conf import settings as django_settings
 from django.core.exceptions import ImproperlyConfigured, ValidationError
 from django.db import transaction
 from drf_spectacular.utils import extend_schema
@@ -15,7 +17,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from privacy.retention_settings import FIELDS as RETENTION_FIELDS
-from settings_manager.models import LDAPConfig, OIDCConfig
+from settings_manager.models import LDAPConfig, OIDCAcrMapping, OIDCConfig
 from users.ldap_tls import apply_ldap_tls_options
 from users.step_up import StepUpForWrites
 
@@ -51,6 +53,8 @@ __all__ = [
     "OIDCGroupMappingViewSet",
     "SettingsViewSet",
 ]
+
+security_log = logging.getLogger("security.settings")
 
 
 class SettingsViewSet(viewsets.ViewSet):
@@ -132,7 +136,8 @@ class SettingsViewSet(viewsets.ViewSet):
         "admin_group",
         "require_group_mapping",
         "hide_local_login",
-        "trust_provider_mfa",
+        "mfa_mode",
+        "step_up_acr",
     ]
 
     @action(detail=False, methods=["get", "patch"], permission_classes=[IsAuthenticated])
@@ -164,6 +169,15 @@ class SettingsViewSet(viewsets.ViewSet):
             serializer = SecurityPolicySerializer(data=merged)
             serializer.is_valid(raise_exception=True)
             SecurityPolicy.objects.update_or_create(pk=1, defaults=serializer.validated_data)
+        for name in POLICY_FIELDS:
+            if serializer.validated_data[name] != current[name]:
+                security_log.warning(
+                    "security_policy_changed actor=%s field=%s old=%s new=%s",
+                    request.user.pk,
+                    name,
+                    current[name],
+                    serializer.validated_data[name],
+                )
         return Response(effective_policy())
 
     @action(detail=False, methods=["get", "patch"], permission_classes=[IsAuthenticated])
@@ -458,6 +472,8 @@ class SettingsViewSet(viewsets.ViewSet):
     def _get_oidc_settings(self, request=None):
         config = OIDCConfig.get_or_create_default()
         settings = {field: getattr(config, field) for field in self.OIDC_FIELDS}
+        settings["acr_mappings"] = list(config.acr_mappings.values("acr_value", "level"))
+        settings["mfa_delegation_allowed"] = django_settings.OIDC_ALLOW_MFA_DELEGATION
         settings["has_client_secret"] = bool(config.client_secret)
         if request is not None:
             settings["callback_url"] = request.build_absolute_uri("/api/v1/auth/oidc/callback/")
@@ -489,11 +505,15 @@ class SettingsViewSet(viewsets.ViewSet):
             SettingsWriteLock.objects.get_or_create(category=category)
             SettingsWriteLock.objects.select_for_update().get(category=category)
             config = model.get_or_create_default()
-            merged = {name: getattr(config, name) for name in writable}
+            merged = {name: getattr(config, name) for name in writable - {"acr_mappings"}}
+            context = {}
+            if category == "oidc":
+                merged["acr_mappings"] = list(config.acr_mappings.values("acr_value", "level"))
+                context["stored_mode"] = self._stored_oidc_mode()
             merged.update(request.data)
-            serializer = serializer_class(data=merged)
+            serializer = serializer_class(data=merged, context=context)
             serializer.is_valid(raise_exception=True)
-            for name in request.data:
+            for name in set(request.data) - {"acr_mappings"}:
                 setattr(config, name, serializer.validated_data[name])
             try:
                 config.save()
@@ -501,8 +521,28 @@ class SettingsViewSet(viewsets.ViewSet):
                 raise drf_serializers.ValidationError(
                     exc.message_dict if hasattr(exc, "message_dict") else exc.messages
                 ) from exc
+            if category == "oidc":
+                self._save_oidc_assurance(request, config, serializer.validated_data, context["stored_mode"])
             result = self._get_ldap_settings() if category == "ldap" else self._get_oidc_settings(request)
         return Response(serializer_class(result).data)
+
+    @staticmethod
+    def _stored_oidc_mode():
+        # Read separately for the log: only this column, never the request or a secret.
+        return OIDCConfig.objects.order_by("id").values_list("mfa_mode", flat=True).first()
+
+    def _save_oidc_assurance(self, request, config, data, previous_mode):
+        if "acr_mappings" in request.data:
+            config.acr_mappings.all().delete()
+            OIDCAcrMapping.objects.bulk_create(
+                OIDCAcrMapping(oidc_config=config, **item) for item in data["acr_mappings"]
+            )
+            security_log.warning(
+                "oidc_acr_mappings_changed actor=%s count=%s", request.user.pk, len(data["acr_mappings"])
+            )
+        mode = self._stored_oidc_mode()
+        if mode != previous_mode:
+            security_log.warning("oidc_mfa_mode_changed actor=%s old=%s new=%s", request.user.pk, previous_mode, mode)
 
     @extend_schema(
         summary="List all settings",

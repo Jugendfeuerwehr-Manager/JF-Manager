@@ -13,12 +13,29 @@ Datenbankmigrationen `participation.0006`/`0007`, `training.0013`/`0014`, `servi
 - **Erinnerungen** verschickt der vorhandene Push-Dienst, auch die per E-Mail. Er muss dafür laufen; ein neuer Zeitplan ist nicht nötig.
 - **Kalender-Abo mit eigenem Reverse Proxy:** Die Adresse enthält ein Geheimnis. Der mitgelieferte Webserver maskiert sie im Protokoll; ein vorgelagerter Proxy muss den Pfad `/api/v1/calendar/` selbst maskieren. Siehe `docs/operations/session-auth.md`.
 
+Datenbankmigrationen `settings_manager.0014` bis `settings_manager.0016` und `users.0017`. Keine Änderung an Rollenvorlagen.
+
+- **Nur bei SSO mit „MFA des Providers anerkennen“:** Diese Einstellung muss jetzt zusätzlich auf dem Server freigeschaltet werden. Ohne Freischaltung brauchen betroffene SSO-Konten nach dem Update einen eigenen zweiten Faktor in JF-Manager. Direkt nach dem Update als root:
+
+  ```bash
+  jfctl config set OIDC_ALLOW_MFA_DELEGATION true
+  jfctl restart
+  ```
+
+  Der Anmeldedienst muss außerdem `auth_time` im ID-Token liefern, und Verwaltungskonten geben dort bei jeder Anmeldung den zweiten Faktor neu ein. Voraussetzungen je Anmeldedienst: `docs/operations/session-auth.md`.
+- **Zweiter Faktor nach 30 Tagen:** Wer mit zweitem Faktor angemeldet ist, bestätigt ihn spätestens nach 30 Tagen erneut, ohne abgemeldet zu werden. Einstellbar von 1 bis 30 Tagen.
+- **SSO-Konten ohne eigenen zweiten Faktor** bestätigen sensible Aktionen jetzt mit einer echten neuen Anmeldung beim Anmeldedienst. Eine stille Wiederanmeldung reicht nicht mehr.
+
 ### Neu
 
 - **Rückmeldung der Betreuenden (#57):** Betreuende sagen unter „Meine Dienste“ zu oder ab, auf Wunsch mit Pflichtgrund. Planende sehen Zusagen, Absagen und offene Antworten bei den Meldungen, tragen mündliche Antworten nach und übernehmen Absagen bei der Anwesenheit als entschuldigt. Gefragt werden Personenkreise wie „Führung“ oder einzelne Personen.
 - **Automatische Erinnerungen (#57):** Zeitpunkte je Organisation, Abteilung oder Dienst, getrennt für Personen ohne Rückmeldung und für alle, die kommen. Mit Nachtruhe und je Person abschaltbar. Auch Eltern und Mitglieder werden erinnert.
 - **Dienste nur für ausgewählte Personen (#57):** Solche Dienste sind für andere weder im Kalender noch im Dienstbuch, in Auswertungen oder Mitteilungen zu finden. Planende der Abteilung sehen sie.
 - **Kalender-Abo (#57):** Betreuende abonnieren ihre Dienste mit eigenem Status in der Kalender-App. Die geheime Adresse gilt nur lesend, wird nur als Hash gespeichert, einmal angezeigt und ist je Gerät widerrufbar. Der Schalter der Organisation ist standardmäßig aus.
+- **Zweiter Faktor über den eigenen Anmeldedienst (#77):** Keycloak (Stufen, `acr`) und authentik (Verfahren, `amr`) können den zweiten Faktor für SSO-Konten übernehmen. JF-Manager legt weiter fest, wer ihn braucht, und prüft den Nachweis. Verwaltungskonten brauchen ihn bei jeder Anmeldung.
+- **Einstellbare Zeiten (#77):** Unter Einstellungen → Sicherheit → Sitzungen stehen jetzt auch die Wiederholung des zweiten Faktors und die Dauer einer Bestätigung (1 bis 15 Minuten).
+- `OIDC_SUPERUSER_FROM_CLAIM=false` verhindert, dass die Admin-Gruppe des Anmeldedienstes Superuser erzeugt. Der Standard bleibt vorerst `true`.
+- „Angemeldete Geräte“ zeigt, ob eine Sitzung mit zweitem Faktor bestätigt ist.
 
 ### Verbessert
 
@@ -26,10 +43,20 @@ Datenbankmigrationen `participation.0006`/`0007`, `training.0013`/`0014`, `servi
 - **Datenschutz:** Kurztexte und der Grund „Krankheit“ werden auch bei Betreuenden 90 Tage nach dem Dienst gelöscht. Die Datenauskunft enthält eigene Zu- und Absagen, Anwesenheiten, Personenkreise und Kalender-Abos (ohne Adresse).
 - **Sicherheit:** `axios` auf 1.23.0 angehoben (Meldung GHSA-6746-99mh-37fc).
 
+### Behoben
+
+- `jfctl config set` lehnte `MFA_REQUIRED_FOR_MEMBER_DATA` und die Zeiten für Verwaltungskonten ab, obwohl die Anleitung sie nennt.
+
+### Sicherheit
+
+- Eine SSO-Anmeldung aus bestehender Sitzung beim Anmeldedienst galt bisher als frische Bestätigung für sensible Aktionen. Jetzt prüft JF-Manager den Zeitpunkt der Anmeldung.
+- Änderungen an Sicherheitszeiten und an Superuser-/Staff-Rechten durch SSO stehen im Sicherheitslog.
+
 ### Tests
 
 - Neue Endpunkte für anonym, fehlendes Recht, fremde Abteilung, Portalkonto und berechtigt. Ein Konto mit Leserecht ruft jeden lesenden Endpunkt auf und findet verborgene Dienste nirgends. Erinnerungen mit fester Uhr (Nachtruhe, Zeitumstellung, Verschiebung, Ausfall, zwei Worker). Kalenderdatei wieder eingelesen, Widerruf, Ablauf, Drosselung und maskierte Protokolle geprüft.
 - Browser: Rückmeldung, Erinnerung, verborgener Dienst und Kalender-Abo in Desktop- und Handyansicht (`scripts/e2e/duties.cjs`, Ergebnis in `docs/planning/duties-browser-acceptance.md`).
+- Anmeldung, Bestätigung, Wiederholung und Manipulation im Browser gegen echte Keycloak- und authentik-Server (`make sso-test`).
 
 ## [3.11.0] – 2026-12-20
 

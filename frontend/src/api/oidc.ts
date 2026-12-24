@@ -25,9 +25,10 @@ export const oidcApi = {
   /**
    * Get the authorization URL to redirect the user to the IdP.
    * State, nonce and PKCE verifier are stored in this browser's session.
+   * With `confirm` the signed-in person has to authenticate again there.
    */
-  getLoginUrl(next?: string) {
-    const params = next ? { next } : undefined
+  getLoginUrl(next?: string, confirm = false) {
+    const params = { ...(next ? { next } : {}), ...(confirm ? { confirm: '1' } : {}) }
     return apiClient.get<OIDCLoginResponse>('/auth/oidc/login/', { params })
   },
 

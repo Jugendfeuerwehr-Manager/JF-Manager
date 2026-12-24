@@ -107,7 +107,10 @@ API: `/api/v1/settings/oidc/`. Speicher: OIDCConfig (Singleton). Fachrecht: `vie
 | `admin_group` | CharField; allow_blank=True, max_length=255 | lesen/schreiben |
 | `require_group_mapping` | BooleanField; typabhängige Validierung | lesen/schreiben |
 | `hide_local_login` | BooleanField; typabhängige Validierung | lesen/schreiben |
-| `trust_provider_mfa` | BooleanField; typabhängige Validierung | lesen/schreiben |
+| `mfa_mode` | `local`, `provider_amr`, `provider_acr`; Abgabe nur mit `OIDC_ALLOW_MFA_DELEGATION` | lesen/schreiben |
+| `step_up_acr` | CharField; bei `provider_acr` als `aal2` zugeordnet | lesen/schreiben |
+| `acr_mappings` | Liste aus `acr_value` und `level` (`aal1`/`aal2`), höchstens 20, keine doppelten Werte | lesen/schreiben |
+| `mfa_delegation_allowed` | BooleanField; Freischaltung am Host | nur lesen (Status) |
 
 ## Metadaten, Einrichtung und sichere Tests
 
@@ -137,6 +140,7 @@ SMTP-Verbindung und fallen nicht auf Umgebungspasswörter zurück.
 | Bereich/Feld | Quelle und Speicher | Validierung | Recht / Wirksamkeit |
 | --- | --- | --- | --- |
 | Sicherheitsrichtlinien: `session_idle_timeout_seconds`, `session_max_age_seconds`, `privileged_session_idle_timeout_seconds`, `privileged_session_max_age_seconds` | DB-Konfiguration; gleichnamige Großbuchstaben-Umgebung überschreibt und sperrt | Normale Inaktivität 300–7776000 s, Höchstdauer 3600–31536000 s; privilegiert 300–86400 bzw. 3600–604800 s; Inaktivität ≤ Höchstdauer | Globale Einstellungssicht/-änderung plus Step-up; nächste Sitzungsprüfung |
+| Sicherheitsrichtlinien: `mfa_reverify_seconds`, `step_up_max_age_seconds` | wie oben | 86400–2592000 s bzw. 60–900 s | wie oben; nächste Anfrage |
 | Push: `enabled`, `public_key`, `private_key`, `subject` | DB-Konfiguration; VAPID-Triplett bei Hostvorgabe vollständig gesperrt | EC-P256-Schlüsselpaar, passende öffentliche/private Schlüssel, `mailto:`- oder HTTPS-Kontakt; Aktivierung nur bei vollständiger Konfiguration | Globale Einstellungssicht/-änderung plus Step-up; nächster Pushvorgang |
 | Übungsstandards: Start-/Endzeit, Bausteindauer | DB-Preferences | HH:MM, Start < Ende, Dauer 1–480 min | Globale allgemeine Konfiguration; nur Neuanlage |
 | Organisationsbegriffe `member_label`, `service_label`, `training_label` | DB-Preferences in `general`; API `vocabulary` | nicht leer, höchstens 80 Zeichen | Allgemeine Konfiguration; nächste UI-Aktualisierung |

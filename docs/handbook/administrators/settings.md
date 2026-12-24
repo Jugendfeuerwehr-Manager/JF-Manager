@@ -14,6 +14,7 @@ Die Einstellungsnavigation zeigt nur Kategorien, für die du Rechte hast. Änder
 | Bestellungen | Bestellkonfiguration und Fachverwaltungen | Zulässige Statusübergänge und Benachrichtigungen gemeinsam prüfen |
 | E-Mail / E-Mail-Vorlagen | SMTP und Nachrichtenlayouts/-texte | Speichern vor Verbindungstest; Testversand ausdrücklich bestätigen |
 | LDAP / OIDC | Verzeichnis, externe Anmeldung und Rollenmapping | Neue Anmeldung mit Testkonto prüfen; lokalen Notfallzugang erhalten |
+| Sitzungen | Abmeldung bei Untätigkeit, Höchstdauer, Wiederholung des zweiten Faktors (1–30 Tage), Dauer einer Bestätigung (1–15 Minuten) | Kürzere Zeiten gelten sofort für laufende Sitzungen; gesperrte Felder legt der Betrieb auf dem Server fest |
 | Sitzungen | Inaktivität und maximale Dauer, normale/privilegierte Konten | Wirkt bei nächster Sitzungsprüfung; Maximum mindestens Inaktivität |
 | Push | Kontaktadresse, Versandschlüssel, Aktivierung | Geräte müssen zusätzlich im eigenen Profil zustimmen |
 | Datenschutz | Impressum, Datenschutzerklärung, Einwilligungsarten, Aufbewahrungsfristen und Verschlüsselung interner Einträge | Veröffentlichte Versionen sind öffentlich und bleiben als Nachweis erhalten; Umschalten der Verschlüsselung stellt vorhandene Einträge im Hintergrund um |

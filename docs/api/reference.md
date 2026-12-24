@@ -31,9 +31,8 @@ POST /api/auth/refresh/
 OIDC (SSO) flow endpoints:
 
 - `GET /api/v1/auth/oidc/public-config/`
-- `GET /api/v1/auth/oidc/login/`
+- `GET /api/v1/auth/oidc/login/` (`next`; mit `confirm=1` bestätigt ein angemeldetes SSO-Konto beim Anmeldedienst)
 - `GET /api/v1/auth/oidc/callback/`
-- `POST /api/v1/auth/oidc/exchange/`
 
 ## Pagination
 

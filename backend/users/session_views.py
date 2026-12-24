@@ -19,8 +19,16 @@ from rest_framework.views import APIView
 
 from users import passkeys
 from users.auth_security import LoginThrottle
-from users.mfa import has_passkeys, has_totp, mark_mfa_verified, verify_second_factor
+from users.mfa import (
+    has_mfa,
+    has_passkeys,
+    has_totp,
+    mark_mfa_verified,
+    mark_reauthenticated,
+    verify_second_factor,
+)
 from users.mfa_policy import is_mfa_verified, mfa_state
+from users.services import assurance
 from users.session_auth import SessionAuthentication
 from users.session_policy import PRIVILEGED_KEY, isoformat, lifetimes, session_deadlines
 
@@ -88,14 +96,16 @@ def session_status(request):
     return data
 
 
-def begin_login(request, user, *, mfa_satisfied=False):
+def begin_login(request, user, *, provider_result=None, sid=""):
     """Log in directly or park the user until the second factor is verified.
 
     ``request`` is the Django request. A user with an authenticator never gets a
-    session before the code is checked; ``mfa_satisfied`` is only for an
-    explicitly trusted identity provider that already verified MFA.
+    session before the code is checked, unless the identity provider is in charge
+    of the second factor. The OIDC callback passes its evidence as
+    ``provider_result`` after checking that it is sufficient.
     """
-    if mfa_state(user) == "verify" and not mfa_satisfied:
+    delegated = provider_result is not None and provider_result.delegated
+    if has_mfa(user) and not delegated:
         logout(request)
         request.session.cycle_key()
         request.session[PENDING_KEY] = {
@@ -107,8 +117,8 @@ def begin_login(request, user, *, mfa_satisfied=False):
         return
     # login() rotates the session key and the CSRF token.
     login(request, user)
-    if mfa_satisfied:
-        mark_mfa_verified(request)
+    if provider_result is not None:
+        assurance.write_session(request, user, provider_result, sid=sid)
 
 
 class SessionCsrfMixin:
@@ -213,6 +223,7 @@ class SessionMFAView(SessionCsrfMixin, APIView):
         session.pop(PENDING_KEY, None)
         login(request._request, user, backend=pending["backend"])
         mark_mfa_verified(request._request)
+        mark_reauthenticated(request._request)
         return Response(session_status(request._request))
 
 

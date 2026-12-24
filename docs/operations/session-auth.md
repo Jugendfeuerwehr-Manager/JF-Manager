@@ -29,8 +29,18 @@ Normale Konten bleiben lange angemeldet. Konten mit verpflichtender Zwei-Faktor-
 | `SESSION_MAX_AGE_SECONDS` | 7776000 (90 Tage ab Anmeldung) | 3600–31536000 |
 | `PRIVILEGED_SESSION_IDLE_TIMEOUT_SECONDS` | 28800 (8 h Inaktivität) | 300–86400 |
 | `PRIVILEGED_SESSION_MAX_AGE_SECONDS` | 28800 (8 h ab Anmeldung) | 3600–604800 |
+| `MFA_REVERIFY_SECONDS` | 2592000 (nach 30 Tagen zweiten Faktor wiederholen) | 86400–2592000 |
+| `STEP_UP_MAX_AGE_SECONDS` | 300 (eine Bestätigung gilt 5 min) | 60–900 |
+
+Alle sechs Werte stehen unter **Einstellungen → Sicherheit → Sitzungen**. Eine gesetzte Umgebungsvariable hat Vorrang und sperrt das Feld dort. Jede Änderung in der Oberfläche schreibt alten und neuen Wert mit der ID des Kontos in den Logger `security.settings`.
 
 Werte außerhalb des Bereichs werden auf die Grenze gesetzt. Erhält ein Konto während einer Sitzung Administrationsrechte, gilt spätestens nach fünf Minuten das kurze Profil. Liegt die Anmeldung dann schon länger als 8 Stunden zurück, endet die Sitzung. Die Oberfläche warnt zwei Minuten vor dem Ablauf. Statusabfragen verlängern die Sitzung nicht.
+
+### Zweiten Faktor wiederholen
+
+Wer mit zweitem Faktor angemeldet ist, bestätigt ihn nach Ablauf von `MFA_REVERIFY_SECONDS` erneut. Niemand wird dabei abgemeldet: Die Oberfläche zeigt einen Dialog, danach geht es weiter. Bis dahin antwortet die API mit 403 `mfa_reverification_required`; erreichbar bleiben Sitzungsstatus, eigenes Profil (lesend), Abmelden und die Bestätigung. Eine Bestätigung mit zweitem Faktor (Step-up) startet die Frist neu, das Passwort allein nicht. Eine kürzere Frist gilt sofort auch für laufende Sitzungen.
+
+Verwaltungskonten brauchen den zweiten Faktor unabhängig davon bei **jeder** Anmeldung. Das lässt sich nicht abschalten.
 
 ## Angemeldete Geräte
 
@@ -60,7 +70,7 @@ Zwei Grenzen lassen sich technisch nicht schließen: Wer die Adresse kennt, kann
 
 ## Bestätigung für rechteerweiternde Aktionen (Step-up)
 
-Folgende Aktionen verlangen eine höchstens fünf Minuten alte Bestätigung mit Passwort und, falls eingerichtet, zweitem Faktor. Eine frische Anmeldung zählt ebenfalls als Bestätigung.
+Folgende Aktionen verlangen eine frische Bestätigung mit Passwort und, falls eingerichtet, zweitem Faktor. Sie gilt fünf Minuten, einstellbar von 1 bis 15 Minuten (`STEP_UP_MAX_AGE_SECONDS`). Eine frische Anmeldung mit Passwort oder Passkey zählt ebenfalls als Bestätigung.
 
 - Schreibzugriffe auf Benutzer-, Gruppen-, Abteilungsrollen-, Rollenvorlagen- und Abteilungsverwaltung (`/api/v1/admin/…`, `/api/v1/departments/`)
 - Änderungen an E-Mail-, LDAP- und OIDC-Einstellungen sowie an LDAP-/OIDC-Zuordnungen
@@ -68,7 +78,7 @@ Folgende Aktionen verlangen eine höchstens fünf Minuten alte Bestätigung mit 
 - ein Kalender-Abo anlegen (das Widerrufen verlangt keine Bestätigung)
 - XLSX-Exporte von Mitgliedern und Listen (abgewiesene Versuche erscheinen im Exportaudit mit 403)
 
-Die Oberfläche zeigt dafür einen Dialog und wiederholt die Aktion nach der Bestätigung automatisch. SSO-Konten ohne eigenes MFA melden sich zur Bestätigung erneut beim Provider an. Passwortwechsel verlangt ohnehin das bisherige Passwort.
+Die Oberfläche zeigt dafür einen Dialog und wiederholt die Aktion nach der Bestätigung automatisch. SSO-Konten ohne eigenes MFA bestätigen beim Anmeldedienst (siehe unten). Passwortwechsel verlangt ohnehin das bisherige Passwort.
 
 ## Anmeldung mit Passkey (ohne Passwort)
 
@@ -135,7 +145,45 @@ Jedes Zurücksetzen wird im Logger `security.mfa` mit Konto-ID, ausführender Ko
 - JF-Manager nutzt PKCE (S256). Der Provider muss es unterstützen; das ist bei aktuellen Versionen von Keycloak, Authentik, Nextcloud und Entra ID der Fall.
 - Authorization- und Token-Endpunkt müssen per HTTPS auf demselben Host wie die Issuer-URL liegen.
 - Fehlermeldungen in der Oberfläche enthalten keine Personendaten mehr. Details stehen im Serverprotokoll (nur Benutzer-ID und Fehlertyp).
-- **MFA des Providers anerkennen** (OIDC-Einstellungen) nur aktivieren, wenn der Provider einen zweiten Faktor erzwingt und im ID-Token per `amr` meldet (z. B. `mfa`, `otp`, `hwk`). Sonst verlangt JF-Manager für MFA-pflichtige Konten zusätzlich den eigenen Code.
+- Discovery-Dokument und Signaturschlüssel werden zehn Minuten zwischengespeichert. Einen unbekannten Schlüssel lädt JF-Manager sofort nach.
+
+### Bestätigung beim Anmeldedienst
+
+SSO-Konten ohne eigenen zweiten Faktor bestätigen sensible Aktionen beim Anmeldedienst. JF-Manager verlangt dabei mit `max_age=10` eine neue Anmeldung und prüft `auth_time` im ID-Token. Eine stille Wiederanmeldung aus einer bestehenden SSO-Sitzung zählt nicht mehr als Bestätigung. Danach wiederholt die Person die Aktion; nicht gespeicherte Eingaben gehen durch den Seitenwechsel verloren.
+
+Meldet der Anmeldedienst gar kein `auth_time`, kann JF-Manager das nicht prüfen. Dann zählt die SSO-Anmeldung wie bisher als Bestätigung, solange JF-Manager den zweiten Faktor selbst prüft.
+
+<a id="mfa-delegation"></a>
+
+### Zweiten Faktor dem Anmeldedienst überlassen
+
+Standardmäßig prüft JF-Manager den zweiten Faktor selbst. Betreibt die Organisation einen eigenen Anmeldedienst, kann er das für SSO-Konten übernehmen. Freigeschaltet wird das nur auf dem Server:
+
+```sh
+sudo jfctl config set OIDC_ALLOW_MFA_DELEGATION true
+sudo jfctl restart
+```
+
+Danach steht unter **Einstellungen → OIDC / SSO → Zweiter Faktor für SSO-Konten** zur Wahl:
+
+| Einstellung | Nachweis | geprüft mit |
+| --- | --- | --- |
+| Anmeldedienst mit Stufen (`acr`) | JF-Manager fordert die Stufe an und prüft den zugeordneten `acr`-Wert | Keycloak 26.8.4 |
+| Anmeldedienst mit Verfahren (`amr`) | das ID-Token nennt ein Verfahren wie `mfa` oder `otp` | authentik 2026.11.1 |
+
+- Welche Konten einen zweiten Faktor brauchen, entscheidet weiterhin JF-Manager anhand der Rollen. Reicht der Nachweis nicht, schickt JF-Manager einmal zurück zum Anmeldedienst; danach endet die Anmeldung mit einer Fehlermeldung.
+- Verwaltungskonten müssen den zweiten Faktor bei jeder Anmeldung neu eingeben, auch wenn der Anmeldedienst ihn sich gemerkt hat.
+- Der Anmeldedienst muss `auth_time` liefern. Fehlt es, gilt die Anmeldung als ein Faktor.
+- Eigene Faktoren von SSO-Konten bleiben gespeichert, werden aber nicht abgefragt. Neue lassen sich nicht einrichten.
+- Wird die Freischaltung zurückgenommen, brauchen SSO-Konten wieder einen eigenen zweiten Faktor in JF-Manager, auch in laufenden Sitzungen. Das wirkt innerhalb einer Minute nach dem Neustart.
+
+**Keycloak:** Im Realm unter „ACR to LoA Mapping“ Namen für die Stufen vergeben (z. B. `aal1` = 1, `aal2` = 2) und einen Anmelde-Flow mit „Condition - Level of Authentication“ einrichten. Für Stufe 2 „Max Age“ 0 setzen. Ein deaktiviertes Konto bleibt in JF-Manager angemeldet; Sitzung dort zusätzlich unter „Angemeldete Geräte“ bzw. durch Sperren des Kontos beenden.
+
+**authentik:** Der Anmelde-Flow für JF-Manager muss immer nach dem zweiten Faktor fragen („Last validation threshold“ 0). Einen gemerkten Faktor meldet authentik nur als Passwort, und Konten mit MFA-Pflicht kommen dann nicht hinein. Ab Werk meldet authentik `email_verified: false`; für neue Konten ist ein eigenes E-Mail-Mapping nötig.
+
+### Superuser aus der Admin-Gruppe
+
+Mitglieder der eingetragenen Admin-Gruppe werden beim Anmelden Superuser. Mit `jfctl config set OIDC_SUPERUSER_FROM_CLAIM false` kann der Anmeldedienst dieses Recht nur noch entziehen, nicht mehr vergeben. Der Standard ist derzeit `true` und wechselt in einem der nächsten Releases auf `false`. Jede Änderung von Superuser oder Staff durch SSO steht im Logger `security.oidc` (nur Konto-ID).
 
 ## Entwicklung
 

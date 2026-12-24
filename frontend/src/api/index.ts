@@ -25,14 +25,21 @@ export function onSessionProblem(listener: SessionProblemListener): () => void {
   return () => sessionListeners.delete(listener)
 }
 
-type StepUpHandler = () => Promise<boolean>
+/** Why the dialog opens: a sensitive action, or the second factor has to be repeated. */
+export type StepUpReason = 'action' | 'reverification'
+type StepUpHandler = (reason: StepUpReason) => Promise<boolean>
+const STEP_UP_REASONS: Record<string, StepUpReason> = {
+  reauthentication_required: 'action',
+  mfa_reverification_required: 'reverification',
+}
 let stepUpHandler: StepUpHandler | null = null
 let pendingStepUp: Promise<boolean> | null = null
 
 /**
  * Registered by the global confirmation dialog. Actions that widen access answer
- * 403 `reauthentication_required`; after a successful confirmation the request
- * is sent once more.
+ * 403 `reauthentication_required`, sessions whose second factor is too old
+ * `mfa_reverification_required`; after a successful confirmation the request is
+ * sent once more.
  */
 export function setStepUpHandler(handler: StepUpHandler | null): void {
   stepUpHandler = handler
@@ -105,9 +112,12 @@ apiClient.interceptors.response.use(
       const code = await errorCode(error.response?.data)
       if (code === 'mfa_setup_required') {
         sessionListeners.forEach(listener => listener('mfa_setup_required'))
-      } else if (code === 'reauthentication_required' && stepUpHandler && config && !config._stepUpRetried) {
+        return Promise.reject(error)
+      }
+      const reason = code ? STEP_UP_REASONS[code] : undefined
+      if (reason && stepUpHandler && config && !config._stepUpRetried) {
         // Parallel requests share one confirmation dialog.
-        pendingStepUp ??= stepUpHandler().finally(() => { pendingStepUp = null })
+        pendingStepUp ??= stepUpHandler(reason).finally(() => { pendingStepUp = null })
         if (await pendingStepUp) {
           config._stepUpRetried = true
           return apiClient(config)

@@ -1,6 +1,6 @@
 # Entwicklung und Prüfung. Produktion (Installation, Updates, Sicherungen)
 # läuft ausschließlich über jfctl: docs/operations/ops-jfctl.md
-.PHONY: help dev-up dev-down dev-logs ops-check release-local
+.PHONY: help dev-up dev-down dev-logs sso-up sso-up-app sso-down sso-probe sso-test ops-check release-local
 
 help: ## Diese Hilfe
 	@awk 'BEGIN {FS = ":.*?## "} /^[a-zA-Z_-]+:.*?## / {printf "  %-15s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -13,6 +13,21 @@ dev-down: ## Lokale Entwicklungscontainer stoppen
 
 dev-logs: ## Protokolle der Entwicklungscontainer
 	docker compose -f dev/compose.yml logs -f $(ARGS)
+
+sso-up: ## Keycloak und authentik für die SSO-Entwicklung starten (dev/sso/README.md)
+	dev/sso/scripts/up.sh
+
+sso-up-app: ## Wie sso-up, zusätzlich JF-Manager aus dem Arbeitsstand
+	dev/sso/scripts/up.sh --app
+
+sso-down: ## SSO-Entwicklungsumgebung stoppen
+	docker compose -f dev/sso/compose.yml --profile app down
+
+sso-probe: ## Verhalten beider Identity Provider messen (schreibt dev/sso/claims-matrix.md)
+	node dev/sso/scripts/claims-probe.cjs
+
+sso-test: ## Anmeldung an JF-Manager über beide Identity Provider prüfen
+	NODE_EXTRA_CA_CERTS=dev/sso/.ca/root.crt node dev/sso/scripts/jf-login.cjs
 
 ops-check: ## ShellCheck und bats-Tests des Betriebswerkzeugs
 	shellcheck -x ops/jfctl ops/lib/*.sh ops/release/build-release.sh ops/proxmox/jf-lxc.sh

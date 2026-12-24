@@ -27,7 +27,9 @@ RECOVERY_CODE_COUNT = 10
 RECOVERY_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"
 RECOVERY_CODE_LENGTH = 12
 REAUTH_KEY = "_reauthenticated_at"
-REAUTH_MAX_AGE = 300
+MFA_VERIFIED_KEY = "_mfa_verified_at"
+# {"level": "aal1"|"aal2", "source": "local"|"oidc"}: who supplied the evidence.
+ASSURANCE_KEY = "_auth_assurance"
 
 
 def generate_secret():
@@ -150,14 +152,21 @@ def mark_reauthenticated(request):
 
 def recently_reauthenticated(request):
     stamp = request.session.get(REAUTH_KEY)
-    return stamp is not None and 0 <= time.time() - stamp <= REAUTH_MAX_AGE
+    return stamp is not None and 0 <= time.time() - stamp <= step_up_max_age()
 
 
-MFA_VERIFIED_KEY = "_mfa_verified_at"
+def step_up_max_age():
+    """Seconds a confirmation counts (SecurityPolicy, 1 to 15 minutes)."""
+    from settings_manager.runtime_policy import effective_policy
+
+    return effective_policy()["step_up_max_age_seconds"]
 
 
-def mark_mfa_verified(request):
-    request.session[MFA_VERIFIED_KEY] = int(time.time())
+def mark_mfa_verified(request, *, source="local"):
+    session = request.session
+    session[MFA_VERIFIED_KEY] = int(time.time())
+    session[ASSURANCE_KEY] = {"level": "aal2", "source": source}
+    UserSession.objects.filter(session_id=session.session_key).update(assurance_level="aal2")
 
 
 security_log = logging.getLogger("security.mfa")
