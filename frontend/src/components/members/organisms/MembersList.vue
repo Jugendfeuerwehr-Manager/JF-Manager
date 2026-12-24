@@ -32,7 +32,7 @@
     :rows="rows"
     :total-records="totalRecords"
     :first="first"
-    :columns="columns"
+    :columns="cardColumns"
     :departments="departments"
     @page="emit('page', $event)"
     @view="emit('view', $event)"
@@ -60,6 +60,8 @@ interface Props {
   totalRecords: number
   departments?: Department[]
   columns: MemberColumn[]
+  /** On the phone cards, below the name. */
+  cardColumns: MemberColumn[]
   sortField?: string
   sortOrder?: 1 | -1
   selectable?: boolean

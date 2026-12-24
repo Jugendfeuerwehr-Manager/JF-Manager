@@ -170,6 +170,12 @@ TEXTS = {
         "Mitglieder endgültig löschen, solange noch kein Verlauf an ihnen hängt.",
         "Mitglieder mit Verlauf löschen – dafür ist „Anonymisieren“ da.",
     ),
+    "members.manage_member_table": (
+        "Ansichten und Handykarten",
+        "Tabellenansichten der Mitgliederliste für alle in der Abteilung freigeben, ändern und löschen "
+        "und festlegen, welche Angaben am Handy auf der Mitgliederkarte stehen.",
+        "Mehr sehen als bisher – freigegebene Ansichten zeigen jedem nur, was die eigenen Rechte erlauben.",
+    ),
     "members.view_member_birthday": (
         "Geburtsdatum",
         "Das genaue Geburtsdatum von Mitgliedern sehen und in Exporten und Dokumenten nutzen. "
@@ -407,6 +413,7 @@ SENSITIVE = frozenset(
 )
 
 NEEDS = {
+    "members.manage_member_table": ("members.view_member",),
     "members.view_member_birthday": ("members.view_member",),
     "members.view_member_contact": ("members.view_member",),
     "members.view_member_sensitive": ("members.view_member",),

@@ -14,7 +14,7 @@ from django_filters.rest_framework import DjangoFilterBackend
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 from openpyxl.styles import Alignment, Font, PatternFill
-from rest_framework import filters, serializers, status, viewsets
+from rest_framework import serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import IsAuthenticated
@@ -25,7 +25,7 @@ from jf_manager_backend.export_audit import ExportAuditMixin
 from jf_manager_backend.permissions import DepartmentRoleModelPermissions
 from jf_manager_backend.renderers import PassthroughRenderer
 from jf_manager_backend.safe_exports import write_safe_cell
-from members.api.filters import MemberTableFilterBackend
+from members.api.filters import MemberSearchFilter, MemberTableFilterBackend
 from members.api_serializers import (
     AttachmentSerializer,
     EventSerializer,
@@ -119,7 +119,11 @@ MEMBER_EXPORT_DEFAULT_COLUMNS = [
         summary="List all members",
         description="Get a paginated list of all members with filtering and sorting",
         parameters=[
-            OpenApiParameter("search", OpenApiTypes.STR, description="Search by name, lastname, email"),
+            OpenApiParameter(
+                "search",
+                OpenApiTypes.STR,
+                description="Name; e-mail and card number only where the caller may see them",
+            ),
             OpenApiParameter(
                 "include",
                 OpenApiTypes.STR,
@@ -146,9 +150,8 @@ class MemberViewSet(ExportAuditMixin, DepartmentScopeViewSetMixin, viewsets.Mode
     )
     permission_classes = [IsAuthenticated, MemberActionPermissions, StepUpForExports]
     # The other columns filter and sort through MemberTableQuery, one parameter per column (issue #70).
-    filter_backends = [DjangoFilterBackend, filters.SearchFilter, MemberTableFilterBackend]
+    filter_backends = [DjangoFilterBackend, MemberSearchFilter, MemberTableFilterBackend]
     filterset_fields = ["birthday"]
-    search_fields = ["name", "lastname", "email", "identityCardNumber"]
     ordering = ["lastname", "name"]
     # Members use M2M so we override get_queryset below
     department_field = "departments"

@@ -229,12 +229,16 @@ class ListPreference(models.Model):
 
 
 class SavedListView(models.Model):
-    """A named table view of one account: columns, filters and sort order (issue #70).
+    """A named table view: columns, filters and sort order (issue #70).
 
-    Like ``ListPreference`` it never holds search texts or other personal content.
+    It belongs to one account or, with ``user`` NULL, to everybody who works with the list in this
+    department. A shared view therefore outlives the account that shared it. Like
+    ``ListPreference`` it never holds search texts or other personal content.
     """
 
-    user = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name="saved_list_views")
+    user = models.ForeignKey(
+        CustomUser, on_delete=models.CASCADE, null=True, blank=True, related_name="saved_list_views"
+    )
     view = models.CharField(max_length=40)
     department = models.ForeignKey(
         "departments.Department", on_delete=models.CASCADE, null=True, blank=True, related_name="+"
@@ -253,5 +257,15 @@ class SavedListView(models.Model):
                 fields=["user", "view", "name"],
                 condition=models.Q(department__isnull=True),
                 name="unique_saved_list_view_without_department",
+            ),
+            models.UniqueConstraint(
+                fields=["view", "department", "name"],
+                condition=models.Q(user__isnull=True),
+                name="unique_shared_list_view",
+            ),
+            models.UniqueConstraint(
+                fields=["view", "name"],
+                condition=models.Q(user__isnull=True, department__isnull=True),
+                name="unique_shared_list_view_without_department",
             ),
         ]

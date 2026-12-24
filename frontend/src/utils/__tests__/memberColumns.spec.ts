@@ -11,7 +11,7 @@ const build = (...rights: string[]) =>
     groups: [{ id: 2, name: 'Blau' }, { id: 3, name: 'Rot' }, { id: 4, name: 'Grün' }],
     departments: [],
     showDepartments: false,
-    qualificationTypes: [{ id: 9, name: 'Funk' }] as never,
+    qualificationTypes: [{ id: 9, name: 'Funk' }, { id: 10, name: 'Erste Hilfe' }, { id: 11, name: 'Truppmann' }] as never,
     definitions: [definition('shirt', 'select', ['M, lang', 'L']), definition('schule', 'text')],
     can: (permission) => rights.includes(permission),
   })
@@ -35,8 +35,27 @@ describe('memberColumns', () => {
     expect(filterSummary(find(columns, 'joined'), { 'joined.max': '2024-12-31' })).toBe('bis 31.12.2024')
     expect(filterSummary(find(columns, 'group'), { group: '2,3' })).toBe('Blau, Rot')
     expect(filterSummary(find(columns, 'group'), { group: '2,3,4' })).toBe('3 ausgewählt')
-    expect(filterSummary(find(columns, 'qualification.9'), { 'qualification.9': 'missing' })).toBe('Fehlt')
+    expect(filterSummary(find(columns, 'qualification.9'), { 'qualification.9': 'missing' })).toBe('fehlt oder abgelaufen')
     expect(filterSummary(age, {})).toBe('')
+  })
+
+  it('describes several qualifications in one state', () => {
+    const column = find(build('qualifications.view_qualification'), 'qualifications')
+    const text = (filters: Record<string, string>) => filterSummary(column, filters)
+    expect(text({ qualifications: '9,10' })).toBe('Funk oder Erste Hilfe, gültig')
+    expect(text({ qualifications: '9,10', 'qualifications.match': 'all', 'qualifications.state': 'expired' })).toBe('Funk und Erste Hilfe, abgelaufen')
+    expect(text({ qualifications: '9,10,11', 'qualifications.state': 'expiring', 'qualifications.days': '60' })).toBe('eine von 3, läuft in 60 Tagen ab')
+    expect(text({ 'qualifications.state': 'expiring' })).toBe('eine läuft in 30 Tagen ab')
+    expect(text({ 'qualifications.state': 'missing' })).toBe('keine gültige')
+    expect(text({})).toBe('')
+  })
+
+  it('drops the qualification filter once none of its choices is left', () => {
+    const columns = build('qualifications.view_qualification')
+    const rest = { 'qualifications.state': 'missing', 'qualifications.match': 'all' }
+    expect(pruneFilters(columns, { qualifications: '9,77', ...rest })).toEqual({ qualifications: '9', ...rest })
+    expect(pruneFilters(columns, { qualifications: '77', ...rest })).toEqual({})
+    expect(pruneFilters(columns, { 'qualifications.state': 'missing' })).toEqual({ 'qualifications.state': 'missing' })
   })
 
   it('keeps options with commas intact', () => {

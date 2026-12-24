@@ -29,7 +29,12 @@ export function defaultColumns(available: MemberColumn[]): string[] {
  * It lives in the URL (shareable, survives reload) and is saved per account and department.
  * Call `restore` once the available columns are known, before the first `loadData`.
  */
-export function useMembersTableState(available: () => MemberColumn[], views: () => MemberTableView[]) {
+export function useMembersTableState(
+  available: () => MemberColumn[],
+  views: () => MemberTableView[],
+  /** Columns shown besides the chosen ones (phone cards); their optional fields are requested too. */
+  extraColumns: () => MemberColumn[] = () => [],
+) {
   const membersStore = useMembersStore()
   const { getInt, getString, syncToUrl } = useQueryTableState()
   const route = useRoute()
@@ -63,12 +68,19 @@ export function useMembersTableState(available: () => MemberColumn[], views: () 
   )
 
   /** Filters on offer: those of the shown columns, plus hidden ones still in effect. */
-  const filterColumns = computed(() => [
-    ...visibleColumns.value.filter((column) => column.filter),
-    ...available().filter(
-      (column) => !columnKeys.value.includes(column.key) && filterKeys(column).some((key) => filters.value[key]),
-    ),
-  ])
+  const filterColumns = computed(() => {
+    const withFilter = visibleColumns.value.filter((column) => column.filter)
+    const hidden = available().filter((column) => !columnKeys.value.includes(column.key))
+    // One qualification on show makes the combined filter over several of them useful as well.
+    const showsQualification = withFilter.some((column) => column.filter?.kind === 'qualification')
+    return [
+      ...withFilter,
+      ...hidden.filter(
+        (column) =>
+          (showsQualification && column.filter?.kind === 'qualifications') || filterKeys(column).some((key) => filters.value[key]),
+      ),
+    ]
+  })
 
   const sortColumns = computed(() => [NAME_COLUMN, ...visibleColumns.value.filter((column) => column.sortField)])
 
@@ -123,12 +135,14 @@ export function useMembersTableState(available: () => MemberColumn[], views: () 
     lazyParams.sortOrder = next.sortOrder
   }
 
-  function applyView(key: string) {
+  /** Returns whether every filter of the view works for this account (rights, deleted choices). */
+  function applyView(key: string): boolean {
     const view = views().find((entry) => entry.key === key)
-    if (!view) return
+    if (!view) return true
     activeView.value = key
     take(view.data)
     changed()
+    return Object.keys(view.data.filters).every((name) => filters.value[name])
   }
 
   // ── Restore and persist ──────────────────────────────────────────────
@@ -203,8 +217,13 @@ export function useMembersTableState(available: () => MemberColumn[], views: () 
     }
   }
 
+  /** Optional fields the list has to send for what is on show. */
+  function includes(): string[] {
+    return [...new Set([...visibleColumns.value, ...extraColumns()].flatMap((column) => column.include ?? []))].sort()
+  }
+
   function loadData() {
-    const include = [...new Set(visibleColumns.value.flatMap((column) => column.include ?? []))].sort().join(',')
+    const include = includes().join(',')
     // The store keeps the error for the list; nothing else to do here.
     return membersStore
       .fetchMembers({ offset: lazyParams.first, limit: lazyParams.rows, include: include || undefined, ...listParams() })
@@ -260,7 +279,7 @@ export function useMembersTableState(available: () => MemberColumn[], views: () 
   }
 
   function setColumns(keys: string[]) {
-    const before = new Set(visibleColumns.value.flatMap((column) => column.include ?? []))
+    const before = new Set(includes())
     columnKeys.value = keys
     const sorted = available().find((column) => column.sortField === lazyParams.sortField)
     // An order nobody can see is confusing; go back to the name.
@@ -270,7 +289,12 @@ export function useMembersTableState(available: () => MemberColumn[], views: () 
     }
     persist()
     // Moving or hiding needs no request; a new column may need data the rows do not have yet.
-    if (visibleColumns.value.some((column) => column.include && !before.has(column.include))) void loadData()
+    if (includes().some((name) => !before.has(name))) void loadData()
+  }
+
+  /** Show `keys` in addition to the present columns. */
+  function addColumns(keys: string[]) {
+    setColumns([...columnKeys.value, ...keys.filter((key) => !columnKeys.value.includes(key))])
   }
 
   return {
@@ -297,5 +321,6 @@ export function useMembersTableState(available: () => MemberColumn[], views: () 
     setFilters,
     resetFilters,
     setColumns,
+    addColumns,
   }
 }

@@ -1,5 +1,21 @@
 <template>
-  <div class="filter-field" role="group" :aria-label="`Filter ${column.label}`">
+  <div class="filter-field" role="group" :aria-label="`Filter ${filterLabel(column)}`">
+    <QualificationsFilter
+      v-if="filter.kind === 'qualifications'"
+      :column="column"
+      :options="filter.options"
+      :filters="filters"
+      @update:filters="emit('update:filters', $event)"
+      @show-columns="emit('show-columns', $event)"
+    />
+    <QualificationStateChoice
+      v-else-if="filter.kind === 'qualification'"
+      :name="column.key"
+      :state="filters[column.key] ?? ''"
+      :days="filters[`${column.key}.days`]"
+      @change="(state, days) => set({ [column.key]: state, ...(state === 'expiring' && days ? { [`${column.key}.days`]: days } : {}) })"
+    />
+
     <InputText
       v-if="filter.kind === 'choice' && filter.options.length > 8"
       v-model="optionSearch"
@@ -58,12 +74,14 @@ import { computed, ref } from 'vue'
 import Checkbox from 'primevue/checkbox'
 import InputText from 'primevue/inputtext'
 import RadioButton from 'primevue/radiobutton'
+import QualificationsFilter from '@/components/members/molecules/QualificationsFilter.vue'
+import QualificationStateChoice from '@/components/members/molecules/QualificationStateChoice.vue'
 import type { MemberColumn, MemberTableFilters } from '@/types/memberTable'
-import { QUALIFICATION_OPTIONS, clearFilter, encodeValues, selectedValues } from '@/utils/memberColumns'
+import { clearFilter, encodeValues, filterLabel, selectedValues } from '@/utils/memberColumns'
 
 /** The controls that fit one column; each change replaces the column's whole filter. */
 const props = defineProps<{ column: MemberColumn; filters: MemberTableFilters }>()
-const emit = defineEmits<{ 'update:filters': [filters: MemberTableFilters] }>()
+const emit = defineEmits<{ 'update:filters': [filters: MemberTableFilters]; 'show-columns': [keys: string[]] }>()
 
 const optionSearch = ref('')
 const filter = computed(() => props.column.filter!)
@@ -87,7 +105,6 @@ const radios = computed(() => {
   switch (filter.value.kind) {
     case 'boolean': return [{ value: '', label: 'Alle' }, { value: 'true', label: 'Ja' }, { value: 'false', label: 'Nein' }]
     case 'presence': return [{ value: '', label: 'Alle' }, { value: 'true', label: 'Vorhanden' }, { value: 'false', label: 'Ohne Angabe' }]
-    case 'qualification': return [{ value: '', label: 'Alle' }, ...QUALIFICATION_OPTIONS]
     default: return []
   }
 })

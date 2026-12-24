@@ -29,11 +29,15 @@ export const GENDER_OPTIONS: FilterOption[] = [
 ]
 
 export const QUALIFICATION_OPTIONS: FilterOption[] = [
-  { value: 'valid', label: 'Vorhanden' },
-  { value: 'missing', label: 'Fehlt' },
-  { value: 'expiring', label: 'Läuft in 30 Tagen ab' },
+  { value: 'valid', label: 'Gültig' },
+  { value: 'missing', label: 'Fehlt oder abgelaufen' },
+  { value: 'expiring', label: 'Läuft bald ab' },
   { value: 'expired', label: 'Abgelaufen' },
 ]
+
+/** Days ahead for "Läuft bald ab" while nothing else is entered; same as the server. */
+export const EXPIRING_DAYS = 30
+export const MAX_EXPIRING_DAYS = 730
 
 function definitionFilter(definition: MemberFieldDefinition): MemberColumnFilter {
   switch (definition.field_type) {
@@ -77,7 +81,7 @@ export function buildMemberColumns(context: ColumnContext): MemberColumn[] {
     can('members.view_parent') && { key: 'parents', label: 'Eltern', group: 'Kontakt', icon: 'pi pi-users', filter: { kind: 'presence' } },
   ]
   if (can('qualifications.view_qualification')) {
-    columns.push({ key: 'qualifications', label: 'Alle Qualifikationen', group: 'Qualifikationen', icon: 'pi pi-verified', include: 'qualifications', filter: { kind: 'presence' } })
+    columns.push({ key: 'qualifications', label: 'Alle Qualifikationen', filterLabel: 'Qualifikationen', group: 'Qualifikationen', icon: 'pi pi-verified', include: 'qualifications', filter: { kind: 'qualifications', options: byId(context.qualificationTypes) } })
     for (const type of context.qualificationTypes) {
       columns.push({ key: `qualification.${type.id}`, label: type.name, group: 'Qualifikationen', icon: 'pi pi-verified', include: 'qualifications', filter: { kind: 'qualification' } })
     }
@@ -93,20 +97,26 @@ export function buildMemberColumns(context: ColumnContext): MemberColumn[] {
 
 // ── Filters ──────────────────────────────────────────────────────────────
 
-const OPERATIONS = ['', '.min', '.max', '.set'] as const
+const OPERATIONS = ['', '.min', '.max', '.set', '.state', '.match', '.days'] as const
 
 export function filterKeys(column: MemberColumn): string[] {
   return column.filter ? OPERATIONS.map((operation) => column.key + operation) : []
+}
+
+export function filterLabel(column: MemberColumn): string {
+  return column.filterLabel ?? column.label
 }
 
 export function isFiltered(column: MemberColumn, filters: MemberTableFilters): boolean {
   return filterKeys(column).some((key) => filters[key])
 }
 
-/** Selected values of a choice filter. */
+/** Selected values of a filter with several choices. */
 export function selectedValues(column: MemberColumn, filters: MemberTableFilters): string[] {
   const value = filters[column.key]
-  if (!value || column.filter?.kind !== 'choice') return []
+  if (!value) return []
+  if (column.filter?.kind === 'qualifications') return value.split(',')
+  if (column.filter?.kind !== 'choice') return []
   if (!column.filter.json) return value.split(',')
   try {
     const parsed: unknown = JSON.parse(value)
@@ -131,6 +141,23 @@ export function formatIsoDate(value: string | null | undefined): string {
   return year && month && day ? `${day}.${month}.${year}` : ''
 }
 
+/** State of a qualification filter in words, e.g. "läuft in 60 Tagen ab". */
+function stateText(column: MemberColumn, state: string, filters: MemberTableFilters): string {
+  if (state === 'expiring') return `läuft in ${filters[`${column.key}.days`] ?? EXPIRING_DAYS} Tagen ab`
+  return QUALIFICATION_OPTIONS.find((option) => option.value === state)?.label.toLowerCase() ?? state
+}
+
+function qualificationsSummary(column: MemberColumn, options: FilterOption[], filters: MemberTableFilters): string {
+  const selected = selectedValues(column, filters)
+  const state = filters[`${column.key}.state`] ?? (selected.length ? 'valid' : '')
+  if (!state) return ''
+  if (!selected.length) return state === 'missing' ? 'keine gültige' : `eine ${stateText(column, state, filters)}`
+  const names = selected.map((id) => options.find((option) => option.value === id)?.label ?? id)
+  const all = filters[`${column.key}.match`] === 'all'
+  const which = names.length > 2 ? `${all ? 'alle' : 'eine von'} ${names.length}` : names.join(all ? ' und ' : ' oder ')
+  return `${which}, ${stateText(column, state, filters)}`
+}
+
 /** Short text for the filter chip, e.g. "10 bis 14 Jahre"; '' when the column is not filtered. */
 export function filterSummary(column: MemberColumn, filters: MemberTableFilters): string {
   const filter = column.filter
@@ -146,9 +173,10 @@ export function filterSummary(column: MemberColumn, filters: MemberTableFilters)
     const range = min && max ? (min === max ? min : `${min} bis ${max}`) : min ? `ab ${min}` : `bis ${max}`
     return filter.unit ? `${range} ${filter.unit}` : range
   }
+  if (filter.kind === 'qualifications') return qualificationsSummary(column, filter.options, filters)
   if (!value) return ''
   if (filter.kind === 'boolean') return value === 'true' ? 'Ja' : 'Nein'
-  if (filter.kind === 'qualification') return QUALIFICATION_OPTIONS.find((option) => option.value === value)?.label ?? value
+  if (filter.kind === 'qualification') return stateText(column, value, filters)
   if (filter.kind === 'choice') {
     const labels = selectedValues(column, filters).map((entry) => filter.options.find((option) => option.value === entry)?.label ?? entry)
     return labels.length > 2 ? `${labels.length} ausgewählt` : labels.join(', ')
@@ -160,6 +188,15 @@ export function filterSummary(column: MemberColumn, filters: MemberTableFilters)
 export function pruneFilters(columns: MemberColumn[], filters: MemberTableFilters): MemberTableFilters {
   const result: MemberTableFilters = {}
   for (const column of columns) {
+    // Without any of its qualifications left, the filter would suddenly mean "any qualification".
+    if (column.filter?.kind === 'qualifications' && filters[column.key]) {
+      const known = new Set(column.filter.options.map((option) => option.value))
+      const kept = selectedValues(column, filters).filter((entry) => known.has(entry))
+      if (!kept.length) continue
+      for (const key of filterKeys(column)) if (filters[key]) result[key] = filters[key]
+      result[column.key] = kept.join(',')
+      continue
+    }
     for (const key of filterKeys(column)) {
       const value = filters[key]
       if (!value) continue
@@ -188,3 +225,6 @@ export function moveKey(keys: string[], from: number, to: number): string[] {
   result.splice(to, 0, ...result.splice(from, 1))
   return result
 }
+
+/** On the phone card these explain themselves in the line under the name; all others follow below with their label. */
+export const CARD_INLINE_KEYS = ['age', 'group', 'gender', 'city']

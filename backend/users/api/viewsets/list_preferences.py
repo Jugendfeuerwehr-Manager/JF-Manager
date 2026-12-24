@@ -2,11 +2,14 @@
 
 import re
 
+from django.db.models import Q
 from rest_framework import mixins, serializers, status, viewsets
+from rest_framework.exceptions import NotFound, PermissionDenied
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from departments.models import Department
+from portal.invitations import departments_with_permission
 from portal.permissions import StaffAccountRequired
 from users.models import ListPreference, SavedListView
 
@@ -170,13 +173,41 @@ class ListPreferenceViewSet(OwnListSettingsMixin, viewsets.ViewSet):
         return Response({"view": preference.view, "department": department, "data": preference.data})
 
 
+# View -> (right to read the list, right to share views of it); both count per department.
+SHARED_VIEW_RIGHTS = {"members": ("members.view_member", "members.manage_member_table")}
+
+
+def _has_right(user, permission, department_id):
+    """Without a department ("Alle Abteilungen") the right is needed organisation-wide."""
+    departments = departments_with_permission(user, permission)
+    return departments is None or department_id in departments
+
+
+def may_share_views(user, view, department_id):
+    return _has_right(user, SHARED_VIEW_RIGHTS[view][1], department_id)
+
+
+def may_see_shared_views(user, view, department_id):
+    if department_id is None:
+        scope = departments_with_permission(user, SHARED_VIEW_RIGHTS[view][0])
+        return scope is None or bool(scope)
+    return _has_right(user, SHARED_VIEW_RIGHTS[view][0], department_id)
+
+
 class SavedListViewSerializer(ListPreferenceSerializer):
-    """A named view; ``view`` and ``department`` are fixed once it exists."""
+    """A named view; ``view`` and ``department`` are fixed once it exists.
+
+    ``shared`` moves a view between the own account and everybody in the department.
+    """
 
     MAX_PER_LIST = 30
 
     id = serializers.IntegerField(read_only=True)
     name = serializers.CharField(max_length=60)
+    shared = serializers.BooleanField(required=False)
+
+    def _shared(self, attrs):
+        return attrs.get("shared", self.instance is not None and self.instance.user_id is None)
 
     def validate(self, attrs):
         if self.instance is not None:
@@ -184,20 +215,25 @@ class SavedListViewSerializer(ListPreferenceSerializer):
             attrs["department"] = self.instance.department_id
         if "data" in attrs:
             attrs = super().validate(attrs)
+        user = self.context["request"].user
+        shared = self._shared(attrs)
+        if shared and not may_share_views(user, attrs["view"], attrs.get("department")):
+            raise PermissionDenied("Du darfst Ansichten hier nicht für andere freigeben.")
         siblings = SavedListView.objects.filter(
-            user=self.context["request"].user, view=attrs["view"], department_id=attrs.get("department")
+            user=None if shared else user, view=attrs["view"], department_id=attrs.get("department")
         )
-        if self.instance is None and siblings.count() >= self.MAX_PER_LIST:
-            raise serializers.ValidationError({"name": f"Mehr als {self.MAX_PER_LIST} Ansichten sind nicht möglich."})
         if self.instance is not None:
             siblings = siblings.exclude(pk=self.instance.pk)
-        if "name" in attrs and siblings.filter(name__iexact=attrs["name"]).exists():
+        if siblings.count() >= self.MAX_PER_LIST:
+            raise serializers.ValidationError({"name": f"Mehr als {self.MAX_PER_LIST} Ansichten sind nicht möglich."})
+        name = attrs.get("name", self.instance.name if self.instance else "")
+        if siblings.filter(name__iexact=name).exists():
             raise serializers.ValidationError({"name": "Eine Ansicht mit diesem Namen gibt es schon."})
         return attrs
 
     def create(self, validated_data):
         return SavedListView.objects.create(
-            user=self.context["request"].user,
+            user=None if validated_data.get("shared") else self.context["request"].user,
             view=validated_data["view"],
             department_id=validated_data.get("department"),
             name=validated_data["name"],
@@ -207,7 +243,9 @@ class SavedListViewSerializer(ListPreferenceSerializer):
     def update(self, instance, validated_data):
         instance.name = validated_data.get("name", instance.name)
         instance.data = validated_data.get("data", instance.data)
-        instance.save(update_fields=["name", "data", "updated_at"])
+        if "shared" in validated_data:
+            instance.user = None if validated_data["shared"] else self.context["request"].user
+        instance.save(update_fields=["user", "name", "data", "updated_at"])
         return instance
 
     def to_representation(self, instance):
@@ -216,6 +254,7 @@ class SavedListViewSerializer(ListPreferenceSerializer):
             "view": instance.view,
             "department": instance.department_id,
             "name": instance.name,
+            "shared": instance.user_id is None,
             "data": instance.data,
         }
 
@@ -228,17 +267,33 @@ class SavedListViewViewSet(
     mixins.ListModelMixin,
     viewsets.GenericViewSet,
 ):
-    """The signed-in account's own named table views."""
+    """Own named table views and those shared in the department.
+
+    Everybody who reads the list there sees a shared view; changing it needs the sharing right.
+    """
 
     serializer_class = SavedListViewSerializer
     queryset = SavedListView.objects.none()
     http_method_names = ["get", "post", "patch", "delete", "head", "options"]
 
     def get_queryset(self):
-        views = SavedListView.objects.filter(user=self.request.user)
+        user = self.request.user
         if self.action != "list":
-            return views
-        return views.filter(
-            view=self.request.query_params.get("view", ""),
-            department_id=self._department(self.request.query_params.get("department")),
-        )
+            return SavedListView.objects.filter(Q(user=user) | Q(user__isnull=True))
+        view = self.request.query_params.get("view", "")
+        if view not in SHARED_VIEW_RIGHTS:
+            return SavedListView.objects.none()
+        department = self._department(self.request.query_params.get("department"))
+        owner = Q(user=user)
+        if may_see_shared_views(user, view, department):
+            owner |= Q(user__isnull=True)
+        return SavedListView.objects.filter(owner, view=view, department_id=department)
+
+    def check_object_permissions(self, request, obj):
+        super().check_object_permissions(request, obj)
+        if obj.user_id is not None or may_share_views(request.user, obj.view, obj.department_id):
+            return
+        # Whoever does not even see the view learns nothing about it.
+        if not may_see_shared_views(request.user, obj.view, obj.department_id):
+            raise NotFound
+        raise PermissionDenied("Freigegebene Ansichten ändert nur, wer sie auch freigeben darf.")

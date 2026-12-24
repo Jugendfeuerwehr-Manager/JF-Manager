@@ -10,7 +10,7 @@ Datenbankmigrationen in `participation`, `training`, `servicebook`, `notificatio
 
 **Geburtsdatum nur noch mit eigenem Recht:** Nach dem Update sehen es nur die Standardrollen Jugendwart, Abteilungsjugendwart und Jugendleiter; sie erhalten das neue Recht automatisch. Alle anderen sehen das Alter. Habt ihr eigene Rollen, kopierte Vorlagen oder Einzelrechte für die Jugendleitung, ergänzt dort **Mitglieder → Geburtsdatum**.
 
-**Rollenvorlagen** Jugendwart und Abteilungsjugendwart steigen auf Version 14: Bestehende Gruppen erhalten die Rechte für Dokumentvorlagen erst nach **Auf Standard zurücksetzen** und **Speichern** in den Rollenvorlagen.
+**Rollenvorlagen** Jugendwart und Abteilungsjugendwart steigen auf Version 15: Bestehende Gruppen erhalten die Rechte für Dokumentvorlagen erst nach **Auf Standard zurücksetzen** und **Speichern** in den Rollenvorlagen.
 
 **Rückmeldungen, Erinnerungen und Kalender-Abo sind zunächst aus.** Nach dem Update fragt kein Dienst nach Rückmeldungen und niemand bekommt Erinnerungen, bis eine Abteilung oder die Organisation das unter Einstellungen → Dienste einschaltet. Ab sofort aktiv sind nur die aussagekräftigeren Push-Texte.
 
@@ -55,8 +55,10 @@ jfctl admin check-memberships --fix
 - Die Jahresmeldung weist auf Mitglieder mit Status „Ausgetreten“ oder „Übergetreten“ ohne Austrittsdatum hin und kennzeichnet Wechsel in eine andere Abteilung.
 - **Urkunden und Serienbriefe aus Word- und PowerPoint-Vorlagen (#71):** In der Mitgliederliste lassen sich Mitglieder ankreuzen; **Dokument erstellen** füllt eine DOCX- oder PPTX-Vorlage für die Auswahl oder alle Treffer und liefert eine gemeinsame Datei im selben Format. Vorlagen gelten für eine Abteilung oder die ganze Organisation, nutzen Platzhalter wie `{{ vorname }}` samt Zusatzfeldern und können Eltern, ausgeliehenes Material, Qualifikationen und Sonderaufgaben als Liste oder Tabelle ausgeben. Das Profilbild erscheint, wo ein Bild mit dem Alternativtext `{{ foto }}` steht. Beispiele für Brief und Urkunde, eine Demo mit allen Möglichkeiten und eine Übersicht der Platzhalter liegen bei. Es gelten die Rechte und das Protokoll des Mitgliederexports. Das Handbuch hat dazu eine eigene Seite mit Bildern. Die Demodaten enthalten eine Urkunde für alle und einen Elternbrief.
 
-- **Mitgliedertabelle nach Maß (#70):** Spalten lassen sich einblenden, ausblenden und per Ziehen sortieren, auch auf dem Telefon. Zur Wahl stehen unter anderem Alter, Kontaktdaten, Eltern, Zusatzfelder und einzelne Qualifikationen. Jede eingeblendete Spalte bringt ihren Filter mit, etwa Alter von bis oder Qualifikation „Fehlt“ und „Läuft in 30 Tagen ab“.
+- **Mitgliedertabelle nach Maß (#70):** Spalten lassen sich einblenden, ausblenden und per Ziehen sortieren, auch auf dem Telefon. Zur Wahl stehen unter anderem Alter, Kontaktdaten, Eltern, Zusatzfelder und einzelne Qualifikationen. Jede eingeblendete Spalte bringt ihren Filter mit, etwa Alter von bis. Qualifikationen lassen sich gemeinsam filtern: mehrere auswählen, mindestens eine oder alle, und dazu gültig, fehlt oder abgelaufen, abgelaufen oder „läuft in den nächsten … Tagen ab“.
 - **Eigene Ansichten (#70):** Spalten, Filter und Sortierung lassen sich unter einem Namen speichern. „Standard“, „Übungsplanung“ und „Kontakte“ sind fertige Vorlagen. Suchtexte werden nie gespeichert.
+- **Ansichten für die Abteilung freigeben (#70):** Jugendwarte und Abteilungsjugendwarte geben Ansichten für alle in ihrer Abteilung frei. Das neue Recht **Ansichten und Handykarten** erhalten diese beiden Standardrollen beim Update automatisch; eigene Rollen ergänzt ihr bei Bedarf unter **Mitglieder**.
+- **Mitgliederliste am Telefon (#70):** Aktive Filter stehen als antippbare Leiste über der Liste, jeder Filter öffnet sich einzeln und zeigt sofort die Trefferzahl. Welche ein oder zwei Angaben unter dem Namen stehen, lässt sich für alle und je Abteilung festlegen.
 
 ### Verbessert
 
@@ -69,6 +71,7 @@ jfctl admin check-memberships --fix
 
 ### Behoben
 
+- **Mitgliedersuche:** Die Suche fand auch Treffer in E-Mail-Adresse und Ausweisnummer, wenn das Recht für diese Angaben fehlte. Jetzt sucht sie dort nur bei Mitgliedern, deren Angaben man sehen darf.
 - **Statusfilter:** Der Filter blieb für Rollen ohne das Recht „Mitgliedsstatus“ leer, darunter Jugendwart. Wer Mitglieder sieht, kann jetzt nach ihrem Status filtern.
 - **Schwimmfähigkeit:** Der Filter der Schnittstelle verrät die Angabe nicht mehr ohne das passende Recht.
 - **Listenexport:** Spalten mit Kontaktdaten, Bemerkungen, Ausweisnummer und Schwimmfähigkeit bleiben leer, wenn das Recht dafür fehlt. Bisher galt das nur im Mitgliederexport.

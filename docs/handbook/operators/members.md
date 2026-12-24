@@ -96,13 +96,34 @@ Du bestimmst, welche Spalten die Mitgliederübersicht zeigt. Die Filter richten 
 
 - **Alter, Eintritt, Austritt:** von und bis.
 - **Gruppen, Status:** mehrere zugleich; **Ohne Angabe** findet Lücken in den Daten.
-- **Qualifikation:** **Vorhanden**, **Fehlt**, **Läuft in 30 Tagen ab** oder **Abgelaufen**. Eine höhere Qualifikation zählt für die eingeschlossene mit; in der Zelle steht dann „durch …“.
+- **Qualifikationen:** Wähle eine oder mehrere und dazu den Zustand: **Gültig**, **Fehlt oder abgelaufen**, **Läuft bald ab** oder **Abgelaufen**. Bei „Läuft bald ab“ gibst du die Zahl der Tage an. Ab zwei Qualifikationen entscheidest du, ob **mindestens eine** oder **alle gewählten** den Zustand haben müssen. Ohne Auswahl zählen alle Qualifikationen. **Als Spalten zeigen** blendet die gewählten mit Ablaufdatum ein.
+- **Einzelne Qualifikation als Spalte:** dieselben Zustände für genau diese. Eine höhere Qualifikation zählt für die eingeschlossene mit; in der Zelle steht dann „durch …“.
 
-Mehrere Filter gelten gemeinsam. Blendest du eine Spalte aus, bleibt ihr Filter sichtbar, solange er wirkt. Ein Klick auf den Spaltenkopf sortiert; auf dem Telefon findest du Sortierung und Filter unter **Filter**. Zusätzliche Spalten stehen dort auf der Karte des Mitglieds.
+Mehrere Filter gelten gemeinsam. Blendest du eine Spalte aus, bleibt ihr Filter sichtbar, solange er wirkt. Ein Klick auf den Spaltenkopf sortiert.
+
+Die Suche findet Namen. E-Mail-Adresse und Ausweisnummer durchsucht sie nur bei Mitgliedern, deren Angaben du sehen darfst.
+
+**Am Telefon**
+
+![Filterleiste, Filter und Karten am Telefon](../images/members-phone.png)
+
+*Von links: Leiste mit aktivem Filter, Filter für mehrere Qualifikationen, Übersicht aller Filter.*
+
+- Die Leiste über der Liste zeigt alle Filter, aktive zuerst. Tippe auf einen Filter, um ihn zu ändern, oder auf **✕**, um ihn zu entfernen.
+- **Filter** öffnet die Übersicht mit der Sortierung. Unten steht immer, wie viele Mitglieder passen.
+- Auf der Karte stehen Name, Bild, Status, Anrufen und ein oder zwei weitere Angaben, die für die Abteilung festgelegt sind. Wählst du eigene Spalten, kommen sie darunter dazu.
+
+**Angaben auf den Handykarten festlegen**
+
+Mit dem Recht **Ansichten und Handykarten** (Jugendwart, Abteilungsjugendwart) öffnest du **Spalten → Handykarten einstellen**. Wähle die Abteilung, dann **Eigene Auswahl für diese Abteilung** und die Angaben. Ohne eigene Auswahl gilt der Standard für alle Abteilungen; ihn ändert nur, wer das Recht organisationsweit hat. Wer eine Angabe nicht sehen darf, sieht sie auch auf der Karte nicht. Statt des Geburtstags steht dann das Alter.
 
 **Ansichten speichern**
 
-Die Schaltfläche neben **Spalten** wechselt zwischen Ansichten. **Standard**, **Übungsplanung** und **Kontakte** sind fertige Vorlagen, soweit deine Rechte dafür reichen. Mit **Als neue Ansicht speichern** sicherst du Spalten, Reihenfolge, Filter und Sortierung unter einem Namen. Ansichten gelten für die gewählte Abteilung, und nur du siehst sie. Suchtexte werden nie gespeichert, weil sie Namen enthalten können. Der JF-Manager merkt sich außerdem deine letzte Einstellung je Abteilung.
+Die Schaltfläche neben **Spalten** wechselt zwischen Ansichten. **Standard**, **Übungsplanung** und **Kontakte** sind fertige Vorlagen, soweit deine Rechte dafür reichen. Hast du etwas geändert, erscheint daneben **Speichern**, auch am Telefon. Damit sicherst du Spalten, Reihenfolge, Filter und Sortierung unter einem Namen. Ansichten gelten für die gewählte Abteilung, und zunächst siehst nur du sie. Suchtexte werden nie gespeichert, weil sie Namen enthalten können. Der JF-Manager merkt sich außerdem deine letzte Einstellung je Abteilung.
+
+**Ansichten freigeben**
+
+Jugendwarte und Abteilungsjugendwarte können beim Speichern **Für alle in … freigeben** ankreuzen oder eine eigene Ansicht später im Menü freigeben. Alle, die dort Mitglieder sehen, finden sie dann im Menü. Ändern, umbenennen, löschen und zurücknehmen kann sie nur, wer auch freigeben darf; alle anderen speichern eine Abwandlung als eigene Ansicht. Eine Freigabe gibt niemandem mehr Rechte: Spalten und Filter ohne Recht fallen weg, darauf weist der JF-Manager beim Öffnen hin. Freigegebene Ansichten bleiben bestehen, wenn das Konto gelöscht wird, das sie angelegt hat.
 
 **Exportieren**
 

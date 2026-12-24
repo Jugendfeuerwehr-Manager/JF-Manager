@@ -41,6 +41,10 @@ Werte einer Abteilung ändert, wer dort Übungen planen darf. Den Standard der O
 
 **Kalender-Abo erlauben** schaltet persönliche Kalenderadressen frei. Wer eine solche Adresse kennt, sieht die Diensttermine dieser Person ohne Anmeldung. Kläre vorher mit den Datenschutzverantwortlichen, ob ihr das zulasst. Ausschalten sperrt alle Adressen sofort. Steht vor dem JF-Manager ein eigener Reverse Proxy, muss er den Pfad `/api/v1/calendar/` in seinen Protokollen maskieren.
 
+### Handykarten
+
+Unter **Mitglieder → Handykarten** legst du fest, welche ein oder zwei Angaben in der Mitgliederliste am Telefon unter dem Namen stehen, für alle oder je Abteilung. Dieselbe Einstellung erreichen Abteilungsjugendwarte ohne Zugang zu den Einstellungen in der Mitgliederliste, siehe [Mitglieder](../operators/members.md#mitgliedertabelle-anpassen).
+
 ### Gruppen: eine oder mehrere pro Mitglied
 
 Unter **Mitglieder → Gruppen** legst du fest, ob ein Mitglied mehreren Gruppen angehören darf, etwa „Dienstbetrieb“ und „Leistungsspange“.

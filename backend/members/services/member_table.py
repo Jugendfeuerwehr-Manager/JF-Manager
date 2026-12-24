@@ -5,7 +5,9 @@ Every column has one key, and its filter uses the same key as query parameter:
 * ``<key>``                 selection or text (``status=1,2``, ``city=Muster``)
 * ``<key>.min``/``.max``    range, inclusive (``age.min=10``, ``joined.max=2024-12-31``)
 * ``<key>.set``             ``true``/``false``: value present or missing
-* ``qualification.<id>``    ``valid``, ``missing``, ``expiring`` or ``expired``
+* ``qualification.<id>``    ``valid``, ``missing``, ``expiring`` or ``expired``; ``.days`` widens ``expiring``
+* ``qualifications``        several types (``3,7``) in one state: ``.state`` (``valid`` if absent), ``.match``
+                          (``any`` or ``all`` of them) and ``.days``; without types any recorded one counts
 * ``extra.<key>``           additional member fields, with the forms above
 
 A filter or sort order on a field with its own right (``members.field_access``) must not tell
@@ -14,6 +16,8 @@ more than the table itself: it only ever matches members whose field the caller 
 
 import json
 from datetime import date, timedelta
+from functools import reduce
+from operator import and_, or_
 
 from django.db.models import Case, Exists, F, IntegerField, Min, OuterRef, Q, Subquery, TextField, Value, When
 from django.db.models.fields.json import KeyTextTransform, KeyTransform
@@ -26,6 +30,7 @@ from members.models import Group, Member, MemberFieldDefinition, Parent
 from qualifications.models import Qualification
 
 EXPIRING_DAYS = 30  # same window as Qualification.expires_soon and the qualification list
+MAX_EXPIRING_DAYS = 730
 QUALIFICATION_STATES = ("valid", "missing", "expiring", "expired")
 VIEW_QUALIFICATION = "qualifications.view_qualification"
 VIEW_PARENT = "members.view_parent"
@@ -117,22 +122,36 @@ def _holds(type_ids, condition):
     return Exists(Qualification.objects.filter(condition, member=OuterRef("pk"), type_id__in=type_ids))
 
 
-def filter_qualification(queryset, type_id, state, today=None):
-    """Members by the state of one qualification; higher types count for the ones they include."""
+def qualification_condition(type_ids, state, days=EXPIRING_DAYS, today=None):
+    """Condition on members: one qualification is in ``state``. ``type_ids`` all satisfy it."""
+    today = today or timezone.localdate()
+    still_valid = Q(date_expires__isnull=True) | Q(date_expires__gte=today)
+    if state == "valid":
+        return Q(_holds(type_ids, still_valid))
+    if state == "missing":
+        return ~Q(_holds(type_ids, still_valid))
+    if state == "expiring":
+        lasting = Q(date_expires__isnull=True) | Q(date_expires__gt=today + timedelta(days=days))
+        return Q(_holds(type_ids, still_valid)) & ~Q(_holds(type_ids, lasting))
+    return Q(_holds(type_ids, Q(date_expires__lt=today))) & ~Q(_holds(type_ids, still_valid))
+
+
+def filter_qualifications(queryset, type_ids, state, *, match_all=False, days=EXPIRING_DAYS):
+    """Members by the state of several qualifications; higher types count for the ones they include.
+
+    Without ``type_ids`` every type on record counts: "anything that expires", "nothing valid".
+    """
     from qualifications.hierarchy import satisfying_types
 
-    today = today or timezone.localdate()
-    type_ids = satisfying_types().get(type_id, {type_id})
-    still_valid = Q(date_expires__isnull=True) | Q(date_expires__gte=today)
-    lasting = Q(date_expires__isnull=True) | Q(date_expires__gt=today + timedelta(days=EXPIRING_DAYS))
-    if state == "valid":
-        return queryset.filter(_holds(type_ids, still_valid))
-    queryset = queryset.filter(~_holds(type_ids, still_valid if state != "expiring" else lasting))
-    if state == "missing":
-        return queryset
-    if state == "expiring":
-        return queryset.filter(_holds(type_ids, still_valid))
-    return queryset.filter(_holds(type_ids, Q(date_expires__lt=today)))
+    satisfied_by = satisfying_types()
+    if not type_ids:
+        type_ids = Qualification.objects.order_by().values_list("type_id", flat=True).distinct()
+        # "Missing" without a choice means: not one valid qualification.
+        match_all = state == "missing"
+    conditions = [qualification_condition(satisfied_by.get(pk, {pk}), state, days) for pk in type_ids]
+    if not conditions:
+        return queryset if state == "missing" else queryset.none()
+    return queryset.filter(reduce(and_ if match_all else or_, conditions))
 
 
 class MemberTableQuery:
@@ -159,15 +178,15 @@ class MemberTableQuery:
             value = params.get(name)
             if value in (None, ""):
                 continue
-            queryset = self._apply(queryset, name, value)
-        return queryset
+            queryset = self._apply(queryset, name, value, params)
+        return self._qualifications(queryset, params)
 
-    def _apply(self, queryset, name, value):
+    def _apply(self, queryset, name, value, params):
         prefix, _, rest = name.partition(".")
         if prefix == "extra" and rest:
             return self._extra(queryset, name, rest, value)
         if prefix == "qualification" and rest:
-            return self._qualification(queryset, name, rest, value)
+            return self._qualification(queryset, name, rest, value, params)
         queryset_for = self._with_right
         if name == "canSwimm":
             allowed = queryset_for(queryset, PERMISSION_BY_FIELD["canSwimm"])
@@ -224,11 +243,48 @@ class MemberTableQuery:
             condition = ~Q(**{field: ""})
         return queryset.filter(condition if present else ~condition)
 
-    def _qualification(self, queryset, name, raw_id, state):
-        if state not in QUALIFICATION_STATES:
+    @staticmethod
+    def _state(name, value):
+        if value not in QUALIFICATION_STATES:
             raise _invalid(name)
-        type_id = _ids(name, raw_id)[0]
-        return filter_qualification(self._with_right(queryset, VIEW_QUALIFICATION), type_id, state)
+        return value
+
+    @staticmethod
+    def _days(name, params):
+        value = params.get(name)
+        if value in (None, ""):
+            return EXPIRING_DAYS
+        days = _whole_number(name, value)
+        if not 1 <= days <= MAX_EXPIRING_DAYS:
+            raise _invalid(name, f"Erlaubt sind 1 bis {MAX_EXPIRING_DAYS} Tage.")
+        return days
+
+    def _qualification(self, queryset, name, rest, state, params):
+        raw_id, _, operation = rest.partition(".")
+        type_ids = _ids(name, raw_id)
+        if operation == "days":
+            return queryset  # read together with its state
+        if operation:
+            raise _invalid(name)
+        days = self._days(f"{name}.days", params)
+        allowed = self._with_right(queryset, VIEW_QUALIFICATION)
+        return filter_qualifications(allowed, type_ids, self._state(name, state), days=days)
+
+    def _qualifications(self, queryset, params):
+        """The combined filter; its parameters only make sense together."""
+        types, state = params.get("qualifications"), params.get("qualifications.state")
+        if not types and not state:
+            return queryset
+        match = params.get("qualifications.match") or "any"
+        if match not in ("any", "all"):
+            raise _invalid("qualifications.match")
+        return filter_qualifications(
+            self._with_right(queryset, VIEW_QUALIFICATION),
+            _ids("qualifications", types) if types else [],
+            self._state("qualifications.state", state or "valid"),
+            match_all=match == "all",
+            days=self._days("qualifications.days", params),
+        )
 
     def _definition(self, name, key):
         definition = self.definitions.get(key)

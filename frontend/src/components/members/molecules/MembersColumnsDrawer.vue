@@ -3,6 +3,8 @@
     :visible="visible"
     :position="isMobile ? 'bottom' : 'right'"
     header="Spalten"
+    role="dialog"
+    aria-label="Spalten"
     class="columns-drawer"
     @update:visible="emit('update:visible', $event)"
   >
@@ -10,7 +12,7 @@
       <section aria-labelledby="columns-shown">
         <h2 id="columns-shown">Eingeblendet</h2>
         <p class="columns-drawer__hint">
-          {{ isMobile ? 'Diese Angaben stehen auf der Karte. ' : '' }}Zum Sortieren am Griff ziehen. Filter richten sich nach den eingeblendeten Spalten.
+          {{ isMobile ? 'Weicht deine Auswahl vom Standard ab, stehen diese Angaben zusätzlich auf der Karte. ' : '' }}Zum Sortieren am Griff ziehen. Filter richten sich nach den eingeblendeten Spalten.
         </p>
         <ul class="columns-drawer__list">
           <li class="columns-drawer__row columns-drawer__row--fixed">
@@ -34,6 +36,12 @@
         </ul>
         <p class="sr-only" role="status">{{ announcement }}</p>
       </section>
+
+      <button v-if="canEditCards" type="button" class="columns-drawer__cards" @click="emit('edit-cards')">
+        <i class="pi pi-mobile" aria-hidden="true"></i>
+        <span><strong>Handykarten einstellen</strong><small>Welche Angaben alle am Handy unter dem Namen sehen</small></span>
+        <i class="pi pi-chevron-right" aria-hidden="true"></i>
+      </button>
 
       <section aria-labelledby="columns-more">
         <h2 id="columns-more">Weitere Spalten</h2>
@@ -72,8 +80,8 @@ import type { MemberColumn } from '@/types/memberTable'
 import { moveKey } from '@/utils/memberColumns'
 
 /** Choose and order the table's columns; every change applies at once. */
-const props = defineProps<{ visible: boolean; columns: MemberColumn[]; shown: MemberColumn[] }>()
-const emit = defineEmits<{ 'update:visible': [value: boolean]; change: [keys: string[]]; reset: [] }>()
+const props = defineProps<{ visible: boolean; columns: MemberColumn[]; shown: MemberColumn[]; canEditCards?: boolean }>()
+const emit = defineEmits<{ 'update:visible': [value: boolean]; change: [keys: string[]]; reset: []; 'edit-cards': [] }>()
 
 const { isMobile } = useMobile()
 const search = ref('')
@@ -226,6 +234,40 @@ h3 {
 .columns-drawer__add i {
   color: var(--jf-color-primary);
   font-size: 0.75rem;
+}
+
+.columns-drawer__cards {
+  display: flex;
+  align-items: center;
+  gap: var(--jf-space-1-5);
+  min-height: 3.5rem;
+  padding: var(--jf-space-1) var(--jf-space-1-5);
+  border: 1px solid var(--jf-color-border);
+  border-radius: var(--jf-radius-md);
+  background: var(--jf-color-card);
+  color: var(--jf-color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.columns-drawer__cards:hover {
+  background: var(--surface-hover);
+}
+
+.columns-drawer__cards:focus-visible {
+  outline: var(--jf-focus-ring);
+  outline-offset: 1px;
+}
+
+.columns-drawer__cards span {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.columns-drawer__cards small {
+  color: var(--jf-color-text-muted);
 }
 
 .columns-drawer__footer {

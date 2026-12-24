@@ -89,6 +89,10 @@ Nicht betroffen sind Eltern und Mitglieder im Portal (Portal-Freigabe „Geburts
 
 **Update:** Die Migration `members.0048` gibt das Recht den Standardrollen Jugendwart, Abteilungsjugendwart und Jugendleiter und erhält deren Delegationsfreigabe. Eigene Rollen, Kopien und Einzelrechte bekommen es nicht.
 
+## Tabellenansichten und Handykarten (#70)
+
+`members.manage_member_table` erlaubt, Ansichten der Mitgliedertabelle für die Abteilung freizugeben und die Angaben auf den Handykarten festzulegen. Es gehört ab Version 15 zu Jugendwart und Abteilungsjugendwart, nicht zu Jugendleitern. Es gibt keine Daten frei: Spalten, Filter und Karten zeigen jedem nur, was die eigenen Rechte erlauben. Die Migration `members.0050` ergänzt das Recht in den beiden Standardrollen; eigene Rollen und Kopien bekommen es nicht.
+
 ## Einträge und Elternrückmeldungen (#58)
 
 `members.manage_parent_notes` („Kann Elternrückmeldungen lesen und schreiben“) ist sensibel und setzt `members.view_event` voraus. Es entscheidet, ob Einträge mit `parent_visible` überhaupt sichtbar sind, ob Einträge für Eltern freigegeben und Eintragstypen so voreingestellt werden dürfen und ob der Klartext abrufbar ist (zusätzlich Step-up, `ExportAudit`). Blöcke `entry_editor` (Einträge und Typen ohne Löschen) und `parent_note_writer` gehören ab Version 12 zu `youth_director` und `department_youth_director`. `members.delete_event` bleibt wie alle `delete_`-Rechte außerhalb der Standardrollen. Details: [parent-feedback.md](parent-feedback.md).

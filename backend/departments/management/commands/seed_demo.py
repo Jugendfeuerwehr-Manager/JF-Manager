@@ -394,23 +394,24 @@ class Command(BaseCommand):
         submit(child, {"mobile": "0170 5550123", "city": child.city}, parent_user)
 
     def seed_table_view(self, first_aid):
-        """A saved view of the member table (issue #70): who needs a first-aid course?"""
+        """Member table (issue #70): a shared view "who needs a first-aid course?" and card fields."""
+        from members.models import MemberCardFields
         from users.models import SavedListView
 
         column = f"qualification.{first_aid.pk}"
-        for username in ("jugendwart", "leitung.mitte"):
-            SavedListView.objects.create(
-                user=self.accounts[username],
-                view="members",
-                department=self.departments["mitte"],
-                name="Erste Hilfe fehlt",
-                data={
-                    "columns": ["age", "group", column],
-                    "filters": {"age.min": "13", column: "missing"},
-                    "sortField": "age",
-                    "sortOrder": -1,
-                },
-            )
+        SavedListView.objects.create(
+            user=None,
+            view="members",
+            department=self.departments["mitte"],
+            name="Erste Hilfe fehlt",
+            data={
+                "columns": ["age", "group", column],
+                "filters": {"age.min": "13", column: "missing"},
+                "sortField": "age",
+                "sortOrder": -1,
+            },
+        )
+        MemberCardFields.objects.create(department=self.departments["nord"], fields=["age", column])
 
     def seed_qualifications(self):
         from qualifications.models import Qualification, QualificationType, SpecialTask, SpecialTaskType

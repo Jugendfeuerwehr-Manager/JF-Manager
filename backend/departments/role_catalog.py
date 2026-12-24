@@ -48,6 +48,8 @@ PERMISSION_BLOCKS = {
     "parent_note_writer": ("members.manage_parent_notes",),
     # DSGVO erasure of former members; not delegable (role-permission-manifest).
     "member_anonymizer": ("members.anonymize_member",),
+    # Shared table views and the fields on phone cards (issue #70).
+    "member_table_editor": ("members.manage_member_table",),
     "member_field_editor": (
         "members.view_memberfielddefinition",
         "members.add_memberfielddefinition",
@@ -248,6 +250,7 @@ ROLE_SPECS = (
             "parent_note_writer",
             "member_anonymizer",
             "member_field_editor",
+            "member_table_editor",
             "admission_editor",
             "admission_committee",
             "annual_reporter",
@@ -268,7 +271,7 @@ ROLE_SPECS = (
             "leadership_delegation",
             "organization_scope",
         ),
-        version=14,
+        version=15,
     ),
     RoleSpec(
         "department_youth_director",
@@ -282,6 +285,7 @@ ROLE_SPECS = (
             "parent_note_writer",
             "member_anonymizer",
             "member_field_editor",
+            "member_table_editor",
             "admission_editor",
             "admission_committee",
             "annual_reporter",
@@ -300,7 +304,7 @@ ROLE_SPECS = (
             "task_editor",
             "delegation",
         ),
-        version=14,
+        version=15,
     ),
     RoleSpec(
         "youth_leader",

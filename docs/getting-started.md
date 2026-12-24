@@ -123,6 +123,17 @@ hinterlegt; den aktuellen Code zeigt der Task **„dev: Anmeldecode (Demo)“** 
 `seed_demo` verweigert sich bei nicht leerer Datenbank und ohne `DEBUG`. Für ein eigenes
 Vorführsystem ohne echte Daten: `python manage.py seed_demo --allow-non-debug`.
 
+### Browsertests (E2E)
+
+`frontend/e2e/` prüft die Mitgliedertabelle im Browser, am Desktop und am Telefon. Der Lauf startet eine
+eigene Demo (`backend/demo.py`) mit neuer Datenbank; lokale Daten bleiben unberührt.
+
+```bash
+cd frontend
+npx playwright install chromium            # einmalig
+E2E_PYTHON="$(cd ../backend && pipenv --py)" npm run test:e2e
+```
+
 ### Nicht lesbares SMTP-Passwort in der Entwicklung
 
 Die VS-Code-Konfigurationen verwenden denselben Schlüssel aus `backend/.env` und aktivieren

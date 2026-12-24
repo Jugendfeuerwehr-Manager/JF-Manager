@@ -15,7 +15,7 @@
         <button type="button" class="member-row__main" :aria-label="`${member.full_name} öffnen`" @click="emit('view', member)">
           <MemberIdentity :member="member">
             <span>{{ metaFor(member) }}</span>
-            <MemberStatusBadge v-if="shows('status')" :status="member.status" />
+            <MemberStatusBadge v-if="member.status" :status="member.status" />
           </MemberIdentity>
         </button>
         <a
@@ -51,6 +51,7 @@ import ResponsiveList from '@/components/common/ResponsiveList.vue'
 import MemberIdentity from '@/components/members/atoms/MemberIdentity.vue'
 import MemberStatusBadge from '@/components/members/atoms/MemberStatusBadge.vue'
 import MemberCell from '@/components/members/molecules/MemberCell.vue'
+import { CARD_INLINE_KEYS, GENDER_OPTIONS } from '@/utils/memberColumns'
 import type { Department } from '@/types/departments'
 import type { Member } from '@/types/members'
 import type { MemberColumn } from '@/types/memberTable'
@@ -61,16 +62,15 @@ interface Props {
   rows: number
   totalRecords: number
   first?: number
+  /** Fields below the name; name, picture, status and call button are fixed. */
   columns: MemberColumn[]
   departments?: Department[]
 }
 
 const props = withDefaults(defineProps<Props>(), { first: 0, departments: () => [] })
 
-// Age, groups and status sit in the line under the name; other chosen columns follow below.
-const INLINE = ['age', 'group', 'status']
-const shows = (key: string) => props.columns.some((column) => column.key === key)
-const detailColumns = computed(() => props.columns.filter((column) => !INLINE.includes(column.key)))
+const inlineColumns = computed(() => props.columns.filter((column) => CARD_INLINE_KEYS.includes(column.key)))
+const detailColumns = computed(() => props.columns.filter((column) => !CARD_INLINE_KEYS.includes(column.key)))
 
 const emit = defineEmits<{
   page: [event: { first: number; rows: number }]
@@ -79,8 +79,15 @@ const emit = defineEmits<{
   delete: [member: Member]
 }>()
 
+function inlineText(member: Member, key: string) {
+  if (key === 'age') return member.age ? `${member.age} J.` : ''
+  if (key === 'group') return groupNames(member.groups)
+  if (key === 'gender') return GENDER_OPTIONS.find((option) => option.value === member.gender)?.label
+  return member.city
+}
+
 function metaFor(member: Member) {
-  return [shows('age') && member.age ? `${member.age} J.` : '', shows('group') ? groupNames(member.groups) : ''].filter(Boolean).join(' · ')
+  return inlineColumns.value.map((column) => inlineText(member, column.key)).filter(Boolean).join(' · ')
 }
 
 /** First parent with a phone number; members without one get no call button. */

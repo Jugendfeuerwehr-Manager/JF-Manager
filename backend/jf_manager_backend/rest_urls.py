@@ -27,6 +27,7 @@ from members.api.viewsets import (
     EventViewSet,
     GroupPolicyViewSet,
     GroupViewSet,
+    MemberCardFieldsViewSet,
     MemberFieldDefinitionViewSet,
     MemberListViewSet,
     MemberViewSet,
@@ -88,6 +89,7 @@ api.register(r"statuses", StatusViewSet)
 api.register(r"member-fields", MemberFieldDefinitionViewSet, basename="member-fields")
 api.register(r"groups", GroupViewSet)
 api.register(r"group-policies", GroupPolicyViewSet, basename="group-policies")
+api.register(r"member-card-fields", MemberCardFieldsViewSet, basename="member-card-fields")
 api.register(r"member-lists", MemberListViewSet)
 api.register(r"events", EventViewSet)
 api.register(r"event-types", EventTypeViewSet)

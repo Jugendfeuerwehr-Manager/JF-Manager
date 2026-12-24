@@ -25,7 +25,7 @@ const available: MemberColumn[] = [
   { ...base, key: 'qualification.9', label: 'Funk', include: 'qualifications', filter: { kind: 'qualification' } },
 ]
 const view = (key: string, data: Partial<MemberTableView['data']>): MemberTableView => ({
-  key, name: key, builtIn: true, icon: '', data: { columns: [], filters: {}, sortField: 'lastname', sortOrder: 1, ...data },
+  key, name: key, builtIn: true, shared: false, icon: '', data: { columns: [], filters: {}, sortField: 'lastname', sortOrder: 1, ...data },
 })
 const views = [
   view('standard', { columns: ['age', 'group', 'status'] }),
@@ -81,6 +81,30 @@ describe('useMembersTableState', () => {
     await state.restore()
     expect(prefs.load).toHaveBeenLastCalledWith('members', 8)
     expect(state.filters.value).toEqual({})
+  })
+
+  it('offers the combined qualification filter next to a single qualification', async () => {
+    const all: MemberColumn = { ...base, key: 'qualifications', label: 'Alle', include: 'qualifications', filter: { kind: 'qualifications', options: ids('9') } }
+    const state = useMembersTableState(() => [...available, all], () => views)
+    await state.restore()
+    expect(state.filterColumns.value.map((column) => column.key)).not.toContain('qualifications')
+    state.addColumns(['qualification.9', 'age'])
+    expect(state.columnKeys.value).toEqual(['age', 'group', 'status', 'qualification.9'])
+    expect(state.filterColumns.value.map((column) => column.key)).toContain('qualifications')
+  })
+
+  it('tells when a view has filters this account cannot use', async () => {
+    const state = create()
+    await state.restore()
+    expect(state.applyView('standard')).toBe(true)
+    expect(state.applyView('5')).toBe(false)
+  })
+
+  it('requests the optional fields the phone cards need', async () => {
+    const state = useMembersTableState(() => available, () => views, () => [available[4]!])
+    await state.restore()
+    await state.loadData()
+    expect(fetchMembers).toHaveBeenLastCalledWith(expect.objectContaining({ include: 'qualifications' }))
   })
 
   it('never saves search texts', async () => {

@@ -29,6 +29,8 @@ export type MemberColumnFilter =
   | { kind: 'boolean' }
   | { kind: 'presence' }
   | { kind: 'qualification' }
+  /** Several qualifications in one state. */
+  | { kind: 'qualifications'; options: FilterOption[] }
 
 export type MemberColumnGroup = 'Person' | 'Mitgliedschaft' | 'Kontakt' | 'Qualifikationen' | 'Zusatzangaben'
 
@@ -36,6 +38,8 @@ export interface MemberColumn {
   /** Also the name of its filter parameter: `age`, `qualification.12`, `extra.shirt`. */
   key: string
   label: string
+  /** Name of the filter where it differs from the column. */
+  filterLabel?: string
   group: MemberColumnGroup
   icon: string
   sortField?: string
@@ -62,7 +66,15 @@ export interface SavedMemberView {
   view: 'members'
   department: number | null
   name: string
+  /** Belongs to the department instead of one account. */
+  shared: boolean
   data: MemberViewData
+}
+
+export interface SavedMemberViewChanges {
+  name?: string
+  data?: MemberViewData
+  shared?: boolean
 }
 
 /** A view as offered in the menu; built-in ones have a word as key, saved ones their id. */
@@ -70,6 +82,22 @@ export interface MemberTableView {
   key: string
   name: string
   builtIn: boolean
+  shared: boolean
   icon: string
   data: Required<MemberViewData>
 }
+
+/** Fields on the phone cards of one level; a department without `value` follows the organisation. */
+export interface MemberCardFieldsRow {
+  value: string[] | null
+  effective: string[]
+  editable: boolean
+  version: number
+}
+
+export interface MemberCardFieldsOverview {
+  organization: MemberCardFieldsRow
+  departments: (MemberCardFieldsRow & { id: number; name: string })[]
+}
+
+export type MemberCardFieldsTarget = 'org' | number

@@ -40,7 +40,7 @@ export function useMemberColumns() {
   const views = computed<MemberTableView[]>(() => {
     const has = (key: string) => availableColumns.value.some((column) => column.key === key)
     const preset = (key: string, name: string, icon: string, columns: string[], filters: MemberTableFilters = {}) => ({
-      key, name, icon, builtIn: true, data: { columns: columns.filter(has), filters, sortField: 'lastname', sortOrder: 1 as const },
+      key, name, icon, builtIn: true, shared: false, data: { columns: columns.filter(has), filters, sortField: 'lastname', sortOrder: 1 as const },
     })
     return [
       preset('standard', 'Standard', 'pi pi-table', ['age', 'group', 'status', 'departments']),
@@ -49,12 +49,21 @@ export function useMemberColumns() {
       ...savedViews.views.map((view) => ({
         key: String(view.id),
         name: view.name,
-        icon: 'pi pi-bookmark',
+        icon: view.shared ? 'pi pi-users' : 'pi pi-bookmark',
         builtIn: false,
+        shared: view.shared,
         data: { columns: [], filters: {}, sortField: 'lastname', sortOrder: 1 as const, ...view.data },
       })),
     ]
   })
+
+  /** Sharing for "Alle Abteilungen" is up to the organisation, everything else to the department. */
+  const canShareViews = computed(() => {
+    const department = departments.activeDepartmentId
+    if (department !== null) return can('members.manage_member_table')
+    return auth.hasPerm('members.manage_member_table') && auth.hasPerm('departments.can_access_all_departments')
+  })
+  const viewScope = computed(() => (departments.activeDepartment ? `„${departments.activeDepartment.name}“` : '„Alle Abteilungen“'))
 
   async function loadColumns() {
     await Promise.all([
@@ -90,5 +99,5 @@ export function useMemberColumns() {
     ].filter((group) => group.columns.length)
   })
 
-  return { availableColumns, views, loadColumns, exportColumnGroups, exportKeys }
+  return { availableColumns, views, canShareViews, viewScope, loadColumns, exportColumnGroups, exportKeys }
 }

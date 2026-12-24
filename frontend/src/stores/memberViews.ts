@@ -1,10 +1,10 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { memberViewsApi } from '@/api/memberViews'
-import type { MemberViewData, SavedMemberView } from '@/types/memberTable'
+import type { MemberViewData, SavedMemberView, SavedMemberViewChanges } from '@/types/memberTable'
 import { getApiErrorMessage } from '@/utils/apiError'
 
-/** Own named views of the member table for the active department. */
+/** Own and shared named views of the member table for the active department. */
 export const useMemberViewsStore = defineStore('memberViews', () => {
   const views = ref<SavedMemberView[]>([])
   const saving = ref(false)
@@ -36,15 +36,15 @@ export const useMemberViewsStore = defineStore('memberViews', () => {
     return [...list].sort((a, b) => a.name.localeCompare(b.name, 'de'))
   }
 
-  async function create(department: number | null, name: string, data: MemberViewData) {
+  async function create(department: number | null, name: string, data: MemberViewData, shared: boolean) {
     return run(async () => {
-      const saved = (await memberViewsApi.create(department, name, data)).data
+      const saved = (await memberViewsApi.create(department, name, data, shared)).data
       views.value = sorted([...views.value, saved])
       return saved
     }, 'Ansicht konnte nicht gespeichert werden')
   }
 
-  async function update(id: number, changes: { name?: string; data?: MemberViewData }) {
+  async function update(id: number, changes: SavedMemberViewChanges) {
     return run(async () => {
       const saved = (await memberViewsApi.update(id, changes)).data
       views.value = sorted(views.value.map((view) => (view.id === id ? saved : view)))

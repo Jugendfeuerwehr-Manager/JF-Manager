@@ -72,6 +72,6 @@
     "accounts": [
       "jugendwart (synthetic demo account)"
     ],
-    "scope": "Member table with chosen columns, filters and column drawer."
+    "scope": "Member table with chosen columns, filters and column drawer; phone list with filters."
   }
 }

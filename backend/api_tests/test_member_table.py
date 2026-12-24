@@ -124,6 +124,22 @@ class MemberTableTests(APITestCase):
         # Cem's city stays hidden, so he sorts like a member without one.
         self.assertEqual(self.names(ordering="city"), ["Anna", "Ben", "Cem", "Dana"])
 
+    def test_search_matches_protected_fields_only_where_they_are_visible(self):
+        Member.objects.filter(pk=self.anna.pk).update(email="mueller@example.org", identityCardNumber="JF-77")
+        Member.objects.filter(pk=self.cem.pk).update(email="mueller2@example.org", identityCardNumber="JF-78")
+        self.staff(a=["members.view_member_contact"], b=[])
+        self.assertEqual(self.names(search="mueller"), ["Anna"])
+        self.assertEqual(self.names(search="JF-7"), [])
+        # Every term has to match, in whichever field.
+        self.assertEqual(self.names(search="anna mueller"), ["Anna"])
+        self.assertEqual(self.names(search="cem mueller"), [])
+        self.staff(a=[], b=["members.view_member_sensitive"])
+        self.assertEqual(self.names(search="mueller"), [])
+        self.assertEqual(self.names(search="JF-7"), ["Cem"])
+        self.assertEqual(self.names(search="ann"), ["Anna"])
+        self.client.force_authenticate(self.admin)
+        self.assertEqual(self.names(search="mueller"), ["Anna", "Cem"])
+
     def test_swimming_filter_needs_the_sensitive_right(self):
         Member.objects.update(canSwimm=True)
         self.staff(a=[])
@@ -182,6 +198,45 @@ class MemberTableTests(APITestCase):
         self.assertEqual(self.by_qualification(self.aid, "expiring"), ["Ben"])
         self.assertEqual(self.by_qualification(self.aid, "expired"), ["Cem"])
         self.assertEqual(self.by_qualification(self.aid, "missing"), ["Cem", "Dana"])
+
+    def combined(self, *kinds, **params):
+        ids = ",".join(str(kind.pk) for kind in kinds)
+        return self.names(qualifications=ids, **{f"qualifications__{key}": value for key, value in params.items()})
+
+    def test_several_qualifications_combine_with_a_state(self):
+        self.qualify()
+        self.assertEqual(self.combined(self.basic, self.aid), ["Anna", "Ben", "Cem"])
+        self.assertEqual(self.combined(self.basic, self.aid, match="all"), ["Anna"])
+        self.assertEqual(self.combined(self.basic, self.aid, state="missing"), ["Ben", "Cem", "Dana"])
+        self.assertEqual(self.combined(self.basic, self.aid, state="missing", match="all"), ["Dana"])
+        self.assertEqual(self.combined(self.basic, self.aid, state="expired"), ["Cem"])
+
+    def test_state_without_a_choice_covers_every_qualification(self):
+        self.qualify()
+        self.assertEqual(self.combined(state="valid"), ["Anna", "Ben", "Cem"])
+        self.assertEqual(self.combined(state="missing"), ["Dana"])
+        self.assertEqual(self.combined(state="expiring"), ["Ben"])
+        Qualification.objects.all().delete()
+        self.assertEqual(self.combined(state="missing"), ["Anna", "Ben", "Cem", "Dana"])
+        self.assertEqual(self.combined(state="valid"), [])
+
+    def test_days_widen_the_expiry_window(self):
+        self.qualify()
+        single = f"qualification__{self.aid.pk}"
+        self.assertEqual(self.combined(self.aid, state="expiring", days="9"), [])
+        self.assertEqual(self.combined(self.aid, state="expiring", days="200"), ["Anna", "Ben"])
+        self.assertEqual(self.names(**{single: "expiring", f"{single}__days": "200"}), ["Anna", "Ben"])
+        for value in ("0", "731", "bald"):
+            self.assertEqual(self.status_code(qualifications__state="expiring", qualifications__days=value), 400)
+        self.assertEqual(self.status_code(qualifications__state="vielleicht"), 400)
+        self.assertEqual(self.status_code(qualifications="1", qualifications__match="none"), 400)
+        self.assertEqual(self.status_code(qualifications="1;2"), 400)
+
+    def test_combined_filter_skips_members_with_hidden_qualifications(self):
+        self.qualify()
+        self.staff(a=["qualifications.view_qualification"], b=[])
+        self.assertEqual(self.combined(self.lead, self.aid, state="missing"), ["Anna", "Ben"])
+        self.assertEqual(self.combined(self.lead), [])
 
     def test_higher_qualification_counts_for_the_included_one(self):
         self.qualify()
