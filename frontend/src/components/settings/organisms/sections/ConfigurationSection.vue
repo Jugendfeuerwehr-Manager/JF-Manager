@@ -221,6 +221,8 @@ const SECURITY_HINTS: Record<string, string> = {
     'Wer mit zweitem Faktor angemeldet ist, bestätigt ihn nach dieser Zeit erneut und arbeitet dann ohne neue Anmeldung weiter. Möglich sind 1 bis 30 Tage. Verwaltungskonten brauchen den zweiten Faktor zusätzlich bei jeder Anmeldung.',
   step_up_max_age_seconds:
     'So lange fragt JF-Manager nach einer Bestätigung nicht erneut, etwa bei Exporten oder Änderungen an Rechten. Möglich sind 1 bis 15 Minuten. Abschalten lässt sich die Bestätigung nicht.',
+  sso_session_max_age_seconds:
+    'Wer sich über den Anmeldedienst anmeldet, muss spätestens nach dieser Zeit wieder dorthin. So verliert ein dort gesperrtes Konto auch dann den Zugang, wenn der Anmeldedienst die Sperre nicht meldet. Möglich sind 1 Stunde bis 30 Tage. Ist die Höchstdauer oben kürzer, gilt diese.',
 }
 
 const loading = ref(false),

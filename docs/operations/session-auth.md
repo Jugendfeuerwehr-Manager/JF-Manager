@@ -31,10 +31,13 @@ Normale Konten bleiben lange angemeldet. Konten mit verpflichtender Zwei-Faktor-
 | `PRIVILEGED_SESSION_MAX_AGE_SECONDS` | 28800 (8 h ab Anmeldung) | 3600–604800 |
 | `MFA_REVERIFY_SECONDS` | 2592000 (nach 30 Tagen zweiten Faktor wiederholen) | 86400–2592000 |
 | `STEP_UP_MAX_AGE_SECONDS` | 300 (eine Bestätigung gilt 5 min) | 60–900 |
+| `SSO_SESSION_MAX_AGE_SECONDS` | 2592000 (SSO-Konten nach 30 Tagen neu beim Anmeldedienst) | 3600–2592000 |
 
-Alle sechs Werte stehen unter **Einstellungen → Sicherheit → Sitzungen**. Eine gesetzte Umgebungsvariable hat Vorrang und sperrt das Feld dort. Jede Änderung in der Oberfläche schreibt alten und neuen Wert mit der ID des Kontos in den Logger `security.settings`.
+Alle sieben Werte stehen unter **Einstellungen → Sicherheit → Sitzungen**. Eine gesetzte Umgebungsvariable hat Vorrang und sperrt das Feld dort. Jede Änderung in der Oberfläche schreibt alten und neuen Wert mit der ID des Kontos in den Logger `security.settings`.
 
 Werte außerhalb des Bereichs werden auf die Grenze gesetzt. Erhält ein Konto während einer Sitzung Administrationsrechte, gilt spätestens nach fünf Minuten das kurze Profil. Liegt die Anmeldung dann schon länger als 8 Stunden zurück, endet die Sitzung. Die Oberfläche warnt zwei Minuten vor dem Ablauf. Statusabfragen verlängern die Sitzung nicht.
+
+Für SSO-Konten gilt die kürzere Grenze aus ihrem Profil und `SSO_SESSION_MAX_AGE_SECONDS`, auch für Sitzungen aus der Zeit vor dem Update.
 
 ### Zweiten Faktor wiederholen
 
@@ -152,6 +155,21 @@ Jedes Zurücksetzen wird im Logger `security.mfa` mit Konto-ID, ausführender Ko
 SSO-Konten ohne eigenen zweiten Faktor bestätigen sensible Aktionen beim Anmeldedienst. JF-Manager verlangt dabei mit `max_age=10` eine neue Anmeldung und prüft `auth_time` im ID-Token. Eine stille Wiederanmeldung aus einer bestehenden SSO-Sitzung zählt nicht mehr als Bestätigung. Das läuft in einem Popup; danach führt JF-Manager die Aktion von selbst aus. Blockiert der Browser das Popup oder läuft JF-Manager als installierte App auf iOS, folgt ein Seitenwechsel: Nicht gespeicherte Eingaben gehen verloren, und die Person wiederholt die Aktion. Beim Anmeldedienst ist dafür keine weitere Redirect-URI nötig.
 
 Meldet der Anmeldedienst gar kein `auth_time`, kann JF-Manager das nicht prüfen. Dann zählt die SSO-Anmeldung wie bisher als Bestätigung, solange JF-Manager den zweiten Faktor selbst prüft.
+
+### Abmeldung beim Anmeldedienst (Back-Channel-Logout)
+
+Endet eine Sitzung beim Anmeldedienst, kann er das an `https://<host>/api/v1/auth/oidc/backchannel-logout/` melden. JF-Manager beendet dann genau die zugehörige Sitzung, oder alle Sitzungen des Kontos, wenn die Meldung nur das Konto nennt. Lokale Konten sind nie betroffen. Einrichtung: [Handbuch](../handbook/administrators/sso.md).
+
+- Der Server des Anmeldedienstes ruft die Adresse auf, nicht der Browser. Ein vorgelagerter Proxy muss sie ohne zusätzliche Anmeldung durchlassen.
+- Angenommen werden nur vom Anmeldedienst signierte, höchstens fünf Minuten alte Meldungen, jede einmal. Die Uhren beider Server müssen stimmen.
+- Der Logger `security.oidc` schreibt je Meldung die Zahl der beendeten Sitzungen (`oidc_backchannel_logout`) oder den Ablehnungsgrund (`oidc_backchannel_logout_rejected`), ohne Kontodaten. `sessions=0` ist normal: Anmeldedienste melden auch Sitzungen, die in JF-Manager schon beendet sind.
+- Abgelehnte Meldungen sind auf 60 pro Minute und Adresse begrenzt, gültige nicht.
+- **Keycloak meldet das Deaktivieren eines Kontos nicht**, nur das Abmelden seiner Sitzungen. authentik meldet beides. Ohne Meldung endet die Sitzung spätestens nach `SSO_SESSION_MAX_AGE_SECONDS`.
+- **authentik meldet auch abgelaufene Sitzungen**, ab Werk nach 24 Stunden. Die Sitzung in JF-Manager dauert dann nicht länger als die in authentik. Einstellbar über die Sessionsdauer der Login-Stage.
+- Bei einer Bestätigung (Step-up) ersetzt authentik seine Sitzung und meldet die alte als beendet. JF-Manager wartet dann höchstens fünf Minuten auf die Bestätigung; bleibt sie aus, endet die Sitzung.
+- Sitzungen aus der Zeit vor dem Update, deren zweiten Faktor JF-Manager selbst geprüft hat, findet eine Meldung zu einer einzelnen Sitzung nicht.
+
+Umgekehrt beendet das Abmelden in JF-Manager nicht die Sitzung beim Anmeldedienst.
 
 <a id="mfa-delegation"></a>
 

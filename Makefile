@@ -26,8 +26,9 @@ sso-down: ## SSO-Entwicklungsumgebung stoppen
 sso-probe: ## Verhalten beider Identity Provider messen (schreibt dev/sso/claims-matrix.md)
 	node dev/sso/scripts/claims-probe.cjs
 
-sso-test: ## Anmeldung an JF-Manager über beide Identity Provider prüfen
+sso-test: ## An- und Abmeldung in JF-Manager über beide Identity Provider prüfen
 	NODE_EXTRA_CA_CERTS=dev/sso/.ca/root.crt node dev/sso/scripts/jf-login.cjs
+	NODE_EXTRA_CA_CERTS=dev/sso/.ca/root.crt node dev/sso/scripts/jf-logout.cjs
 
 sso-handbook: ## SSO nach Handbuch einrichten und dessen Bilder aufnehmen
 	NODE_EXTRA_CA_CERTS=dev/sso/.ca/root.crt node dev/sso/scripts/handbook-shots.cjs

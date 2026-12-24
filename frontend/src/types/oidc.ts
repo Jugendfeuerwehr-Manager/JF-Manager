@@ -40,6 +40,7 @@ export interface OIDCSettings {
   client_secret?: string  // write-only
   has_client_secret: boolean
   callback_url?: string  // read-only, computed by backend from request
+  backchannel_logout_url?: string  // read-only, computed by backend from request
   scope: string
   groups_claim: string
   staff_group: string

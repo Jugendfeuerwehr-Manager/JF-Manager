@@ -477,6 +477,7 @@ class SettingsViewSet(viewsets.ViewSet):
         settings["has_client_secret"] = bool(config.client_secret)
         if request is not None:
             settings["callback_url"] = request.build_absolute_uri("/api/v1/auth/oidc/callback/")
+            settings["backchannel_logout_url"] = request.build_absolute_uri("/api/v1/auth/oidc/backchannel-logout/")
         return settings
 
     def _save_oidc_settings(self, data):

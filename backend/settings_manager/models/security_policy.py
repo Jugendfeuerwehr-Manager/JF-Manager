@@ -9,6 +9,7 @@ class SecurityPolicy(models.Model):
     privileged_session_max_age_seconds = models.PositiveIntegerField(default=8 * 3600)
     mfa_reverify_seconds = models.PositiveIntegerField(default=30 * 86400)
     step_up_max_age_seconds = models.PositiveIntegerField(default=300)
+    sso_session_max_age_seconds = models.PositiveIntegerField(default=30 * 86400)
 
     class Meta:
         constraints = [models.CheckConstraint(condition=models.Q(id=1), name="security_policy_singleton")]

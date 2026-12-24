@@ -23,6 +23,8 @@ Datenbankmigrationen in `participation`, `training`, `servicebook`, `notificatio
 
   Der Anmeldedienst muss außerdem `auth_time` im ID-Token liefern, und Verwaltungskonten geben dort bei jeder Anmeldung den zweiten Faktor neu ein. Voraussetzungen je Anmeldedienst: `docs/operations/session-auth.md`.
 - **Zweiter Faktor nach 30 Tagen:** Wer mit zweitem Faktor angemeldet ist, bestätigt ihn spätestens nach 30 Tagen erneut, ohne abgemeldet zu werden. Einstellbar von 1 bis 30 Tagen.
+- **SSO-Konten nach 30 Tagen neu anmelden:** Sie gehen spätestens dann wieder zum Anmeldedienst, auch in laufenden Sitzungen. Einstellbar von 1 Stunde bis 30 Tagen.
+- **SSO: Abmeldeadresse eintragen (empfohlen).** Damit eine Abmeldung beim Anmeldedienst auch JF-Manager erreicht, dort die Adresse aus **Einstellungen → OIDC / SSO** eintragen. Bei authentik vorher die Sessionsdauer prüfen: Ab Werk endet dort jede Sitzung nach einem Tag, und dann auch die in JF-Manager. Anleitung im Handbuch unter „Single Sign-On mit Keycloak oder authentik“.
 - **SSO-Konten ohne eigenen zweiten Faktor** bestätigen sensible Aktionen jetzt mit einer echten neuen Anmeldung beim Anmeldedienst. Eine stille Wiederanmeldung reicht nicht mehr.
 - Habt ihr eine Einsatzabteilung als eigene Abteilung, stellt für sie einmalig unter **Mitglieder → Jahresmeldung → Organisation** die Art **Einsatzabteilung** ein.
 - Danach falsche Zu- und Abgänge aus früheren Abteilungswechseln prüfen. Der erste Befehl zeigt sie nur an, der zweite korrigiert sie:
@@ -43,6 +45,7 @@ jfctl admin check-memberships --fix
 - **Einstellbare Zeiten (#77):** Unter Einstellungen → Sicherheit → Sitzungen stehen jetzt auch die Wiederholung des zweiten Faktors und die Dauer einer Bestätigung (1 bis 15 Minuten).
 - `OIDC_SUPERUSER_FROM_CLAIM=false` verhindert, dass die Admin-Gruppe des Anmeldedienstes Superuser erzeugt. Der Standard bleibt vorerst `true`.
 - **Bestätigung beim Anmeldedienst im eigenen Fenster (#77):** SSO-Konten bestätigen sensible Aktionen in einem Popup. Eingaben bleiben erhalten, und die Aktion läuft danach von selbst weiter. Blockiert der Browser das Fenster, geht es weiterhin mit Seitenwechsel.
+- **Abmelden beim Anmeldedienst wirkt in JF-Manager (#77):** Meldet Keycloak oder authentik eine beendete Sitzung, endet sie auch in JF-Manager. Bei authentik genügt dafür das Deaktivieren des Kontos, bei Keycloak müssen zusätzlich dessen Sitzungen abgemeldet werden.
 - Das Handbuch führt mit Bildern durch die SSO-Einrichtung mit Keycloak und authentik.
 - „Angemeldete Geräte“ zeigt, ob eine Sitzung mit zweitem Faktor bestätigt ist.
 - **Wechsel in die Einsatzabteilung:** Wechselt ein Mitglied aus der Jugend nur noch in eine Abteilung der Art „Einsatzabteilung“, zählt das in der Jahresmeldung als „Abgang in die Einsatzabteilung“ und braucht keinen Grund.

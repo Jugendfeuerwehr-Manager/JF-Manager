@@ -191,6 +191,9 @@ class UserSession(models.Model):
     assurance_level = models.CharField(max_length=4, default="aal1")
     # Provider session id (`sid`), so a back-channel logout can find this session.
     oidc_sid = models.CharField(max_length=255, blank=True, default="", db_index=True)
+    # The provider ended its session while the person was confirming there; without
+    # a successful confirmation this session ends at that time as well.
+    ends_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         verbose_name = "Angemeldetes Gerät"

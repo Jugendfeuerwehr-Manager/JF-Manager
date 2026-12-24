@@ -4,7 +4,7 @@ Stand: 22.12.2026, Grundlage `main` nach v3.11.0. Bezug: Issue #77. Umsetzungspl
 
 Dieses Dokument beschreibt, wie JF-Manager die zweite Anmeldestufe und das Step-up an einen externen Identity Provider (IdP) wie Keycloak oder authentik abgeben kann, ohne die Entscheidung über Rechte aus der Hand zu geben. Abschnitt 2 beschreibt den Stand vor Issue #77, ab Abschnitt 3 folgt der Zielzustand.
 
-**Gebaut sind Phase 1 und 2:** Vertrauensstufen, Delegation bei der Anmeldung, Bestätigung beim IdP im Popup, einstellbare Zeiten. **Noch nicht gebaut** sind Back-Channel-Logout und `sso_session_max_age_seconds` (5.3), der Einrichtungsassistent und SCIM.
+**Gebaut sind Phase 1 bis 3:** Vertrauensstufen, Delegation bei der Anmeldung, Bestätigung beim IdP im Popup, einstellbare Zeiten, Back-Channel-Logout und Höchstdauer für SSO-Sitzungen. **Noch nicht gebaut** sind der Einrichtungsassistent und SCIM.
 
 ## 1. Leitsätze
 
@@ -239,14 +239,23 @@ sequenceDiagram
     J->>J: JWT prüfen: Signatur (JWKS), iss, aud, iat, jti,<br/>events enthält backchannel-logout, kein nonce
     J->>J: jti im Cache? → 400 (Replay)
     alt Token nennt sid
-        J->>D: Sitzungen mit UserSession.oidc_sid = sid löschen
+        J->>D: Sitzungen mit UserSession.oidc_sid = sid löschen<br/>(und passendem sub, falls genannt); läuft dort eine<br/>Bestätigung: nur Frist setzen
+        J->>J: sid 15 min merken, falls die Anmeldung<br/>noch auf den lokalen zweiten Faktor wartet
     else nur sub
-        J->>D: alle OIDC-Sitzungen des Kontos iss+sub löschen
+        J->>D: alle Sitzungen des SSO-Kontos iss+sub löschen
     end
     J-->>I: 200 (Cache-Control: no-store)
 ```
 
 authentik verschickt den Logout auch beim Deaktivieren eines Kontos. Keycloak tut das nur beim Abmelden der Sitzungen, nicht beim Deaktivieren (4.3). Für diesen Fall und für IdPs ohne Back-Channel-Logout begrenzt eine eigene Höchstdauer für SSO-Sitzungen (`sso_session_max_age_seconds`) das Restrisiko.
+
+- **Kein eigener Schalter.** Die Adresse ist aktiv, solange SSO aktiv ist. Ein Aufruf kann nur Sitzungen beenden und braucht ein gültig signiertes Token. Ein vergessener Schalter hätte dagegen gesperrte Konten offen gelassen.
+- **Die Höchstdauer hängt am Konto**, nicht an der Sitzung: SSO-Konten können sich nur über den IdP anmelden. So gilt sie auch für Sitzungen von vor dem Update.
+- **Ersetzte Sitzungen:** authentik beendet bei jeder Neuanmeldung mit `max_age` seine alte Sitzung und meldet das, kurz bevor die Bestätigung bei JF-Manager ankommt (gemessen). Läuft in der betroffenen Sitzung gerade eine Bestätigung, wird sie deshalb nicht gelöscht. `UserSession.ends_at` bekommt den Ablauf dieser Bestätigung (höchstens 5 min). Eine erfolgreiche Bestätigung trägt die neue `sid` ein und hebt die Frist auf. Meldungen, die nur `sub` nennen, wirken sofort.
+- **Abgelaufene Sitzungen** meldet authentik ebenfalls (ab Werk nach 24 h), Keycloak nicht.
+- **Unbekannte Signaturschlüssel** lädt der Endpunkt höchstens alle zehn Sekunden nach. Sonst könnte jeder über ihn Anfragen an den IdP auslösen.
+- **Gedrosselt werden nur abgelehnte Token.** Eine Sammelabmeldung beim IdP schickt hunderte gültige auf einmal.
+- **Schlägt das Beenden fehl**, gilt das Token als nicht verbraucht, damit der IdP es erneut zustellen kann.
 
 ### 5.4 Lebenszyklus der Sitzungsstufe
 
@@ -375,7 +384,6 @@ erDiagram
         string issuer_url
         string mfa_mode "local | provider_amr | provider_acr (neu)"
         string step_up_acr "acr-Wert für Step-up (neu)"
-        bool backchannel_logout_enabled "neu"
     }
     OIDCAcrMapping {
         string acr_value "z. B. gold, 2, urn:…"

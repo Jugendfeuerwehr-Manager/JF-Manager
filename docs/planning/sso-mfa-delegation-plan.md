@@ -112,7 +112,16 @@ Tests:
 - Frontend (Vitest): Nachricht ohne bestätigten Sitzungsstatus löst keine Wiederholung aus; Popup blockiert → Redirect; fehlende Nachricht → Prüfung beim Zurückkehren; Wiederholung genau einmal
 - Integration/E2E (Phase-0-Umgebung): Rollenänderung als `kc.jugendwart` → Popup → OTP → Änderung gespeichert; dieselbe Aktion mit manipuliertem `acr_values=aal1` in der Popup-URL → abgelehnt; mit Keycloak die Manipulation aus Szenario 13 der Matrix (`max_age` entfernt) → durch PAR nicht möglich; mit authentik drei Step-ups hintereinander, jedes fragt nach dem Code
 
-### Phase 3: Back-Channel-Logout und SSO-Sitzungsdauer
+### Phase 3: Back-Channel-Logout und SSO-Sitzungsdauer (umgesetzt am 24.12.2026)
+
+Abweichungen vom ursprünglichen Plan unten:
+
+- **`backchannel_logout_enabled` entfällt.** Die Adresse ist mit SSO aktiv (Begründung: Architektur 5.3). Die Einstellungen zeigen sie schon jetzt zum Kopieren.
+- Die Drossel zählt nur abgelehnte Token.
+- Die `sid` übersteht jetzt auch eine Anmeldung, die auf den lokalen zweiten Faktor wartet. Bisher ging sie dort verloren.
+- **Punkt 4 (Abmelden auch beim IdP) ist nicht umgesetzt.** Ohne `id_token_hint` zeigt Keycloak eine Rückfrage, und die Abmeldung würde alle anderen Anwendungen des Dienstes mit beenden. Das soll die Organisation entscheiden.
+
+`make sso-test` prüft Abmeldung, Deaktivieren und „alle Sitzungen abmelden“ gegen beide IdPs (`jf-logout.cjs`).
 
 Dateien: `users/oidc_logout_views.py` (neu), `users/services/oidc_tokens.py`, `users/session_policy.py`, `settings_manager/models/oidc_config.py`, `settings_manager/models/security_policy.py`, `settings_manager/runtime_policy.py`.
 
