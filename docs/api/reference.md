@@ -33,6 +33,7 @@ OIDC (SSO) flow endpoints:
 - `GET /api/v1/auth/oidc/public-config/`
 - `GET /api/v1/auth/oidc/login/` (`next`; mit `confirm=1` bestätigt ein angemeldetes SSO-Konto beim Anmeldedienst, zusätzlich mit `popup=1` in einem eigenen Fenster)
 - `GET /api/v1/auth/oidc/callback/`
+- `POST /api/v1/auth/oidc/backchannel-logout/` (Formularfeld `logout_token`; nur für den Server des Anmeldedienstes, ohne Sitzung und CSRF, Echtheit über die Signatur; 200 oder 400 ohne Einzelheiten)
 
 ## Pagination
 

@@ -141,6 +141,7 @@ SMTP-Verbindung und fallen nicht auf Umgebungspasswörter zurück.
 | --- | --- | --- | --- |
 | Sicherheitsrichtlinien: `session_idle_timeout_seconds`, `session_max_age_seconds`, `privileged_session_idle_timeout_seconds`, `privileged_session_max_age_seconds` | DB-Konfiguration; gleichnamige Großbuchstaben-Umgebung überschreibt und sperrt | Normale Inaktivität 300–7776000 s, Höchstdauer 3600–31536000 s; privilegiert 300–86400 bzw. 3600–604800 s; Inaktivität ≤ Höchstdauer | Globale Einstellungssicht/-änderung plus Step-up; nächste Sitzungsprüfung |
 | Sicherheitsrichtlinien: `mfa_reverify_seconds`, `step_up_max_age_seconds` | wie oben | 86400–2592000 s bzw. 60–900 s | wie oben; nächste Anfrage |
+| Sicherheitsrichtlinien: `sso_session_max_age_seconds` | wie oben | 3600–2592000 s | wie oben; nächste Sitzungsprüfung |
 | Push: `enabled`, `public_key`, `private_key`, `subject` | DB-Konfiguration; VAPID-Triplett bei Hostvorgabe vollständig gesperrt | EC-P256-Schlüsselpaar, passende öffentliche/private Schlüssel, `mailto:`- oder HTTPS-Kontakt; Aktivierung nur bei vollständiger Konfiguration | Globale Einstellungssicht/-änderung plus Step-up; nächster Pushvorgang |
 | Übungsstandards: Start-/Endzeit, Bausteindauer | DB-Preferences | HH:MM, Start < Ende, Dauer 1–480 min | Globale allgemeine Konfiguration; nur Neuanlage |
 | Organisationsbegriffe `member_label`, `service_label`, `training_label` | DB-Preferences in `general`; API `vocabulary` | nicht leer, höchstens 80 Zeichen | Allgemeine Konfiguration; nächste UI-Aktualisierung |

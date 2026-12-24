@@ -20,7 +20,12 @@ In den Bildern stehen Testadressen. Ersetzt sie durch eure eigenen:
 | `feuerwehr` | Name eures Keycloak-Realms |
 | `jugendfeuerwehr` | Slug eurer authentik-Anwendung |
 
-Die Rücksprungadresse ist bei beiden Diensten `https://EURE-DOMAIN/api/v1/auth/oidc/callback/`. Der Schrägstrich am Ende gehört dazu.
+Beim Anmeldedienst tragt ihr zwei Adressen ein. JF-Manager zeigt sie unter **Einstellungen → OIDC / SSO** zum Kopieren an; der Schrägstrich am Ende gehört dazu:
+
+- **Rücksprungadresse** `https://EURE-DOMAIN/api/v1/auth/oidc/callback/`: für die Anmeldung nötig.
+- **Abmeldeadresse** `https://EURE-DOMAIN/api/v1/auth/oidc/backchannel-logout/`: Endet eine Sitzung beim Anmeldedienst, meldet er das JF-Manager, und die Person ist auch dort abgemeldet. Der Anmeldedienst muss JF-Manager dafür über HTTPS erreichen.
+
+![JF-Manager, Rücksprung- und Abmeldeadresse mit Knöpfen zum Kopieren](../images/sso-jf-adressen.png)
 
 <a id="zweiter-faktor"></a>
 
@@ -60,6 +65,10 @@ Ihr könnt auch mit dem Standard beginnen und den zweiten Faktor später umstell
 4. Im Reiter **Credentials** das **Client Secret** kopieren. Es gehört später in JF-Manager und sonst nirgends hin.
 
     ![Keycloak, Reiter Credentials mit dem verdeckten Client Secret](../images/sso-keycloak-secret.png)
+
+5. Im Reiter **Settings** ganz unten bei **Logout settings** **Front channel logout** ausschalten, die Abmeldeadresse als **Backchannel logout URL** eintragen und speichern. **Backchannel logout session required** bleibt eingeschaltet.
+
+    ![Keycloak, Logout settings mit der Abmeldeadresse von JF-Manager](../images/sso-keycloak-logout.png)
 
 ### 2. Gruppen mitschicken
 
@@ -144,19 +153,24 @@ Damit bürgt ihr für die Adressen in authentik. Verwendet die Zuordnung nur, we
     ![authentik, Assistent mit Anwendungsname und Slug](../images/sso-authentik-app.png)
 
 2. Als Provider **OAuth2/OpenID Anbieter** wählen.
-3. Als **Authorization Flow** `default-provider-authorization-implicit-consent` wählen. **Client Type** bleibt **Vertraulich**. **Client ID** und **Client Geheimnis** für JF-Manager kopieren.
-
-    ![authentik, Provider mit Authorization Flow, Client ID und verdecktem Client-Geheimnis](../images/sso-authentik-provider.png)
-
+3. Als **Authorization Flow** `default-provider-authorization-implicit-consent` wählen. **Client Type** bleibt **Vertraulich**.
 4. Bei **Grant Types** nur **Authorization Code** angehakt lassen. Unter **Redirect URIs/Origins** einen Eintrag hinzufügen, **Strict** und **Autorisierung** lassen und die Rücksprungadresse eintragen.
 
     ![authentik, nur Authorization Code angehakt, darunter die Rücksprungadresse](../images/sso-authentik-redirect.png)
 
-5. **Erweiterte Protokolleinstellungen** aufklappen. Unter **Umfang** rechts `authentik default OAuth Mapping: OpenID 'email'` entfernen und dafür `E-Mail für JF-Manager` hinzufügen. Die Einträge für `openid` und `profile` bleiben; `profile` liefert auch die Gruppen.
+5. Bei **Logout URI** die Abmeldeadresse eintragen. Als **Methode zum Abmelden** bleibt **Back-channel** gewählt.
+
+    ![authentik, Logout URI mit der Abmeldeadresse, Methode Back-channel](../images/sso-authentik-logout.png)
+
+6. **Erst jetzt** nach oben scrollen und **Client ID** und **Client Geheimnis** für JF-Manager kopieren. authentik erzeugt beide neu, sobald ihr die Logout URI eintragt.
+
+    ![authentik, Provider mit Authorization Flow, Client ID und verdecktem Client-Geheimnis](../images/sso-authentik-provider.png)
+
+7. **Erweiterte Protokolleinstellungen** aufklappen. Unter **Umfang** rechts `authentik default OAuth Mapping: OpenID 'email'` entfernen und dafür `E-Mail für JF-Manager` hinzufügen. Die Einträge für `openid` und `profile` bleiben; `profile` liefert auch die Gruppen.
 
     ![authentik, ausgewählte Scopes mit der eigenen E-Mail-Zuordnung](../images/sso-authentik-scopes.png)
 
-6. **Bindings konfigurieren** könnt ihr überspringen oder nutzen, um die Anwendung auf bestimmte Gruppen zu beschränken. Zum Schluss **Anwendung erstellen**.
+8. **Bindings konfigurieren** könnt ihr überspringen oder nutzen, um die Anwendung auf bestimmte Gruppen zu beschränken. Zum Schluss **Anwendung erstellen**.
 
 ### 3. Zweiten Faktor jedes Mal abfragen (nur für den zweiten Faktor)
 
@@ -167,6 +181,16 @@ Unter **Flows und Stages → Stages** die Stage `default-authentication-mfa-vali
 Mit einem höheren Wert merkt sich authentik den zweiten Faktor und meldet JF-Manager nur noch das Passwort. Konten, die einen zweiten Faktor brauchen, kommen dann nicht hinein. Verwendet ihr einen eigenen Anmelde-Flow, prüft dessen Stage.
 
 Der Wert gilt für alle Anwendungen, die denselben Anmelde-Flow verwenden. Wer in authentik noch keinen zweiten Faktor hat, muss ihn vor der ersten Anmeldung an JF-Manager dort einrichten.
+
+### 4. Sitzungsdauer festlegen
+
+authentik meldet JF-Manager auch **abgelaufene** Sitzungen. Ab Werk ist das nach einem Tag der Fall: Mit eingetragener Abmeldeadresse müssten sich eure Leute dann täglich neu anmelden.
+
+Sollen sie länger angemeldet bleiben, unter **Flows und Stages → Stages** die Stage `default-authentication-login` bearbeiten und die **Sessionsdauer** erhöhen, zum Beispiel auf `days=30`.
+
+![authentik, Stage zur Anmeldung mit der Sessionsdauer days=30](../images/sso-authentik-sitzung.png)
+
+Auch dieser Wert gilt für alle Anwendungen mit demselben Anmelde-Flow. Wählt ihn kürzer, wenn dort auch gemeinsam genutzte Computer angemeldet sind.
 
 <a id="jf-manager"></a>
 
@@ -232,6 +256,7 @@ Meldet euch in einem privaten Browserfenster an und bleibt im ersten Fenster ang
 2. **Verwaltungskonto:** Prüft der Anmeldedienst den zweiten Faktor, fragt er bei jeder Anmeldung danach.
 3. **Sensible Aktion**, etwa eine Rolle ändern: Prüft der Anmeldedienst den zweiten Faktor, bittet JF-Manager nach einigen Minuten um eine Bestätigung dort. Dafür öffnet sich ein neues Fenster. Danach schließt es sich, und JF-Manager führt die Aktion von selbst aus.
 4. **Entzug:** Person aus einer Gruppe entfernen, neu anmelden und die Rolle prüfen.
+5. **Abmeldung:** Beim Anmeldedienst abmelden, dann JF-Manager neu laden. Nach wenigen Sekunden erscheint dort die Anmeldeseite.
 
 ![Dialog Aktion bestätigen mit dem Knopf Beim Anmeldedienst bestätigen](../images/sso-jf-bestaetigen.png)
 
@@ -251,10 +276,21 @@ Erst wenn alles klappt, solltet ihr **Lokalen Login ausblenden** aktivieren.
 | „Der Anmeldedienst hat den nötigen zweiten Faktor nicht bestätigt.“ | Die Person hat dort keinen zweiten Faktor. In authentik außerdem die Validierungsschwelle prüfen, in Keycloak den Browser Flow des Clients und die beiden Stufen. |
 | Bei der Bestätigung öffnet sich kein Fenster | Der Browser blockiert Popups. Für die Adresse von JF-Manager erlauben oder **Im selben Fenster fortfahren** wählen; dann gehen nicht gespeicherte Eingaben verloren und die Aktion muss wiederholt werden. |
 | Anmeldung klappt, aber Rollen fehlen | **Groups Claim** und Gruppennamen vergleichen. In Keycloak muss **Full group path** aus sein. |
+| Nach der Abmeldung beim Anmeldedienst bleibt JF-Manager offen | Abmeldeadresse vergleichen. In Keycloak muss **Front channel logout** aus sein, in authentik die Methode **Back-channel** gewählt. Der Anmeldedienst muss JF-Manager erreichen und dessen Zertifikat vertrauen. |
+| Mit authentik müssen sich alle täglich neu anmelden | **Sessionsdauer** der Stage `default-authentication-login` erhöhen, siehe [Sitzungsdauer festlegen](#authentik). |
 | JF-Manager verlangt trotz Umstellung einen eigenen zweiten Faktor | Die Freischaltung auf dem Server fehlt oder JF-Manager wurde danach nicht neu gestartet. |
 
 ## Konto sperren
 
-Ein gesperrtes Konto kann sich nicht mehr neu anmelden. **Eine bereits laufende Sitzung in JF-Manager endet dadurch nicht.** Deaktiviert das Konto deshalb zusätzlich in JF-Manager unter **Benutzer**, wenn jemand sofort keinen Zugriff mehr haben soll.
+Ein gesperrtes Konto kann sich nicht mehr neu anmelden. Ob auch eine laufende Sitzung in JF-Manager endet, hängt vom Anmeldedienst ab. Voraussetzung ist die eingetragene Abmeldeadresse.
+
+| Anmeldedienst | Laufende Sitzung beenden |
+| --- | --- |
+| **authentik** | Endet beim Deaktivieren des Kontos von selbst, meist nach wenigen Sekunden. |
+| **Keycloak** | **Endet beim Deaktivieren nicht.** Zusätzlich beim Benutzer im Reiter **Sessions** alle Sitzungen abmelden. |
+
+Soll jemand sicher sofort keinen Zugriff mehr haben, deaktiviert das Konto zusätzlich in JF-Manager unter **Benutzer**.
+
+Spätestens nach 30 Tagen müssen sich SSO-Konten neu beim Anmeldedienst anmelden. Verkürzen könnt ihr das unter **Einstellungen → Sicherheit → Sitzungen**. Verwaltungskonten melden sich ohnehin öfter neu an.
 
 Technische Einzelheiten stehen unter [Sitzungen, MFA und Passkeys](../../operations/session-auth.md).
