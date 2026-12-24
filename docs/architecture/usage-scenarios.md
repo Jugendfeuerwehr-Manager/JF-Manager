@@ -74,7 +74,8 @@ Feld, entscheidet die Konfliktregel; offene Konflikte sieht die Verwaltung unter
 ### S10 – Prüfung am Arbeitsplatz des Gerätewarts
 - **Wer:** Gerätewart (Recht *prüfen* in der Gerätegruppe). **Ablauf:** *Prüffristen* zeigt Fälliges (inkl. „Nach
   Einsatz prüfen“); Stück scannen, Prüfvorlage mit Messwerten ausfüllen, Prüfstelle aus dem Adressbuch wählen,
-  Prüfprotokoll anhängen. Mängel: Status „defekt“, Reparatur erfassen.
+  Prüfprotokoll anhängen. „Bestanden“ geht nur mit vollständigen Prüfpunkten im Soll. Mängel: Status „defekt“; wieder
+  einsatzbereit ist das Stück erst nach einer Reparatur oder bestandenen Prüfung.
 - **MPF:** `<G>_PRUEF` mit Messwerten (`_WERTE_L2`), Handzeichen der prüfenden Person, Prüfstelle als Verweis
   (`*_PRUEF_ORT_INDEX`), Dokument an der Prüfung; Reparatur in `<G>_REPA`.
 

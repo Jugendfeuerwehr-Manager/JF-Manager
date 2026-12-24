@@ -113,8 +113,11 @@ gleicher Gruppe/Bezeichnung/Typ/Hersteller (`articles/suggestions/`, `adopt/`).
 **Werkstätten** (`/werkstaetten`, `equipment/workshops.py`): `Workshop` (zuständig über Gerätegruppen und Artikel;
 Artikel vor Gruppe), `WorkshopStation` (frei wählbar; `auto_due_days` plant fällige Prüfungen als Auftrag ein,
 `asset_status` setzt den Status des Stücks beim Hineinlegen – geht nach MPF –, `is_done` schließt), `WorkOrder`
-(Herkunft Rücklauf/Mangel/Fälligkeit/von Hand, `planned_for` als Grundlage für einen Werkstattkalender; Aufträge aus
-Fälligkeiten schließen, sobald die Prüfung erfasst ist). Rücklauf per Scan (`workshops/intake/`), Mängel als Auftrag
+(Herkunft Rücklauf/Mangel/Fälligkeit/von Hand; `due_date` ist die Frist, `planned_for` der frei wählbare Termin im
+Werkstattkalender). Je Stück und Prüfart gibt es höchstens einen offenen Prüfauftrag; er schließt erst mit einer
+bestandenen Prüfung. Ein defektes Stück verlässt die Werkstatt nur nach bestandener Prüfung oder Reparatur
+(`release_blocker`), „bestanden“ verlangt alle Zahlen- und Ja/Nein-Prüfpunkte im Soll (`inspections.record`). Der Kalender
+nutzt dieselben Komponenten wie der Übungsdienst (`components/common/calendar/`). Rücklauf per Scan (`workshops/intake/`), Mängel als Auftrag
 (`work-orders/`, `source=defect`). Fahrten-/Tankbuch: `VehicleLogEntry` (`vehicle-log/`), noch ohne MPF-Abgleich.
 
 ## Abgleich mit MPF
