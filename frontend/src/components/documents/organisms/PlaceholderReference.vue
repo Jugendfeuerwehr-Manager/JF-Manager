@@ -155,6 +155,17 @@ async function copy(text: string) {
   outline: var(--jf-focus-ring);
 }
 
+@media (pointer: coarse) {
+  .placeholders__group li button,
+  .placeholders summary {
+    min-height: 44px;
+  }
+
+  .placeholders summary {
+    padding: 10px 0;
+  }
+}
+
 .placeholders code {
   padding: 2px 6px;
   border-radius: var(--jf-radius-md);
