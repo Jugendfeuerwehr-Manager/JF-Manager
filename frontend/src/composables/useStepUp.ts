@@ -1,6 +1,7 @@
 import { reactive } from 'vue'
 import type { StepUpReason } from '@/api'
 import { authApi } from '@/api/auth'
+import { confirmInPopup, resetProviderStepUp } from '@/composables/useProviderStepUp'
 import { getApiErrorMessage } from '@/utils/apiError'
 import { getPasskeyAssertion, passkeyErrorMessage, passkeysSupported } from '@/utils/webauthn'
 
@@ -59,6 +60,7 @@ export async function requestStepUp(usesPassword: boolean, reason: StepUpReason 
 }
 
 function finish(confirmed: boolean) {
+  resetProviderStepUp()
   stepUpState.visible = false
   resolveRequest?.(confirmed)
   resolveRequest = null
@@ -93,6 +95,11 @@ export async function confirmStepUpWithPasskey(password: string) {
   } finally {
     stepUpState.busy = false
   }
+}
+
+/** Confirms at the identity provider; call it directly from the click handler. */
+export function confirmStepUpAtProvider() {
+  return confirmInPopup(() => finish(true))
 }
 
 export function cancelStepUp() {

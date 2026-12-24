@@ -36,11 +36,14 @@ def _requirement_params(config, requirement: Requirement) -> dict:
     return params
 
 
-def start(request, config, *, next_path, requirement=None, escalated=False, confirm_user=None) -> str:
+def start(
+    request, config, *, next_path, requirement=None, escalated=False, confirm_user=None, popup=False
+) -> str:
     """Store a new flow in the session and return the authorization URL.
 
     ``request`` is the Django request. ``escalated`` marks the single automatic
-    retry of a login; ``confirm_user`` binds the flow to the signed-in account.
+    retry of a login; ``confirm_user`` binds the flow to the signed-in account and
+    ``popup`` lets such a confirmation end on the page that closes its window.
     Requirements travel server-to-server (PAR) if the provider supports it, so
     they cannot be removed from the URL in the browser.
     """
@@ -57,6 +60,7 @@ def start(request, config, *, next_path, requirement=None, escalated=False, conf
         "fresh": "max_age" in extra,
         "escalated": escalated,
         "confirm_user": confirm_user.pk if confirm_user else None,
+        "popup": popup,
     }
     params = {
         "response_type": "code",
