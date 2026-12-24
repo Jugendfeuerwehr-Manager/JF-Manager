@@ -713,8 +713,10 @@ class MemberViewSet(ExportAuditMixin, DepartmentScopeViewSetMixin, viewsets.Mode
         strategy = serializer.validated_data["strategy"]
         try:
             erase_member(member, keep_inventory_name=strategy == "unlink")
-        except ErasureError:
-            return self._member_stock_response()
+        except ErasureError as error:
+            if self._has_member_stock(member):
+                return self._member_stock_response()
+            return Response({"detail": str(error)}, status=status.HTTP_409_CONFLICT)
         except ProtectedError:
             transaction_count = self._get_member_transaction_count(member)
             return self._member_protected_response(member, transaction_count)

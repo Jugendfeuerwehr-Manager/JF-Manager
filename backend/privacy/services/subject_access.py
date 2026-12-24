@@ -86,6 +86,11 @@ def member_data(member):
                 object_id__in=list(member.accident_reports.values_list("pk", flat=True)),
             )
         ),
+        "einsaetze": rows(
+            member.operations.select_related("operation", "vehicle", "breathing_apparatus", "mask", "confirmed_by")
+        ),
+        "ausruestung_geraete": rows(member.assets.select_related("group", "article")),
+        "einweisungen": rows(member.briefings.select_related("briefing")),
         "sonderaufgaben": rows(SpecialTask.objects.filter(member=member)),
         "bestellungen": rows(Order.objects.filter(member=member)),
         "listen": rows(MemberListEntry.objects.filter(member=member).select_related("member_list")),

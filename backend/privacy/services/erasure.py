@@ -147,6 +147,8 @@ def erase_member(member, *, keep_inventory_name=False):
     from members.models import Member
 
     member = Member.objects.select_for_update().get(pk=member.pk)
+    if member.operations.exists():  # the operation report and the breathing apparatus record have to stay complete
+        raise ErasureError("Diese Person steht in Einsatzberichten und kann nur anonymisiert werden.")
     _release_storage_locations(member, keep_name=keep_inventory_name)
     _scrub_traces(member)
     _release_parents(member)

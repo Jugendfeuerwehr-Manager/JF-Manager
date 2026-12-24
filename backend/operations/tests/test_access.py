@@ -98,7 +98,7 @@ class OperationAccessTests(OperationTestCase):
         body = client.get(url).json()
         self.assertTrue(body["other_departments"])
         self.assertEqual({r["name"] for r in body["results"]}, {"Anna Test", "Ben Test", "Nele Test"})  # nie die Jugend
-        self.assertEqual(set(body["results"][0]), {"id", "name", "department", "on_vehicle"})
+        self.assertEqual(set(body["results"][0]), {"id", "name", "department", "on_vehicle", "may_drive"})
         own = client.get(f"{self.url}crew-candidates/").json()["results"]
         self.assertNotIn("Nele Test", {r["name"] for r in own})
         self.assertEqual(client.post(f"{self.url}people/", {"member": self.nele.pk}, format="json").status_code, 200)
