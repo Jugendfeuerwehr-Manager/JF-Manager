@@ -1,6 +1,6 @@
 # Feuerwehr: Szenarien, Abläufe und dynamischer Einsatzbericht
 
-Stand: 24.12.2026 · Status: **Vorschlag, noch nicht abgestimmt** · Mockups: <https://claude.ai/artifact/5QrYeDM6hETjyu11x4VWoB> (privat)
+Stand: 24.12.2026 · Status: **umgesetzt bis auf MPF, Alamos und Prüfstand (Abschnitt 10)** · Mockups: <https://claude.ai/artifact/5QrYeDM6hETjyu11x4VWoB> (privat)
 
 Grundlage ist der Branch `poc/mpf-connector`. Die Nummern S1 bis S21 verweisen auf
 [usage-scenarios.md](../architecture/usage-scenarios.md). Das Design enthält alle 45 User Stories; hier stehen die
@@ -11,7 +11,11 @@ Abteilung, andere stellen Kräfte. Mitglieder buchen sich nicht selbst ein, das 
 
 **Entschieden am 24.12.2026:** Kräfte ohne Fahrzeug im Gerätehaus erfasst die Einsatzleitung oder die Funkzentrale im
 Gerätehaus. Der Gesamtbericht nennt die Einsatzleitung. Prüfkalender und Übungsdienst nutzen denselben Kalender. Der
-MSA-Prüfstand für Masken und Atemschutzgeräte wird im nächsten PoC angebunden.
+Prüfstand für Masken und Atemschutzgeräte wird im nächsten PoC angebunden; die Software heißt Tech2. Den Bedarf je
+Funktion legen Einsatzleitung oder Zugführung fest.
+
+**Alle Feuerwehr-Module sind ab Werk aus** und werden nur bei Bedarf eingeschaltet, siehe
+[organisation-modules.md](../architecture/organisation-modules.md#ein--und-ausschalten).
 
 ## 1. Rollen und Nutzungskontext
 
@@ -36,7 +40,9 @@ Vorgaben je Gerät:
 - **Smartphone:** einhändig, Hauptaktion unten, Kamera-Scan statt Tippen.
 - **PC:** Fragen, Textbausteine und Berichtstext gleichzeitig sichtbar, vollständig mit der Tastatur bedienbar.
 
-## 2. Was den Ablauf im PoC bremst
+## 2. Was den Ablauf im PoC bremste
+
+Stand vor der Umsetzung. Alle Punkte außer dem letzten sind behoben.
 
 | Befund | Stelle |
 |---|---|
@@ -49,10 +55,10 @@ Vorgaben je Gerät:
 | Es gibt keine Rollenvorlage mit `operations`-Rechten. | `departments/role_catalog.py` |
 | Das MPF-Modul Termine (`TER`) hat keine Entsprechung. | `external_sync/mpf/rights_map.py` |
 
-**Sicherheitsbefund:** `add_person`, `add_vehicle` und `add_equipment` prüfen nur das Recht am Einsatz. Mitglied,
-Fahrzeug und Gerät werden über die ID ohne Abteilungsprüfung angenommen, und die Antwort enthält den Namen. Wer Einsätze
-einer Abteilung ändern darf, kann so Namen aus anderen Abteilungen abfragen, auch aus der Jugend. Das muss vor der
-abteilungsübergreifenden Besatzung geschlossen werden (Abschnitt 6).
+**Sicherheitsbefund (behoben):** `add_person`, `add_vehicle` und `add_equipment` prüften nur das Recht am Einsatz. Mitglied,
+Fahrzeug und Gerät wurden über die ID ohne Abteilungsprüfung angenommen, und die Antwort enthielt den Namen. Wer Einsätze
+einer Abteilung ändern durfte, konnte so Namen aus anderen Abteilungen abfragen, auch aus der Jugend. Behoben in
+`operations/access.py`: Was dort nicht vorkommt, behandelt die API wie eine unbekannte ID.
 
 ## 3. Ablauf vom Alarm bis zum Archiv
 
@@ -80,15 +86,15 @@ Zielfelder über einen Katalog, `visible_if`, Textbausteine und beim Veröffentl
 ist auf Mitglieder zugeschnitten (Pflicht: Vor- und Nachname, Ziel am Mitglied). Vorschlag: Struktur- und
 Sichtbarkeitsprüfung in ein gemeinsames Modul ziehen, Katalog und Fachregeln je App behalten.
 
-| Neues Modell in `operations` | Inhalt |
+| Modell in `operations` | Inhalt |
 |---|---|
 | `ReportTemplate` | Abteilung oder Organisation, Art (Fahrzeug, Gesamt), Stichwörter und Einsatzarten, Entwurf |
 | `ReportTemplateVersion` | eingefrorenes Schema, laufende Nummer |
 | `ReportTextBlock` | Titel, Text mit Platzhaltern, passende Stichwörter und Einsatzarten |
 | `OperationReport` | Einsatz, Art, Fahrzeug (nur Fahrzeugbericht), Vorlagenversion, Antworten, Text, Status, Verfasser |
+| `OperationUnit` | Einheit einer anderen Wehr mit Stärke, ohne Personalien |
 
-`OperationPerson` bekommt einen Ort und einen Sitzplatz, `Operation` eine Herkunft (`manual`, `alamos`, `mpf`) mit eindeutigem
-Fremdschlüssel.
+`OperationPerson` ist ein Abschnitt mit Ort und Sitzplatz; eine Person kann mehrere haben.
 
 **Auswahl der Vorlage:** exaktes Stichwort, dann Einsatzart, dann „Allgemein“. Eine Vorlage der Abteilung geht der
 Organisationsvorlage vor. Wechselt die Einsatzart, bleiben Antworten der alten Vorlage gespeichert.
@@ -170,30 +176,30 @@ Das ändert sich in der Bedienung:
 
 - Der Rücklauf nach einem Einsatz ist ein eigener Auftrag neben einem offenen Prüfauftrag.
 - Eine Reinigung oder ein Stationswechsel hebt „defekt“ nicht auf.
-- Die Serienprüfung lehnt „bestanden“ ab, wenn die Prüfart Messwerte verlangt. Diese Stücke werden einzeln erfasst, bis
-  es die Serienprüfung mit Messwerten gibt.
+- Die Serienprüfung verlangt je Stück die Messwerte der Prüfart. Ohne sie lehnt der Server „bestanden“ ab.
 
 ### Gemeinsamer Kalender
 
 `components/common/calendar/` enthält Monatswechsel, Monatsraster und Eintrag. Übungsdienst und Werkstatt nutzen beide
 diese Komponenten. Der Werkstattkalender zeigt den Monat, Termine lassen sich ziehen oder über den Tag ändern.
 
-### Noch offen
+### Pakete, Prüfkalender und Serienprüfung
 
-1. **Arbeitspakete** fassen Aufträge zusammen: nach Einsatz beim Rücklauf, sonst nach Prüfart, Artikel und Termin. Für den
-   Anfang reicht eine berechnete Gruppierung ohne neue Tabelle.
+Umgesetzt am 24.12.2026.
+
+1. **Arbeitspakete** fassen Aufträge zusammen: nach Einsatz beim Rücklauf, sonst nach Prüfart, Artikel und Termin. Die
+   Gruppierung wird berechnet, eine eigene Tabelle gibt es nicht.
 2. **Prüfkalender** über alle Werkstätten, die man sehen darf, mit Diensten und Feiertagen.
 3. **Serienprüfung** am PC mit Messwerten je Stück, am Smartphone ein Stück nach dem anderen per Scan.
 
 Ergebnis, Messwerte und Frist gehen wie bisher an die Prüftabellen von MPF. Pakete und Termine der Werkstatt bleiben im
 JF Manager.
 
-### Perspektive: MSA-Prüfstand
+### Perspektive: Prüfstand mit Tech2
 
 Gemeint ist vermutlich der [MSA SmartCHECK](https://de.msasafety.com/Testing-%26-Maintenance/Test-Benches/SmartCHECK/p/000010009400001500).
-Laut [Handbuch](https://www.manualslib.de/manual/597410/Msa-Smartcheck.html?page=12) arbeitet er mit der Software
-TecBOS.Tech, die Ergebnisse in einer Datenbank speichert. Tabellen und Schnittstelle sind noch unbekannt; Datenbank und
-Software kommen im nächsten PoC.
+Die Software heißt bei uns Tech2. Tabellen und Schnittstelle sind noch unbekannt; Datenbank und Software kommen im
+nächsten PoC.
 
 Vorschlag nach dem Muster des MPF-Connectors:
 
@@ -210,30 +216,36 @@ Dann muss feststehen, welcher Weg führt.
 
 ## 8. Lückenprüfung
 
-Am 24.12.2026 gegen den Code geprüft. Die vollständige Liste mit 26 Szenarien steht im Design. Hier stehen die Lücken.
+Am 24.12.2026 gegen den Code geprüft und danach umgesetzt. Die vollständige Liste mit 26 Szenarien steht im Design.
 
-| Bereich | Lücke | Stand im Code | Vorschlag |
-|---|---|---|---|
-| Einsatz | Zweiter Atemschutzeinsatz oder Fahrzeugwechsel einer Person | `operation_person_unique` erlaubt einen Eintrag je Person und Einsatz | Abschnitte je Person, vor dem Sitzplan umbauen |
-| Einsatz | Kräfte anderer Wehren | `OperationPerson.member` ist Pflicht | fremde Einheit mit Stärke, ohne Personalien |
-| Einsatz | Einsatzstatistik | Jahresmeldung deckt nur Mitglieder ab | Auswertung nach Art, Stunden, Abteilung |
-| Einsatz | Kostenersatz | fehlt | zuerst nur Export |
-| Geräte | Fehlendes bei der Beladungskontrolle | nur Text in der Kontrolle | Auftrag anlegen, Fahrzeug als unvollständig zeigen |
-| Geräte | Ersatz während der Reparatur | kein Bezug zum Original | Ersatz am Auftrag, Rücktausch vorschlagen |
-| Geräte | Rückruf eines Herstellers | nur Filter nach Hersteller und Typ | Stücke sperren und als Paket prüfen |
-| Geräte | Füllprotokoll für Atemluftflaschen | nur eigene Werkstatt möglich | Druck, Datum, Person |
-| Personal | Bedarf je Funktion, Matrix, Sammelerfassung | fehlt | Abschnitt 9 |
-| Personal | Erinnerung an ablaufende Nachweise | Zahl im Dashboard | Nachricht 90 und 30 Tage vorher |
-| Personal | Lehrgangsplätze | fehlt | Lehrgang als Dienst mit Voraussetzung und Ergebnis |
-| Personal | Führerscheinkontrolle | als ablaufender Nachweis möglich | mit der Klasse am Fahrzeug abgleichen |
-| Personal | Unfall im Dienst | fehlt | geschützte Meldung aus Einsatz oder Dienst |
+| Bereich | Lücke | Umsetzung |
+|---|---|---|
+| Einsatz | Zweiter Atemschutzeinsatz oder Fahrzeugwechsel | mehrere Abschnitte je Person, gezählt wird je Person |
+| Einsatz | Kräfte anderer Wehren | `OperationUnit` mit Stärke, ohne Personalien |
+| Einsatz | Einsatzstatistik | `/einsaetze/auswertung` |
+| Einsatz | Kostenersatz | Export am Einsatz, keine Rechnung |
+| Geräte | Fehlendes bei der Beladungskontrolle | `MissingItem` mit Auftrag, Fahrzeug gilt als unvollständig |
+| Geräte | Ersatz während der Reparatur | Ersatz am Auftrag, Rücktausch wird vorgeschlagen |
+| Geräte | Rückruf eines Herstellers | Stücke sperren und als ein Paket einplanen |
+| Geräte | Füllprotokoll für Atemluftflaschen | `CylinderFill`; fällt die Sichtprüfung durch, wird die Flasche gesperrt |
+| Personal | Bedarf je Funktion, Matrix, Sammelerfassung | Abschnitt 9 |
+| Personal | Erinnerung an ablaufende Nachweise | Nachricht 90 und 30 Tage vorher |
+| Personal | Lehrgangsplätze | Dienst mit Plätzen und Voraussetzungen, `awards_type` nennt das Ergebnis |
+| Personal | Führerscheinkontrolle | Klassen am Qualifikationstyp, Hinweis im Sitzplan |
+| Personal | Unfall im Dienst | App `accidents`, siehe unten |
 
-Am dringendsten ist die erste Zeile: Der Sitzplan baut auf `OperationPerson` auf, und ein späterer Umbau beträfe auch den
-Atemschutznachweis.
+**Führerschein:** Der Sitzplan vergleicht die Fahrzeugklasse mit den Klassen der gültigen Nachweise und schreibt „ohne
+Nachweis Klasse C“ an die Person. Das ist ein Hinweis und sperrt nichts.
+
+**Unfallmeldung:** Name, Hergang, Verletzung, Erste Hilfe, Behandlung und Zeugen liegen verschlüsselt. Melden und Lesen
+sind getrennte Rechte: Wer im Einsatz führt, darf melden; lesen darf nur, wer das Leserecht hat, ab Werk die Rolle
+„Unfallmeldungen“. Jedes Öffnen wird protokolliert, die Aufgabe im Eingang nennt keinen Namen. Abgeschlossene Meldungen
+werden fünf Jahre nach dem Unfall gelöscht. Rollen der Jugendfeuerwehr haben das Melderecht ab Werk nicht, die
+Organisation kann es vergeben.
 
 ## 9. Qualifikationen
 
-### Was heute bremst
+### Was vorher bremste
 
 - Die Seite listet Nachweise. Die Frage „Haben wir genug Atemschutzgeräteträger?“ beantwortet sie nicht.
 - Ein Lehrgang mit zwölf Teilnehmenden bedeutet zwölf vollständige Formulare.
@@ -242,7 +254,7 @@ Atemschutznachweis.
 - Für den Atemschutz zählen Lehrgang, Belastungsübung, Unterweisung, ärztliche Eignung und eine Einsatzübung oder ein
   Einsatz. Diese Angaben stehen an verschiedenen Stellen.
 
-### Vorschlag
+### Oberfläche
 
 1. **Einsatzbereitschaft** ist die Startseite: je Funktion Bedarf, einsetzbare Personen und was bis in 90 Tagen abläuft.
    Darunter steht je Person, was fehlt.
@@ -254,11 +266,11 @@ Atemschutznachweis.
 
 ### Umsetzung
 
-- Eine Funktion ist ein Name, ein Bedarf und eine Regel. Regelsprache und Auswertung gibt es in
-  `participation/rules.py` und `participation/eligibility.py`, einschließlich `includes`. Neu ist ein Modell für den
-  Bedarf je Abteilung.
-- Bestätigte Atemschutzeinsätze liefert `operations.services.respiratory_record`. Die Belastungsübung ist ein ablaufender
-  Qualifikationstyp.
+- Eine Funktion ist ein Name, ein Bedarf und eine Liste nötiger Qualifikationstypen (`FunctionRequirement`). Einsetzbar
+  ist, wer alle gültig hat; `includes` zählt mit. Den Bedarf ändert, wer `qualifications.manage_functionrequirement` hat:
+  Einsatzleitung und Zugführung.
+- Die Belastungsübung ist ein ablaufender Qualifikationstyp. Eine Einsatzübung oder ein Atemschutzeinsatz ist noch keine
+  eigene Bedingung; bestätigte Einsätze liefert `operations.services.respiratory_record`.
 - Medizinische Nachweise sieht nur, wer das Gesundheitsrecht hat. Ohne das Recht fehlt die Spalte, die Zahl für den
   Atemschutz heißt „vorläufig“, und die Antwort des Servers enthält das Datum nicht. Der Server darf auch nicht über eine
   abweichende Zahl verraten, dass bei jemandem die Eignung fehlt.
@@ -267,26 +279,33 @@ Atemschutznachweis.
 
 ## 10. Umsetzung in Paketen
 
-| Paket | Inhalt | Voraussetzung |
+| Paket | Inhalt | Stand |
 |---|---|---|
-| 1 | Abteilungsprüfung in `add_*`, Selbsteinbuchung entfernen, Rollenvorlagen | keine |
-| 2 | Einsätze aus MPF lesen | Schema und Codes geprüft |
-| 3 | Mehrere Abschnitte je Person, Ort und Sitzplan, Funkzentrale, abteilungsübergreifende Besatzung, Zeiten und Kilometer | Paket 1 |
-| 4 | Vorlagen, Textbausteine, Fahrzeug- und Gesamtbericht | Paket 3 |
-| 5 | Offline-Sicherung am Tablet | Paket 4 |
-| 6 | Einsätze nach MPF schreiben | Pakete 2 und 4 |
-| 7 | Alamos-Abruf | Schnittstelle geklärt |
-| 8 | Werkstattfehler, gemeinsamer Kalender | **erledigt** |
-| 9 | Arbeitspakete, Kalender über alle Werkstätten, Serienprüfung mit Messwerten | Paket 8 |
-| 10 | Sammelerfassung für Qualifikationen | keine |
-| 11 | Einsatzbereitschaft, Matrix, Erinnerungen, „Meine Nachweise“ | Paket 10 |
-| 12 | MSA-Prüfstand, nur lesend | Paket 8, Datenbank und Software liegen vor |
+| 1 | Abteilungsprüfung in `add_*`, Selbsteinbuchung entfernt, Rollenvorlagen | umgesetzt |
+| 2 | Einsätze aus MPF lesen | blockiert: Schema und Codes der `EIN_*`-Tabellen fehlen |
+| 3 | Abschnitte je Person, Ort und Sitzplan, Funkzentrale, abteilungsübergreifende Besatzung, Zeiten, Kilometer | umgesetzt |
+| 4 | Vorlagen, Textbausteine, Fahrzeug- und Gesamtbericht | umgesetzt |
+| 5 | Offline-Sicherung am Tablet | umgesetzt, mit Grenze (siehe unten) |
+| 6 | Einsätze nach MPF schreiben | blockiert durch Paket 2 |
+| 7 | Alamos-Abruf | blockiert: Schnittstelle nicht geklärt |
+| 8 | Werkstattfehler, gemeinsamer Kalender | umgesetzt |
+| 9 | Arbeitspakete, Kalender über alle Werkstätten, Serienprüfung mit Messwerten | umgesetzt |
+| 10 | Sammelerfassung für Qualifikationen | umgesetzt |
+| 11 | Einsatzbereitschaft, Matrix, Erinnerungen, „Meine Nachweise“ | umgesetzt |
+| 12 | Prüfstand mit Tech2, nur lesend | nächster PoC |
+
+**Offline:** Der Entwurf am Tablet übersteht einen Verbindungsabbruch und ein Neuladen. Die Seite selbst lädt ohne Netz
+nicht neu.
+
+**Noch nicht gebaut:** den nächsten Termin aus „Meine Nachweise“ vormerken und eine Teilnehmerliste für alle Nachweise
+eines Lehrgangs hochladen.
 
 ## 11. Offene Entscheidungen
 
-1. Wer darf Berichtsvorlagen der Organisation veröffentlichen?
+1. Wer darf Berichtsvorlagen der Organisation veröffentlichen? Heute braucht es das Vorlagenrecht und den Zugriff auf
+   alle Abteilungen; die Rolle Einsatzleitung reicht nur für die eigene Abteilung.
 2. Welche Schnittstelle gibt Alamos für den Abruf frei?
-3. Darf der Sitzplan auf fehlende Atemschutztauglichkeit hinweisen?
-4. Wer legt den Bedarf je Funktion fest, und welche Funktionen braucht die Wehr?
-5. Ist der Prüfstand der MSA SmartCHECK mit TecBOS.Tech?
+3. Darf der Sitzplan auf fehlende Atemschutztauglichkeit hinweisen? Heute zeigt er sie nicht.
+4. Welche Funktionen braucht die Wehr, und mit welchem Bedarf? Die Werte in der Demo sind erfunden.
+5. Tech2: Dürfen wir die Datenbank lesen, oder gibt es einen Export?
 6. Schema-Manifest der `EIN_*`-Tabellen aus dem Connector-Repository: wird nachgereicht.

@@ -115,6 +115,10 @@ versendet.
 | `geraetewart` | Inventar und Bestellungen (alle Abteilungen) |
 | `kommunikation` | E-Mail-Versand (alle Abteilungen) |
 
+Mit `--feuerwehr` (`python demo.py --feuerwehr` oder `manage.py seed_demo --feuerwehr`) kommen Einsatzabteilungen, Geräte,
+Einsätze, Bereitschaft und eine Unfallmeldung dazu, und die zugehörigen Module sind eingeschaltet. Zusätzliche Konten:
+`einsatzleitung`, `zugfuehrung`, `funkzentrale`, `fahrzeugfuehrung`, `atemschutzwart`.
+
 Alle Konten haben dasselbe Passwort; es steht in `backend/.dev-demo-login` (nur lokal, nicht
 versioniert). Konten mit Pflicht-Zwei-Faktor-Anmeldung haben bereits eine Authenticator-App
 hinterlegt; den aktuellen Code zeigt der Task **„dev: Anmeldecode (Demo)“** oder

@@ -63,8 +63,27 @@ Die folgenden Namen existieren als Django-Modellpermissions. `view`/`add`/`chang
 | `identity_admin` | `departments.can_assign_roles`, `users.view_customuser`, `users.add_customuser`, `users.change_customuser`, `auth.view_group`, `auth.add_group`, `auth.change_group`, `departments.view_userdepartmentrole`, `departments.add_userdepartmentrole`, `departments.change_userdepartmentrole`, `departments.view_roletemplate`, `departments.add_roletemplate`, `departments.change_roletemplate` |
 | `department_admin` | `departments.view_department`, `departments.add_department`, `departments.change_department`, `departments.can_manage_all_departments` |
 | `settings_admin` | `settings_manager.view_all_settings`, `settings_manager.change_all_settings`; der vollständige Konfigurationsablauf bleibt CFG-01. |
+| `equipment_keeper` | `equipment.view/change_asset`, `equipment.view/add/change_assetinspection` (Modul `equipment`) |
+| `demand_manager` | `qualifications.manage_functionrequirement` (Bedarf je Funktion) |
+| `vehicle_reporter` | `operations.view_operation`, `operations.write_vehicle_report` |
+| `operation_editor` | `operations.view/add/change_operation`, `operations.write_vehicle_report` |
+| `operation_leader` | `operations.finalize_operation`, `operations.view/add/change_reporttemplate`, `operations.view/add/change_reporttextblock` |
+| `accident_reporter` | `accidents.add_accidentreport`; melden ohne Leserecht |
+| `accident_manager` | `accidents.view/add/change_accidentreport`; enthält Gesundheitsangaben, Rolle nicht delegierbar |
 | `delegation` | `departments.can_delegate_roles`; nur im tatsächlichen Abteilungsbereich, nur unverändert freigegebene Abteilungsrollen. |
 | `leadership_delegation` | `departments.can_delegate_department_leadership`; Jugendwart darf Abteilungsjugendwarte zuweisen. |
+
+### Rollen der Feuerwehr-Module
+
+Alle gelten je Abteilung und erscheinen nur bei eingeschaltetem Modul.
+
+| Rolle | Bausteine |
+| --- | --- |
+| Einsatzleitung (`operation_leader`) | `operation_editor`, `operation_leader`, `qualification_reader`, `demand_manager`, `accident_reporter` |
+| Zugführung (`platoon_leader`) | `vehicle_reporter`, `qualification_reader`, `demand_manager`, `accident_reporter` |
+| Funkzentrale (`operation_control`) | `operation_editor`, `accident_reporter` |
+| Fahrzeugführung (`vehicle_leader`) | `vehicle_reporter`, `accident_reporter` |
+| Unfallmeldungen (`accident_manager`) | `accident_manager` |
 
 ## Bereichs-, Zuweisungs- und Upgradevertrag
 

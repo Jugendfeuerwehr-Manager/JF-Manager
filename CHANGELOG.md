@@ -6,7 +6,7 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ### Hinweise zum Update
 
-Datenbankmigrationen in `participation`, `training`, `servicebook`, `notifications`, `orders`, `settings_manager`, `users`, `membership` und `documents`. Neue Python-Abhängigkeiten `icalendar`, `docxtpl` und `python-pptx`. Als root vorher eine Sicherung anlegen.
+Datenbankmigrationen in `participation`, `training`, `servicebook`, `notifications`, `orders`, `settings_manager`, `users`, `membership`, `documents`, `equipment`, `operations`, `qualifications` und `accidents`. Neue Python-Abhängigkeiten `icalendar`, `docxtpl` und `python-pptx`. Als root vorher eine Sicherung anlegen.
 
 **Rollenvorlagen** Jugendwart und Abteilungsjugendwart steigen auf Version 13: Bestehende Gruppen erhalten die Rechte für Dokumentvorlagen erst nach **Auf Standard zurücksetzen** und **Speichern** in den Rollenvorlagen.
 
@@ -35,7 +35,12 @@ jfctl admin check-memberships --fix
 
 ### Neu
 
-- **Feuerwehr-Module (Erprobung):** Geräte & PSA mit Werkstätten und Prüfungen, Einsätze, Einweisungen, Ehrungen, Adressbuch und die MPF-Anbindung sind nach dem Update aus. Die Systemverwaltung schaltet sie bei Bedarf einzeln unter Einstellungen → Module ein.
+- **Feuerwehr-Module (Erprobung):** Geräte & PSA mit Werkstätten und Prüfungen, Einsätze, Einweisungen, Einsatzbereitschaft, Unfallmeldungen, Ehrungen, Adressbuch und die MPF-Anbindung sind nach dem Update aus. Die Systemverwaltung schaltet sie bei Bedarf einzeln unter Einstellungen → Module ein.
+- **Einsätze (Erprobung):** Die Fahrzeugführung schreibt den Fahrzeugbericht am Tablet mit Sitzplan, Atemschutz, Zeiten und Geräten. Die Einsatzleitung ergänzt den Gesamtbericht aus Vorlagen und Textbausteinen, die sich nach dem Stichwort richten. Mitglieder buchen sich nicht mehr selbst ein.
+- **Werkstatt (Erprobung):** Arbeitspakete, Prüfkalender über alle Werkstätten, Serienprüfung mit Messwerten, Rückruf, Ersatz während der Reparatur, fehlende Beladung und Füllprotokoll für Atemluftflaschen.
+- **Einsatzbereitschaft (Erprobung):** Einsatzleitung und Zugführung legen den Bedarf je Funktion fest und sehen, wer alle Nachweise gültig hat. Mitglieder reichen Urkunden selbst ein und werden 90 und 30 Tage vor Ablauf erinnert.
+- **Qualifikationen sammeln:** Ein Nachweis lässt sich für mehrere Personen auf einmal erfassen, auch für die Anwesenden eines Dienstes.
+- **Unfallmeldungen (Erprobung):** Verletzungen aus Einsatz oder Dienst geschützt melden. Lesen darf nur, wer das eigene Recht dafür hat; jeder Abruf wird protokolliert.
 - **Rückmeldung der Betreuenden (#57):** Betreuende sagen unter „Meine Dienste“ zu oder ab, auf Wunsch mit Pflichtgrund. Planende sehen Zusagen, Absagen und offene Antworten bei den Meldungen, tragen mündliche Antworten nach und übernehmen Absagen bei der Anwesenheit als entschuldigt. Gefragt werden Personenkreise wie „Führung“ oder einzelne Personen.
 - **Automatische Erinnerungen (#57):** Zeitpunkte je Organisation, Abteilung oder Dienst, getrennt für Personen ohne Rückmeldung und für alle, die kommen. Mit Nachtruhe und je Person abschaltbar. Auch Eltern und Mitglieder werden erinnert.
 - **Dienste nur für ausgewählte Personen (#57):** Solche Dienste sind für andere weder im Kalender noch im Dienstbuch, in Auswertungen oder Mitteilungen zu finden. Planende der Abteilung sehen sie.
