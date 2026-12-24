@@ -96,6 +96,7 @@ class SettingsViewSet(viewsets.ViewSet):
                 "push_show_title",
                 "calendar_feed",
                 "cross_department_crew",
+                "qualification_reminders",
             ],
         },
         "order": {"prefix": "orders", "fields": ["equipment_manager_email"]},

@@ -18,6 +18,7 @@
         <RestrictedBadge v-if="session.restricted" />
         <span>Version {{ session.revision }}</span>
         <router-link v-if="session.linked_service_id" :to="`/servicebook/${session.linked_service_id}`">Dienst im Dienstbuch</router-link>
+        <router-link v-if="session.linked_service_id && session.awards_type" :to="{ name: 'qualification-bulk', query: { dienst: session.linked_service_id } }">Lehrgangsergebnis erfassen</router-link>
         <span v-if="session.location || laneSummary">{{ [laneSummary, session.location].filter(Boolean).join(' · ') }}</span>
       </template>
       <template #status>

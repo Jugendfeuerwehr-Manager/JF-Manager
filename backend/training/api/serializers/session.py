@@ -13,6 +13,7 @@ from .block import GroupMiniSerializer, TrainingBlockSerializer
 
 
 class TrainingSessionListSerializer(serializers.ModelSerializer):
+    awards_type_name = serializers.CharField(source="awards_type.name", read_only=True, default=None)
     group_count = serializers.SerializerMethodField()
     groups = GroupMiniSerializer(many=True, read_only=True)
     block_count = serializers.SerializerMethodField()
@@ -41,6 +42,8 @@ class TrainingSessionListSerializer(serializers.ModelSerializer):
             "recurrence_rule",
             "department",
             "restricted",
+            "awards_type",
+            "awards_type_name",
             "linked_service_id",
             "linked_service_start",
             "requires_service_confirmation",
@@ -70,6 +73,7 @@ class TrainingSessionListSerializer(serializers.ModelSerializer):
 
 
 class TrainingSessionDetailSerializer(serializers.ModelSerializer):
+    awards_type_name = serializers.CharField(source="awards_type.name", read_only=True, default=None)
     confirm_service_change = serializers.BooleanField(write_only=True, default=False)
     groups = GroupMiniSerializer(many=True, read_only=True)
     group_ids = serializers.PrimaryKeyRelatedField(
@@ -118,6 +122,8 @@ class TrainingSessionDetailSerializer(serializers.ModelSerializer):
             "recurrence_rule",
             "department",
             "restricted",
+            "awards_type",
+            "awards_type_name",
             "staff_circles",
             "staff_users",
             "staff_request",

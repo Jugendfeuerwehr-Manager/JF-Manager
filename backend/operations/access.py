@@ -51,7 +51,7 @@ class OperationAccess(StaffAccountRequired):
     def has_permission(self, request, view):
         if not request.user.is_authenticated or not super().has_permission(request, view):
             return False
-        return bool(allowed_departments(request.user, VIEW))
+        return request.user.is_superuser or bool(allowed_departments(request.user, VIEW))
 
 
 def may_write_vehicle_report(user, operation):

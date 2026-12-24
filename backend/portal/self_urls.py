@@ -4,6 +4,7 @@ from django.urls import path
 
 from participation.calendar_views import CalendarSubscriptionListView, CalendarSubscriptionView
 from participation.duty_views import DutyDetailView, DutyListView, DutyResponseView
+from qualifications.api.viewsets.readiness import OwnEvidenceView
 
 from .self_views import (
     OwnAbsencePreviewView,
@@ -17,6 +18,7 @@ from .self_views import (
 urlpatterns = [
     path("", OwnOverviewView.as_view(), name="own-overview"),
     path("people/<int:member_id>/", OwnPersonView.as_view(), name="own-person"),
+    path("evidence/", OwnEvidenceView.as_view(), name="own-evidence"),
     path("sessions/", OwnSessionListView.as_view(), name="own-sessions"),
     path(
         "sessions/<int:session_id>/registrations/<int:member_id>/",

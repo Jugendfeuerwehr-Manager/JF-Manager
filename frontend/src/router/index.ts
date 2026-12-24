@@ -615,6 +615,19 @@ const router = createRouter({
           component: () => import('@/views/qualifications/QualificationTypesManagementView.vue')
         },
         {
+          // One course for several people; ?art= type, ?person= member, ?dienst= service book entry
+          path: 'qualifications/sammelerfassung',
+          name: 'qualification-bulk',
+          component: () => import('@/views/qualifications/BulkQualificationView.vue'),
+          meta: { requiresPerm: 'qualifications.add_qualification' }
+        },
+        {
+          path: 'qualifications/eingereicht',
+          name: 'evidence-submissions',
+          component: () => import('@/views/qualifications/EvidenceSubmissionsView.vue'),
+          meta: { requiresPerm: 'qualifications.add_qualification' }
+        },
+        {
           path: 'qualifications/create',
           name: 'qualification-create',
           component: () => import('@/views/qualifications/QualificationCreateView.vue')
@@ -787,7 +800,7 @@ const router = createRouter({
         // Own area of staff accounts linked to their member/parent record (PORTAL-04.3)
         { path: 'ich', redirect: '/ich/dienste' },
         {
-          path: 'ich/:section(dienste|daten|kinder)',
+          path: 'ich/:section(dienste|daten|nachweise|kinder)',
           name: 'own-area',
           component: () => import('@/views/own/OwnAreaView.vue'),
           meta: { ownArea: true },
@@ -866,6 +879,7 @@ const router = createRouter({
         { path: 'termine/:id(\\d+)', name: 'portal-session', component: () => import('@/views/portal/PortalSessionDetailView.vue'), props: route => ({ id: Number(route.params.id) }) },
         { path: 'rueckmeldungen', name: 'portal-feedback', component: () => import('@/views/portal/PortalFeedbackView.vue') },
         { path: 'daten', name: 'portal-data', component: () => import('@/views/portal/PortalDataView.vue') },
+        { path: 'nachweise', name: 'portal-evidence', component: () => import('@/views/portal/PortalEvidenceView.vue') },
         { path: 'einwilligungen', name: 'portal-consents', component: () => import('@/views/portal/PortalConsentsView.vue') },
         { path: 'profil', name: 'portal-profile', component: () => import('@/views/portal/PortalProfileView.vue') }
       ]

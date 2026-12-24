@@ -115,6 +115,19 @@ class CalendarFeed(BooleanPreference):
 
 
 @global_preferences_registry.register
+class QualificationReminders(BooleanPreference):
+    section = service
+    name = "qualification_reminders"
+    verbose_name = "An ablaufende Nachweise erinnern"
+    help_text = (
+        "Personen mit Zugang bekommen 90 und 30 Tage vor Ablauf eines Nachweises eine Mitteilung, Eltern für ihr Kind "
+        "nur bei nicht medizinischen Nachweisen."
+    )
+    default = False
+    required = False
+
+
+@global_preferences_registry.register
 class CrossDepartmentCrew(BooleanPreference):
     section = service
     name = "cross_department_crew"

@@ -27,6 +27,7 @@ export const MODULE_INFO: Record<ModuleKey, ModuleInfo> = {
     needs: [{ module: 'equipment', text: 'Ohne „Geräte & PSA“ lassen sich keine Fahrzeuge, Atemschutzgeräte oder eingesetzten Geräte zuordnen.' }],
   },
   briefings: { group: 'fire', preview: true, places: ['Feuerwehr › Einsatzdienst › Einweisungen', 'Dashboard'] },
+  readiness: { group: 'fire', preview: true, places: ['Dienste › Qualifikationen › Einsatzbereitschaft', 'Mein Bereich › Meine Nachweise', 'Dashboard'] },
   equipment: {
     group: 'fire',
     preview: true,

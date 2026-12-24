@@ -100,6 +100,9 @@ class ServiceSettingsSerializer(serializers.Serializer):
     calendar_feed = serializers.BooleanField(
         required=False, help_text="Aus: Kalender-Abos sind gesperrt, vorhandene Adressen liefern nichts."
     )
+    qualification_reminders = serializers.BooleanField(
+        required=False, default=False, help_text="An ablaufende Nachweise erinnern (90 und 30 Tage vorher)"
+    )
     cross_department_crew = serializers.BooleanField(
         required=False, help_text="Bei Einsätzen auch Mitglieder anderer Einsatzabteilungen eintragen."
     )

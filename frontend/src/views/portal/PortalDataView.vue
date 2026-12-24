@@ -135,6 +135,10 @@ const period = (start?: string | null, end?: string | null) =>
         <p class="muted small">Änderungen werden erst nach Freigabe durch die Jugendleitung übernommen.</p>
       </section>
 
+      <RouterLink v-if="data.relation === 'self' && data.categories.includes('qualifications')" :to="{ name: 'portal-evidence' }" class="card evidence-link">
+        <span><strong>Meine Nachweise</strong><span class="muted small">Was abläuft, was fehlt, Urkunde einreichen</span></span><i class="pi pi-angle-right" aria-hidden="true"></i>
+      </RouterLink>
+
       <section v-if="data.group" class="card" aria-labelledby="group-title">
         <h2 id="group-title">Gruppe</h2>
         <p>{{ groupText }}</p>
@@ -236,6 +240,8 @@ const period = (start?: string | null, end?: string | null) =>
 </template>
 
 <style scoped>
+.evidence-link { display: flex; align-items: center; justify-content: space-between; min-height: 44px; color: inherit; text-decoration: none; }
+.evidence-link > span { display: grid; }
 .page { display: flex; flex-direction: column; gap: 12px; }
 h1 { margin: 4px 0 0; font-size: 18px; font-weight: 700; }
 h2 { margin: 0; font-size: 15px; font-weight: 700; }

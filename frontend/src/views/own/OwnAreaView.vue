@@ -9,6 +9,9 @@
       <router-link v-if="auth.linkedPerson.member" to="/ich/daten" class="tab" active-class="tab--active">
         <i class="pi pi-id-card" aria-hidden="true"></i>Meine Daten
       </router-link>
+      <router-link v-if="auth.linkedPerson.member" to="/ich/nachweise" class="tab" active-class="tab--active">
+        <i class="pi pi-verified" aria-hidden="true"></i>Meine Nachweise
+      </router-link>
       <router-link v-if="auth.linkedPerson.children" to="/ich/kinder" class="tab" active-class="tab--active">
         <i class="pi pi-users" aria-hidden="true"></i>Meine Kinder
       </router-link>
@@ -34,7 +37,8 @@
         >{{ child.first_name }}<template v-if="child.age !== undefined"> · {{ child.age }}</template></button>
       </div>
 
-      <template v-if="section === 'daten'">
+      <OwnEvidencePanel v-if="section === 'nachweise'" />
+      <template v-else-if="section === 'daten'">
         <OwnDataPanel relation="self" />
         <section class="release" aria-labelledby="release-heading">
           <h2 id="release-heading">Verknüpfung</h2>
@@ -65,12 +69,13 @@ import StateView from '@/components/common/StateView.vue'
 import PortalSessionList from '@/components/portal/PortalSessionList.vue'
 import DutyList from '@/components/duties/DutyList.vue'
 import OwnDataPanel from '@/components/own/OwnDataPanel.vue'
+import OwnEvidencePanel from '@/components/own/OwnEvidencePanel.vue'
 import { useAccountLinksStore } from '@/stores/accountLinks'
 import { useAuthStore } from '@/stores/auth'
 import { useDutiesStore } from '@/stores/duties'
 import { usePortalStore } from '@/stores/portal'
 
-const props = defineProps<{ section: 'dienste' | 'daten' | 'kinder' }>()
+const props = defineProps<{ section: 'dienste' | 'daten' | 'nachweise' | 'kinder' }>()
 
 const auth = useAuthStore()
 const portal = usePortalStore()
@@ -86,12 +91,13 @@ const person = computed(() => (props.section === 'kinder'
   ? children.value.find(c => c.id === portal.selectedPersonId) ?? null
   : self.value))
 
-const title = computed(() => ({ dienste: 'Meine Dienste', daten: 'Meine Daten', kinder: 'Meine Kinder' })[props.section])
+const title = computed(() => ({ dienste: 'Meine Dienste', daten: 'Meine Daten', nachweise: 'Meine Nachweise', kinder: 'Meine Kinder' })[props.section])
 const subtitle = computed(() => ({
   dienste: auth.linkedPerson.member
     ? 'An- und Abmelden für geplante Dienste – mit denselben Fristen wie im Portal.'
     : 'Dienste, für die deine Zu- oder Absage gefragt ist.',
   daten: 'Dein Mitgliedsdatensatz. Nachweise pflegt eine andere Person.',
+  nachweise: 'Was du hast, was bald abläuft und was dir fehlt.',
   kinder: 'Dienste und freigegebene Daten deiner Kinder.',
 })[props.section])
 

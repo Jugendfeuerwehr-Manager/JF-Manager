@@ -52,6 +52,14 @@ MODULES = (
         preview=True,
     ),
     Module(
+        "readiness",
+        "Einsatzbereitschaft",
+        "Bedarf je Funktion festlegen und sehen, wie viele Personen alle nötigen Nachweise gültig haben.",
+        ("/api/v1/readiness/",),
+        default=False,
+        preview=True,
+    ),
+    Module(
         "awards",
         "Ehrungen & Beförderungen",
         "Wer in einem Jahr für eine Ehrung oder Beförderung fällig ist – nach den Regeln aus MPF.",

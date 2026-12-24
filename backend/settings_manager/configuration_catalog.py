@@ -41,6 +41,7 @@ FIELD_LABELS = {
     "service_end_time": "Standardende",
     "push_show_title": "Titel in Push-Mitteilungen zeigen",
     "calendar_feed": "Kalender-Abos erlauben",
+    "qualification_reminders": "An ablaufende Nachweise erinnern",
     "cross_department_crew": "Besatzung aus allen Einsatzabteilungen",
     "training_start_time": "Standardbeginn neuer Übungen",
     "training_end_time": "Standardende neuer Übungen",

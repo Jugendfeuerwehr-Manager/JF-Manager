@@ -21,6 +21,7 @@ from jf_manager_backend.dashboard_api import DashboardSummaryView
 from members.attachment_links import attachment_preview, deny_direct_attachments
 from participation.calendar_views import CalendarFeedView
 from privacy.api.viewsets import PublicLegalPageView, SubjectAccessView
+from qualifications.api.viewsets.readiness import BulkView, MatrixView
 from users.device_views import DeviceListView, DeviceRevokeOthersView, DeviceRevokeView
 from users.mfa_views import (
     MFAConfirmView,
@@ -76,6 +77,8 @@ api_patterns = [
     path("api/v1/connector/enroll/", ConnectorEnrollView.as_view(), name="connector-enroll"),
     path("api/v1/equipment/overview/", EquipmentOverviewView.as_view(), name="equipment-overview"),
     path("api/v1/equipment/vehicles/", EquipmentVehicleListView.as_view(), name="equipment-vehicles"),
+    path("api/v1/qualifications/matrix/", MatrixView.as_view(), name="qualification-matrix"),
+    path("api/v1/qualifications/bulk/", BulkView.as_view(), name="qualification-bulk"),
     path("api/v1/", include(api.urls)),
     # Browser session endpoints
     path("api/v1/auth/session/", SessionStatusView.as_view(), name="session-status"),

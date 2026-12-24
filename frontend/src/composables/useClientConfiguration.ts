@@ -3,7 +3,7 @@ import apiClient from '@/api'
 
 /** Optional modules an organisation can switch on or off in the settings (CFG-MOD). */
 export type ModuleKey =
-  | 'equipment' | 'operations' | 'briefings' | 'awards' | 'contacts' | 'mpf' | 'annual_report' | 'pdf_annotations'
+  | 'equipment' | 'operations' | 'briefings' | 'readiness' | 'awards' | 'contacts' | 'mpf' | 'annual_report' | 'pdf_annotations'
 
 // Safe organisation-wide defaults, with no credentials or personal data.
 const configuration = reactive({
@@ -12,7 +12,7 @@ const configuration = reactive({
 })
 // Shipped defaults until the server answers (the API enforces the real switch): preview modules are opt-in.
 const modules = reactive<Record<ModuleKey, boolean>>({
-  equipment: false, operations: false, briefings: false, awards: false, contacts: false, mpf: false,
+  equipment: false, operations: false, briefings: false, readiness: false, awards: false, contacts: false, mpf: false,
   annual_report: true, pdf_annotations: false,
 })
 let pending: Promise<void> | null = null

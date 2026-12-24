@@ -46,7 +46,7 @@ class RoleTemplateReadApiTests(APITestCase):
         response = self.client.get(url)
         self.assertEqual(response.status_code, 200)
         rows = response.data.get("results", response.data)
-        self.assertEqual(len(rows), 22)
+        self.assertEqual(len(rows), 23)
         detail = self.client.get(f"{url}{self.template.pk}/")
         self.assertEqual(detail.status_code, 200)
         self.assertEqual(detail.data["key"], "youth_leader")
@@ -61,7 +61,7 @@ class RoleTemplateReadApiTests(APITestCase):
         def keys():
             return {row["key"] for row in self.client.get("/api/v1/admin/role-templates/").data["results"]}
 
-        self.assertFalse(keys() & {"operation_leader", "operation_control", "vehicle_leader"})
+        self.assertFalse(keys() & {"operation_leader", "platoon_leader", "operation_control", "vehicle_leader"})
         self.assertIn("equipment_keeper", keys())
         role = UserDepartmentRole.objects.get(user=self.department_user)
         role.groups.add(RoleTemplate.objects.get(key="vehicle_leader").group)

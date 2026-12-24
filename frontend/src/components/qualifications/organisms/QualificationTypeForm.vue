@@ -33,6 +33,7 @@ const formData = ref<QualificationTypeCreate>({
   validity_period: null,
   description: '',
   is_medical: false,
+  needs_document: true,
   includes: []
 })
 
@@ -51,6 +52,7 @@ onMounted(async () => {
       validity_period: props.initialData.validity_period,
       description: props.initialData.description || '',
       is_medical: props.initialData.is_medical ?? false,
+      needs_document: props.initialData.needs_document ?? true,
       includes: [...(props.initialData.includes ?? [])]
     }
   } else if (props.typeId) {
@@ -64,6 +66,7 @@ onMounted(async () => {
         validity_period: type.validity_period,
         description: type.description || '',
         is_medical: type.is_medical ?? false,
+        needs_document: type.needs_document ?? true,
         includes: [...(type.includes ?? [])]
       }
     }
@@ -196,6 +199,17 @@ const handleCancel = () => {
           </div>
           <small class="text-gray-600">
             Z. B. G26 oder Belastungsübung: Nachweise und Anhänge sieht nur, wer das Gesundheitsrecht hat
+          </small>
+        </div>
+
+        <!-- Document -->
+        <div class="flex flex-column gap-2">
+          <div class="flex items-center gap-3">
+            <InputSwitch input-id="needs_document" v-model="formData.needs_document" :disabled="loading" />
+            <label for="needs_document" class="font-semibold cursor-pointer">Dokument nötig</label>
+          </div>
+          <small class="text-gray-600">
+            Nur dann erscheint ein Nachweis ohne Datei in der Liste „Ohne Nachweis“
           </small>
         </div>
 

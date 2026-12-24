@@ -5,6 +5,7 @@ from django.core.management.base import BaseCommand
 from django.db import close_old_connections
 
 from notifications.dispatch import deliver_emails
+from notifications.qualification_producers import remind_expiring_evidence
 from notifications.reminders import run_due_reminders
 from notifications.services import deliver_pending
 
@@ -27,6 +28,10 @@ class Command(BaseCommand):
             run_due_reminders()
         except Exception:
             logger.exception("reminders failed")
+        try:
+            remind_expiring_evidence()
+        except Exception:
+            logger.exception("evidence reminders failed")
 
     def handle(self, *args, **options):
         next_reminders = 0.0

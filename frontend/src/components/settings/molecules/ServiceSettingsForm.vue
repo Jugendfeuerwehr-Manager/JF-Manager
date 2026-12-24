@@ -67,6 +67,23 @@
             </div>
           </div>
         </div>
+        <div class="col-12">
+          <div class="flex align-items-start gap-3">
+            <ToggleSwitch
+              inputId="qualification_reminders"
+              v-model="formData.qualification_reminders"
+              :disabled="!canEdit"
+              aria-describedby="qualification_reminders_help"
+            />
+            <div>
+              <label for="qualification_reminders" class="block mb-1">An ablaufende Nachweise erinnern</label>
+              <small id="qualification_reminders_help" class="text-color-secondary">
+                Personen mit Zugang bekommen 90 und 30 Tage vor Ablauf eine Mitteilung.
+                Eltern bekommen sie für ihr Kind nur bei nicht medizinischen Nachweisen.
+              </small>
+            </div>
+          </div>
+        </div>
         <div v-if="moduleEnabled('operations')" class="col-12">
           <div class="flex align-items-start gap-3">
             <ToggleSwitch
@@ -140,12 +157,14 @@ const formData = reactive<{
   push_show_title: boolean
   calendar_feed: boolean
   cross_department_crew: boolean
+  qualification_reminders: boolean
 }>({
   service_start_time: null,
   service_end_time: null,
   push_show_title: true,
   calendar_feed: false,
   cross_department_crew: false,
+  qualification_reminders: false,
 })
 
 const originalData = ref<ServiceSettings | null>(null)
@@ -180,6 +199,7 @@ watch(() => props.settings, (newSettings) => {
     formData.push_show_title = newSettings.push_show_title
     formData.calendar_feed = newSettings.calendar_feed
     formData.cross_department_crew = newSettings.cross_department_crew
+    formData.qualification_reminders = newSettings.qualification_reminders
     originalData.value = { ...newSettings }
   }
 }, { immediate: true })
@@ -193,7 +213,8 @@ const hasChanges = computed(() => {
     currentEnd !== originalData.value.service_end_time ||
     formData.push_show_title !== originalData.value.push_show_title ||
     formData.calendar_feed !== originalData.value.calendar_feed ||
-    formData.cross_department_crew !== originalData.value.cross_department_crew
+    formData.cross_department_crew !== originalData.value.cross_department_crew ||
+    formData.qualification_reminders !== originalData.value.qualification_reminders
   )
 })
 
@@ -225,6 +246,9 @@ function handleSubmit() {
   if (formData.cross_department_crew !== originalData.value?.cross_department_crew) {
     changes.cross_department_crew = formData.cross_department_crew
   }
+  if (formData.qualification_reminders !== originalData.value?.qualification_reminders) {
+    changes.qualification_reminders = formData.qualification_reminders
+  }
   
   if (Object.keys(changes).length > 0) {
     emit('save', changes)
@@ -239,6 +263,7 @@ function handleCancel() {
     formData.push_show_title = originalData.value.push_show_title
     formData.calendar_feed = originalData.value.calendar_feed
     formData.cross_department_crew = originalData.value.cross_department_crew
+    formData.qualification_reminders = originalData.value.qualification_reminders
   }
   errorMessage.value = ''
 }

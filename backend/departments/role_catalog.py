@@ -150,6 +150,8 @@ PERMISSION_BLOCKS = {
         "qualifications.change_qualification",
         "qualifications.view_qualificationtype",
     ),
+    # Einsatzbereitschaft (Erprobung): den Bedarf legt eine Führungskraft der Abteilung fest.
+    "demand_manager": ("qualifications.manage_functionrequirement",),
     "task_editor": (
         "qualifications.view_specialtask",
         "qualifications.add_specialtask",
@@ -409,10 +411,20 @@ ROLE_SPECS = (
     RoleSpec(
         "operation_leader",
         "Einsatzleitung",
-        "Einsätze der Abteilung führen und abschließen, Atemschutz bestätigen und Berichtsvorlagen pflegen.",
+        "Einsätze der Abteilung führen und abschließen, Atemschutz bestätigen, Berichtsvorlagen pflegen und den Bedarf "
+        "je Funktion festlegen.",
         "department",
         True,
-        _permissions("operation_editor", "operation_leader"),
+        _permissions("operation_editor", "operation_leader", "qualification_reader", "demand_manager"),
+        module="operations",
+    ),
+    RoleSpec(
+        "platoon_leader",
+        "Zugführung",
+        "Den Bedarf je Funktion festlegen, Nachweise der Abteilung lesen und Fahrzeugberichte schreiben.",
+        "department",
+        True,
+        _permissions("vehicle_reporter", "qualification_reader", "demand_manager"),
         module="operations",
     ),
     RoleSpec(

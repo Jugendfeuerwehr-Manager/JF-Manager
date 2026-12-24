@@ -59,6 +59,8 @@ export interface ServiceSettings {
   calendar_feed: boolean
   /** Vehicle reports may list members of every fire brigade department. */
   cross_department_crew: boolean
+  /** People with an account are told 90 and 30 days before a record expires. */
+  qualification_reminders: boolean
 }
 
 export interface OrderSettings {

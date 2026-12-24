@@ -71,9 +71,10 @@ class StandardRoleMatrixTests(APITestCase):
             "inventory/items/": inventory,
             "orders/": {"order_manager", "order_manager_organization"},
             "equipment/due/": {"equipment_keeper", "equipment_keeper_organization"},
-            "operations/": {"operation_leader", "operation_control", "vehicle_leader"},
+            "operations/": {"operation_leader", "platoon_leader", "operation_control", "vehicle_leader"},
             "emails/": {"email_communicator", "email_communicator_organization"},
-            "qualifications/": leadership | {"qualification_manager", "qualification_manager_organization"},
+            "qualifications/": leadership
+            | {"qualification_manager", "qualification_manager_organization", "operation_leader", "platoon_leader"},
             "admin/users/": {"system_administrator"},
         }
         for template in RoleTemplate.objects.order_by("key"):

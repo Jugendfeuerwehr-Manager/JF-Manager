@@ -29,6 +29,7 @@ class QualificationTypeSerializer(serializers.ModelSerializer):
             "validity_period",
             "description",
             "is_medical",
+            "needs_document",
             "includes",
             "includes_detail",
         ]
@@ -55,4 +56,15 @@ class QualificationTypeListSerializer(QualificationTypeSerializer):
 
     class Meta:
         model = QualificationType
-        fields = ["id", "name", "short_name", "category", "expires", "is_medical", "includes", "includes_detail"]
+        fields = [
+            "id",
+            "name",
+            "short_name",
+            "category",
+            "expires",
+            "validity_period",
+            "is_medical",
+            "needs_document",
+            "includes",
+            "includes_detail",
+        ]

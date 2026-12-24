@@ -39,6 +39,8 @@ PORTAL_KINDS = {
     "cr_decided": "Entscheidung über Änderungsanträge",
     "parent_access_end": "Ende des Elternzugangs",
     "parent_note": "Rückmeldungen zu Diensten und Einträgen",
+    "evidence_expiring": "Ablaufende Nachweise",
+    "evidence_decided": "Entscheidung über eingereichte Nachweise",
 }
 STAFF_KINDS = {
     "staff_invited": "Eigene Dienste: Bitte um Rückmeldung",
@@ -57,6 +59,9 @@ STAFF_KINDS = {
     "account_link": "Kontoverknüpfungen",
     "consent_changed": "Einwilligungen aus dem Portal",
     "operation_report": "Fehlende Fahrzeugberichte",
+    "evidence_expiring": "Eigene Nachweise, die bald ablaufen",
+    "evidence_decided": "Entscheidung über eigene eingereichte Nachweise",
+    "evidence_submitted": "Eingereichte Nachweise zur Prüfung",
 }
 
 

@@ -54,6 +54,12 @@ class QualificationType(models.Model):
         verbose_name="Medizinisch",
         help_text="Gesundheitsdaten (z. B. G26): Nachweise und Anhänge nur mit dem Gesundheitsrecht sichtbar",
     )
+    needs_document = models.BooleanField(
+        default=True,
+        db_default=True,
+        verbose_name="Dokument nötig",
+        help_text="Nur dann erscheint ein Nachweis ohne Datei unter „Ohne Nachweis“",
+    )
     includes = models.ManyToManyField(
         "self",
         symmetrical=False,

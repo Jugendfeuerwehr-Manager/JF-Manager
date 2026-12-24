@@ -62,6 +62,7 @@ from qualifications.api.viewsets import (
     SpecialTaskTypeViewSet,
     SpecialTaskViewSet,
 )
+from qualifications.api.viewsets.readiness import ReadinessViewSet, SubmissionViewSet
 from servicebook.api.viewsets import AttendanceReportViewSet, AttendanceViewSet, ServiceViewSet
 from settings_manager.api import (
     EmailLayoutTemplateViewSet,
@@ -172,6 +173,8 @@ api.register(r"order-statuses", OrderStatusViewSet)
 api.register(r"qualifications/types", QualificationTypeViewSet, basename="qualification-types")
 api.register(r"qualifications/specialtask-types", SpecialTaskTypeViewSet, basename="qualification-specialtask-types")
 api.register(r"qualifications/specialtasks", SpecialTaskViewSet, basename="qualification-specialtasks")
+api.register(r"qualifications/submissions", SubmissionViewSet, basename="evidence-submissions")
+api.register(r"readiness", ReadinessViewSet, basename="readiness")
 api.register(r"qualifications", QualificationViewSet, basename="qualifications")
 
 # Settings endpoints

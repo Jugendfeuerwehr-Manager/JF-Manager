@@ -77,6 +77,7 @@ def member_data(member):
         "anwesenheit": rows(Attendance.objects.filter(person=member).select_related("service")),
         "teilnahme": rows(Registration.objects.filter(member=member).select_related("session")),
         "qualifikationen": rows(Qualification.objects.filter(member=member).select_related("type")),
+        "eingereichte_nachweise": rows(member.evidence_submissions.select_related("type")),
         "sonderaufgaben": rows(SpecialTask.objects.filter(member=member)),
         "bestellungen": rows(Order.objects.filter(member=member)),
         "listen": rows(MemberListEntry.objects.filter(member=member).select_related("member_list")),
@@ -137,6 +138,8 @@ def _files(field, subject):
             yield "bild", subject.avatar
         for attachment in subject.attachments.all():
             yield f"anhang-{attachment.pk}", attachment.file
+        for submission in subject.evidence_submissions.exclude(file=""):
+            yield f"nachweis-{submission.pk}", submission.file
     elif field == "user" and subject.avatar:
         yield "bild", subject.avatar
 

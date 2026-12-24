@@ -101,6 +101,8 @@ def anonymize_member(member, *, by=None):
     Event.objects.filter(member=member).delete()
     MemberListEntry.objects.filter(member=member).update(notes="")
     Registration.objects.filter(member=member).update(reason_note="", reason_category="")
+    for submission in member.evidence_submissions.all():
+        submission.delete()  # one by one, so django_cleanup removes the files
     Qualification.objects.filter(member=member).update(note="")
     SpecialTask.objects.filter(member=member).update(note="")
     Order.objects.filter(member=member).update(notes="")

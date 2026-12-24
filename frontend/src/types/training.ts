@@ -286,6 +286,9 @@ export interface RecurrenceRule {
 }
 
 export interface TrainingSessionList {
+  /** A course: whoever passes receives this qualification. */
+  awards_type?: number | null
+  awards_type_name?: string | null
   /** Hidden from everybody but selected staff and planners (issue #57). */
   restricted?: boolean
   status: TrainingStatus
@@ -317,6 +320,9 @@ export interface PlanWarning {
 }
 
 export interface TrainingSessionDetail {
+  /** A course: whoever passes receives this qualification. */
+  awards_type?: number | null
+  awards_type_name?: string | null
   /** Hidden from everybody but selected staff and planners (issue #57). */
   restricted?: boolean
   status: TrainingStatus
@@ -363,6 +369,7 @@ export interface TrainingSessionCreate extends NewServiceAudienceInput {
   group_ids?: number[]
   department?: number | null
   recurrence_rule?: RecurrenceRule | null
+  awards_type?: number | null
 }
 
 export type TrainingSessionUpdate = Partial<TrainingSessionCreate>
