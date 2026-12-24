@@ -62,10 +62,11 @@ Archivieren verhindert neue Zuweisungen und erhält bestehende Rechte. Für eine
 
 ## Mitgliederdaten nach Erforderlichkeit (DSGVO)
 
-Das Leserecht auf Mitglieder (`members.view_member`) zeigt nur Name, Gruppe, Status, Geburtstag, Ein- und Austritt. Weitere Felder brauchen eigene Rechte in einer Abteilung des Mitglieds:
+Das Leserecht auf Mitglieder (`members.view_member`) zeigt nur Name, Gruppe, Status, Alter, Ein- und Austritt. Weitere Felder brauchen eigene Rechte in einer Abteilung des Mitglieds:
 
 | Recht | Felder | Standardrollen |
 | --- | --- | --- |
+| `members.view_member_birthday` | Geburtsdatum (sonst nur das Alter in Jahren) | Jugendwart, Abteilungsjugendwart, Jugendleiter |
 | `members.view_member_contact` | E-Mail, Adresse, Telefon, Mobil | Jugendwart, Abteilungsjugendwart, Jugendleiter |
 | `members.view_member_sensitive` | Bemerkungen, Ausweisnummer, Schwimmfähigkeit | Jugendwart, Abteilungsjugendwart |
 | `members.view_member_health` | Gesundheitsangaben (verschlüsselt) | Jugendwart, Abteilungsjugendwart, Jugendleiter, Betreuer |
@@ -73,6 +74,20 @@ Das Leserecht auf Mitglieder (`members.view_member`) zeigt nur Name, Gruppe, Sta
 Gesundheitsangaben werden nie mit dem Mitglied ausgeliefert. Sie kommen nur über `GET/PUT /api/v1/members/{id}/health/`, nach erneuter Bestätigung bei jedem Abruf, und jeder Abruf oder jede Änderung landet im Export-Audit (`health_view`, `health_change`). Ändern verlangt zusätzlich `members.change_member`. Felder ohne Recht fehlen in Antworten und im Excel-Export und werden beim Speichern ignoriert.
 
 **Update bestehender Installationen:** Die Migration erhält zunächst den bisherigen Stand. Gruppen und Konten mit Leserecht behalten Kontakt- und vertrauliche Felder, Gruppen mit Änderungsrecht bekommen das Gesundheitsrecht. Für die strengeren Standardrollen (Vorlagenversionen: Jugendwart/Abteilungsjugendwart 8, Jugendleiter/Betreuer 2) die Abweichungen unter **Rollenvorlagen** prüfen und angleichen, z. B. mit `python manage.py reconcile_role_groups --template-key supervisor --group-id <ID>`.
+
+### Geburtsdatum
+
+Ohne `members.view_member_birthday` verlässt das Datum den Server nicht. Die Regel steht in `members/field_access.py` und gilt für:
+
+- **Liste und Profil:** `birthday` fehlt, `age` kommt immer. `?birthday=` findet nur Mitglieder, für die das Recht gilt. `ordering=birthday` wird ignoriert, sobald die Liste Mitglieder ohne dieses Recht enthält.
+- **Exporte und Dokumente:** Die Spalte bleibt leer; eine Vorlage mit `{{ geburtsdatum }}` wird abgelehnt.
+- **Anlegen und Bearbeiten:** Beim Anlegen darf das Datum eingetragen werden, danach zeigt die Anwendung nur das Alter. Beim Bearbeiten bleibt es unverändert, mitgeschickte Werte werden ignoriert.
+- **Portalverwaltung:** Endet ein Elternzugriff mit dem 18. Geburtstag, fehlt der Tag (`end_hidden`). Verlängern setzt das Recht voraus, weil die Höchstdauer am Geburtstag hängt.
+- **Änderungsprotokoll und Django-Admin:** Werte werden ausgeblendet; im Admin steht das Alter.
+
+Nicht betroffen sind Eltern und Mitglieder im Portal (Portal-Freigabe „Geburtsdatum“), die eigenen Daten verknüpfter Betreuender, die Datenauskunft und Aufnahmeanträge (`admissions.view_application`).
+
+**Update:** Die Migration `members.0048` gibt das Recht den Standardrollen Jugendwart, Abteilungsjugendwart und Jugendleiter und erhält deren Delegationsfreigabe. Eigene Rollen, Kopien und Einzelrechte bekommen es nicht.
 
 ## Einträge und Elternrückmeldungen (#58)
 

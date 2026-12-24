@@ -28,7 +28,8 @@ export interface Member {
   name: string
   lastname: string
   full_name: string
-  birthday: string | null
+  /** Missing without the right `view_member_birthday`; the age is always sent. */
+  birthday?: string | null
   age: number
   email: string
   street: string

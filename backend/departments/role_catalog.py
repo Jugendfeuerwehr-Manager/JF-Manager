@@ -25,11 +25,13 @@ PERMISSION_BLOCKS = {
         "members.view_member",
         "members.add_member",
         "members.change_member",
+        "members.view_member_birthday",
         "members.view_member_contact",
         "members.view_member_sensitive",
         "members.view_member_health",
     ),
-    # Need-to-know (DSGVO): reading a member shows name, group and status only.
+    # Need-to-know (DSGVO): reading a member shows name, age, group and status only.
+    "member_birthday_reader": ("members.view_member_birthday",),
     "member_contact_reader": ("members.view_member_contact",),
     "member_health_reader": ("members.view_member_health",),
     # Entries in a member's history and their types. Deleting stays an explicit grant
@@ -266,7 +268,7 @@ ROLE_SPECS = (
             "leadership_delegation",
             "organization_scope",
         ),
-        version=13,
+        version=14,
     ),
     RoleSpec(
         "department_youth_director",
@@ -298,7 +300,7 @@ ROLE_SPECS = (
             "task_editor",
             "delegation",
         ),
-        version=13,
+        version=14,
     ),
     RoleSpec(
         "youth_leader",
@@ -308,6 +310,7 @@ ROLE_SPECS = (
         True,
         _permissions(
             "member_reader",
+            "member_birthday_reader",
             "member_contact_reader",
             "member_health_reader",
             "parent_reader",
@@ -317,7 +320,7 @@ ROLE_SPECS = (
             "training_editor",
             "qualification_reader",
         ),
-        version=2,
+        version=3,
     ),
     RoleSpec(
         "supervisor",

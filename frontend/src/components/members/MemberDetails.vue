@@ -42,7 +42,7 @@
         </div>
       </div>
 
-      <div class="col-12 md:col-6">
+      <div v-if="member.birthday !== undefined" class="col-12 md:col-6">
         <div class="mb-3">
           <label class="block text-sm font-semibold mb-1">Geburtstag</label>
           <p class="m-0">{{ formatDate(member.birthday) }}</p>

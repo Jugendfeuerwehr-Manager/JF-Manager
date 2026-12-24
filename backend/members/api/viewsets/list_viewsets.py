@@ -47,6 +47,7 @@ from members.api.serializers.list_serializers import (
 )
 from members.api.viewsets.member_viewsets import MEMBER_EXPORT_COLUMNS, MEMBER_EXPORT_DEFAULT_COLUMNS
 from members.api_serializers import AttachmentSerializer
+from members.field_access import hidden_fields
 from members.models import Attachment, Event, EventType, Member, MemberList, MemberListEntry
 from members.services.legacy_list_resolution import pending_resolution_data, resolve_legacy_list
 from members.services.member_list_entries import (
@@ -635,16 +636,21 @@ class MemberListViewSet(ExportAuditMixin, viewsets.ModelViewSet):
             cell.alignment = Alignment(horizontal="center")
 
         today = date.today()
+        field_context = {"request": request}
 
         for row_idx, entry in enumerate(entries, start=2):
             member = entry.member
+            # Need-to-know: columns without the field right stay empty for this member.
+            hidden = hidden_fields(member, field_context)
             parents = list(visible_parents.filter(children=member)[:2])
             p1 = parents[0] if len(parents) > 0 else None
             p2 = parents[1] if len(parents) > 1 else None
 
             for col_idx, col_key in enumerate(selected_columns, start=1):
                 value: str | int = ""
-                if col_key == "list_checked":
+                if col_key in hidden:
+                    value = ""
+                elif col_key == "list_checked":
                     value = "Ja" if entry.checked else "Nein"
                 elif col_key == "list_checked_at":
                     value = entry.checked_at or ""

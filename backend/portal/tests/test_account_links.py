@@ -60,7 +60,7 @@ class AccountLinkApiTests(TestCase):
             response = self.link(self.admin, member=self.member.pk, parent=self.parent.pk)
         self.assertEqual(response.status_code, 201, response.content)
         self.assertEqual(response.data["status"], "pending")
-        self.assertEqual(response.data["member"]["birth_year"], None)
+        self.assertNotIn("birth_year", response.data["member"])  # only for the linked person
         self.assertEqual(response.data["parent"]["children"][0]["first_name"], "Ella")
         self.assertIsNone(confirmed_link(self.leader))
         self.assertIsNone(portal_self(self.leader))

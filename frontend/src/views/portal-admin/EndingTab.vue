@@ -10,13 +10,15 @@
           <strong>{{ entry.name }}</strong>
           <span class="meta">Elternteil: {{ entry.parent_name }}</span>
           <span class="meta">
-            {{ entry.ended ? 'Elternzugriff endete am' : 'Elternzugriff bis' }} {{ formatDate(entry.access_ends_on) }}
+            <template v-if="entry.end_hidden">{{ entry.ended ? 'Elternzugriff endete mit dem 18. Geburtstag' : 'Elternzugriff bis zum 18. Geburtstag' }}</template>
+            <template v-else>{{ entry.ended ? 'Elternzugriff endete am' : 'Elternzugriff bis' }} {{ formatDate(entry.access_ends_on) }}</template>
             <template v-if="entry.extended_until"> · verlängert bis {{ formatDate(entry.extended_until) }}</template>
           </span>
         </div>
         <StatusBadge v-if="entry.ended" label="Beendet" severity="danger" icon="pi pi-ban" />
         <StatusBadge v-else label="Endet bald" severity="warning" />
-        <Button label="Verlängern" icon="pi pi-calendar-plus" size="small" severity="secondary" outlined @click="open(entry)" />
+        <span v-if="entry.birthday_hidden" class="meta">Verlängern kann nur, wer das Geburtsdatum sehen darf.</span>
+        <Button v-else label="Verlängern" icon="pi pi-calendar-plus" size="small" severity="secondary" outlined @click="open(entry)" />
       </li>
     </ul>
     <ExtendDialog v-model:visible="dialog" :target="target" @done="onDone" />

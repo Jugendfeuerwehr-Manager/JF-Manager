@@ -168,14 +168,15 @@ FIELD_LABELS = {
 }
 
 
-def log_payload(row):
+def log_payload(row, hidden=()):
+    """``hidden``: fields whose values the caller may not see; the entry itself stays."""
     by = row.applied_by
     return {
         "id": row.pk,
         "field": row.field,
         "label": FIELD_LABELS.get(row.field, row.field),
-        "old": row.old,
-        "new": row.new,
+        "old": "" if row.field in hidden else row.old,
+        "new": "(nicht sichtbar)" if row.field in hidden else row.new,
         "applied_by": (by.get_full_name() or by.username) if by else "",
         "applied_at": row.applied_at,
         "self_change": row.self_change,

@@ -25,6 +25,7 @@ from jf_manager_backend.export_audit import ExportAuditMixin
 from jf_manager_backend.permissions import DepartmentRoleModelPermissions
 from jf_manager_backend.renderers import PassthroughRenderer
 from jf_manager_backend.safe_exports import write_safe_cell
+from members.api.filters import MemberOrderingFilter
 from members.api_serializers import (
     AttachmentSerializer,
     EventSerializer,
@@ -35,7 +36,7 @@ from members.api_serializers import (
     MemberListSerializer,
     ParentSerializer,
 )
-from members.field_access import hidden_fields
+from members.field_access import BIRTHDAY_RIGHT, hidden_fields, members_with_right
 from members.models import Attachment, Group, Member, Status
 from members.selectors import current_members
 from membership.models import MembershipEvent
@@ -139,7 +140,7 @@ class MemberViewSet(ExportAuditMixin, DepartmentScopeViewSetMixin, viewsets.Mode
         "parent_set", "departments", "groups"
     )
     permission_classes = [IsAuthenticated, MemberActionPermissions, StepUpForExports]
-    filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
+    filter_backends = [DjangoFilterBackend, filters.SearchFilter, MemberOrderingFilter]
     # ``group`` is filtered in filter_queryset: members are in several groups (issue #76).
     filterset_fields = ["status", "canSwimm", "gender", "birthday"]
     search_fields = ["name", "lastname", "email", "identityCardNumber"]
@@ -150,6 +151,9 @@ class MemberViewSet(ExportAuditMixin, DepartmentScopeViewSetMixin, viewsets.Mode
 
     def filter_queryset(self, queryset):
         queryset = super().filter_queryset(queryset)
+        if self.request.query_params.get("birthday"):
+            # Otherwise the filter would confirm a guessed birthday.
+            queryset = members_with_right(self.request.user, queryset, BIRTHDAY_RIGHT)
         group = self.request.query_params.get("group")
         if group:
             from members.services.groups import members_in_groups
@@ -261,7 +265,8 @@ class MemberViewSet(ExportAuditMixin, DepartmentScopeViewSetMixin, viewsets.Mode
         from portal.self_records import change_log, log_payload
 
         member = self.get_object()
-        return Response({"results": [log_payload(row) for row in change_log("member", member.pk)]})
+        hidden = hidden_fields(member, self.get_serializer_context())
+        return Response({"results": [log_payload(row, hidden) for row in change_log("member", member.pk)]})
 
     def perform_create(self, serializer):
         """Auto-assign department on create for dept-scoped users."""
