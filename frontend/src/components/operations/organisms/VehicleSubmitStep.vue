@@ -1,6 +1,7 @@
 <template>
   <section aria-labelledby="step-submit">
     <h2 id="step-submit">Kurz prüfen und absenden</h2>
+    <p v-if="report.status === 'submitted'" class="sent" role="status"><i class="pi pi-check" aria-hidden="true"></i> Abgesendet. Der Bericht liegt bei der Einsatzleitung.</p>
     <dl class="tile summary">
       <div v-for="row in summary" :key="row.label"><dt>{{ row.label }}</dt><dd>{{ row.text }}</dd></div>
     </dl>
@@ -10,7 +11,6 @@
     <ul v-if="open.length" class="open" role="status">
       <li v-for="item in open" :key="item"><i class="pi pi-exclamation-circle" aria-hidden="true"></i> {{ item }}</li>
     </ul>
-    <p v-if="report.status === 'submitted'" class="sent" role="status"><i class="pi pi-check" aria-hidden="true"></i> Abgesendet. Der Bericht liegt bei der Einsatzleitung.</p>
   </section>
 </template>
 
@@ -45,9 +45,13 @@ const summary = computed(() => {
 .summary { margin: 0; display: grid; gap: var(--jf-space-1); padding: var(--jf-space-2) var(--jf-space-3); font-size: var(--jf-text-lg); }
 .summary div { display: grid; grid-template-columns: minmax(7rem, 14rem) minmax(0, 1fr); gap: var(--jf-space-1-5); }
 dt { color: var(--jf-color-text-muted); }
-dd { margin: 0; font-weight: var(--jf-weight-semibold); overflow-wrap: anywhere; }
+dd { margin: 0; font-weight: var(--jf-weight-semibold); overflow-wrap: break-word; hyphens: auto; }
 .note { display: grid; gap: var(--jf-space-1); font-size: var(--jf-text-lg); font-weight: var(--jf-weight-semibold); }
 textarea { width: 100%; padding: var(--jf-space-1-5); font-size: var(--jf-text-lg); resize: vertical; }
 .open { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--jf-space-0-5); color: var(--jf-color-warning); font-size: var(--jf-text-md); font-weight: var(--jf-weight-semibold); }
+@media (max-width: 767px) {
+  .summary { padding: var(--jf-space-1-5) var(--jf-space-2); font-size: var(--jf-text-md); }
+  .summary div { grid-template-columns: 7.5rem minmax(0, 1fr); }
+}
 .sent { margin: 0; color: var(--jf-color-success); font-size: var(--jf-text-xl); font-weight: var(--jf-weight-bold); }
 </style>

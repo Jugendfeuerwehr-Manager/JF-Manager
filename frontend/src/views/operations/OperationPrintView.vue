@@ -20,7 +20,7 @@
           <thead><tr><th>Fahrzeug</th><th>Ausgerückt</th><th>Eingetroffen</th><th>Abgerückt</th><th>Eingerückt</th><th>km</th></tr></thead>
           <tbody>
             <tr v-for="line in operation.vehicles" :key="line.id">
-              <td>{{ line.vehicle_ref.name }}</td><td>{{ toClock(line.departed_at) }}</td><td>{{ toClock(line.arrived_at) }}</td><td>{{ toClock(line.left_at) }}</td><td>{{ toClock(line.returned_at) }}</td><td>{{ line.kilometres }}</td>
+              <td>{{ line.vehicle_ref.name }}</td><td>{{ toClock(line.departed_at) }}</td><td>{{ toClock(line.arrived_at) }}</td><td>{{ toClock(line.left_at) }}</td><td>{{ toClock(line.returned_at) }}</td><td>{{ line.kilometres?.replace('.', ',') }}</td>
             </tr>
           </tbody>
         </table>

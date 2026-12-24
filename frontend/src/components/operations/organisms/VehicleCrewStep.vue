@@ -25,7 +25,8 @@
           <li v-for="person in available" :key="person.id">
             <button type="button" class="tile person" :disabled="disabled" @click="seat(person)">
               <strong>{{ person.name }}</strong>
-              <span class="muted">{{ person.on_vehicle ? `auf ${person.on_vehicle}` : person.department }}</span>
+              <span v-if="person.on_vehicle" class="muted">auf {{ person.on_vehicle }}</span>
+              <span v-else-if="mixed" class="muted">{{ person.department }}</span>
             </button>
           </li>
         </ul>
@@ -57,6 +58,8 @@ const entryAt = (seat: string) => props.crew.find((entry) => entry.seat === seat
 const active = ref(props.seats.find((seat) => !entryAt(seat.key))?.key ?? props.seats[0]?.key ?? '')
 const all = ref(false)
 const search = ref('')
+// The department only helps to tell people apart when several are listed.
+const mixed = computed(() => new Set(props.candidates.map((person) => person.department)).size > 1)
 const filled = computed(() => props.crew.length)
 const activeLabel = computed(() => props.seats.find((seat) => seat.key === active.value)?.label ?? '')
 const available = computed(() => {
@@ -70,6 +73,7 @@ function nameAt(seat: string) {
   return entry ? (props.names.get(entry.member) ?? 'Eingeteilt') : ''
 }
 function departmentAt(seat: string) {
+  if (!mixed.value) return ''
   const entry = entryAt(seat)
   return props.candidates.find((person) => person.id === entry?.member)?.department ?? ''
 }
@@ -109,7 +113,7 @@ function place(person: CrewCandidate, switched: boolean) {
 .picker { display: grid; gap: 0.625rem; padding: var(--jf-space-2); }
 .picker h3 { margin: 0; font-size: var(--jf-text-lg); }
 .picker ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--jf-space-1); max-height: 24rem; overflow-y: auto; }
-.person { display: flex; align-items: center; justify-content: space-between; gap: var(--jf-space-1); width: 100%; min-height: 3.5rem; padding: 0 0.875rem; font-size: var(--jf-text-md); text-align: left; }
+.person { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--jf-space-1); width: 100%; min-height: 3.5rem; padding: var(--jf-space-0-5) 0.875rem; font-size: var(--jf-text-md); text-align: left; }
 .person--center { justify-content: center; }
 .search { min-height: 3.5rem; padding: 0 0.875rem; font: inherit; font-size: var(--jf-text-md); }
 @media (min-width: 900px) {

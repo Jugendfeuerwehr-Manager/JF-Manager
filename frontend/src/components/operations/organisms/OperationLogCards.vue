@@ -22,7 +22,7 @@
     <p class="muted">Aus den Fahrzeugberichten. Beim Abschluss kommen sie auf die Prüfliste des Gerätewarts, ebenso alle benutzten Atemschutzgeräte.</p>
     <ul v-if="operation.equipment.length" class="lines">
       <li v-for="line in operation.equipment" :key="line.id">
-        <span>{{ line.asset_ref.name }}<span class="muted"> {{ line.asset_ref.number }}</span></span>
+        <span>{{ line.asset_ref.name }}<span class="muted"> · {{ line.asset_ref.number }}</span></span>
         <Button v-if="editable" icon="pi pi-times" text rounded severity="secondary" :aria-label="`${line.asset_ref.name} entfernen`" @click="store.removeLine('equipment', line.id)" />
       </li>
     </ul>

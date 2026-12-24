@@ -13,7 +13,7 @@
         <button type="button" class="tile night" :aria-pressed="night" @click="night = !night"><i :class="night ? 'pi pi-sun' : 'pi pi-moon'" aria-hidden="true"></i><span>{{ night ? 'Tagansicht' : 'Nachtansicht' }}</span></button>
       </header>
       <div class="body">
-        <nav class="steps" aria-label="Schritte">
+        <nav ref="stepBar" class="steps" aria-label="Schritte">
           <button v-for="(item, index) in steps" :key="item" type="button" class="tile step" :class="{ 'is-on': index === step }" :aria-current="index === step ? 'step' : undefined" @click="step = index">{{ item }}</button>
         </nav>
         <main ref="content" class="content" tabindex="-1">
@@ -85,6 +85,7 @@ const steps = ['Besatzung', 'Zeiten', 'Atemschutz', 'Tätigkeit', 'Geräte', 'Ab
 const step = ref(0)
 const sending = ref(false)
 const content = ref<HTMLElement | null>(null)
+const stepBar = ref<HTMLElement | null>(null)
 const night = ref(document.documentElement.classList.contains('app-dark'))
 const report = computed(() => store.report)
 const draft = computed(() => store.draft)
@@ -125,6 +126,7 @@ async function submit() {
   sending.value = true
   await store.submit()
   sending.value = false
+  content.value?.scrollTo?.({ top: 0 })
 }
 async function leave() {
   await store.save()
@@ -137,6 +139,7 @@ watch(step, async () => {
   await nextTick()
   content.value?.focus()
   content.value?.scrollTo?.({ top: 0 })
+  stepBar.value?.children[step.value]?.scrollIntoView?.({ block: 'nearest', inline: 'center' })
 })
 watch(night, (dark) => overrideDarkMode(dark))
 onMounted(() => {
@@ -175,7 +178,13 @@ onBeforeUnmount(() => {
 .next:focus-visible { outline: var(--jf-focus-ring); outline-offset: 2px; }
 @media (max-width: 767px) {
   .head, .foot { padding-inline: var(--jf-space-2); }
+  .head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--jf-space-0-5) var(--jf-space-1); padding-block: var(--jf-space-1); }
+  .head h1 { font-size: var(--jf-text-lg); }
   .head p, .state { font-size: var(--jf-text-sm); }
+  .head p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .state { grid-area: 2 / 2 / 3 / 4; }
+  .leave, .night { min-width: 2.75rem; min-height: 2.75rem; padding: 0; }
+  .night { grid-area: 1 / 3; }
   .night span, .foot__count { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .body { flex-direction: column; }
   .steps { flex-direction: row; width: auto; padding: var(--jf-space-1) var(--jf-space-2); overflow-x: auto; }

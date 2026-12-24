@@ -53,6 +53,6 @@ async function save() {
 
 <style scoped src="./operationCards.css"></style>
 <style scoped>
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr)); gap: var(--jf-space-1-5); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr)); gap: var(--jf-space-1-5); }
 .actions { grid-column: 1 / -1; }
 </style>
