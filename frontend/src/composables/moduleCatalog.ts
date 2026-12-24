@@ -7,6 +7,8 @@ import type { ModuleKey } from './useClientConfiguration'
 export interface ModuleInfo {
   group: 'fire' | 'general' | 'connection'
   places: string[]
+  /** Proof of concept: ships switched off and is marked in the settings. */
+  preview?: boolean
   /** Shown while another module this one uses is switched off. */
   needs?: { module: ModuleKey; text: string }[]
 }
@@ -20,17 +22,19 @@ export const MODULE_GROUPS: { key: ModuleInfo['group']; label: string }[] = [
 export const MODULE_INFO: Record<ModuleKey, ModuleInfo> = {
   operations: {
     group: 'fire',
-    places: ['Feuerwehr › Einsatzdienst', 'Mein Bereich › Im Einsatz einbuchen', 'Dashboard'],
+    preview: true,
+    places: ['Feuerwehr › Einsatzdienst', 'Dashboard'],
     needs: [{ module: 'equipment', text: 'Ohne „Geräte & PSA“ lassen sich keine Fahrzeuge, Atemschutzgeräte oder eingesetzten Geräte zuordnen.' }],
   },
-  briefings: { group: 'fire', places: ['Feuerwehr › Einsatzdienst › Einweisungen', 'Dashboard'] },
+  briefings: { group: 'fire', preview: true, places: ['Feuerwehr › Einsatzdienst › Einweisungen', 'Dashboard'] },
   equipment: {
     group: 'fire',
+    preview: true,
     places: ['Feuerwehr › Geräte & PSA', 'Feuerwehr › Werkstätten', 'Mitgliedsprofil › Ausrüstung', 'Scannen', 'Dashboard'],
   },
-  awards: { group: 'fire', places: ['Mitglieder › Ehrungen & Beförderungen', 'Dashboard'] },
+  awards: { group: 'fire', preview: true, places: ['Mitglieder › Ehrungen & Beförderungen', 'Dashboard'] },
   annual_report: { group: 'fire', places: ['Mitglieder › Jahresmeldung'] },
-  contacts: { group: 'general', places: ['Kommunikation › Adressbuch', 'Geräte › Hersteller und Lieferant'] },
+  contacts: { group: 'general', preview: true, places: ['Kommunikation › Adressbuch', 'Geräte › Hersteller und Lieferant'] },
   pdf_annotations: { group: 'general', places: ['Dateivorschau'] },
-  mpf: { group: 'connection', places: ['Verwaltung › MPF-Anbindung', 'Hinweis „mit MPF abgeglichen“'] },
+  mpf: { group: 'connection', preview: true, places: ['Verwaltung › MPF-Anbindung', 'Hinweis „mit MPF abgeglichen“'] },
 }

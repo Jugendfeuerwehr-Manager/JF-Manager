@@ -7,9 +7,9 @@
       Passe die Modulnamen in der Navigation an deine Organisation an.
     </p>
     <p v-if="kind === 'modules'">
-      Schalte Bereiche aus, die deine Organisation nicht braucht – zum Beispiel die Feuerwehr-Module in einem
-      Sportverein. Ein ausgeschaltetes Modul verschwindet für alle aus Navigation, Profilen und Schnittstelle. Die
-      Daten bleiben erhalten und sind nach dem Einschalten wieder da.
+      Schalte nur ein, was deine Organisation braucht. Module mit dem Hinweis „Erprobung“ sind neu, können sich noch
+      ändern und sind anfangs aus. Ein ausgeschaltetes Modul verschwindet für alle aus Navigation, Profilen und
+      Schnittstelle. Die Daten bleiben erhalten und sind nach dem Einschalten wieder da.
     </p>
     <p v-if="kind === 'login'">
       Texte der öffentlichen Anmeldeseite. Nur reiner Text, Zeilenumbrüche bleiben erhalten; ein
@@ -39,7 +39,7 @@
           <h3 :id="`module-group-${group.key}`">{{ group.label }}</h3>
           <article v-for="m in group.modules" :key="m.name" class="module-card" :class="{ 'is-off': !form[m.name] }">
             <div class="module-card__text">
-              <label :for="`config-${m.name}`" class="module-card__name">{{ m.field.label }}</label>
+              <label :for="`config-${m.name}`" class="module-card__name">{{ m.field.label }}<span v-if="m.preview" class="module-card__preview">Erprobung</span></label>
               <p :id="`config-${m.name}-help`" class="module-card__help">{{ m.field.validation }}</p>
               <p v-if="m.places.length" class="module-card__places">
                 <span class="module-card__places-label">Erscheint in</span>
@@ -300,6 +300,7 @@ const moduleGroups = computed(() => {
           name,
           field,
           places: info?.places ?? [],
+          preview: info?.preview ?? false,
           notes: form.value[name] ? (info?.needs ?? []).filter((need) => form.value[need.module] === false).map((need) => need.text) : [],
         }
       }),
@@ -517,6 +518,15 @@ small {
 .module-card { display: flex; gap: var(--jf-space-2); align-items: flex-start; padding: var(--jf-space-2); border: 1px solid var(--jf-color-border); border-radius: var(--jf-radius-lg); background: var(--jf-color-card); }
 .module-card.is-off { background: var(--jf-color-ground); }
 .module-card__text { flex: 1; min-width: 0; display: grid; gap: var(--jf-space-0-5); }
+.module-card__preview {
+  margin-left: var(--jf-space-1);
+  padding: 2px 8px;
+  border: 1px solid var(--jf-color-border);
+  border-radius: 999px;
+  color: var(--jf-color-text-muted);
+  font-size: var(--jf-text-xs);
+  font-weight: var(--jf-weight-semibold);
+}
 .module-card__name { font-weight: var(--jf-weight-semibold); font-size: var(--jf-text-md); }
 .module-card__help { margin: 0; }
 .module-card__places { margin: var(--jf-space-0-5) 0 0; display: flex; flex-wrap: wrap; gap: var(--jf-space-0-5); align-items: center; }

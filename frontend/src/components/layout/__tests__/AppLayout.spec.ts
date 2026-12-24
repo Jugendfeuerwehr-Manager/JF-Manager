@@ -1,6 +1,7 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import AppLayout from '../AppLayout.vue'
+import { useClientConfiguration } from '@/composables/useClientConfiguration'
 import { useWorkspaceNavigation } from '@/composables/useWorkspaceNavigation'
 
 const { auth, sessionTimeout } = vi.hoisted(() => ({
@@ -37,6 +38,7 @@ function renderAt(width: number) {
 }
 
 describe('App layout shell', () => {
+  beforeEach(() => { useClientConfiguration().modules.equipment = true })
   afterEach(() => {
     vi.clearAllMocks()
     route.path = '/members'
@@ -54,6 +56,11 @@ describe('App layout shell', () => {
     expect(toolbar.find('.bell-stub').exists()).toBe(true)
     // Scan-Knopf für Geräte & PSA (Kamera) direkt in der Kopfleiste
     expect(toolbar.find('button[aria-label="Stück scannen"]').exists()).toBe(true)
+  })
+
+  it('has no scan button while Geräte & PSA is off, as shipped', () => {
+    useClientConfiguration().modules.equipment = false
+    expect(renderAt(390).get('.mobile-toolbar').find('button[aria-label="Stück scannen"]').exists()).toBe(false)
   })
 
   it('keeps a permanent navigation on desktop', () => {

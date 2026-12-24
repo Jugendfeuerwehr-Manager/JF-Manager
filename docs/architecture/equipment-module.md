@@ -18,8 +18,9 @@ Prüfverlauf und Dokumenten.
 | MPF | – | Module `KLD`, `GAS`, `GSO`, `GSL`, `GEL`, `GFU`, `FZG` |
 
 Beide Bereiche erklären sich gegenseitig (`EquipmentExplainer`) und stehen am Mitglied im Reiter „Ausrüstung“
-untereinander. Das Modul ist abschaltbar (Einstellungen → Module, `settings_manager/modules.py`): aus = keine
-Navigation, keine Seiten, API antwortet 404; die Daten bleiben erhalten.
+untereinander. Das Modul ist in Erprobung und ab Werk **aus** (Einstellungen → Module,
+`settings_manager/modules.py`): keine Navigation, keine Seiten, API antwortet 404. Beim Ausschalten bleiben die Daten
+erhalten.
 
 ## Datenmodell
 

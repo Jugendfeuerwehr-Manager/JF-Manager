@@ -35,6 +35,7 @@ jfctl admin check-memberships --fix
 
 ### Neu
 
+- **Feuerwehr-Module (Erprobung):** Geräte & PSA mit Werkstätten und Prüfungen, Einsätze, Einweisungen, Ehrungen, Adressbuch und die MPF-Anbindung sind nach dem Update aus. Die Systemverwaltung schaltet sie bei Bedarf einzeln unter Einstellungen → Module ein.
 - **Rückmeldung der Betreuenden (#57):** Betreuende sagen unter „Meine Dienste“ zu oder ab, auf Wunsch mit Pflichtgrund. Planende sehen Zusagen, Absagen und offene Antworten bei den Meldungen, tragen mündliche Antworten nach und übernehmen Absagen bei der Anwesenheit als entschuldigt. Gefragt werden Personenkreise wie „Führung“ oder einzelne Personen.
 - **Automatische Erinnerungen (#57):** Zeitpunkte je Organisation, Abteilung oder Dienst, getrennt für Personen ohne Rückmeldung und für alle, die kommen. Mit Nachtruhe und je Person abschaltbar. Auch Eltern und Mitglieder werden erinnert.
 - **Dienste nur für ausgewählte Personen (#57):** Solche Dienste sind für andere weder im Kalender noch im Dienstbuch, in Auswertungen oder Mitteilungen zu finden. Planende der Abteilung sehen sie.

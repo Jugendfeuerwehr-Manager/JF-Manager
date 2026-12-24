@@ -3,6 +3,20 @@
 Stand: 2026-12-13 (PoC). Drei Module, die im Zuge der MPF-Ablösung dazugekommen sind (Phase I und K). Nutzungs-
 szenarien: [usage-scenarios.md](usage-scenarios.md); Abgleich allgemein: [mpf-sync.md](mpf-sync.md).
 
+## Ein- und Ausschalten
+
+Alle Module aus dem Feuerwehr-PoC sind in Erprobung und ab Werk **aus**: Geräte & PSA (mit Werkstätten, Prüfungen und
+Fahrzeugen), Einsätze, Einweisungen, Ehrungen & Beförderungen, Adressbuch und die MPF-Anbindung. Die Systemverwaltung
+schaltet sie einzeln unter Einstellungen → Module ein; dort tragen sie den Hinweis „Erprobung“. Ein Sportverein sieht
+damit nichts davon.
+
+- Die Liste steht in `settings_manager/modules.py` (`default=False, preview=True`). Eine neue Funktion, die nur
+  Einsatzabteilungen brauchen, bekommt dort einen Eintrag oder gehört zu einem vorhandenen Modul.
+- Ist ein Modul aus, antwortet seine API mit 404 (`module_disabled`), auch für Superuser.
+- Ein gespeicherter Schalter geht vor. Eine PoC-Installation, die ein Modul schon benutzt, behält es nach dem Update.
+- Im Testlauf schaltet `jf_manager_backend/test_runner.py` die Erprobungsmodule ein. Die ausgelieferten
+  Voreinstellungen prüft `settings_manager/test_modules.py`.
+
 ## Adressbuch (`backend/contacts`)
 
 **Zweck:** Behörden, Firmen, Hersteller, Prüfstellen und Lieferanten an einer Stelle, mit Ansprechpersonen. Geräte
