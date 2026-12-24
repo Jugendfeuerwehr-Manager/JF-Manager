@@ -25,9 +25,9 @@
         <ul v-else class="plain">
           <li v-for="child in store.detail.children" :key="child.member">
             <strong>{{ child.name }}</strong>
-            <span v-if="child.ended"><StatusBadge label="Beendet" severity="danger" icon="pi pi-ban" /> Elternzugriff endete am {{ formatDate(child.access_ends_on) }}</span>
-            <span v-else-if="child.access_ends_on">
-              Elternzugriff bis {{ formatDate(child.access_ends_on) }}
+            <span v-if="child.ended"><StatusBadge label="Beendet" severity="danger" icon="pi pi-ban" /> {{ child.end_hidden ? 'Elternzugriff endete mit dem 18. Geburtstag' : `Elternzugriff endete am ${formatDate(child.access_ends_on)}` }}</span>
+            <span v-else-if="child.access_ends_on || child.end_hidden">
+              Elternzugriff bis {{ child.end_hidden ? 'zum 18. Geburtstag' : formatDate(child.access_ends_on) }}
               <StatusBadge v-if="child.ends_soon" label="Endet bald" severity="warning" />
             </span>
             <span v-else class="muted">Elternzugriff ohne Ende (Geburtstag unbekannt)</span>

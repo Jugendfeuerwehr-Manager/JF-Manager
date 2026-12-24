@@ -175,6 +175,18 @@ function endDrag() {
   dragged?.classList.remove('drag-source')
   dragged = null
 }
+
+const selectedIds = computed(() => new Set(props.selection.map((member) => member.id)))
+const allOnPageSelected = computed(
+  () => props.members.length > 0 && props.members.every((member) => selectedIds.value.has(member.id)),
+)
+
+/** The header checkbox changes this page only; members ticked on other pages stay ticked. */
+function togglePage(checked: boolean) {
+  const pageIds = new Set(props.members.map((member) => member.id))
+  const others = props.selection.filter((member) => !pageIds.has(member.id))
+  emit('update:selection', checked ? [...others, ...props.members] : others)
+}
 </script>
 
 <style scoped>

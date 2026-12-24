@@ -150,7 +150,7 @@ class MemberTableQuery:
         return self._definitions
 
     def _with_right(self, queryset, permission):
-        return members_with_right(queryset, self.user, permission) if permission else queryset
+        return members_with_right(self.user, queryset, permission) if permission else queryset
 
     # Filters
 
@@ -317,7 +317,7 @@ class MemberTableQuery:
         if permission is None:
             return queryset, column
         # Members whose field stays hidden sort like members without a value.
-        allowed = members_with_right(Member.objects.all(), self.user, permission).values("pk")
+        allowed = members_with_right(self.user, Member.objects.all(), permission).values("pk")
         return queryset.annotate(**{alias: Case(When(pk__in=allowed, then=column), default=None)}), F(alias)
 
 

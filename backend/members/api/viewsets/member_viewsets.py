@@ -36,7 +36,7 @@ from members.api_serializers import (
     MemberListSerializer,
     ParentSerializer,
 )
-from members.field_access import has_member_right, hidden_fields
+from members.field_access import BIRTHDAY_RIGHT, has_member_right, hidden_fields, members_with_right
 from members.models import Attachment, Group, Member, Status
 from members.selectors import current_members
 from members.services.member_table import VIEW_QUALIFICATION, qualification_overview, visible_definitions
@@ -155,6 +155,9 @@ class MemberViewSet(ExportAuditMixin, DepartmentScopeViewSetMixin, viewsets.Mode
 
     def filter_queryset(self, queryset):
         queryset = super().filter_queryset(queryset)
+        if self.request.query_params.get("birthday"):
+            # Otherwise the filter would confirm a guessed birthday.
+            queryset = members_with_right(self.request.user, queryset, BIRTHDAY_RIGHT)
         # Anonymized former members stay for statistics but leave the everyday list.
         if self.action == "list" and self.request.query_params.get("include_anonymized") not in ("1", "true"):
             queryset = queryset.filter(anonymized_at__isnull=True)
@@ -259,7 +262,8 @@ class MemberViewSet(ExportAuditMixin, DepartmentScopeViewSetMixin, viewsets.Mode
         from portal.self_records import change_log, log_payload
 
         member = self.get_object()
-        return Response({"results": [log_payload(row) for row in change_log("member", member.pk)]})
+        hidden = hidden_fields(member, self.get_serializer_context())
+        return Response({"results": [log_payload(row, hidden) for row in change_log("member", member.pk)]})
 
     def perform_create(self, serializer):
         """Auto-assign department on create for dept-scoped users."""

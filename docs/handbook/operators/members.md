@@ -19,6 +19,10 @@ Das Mitgliederprofil bündelt **Qualifikationen**, **Sonderaufgaben**, **Einträ
 
 Felder, die eure Organisation zusätzlich braucht (z. B. Schule oder T-Shirt-Größe), stehen beim Bearbeiten unter **Zusatzangaben**. Welche Zusatzfelder es gibt, legt die Administration unter **Einstellungen › Mitglieder › Zusatzfelder** fest.
 
+### Geburtsdatum und Alter
+
+Das genaue Geburtsdatum sehen nur Personen mit dem Recht **Geburtsdatum**, im Standard Jugendwarte und Jugendleiter. Alle anderen sehen überall nur das Alter. Beim Anlegen eines Mitglieds kannst du das Datum trotzdem eintragen. Später steht im Formular das Alter mit einem Schloss, und das Datum bleibt beim Speichern unverändert. Weitere Personen bekommen das Recht über ihre [Rolle](../administrators/roles.md) oder als Einzelrecht.
+
 ### Mitgliedschaft und Verlauf
 
 Der Reiter **Mitgliedschaft** zeigt Zugänge, Stufenwechsel und Abgänge mit Datum, Abteilung und wer sie eingetragen hat. Aus diesem Verlauf entsteht die [Jahresmeldung](admissions.md#jahresmeldung). Fehlt bei einem Abgang der Grund, kannst du ihn hier nachtragen oder den Abgang als Übertritt in die Einsatzabteilung zählen lassen. Mit **Falschen Eintrag entfernen** löschst du einen Zu- oder Abgang, der nie stattgefunden hat. Der Zugang zum Eintrittsdatum und der Abgang zum Austrittsdatum bleiben geschützt; sie änderst du unter **Bearbeiten** bzw. mit **Austritt zurücknehmen**.
@@ -72,7 +76,37 @@ Der JF-Manager bedruckt den vorgedruckten gelben Ausweis der Deutschen Jugendfeu
 
 Im Bereich **Eltern** pflegst du die zugehörigen Kontaktdaten. Halte insbesondere E-Mail-Adressen aktuell, wenn ihr den Versand an Eltern verwendet. Ein Elternkontakt allein ist kein Benutzerkonto zur Anmeldung. Portalzugänge befinden sich noch in Entwicklung.
 
-In der Mitgliederübersicht helfen Suche und Filter beim Finden von Personen. Mit dem entsprechenden Exportrecht kannst du die benötigten Spalten auswählen. Exportiere für den jeweiligen Zweck nur die Angaben, die du tatsächlich brauchst.
+### Mitgliedertabelle anpassen
+
+Du bestimmst, welche Spalten die Mitgliederübersicht zeigt. Die Filter richten sich danach: Jede eingeblendete Spalte bringt ihren passenden Filter mit.
+
+![Mitgliedertabelle mit Qualifikationsspalten und aktiven Filtern](../images/members-table.png)
+
+*Wer ab 13 Jahren braucht noch einen Erste-Hilfe-Kurs? Aktive Filter sind farbig hinterlegt und nennen ihre Auswahl.*
+
+**Spalten wählen und sortieren**
+
+1. Öffne **Spalten**. Unter **Weitere Spalten** stehen alle Angaben, die du sehen darfst, auch einzelne Qualifikationen und Zusatzfelder.
+2. Tippe auf eine Spalte, um sie einzublenden. **✕** blendet sie wieder aus.
+3. Ziehe eine Spalte am Griff an ihren Platz oder nutze die Pfeile. Am PC kannst du auch die Spaltenköpfe in der Tabelle ziehen.
+
+![Spaltenauswahl mit Griffen zum Ziehen](../images/members-columns.png)
+
+**Filtern**
+
+- **Alter, Eintritt, Austritt:** von und bis.
+- **Gruppen, Status:** mehrere zugleich; **Ohne Angabe** findet Lücken in den Daten.
+- **Qualifikation:** **Vorhanden**, **Fehlt**, **Läuft in 30 Tagen ab** oder **Abgelaufen**. Eine höhere Qualifikation zählt für die eingeschlossene mit; in der Zelle steht dann „durch …“.
+
+Mehrere Filter gelten gemeinsam. Blendest du eine Spalte aus, bleibt ihr Filter sichtbar, solange er wirkt. Ein Klick auf den Spaltenkopf sortiert; auf dem Telefon findest du Sortierung und Filter unter **Filter**. Zusätzliche Spalten stehen dort auf der Karte des Mitglieds.
+
+**Ansichten speichern**
+
+Die Schaltfläche neben **Spalten** wechselt zwischen Ansichten. **Standard**, **Übungsplanung** und **Kontakte** sind fertige Vorlagen, soweit deine Rechte dafür reichen. Mit **Als neue Ansicht speichern** sicherst du Spalten, Reihenfolge, Filter und Sortierung unter einem Namen. Ansichten gelten für die gewählte Abteilung, und nur du siehst sie. Suchtexte werden nie gespeichert, weil sie Namen enthalten können. Der JF-Manager merkt sich außerdem deine letzte Einstellung je Abteilung.
+
+**Exportieren**
+
+Mit dem Exportrecht übernimmt **Exportieren** die Spalten der Ansicht. Du wählst, ob die aktuellen Treffer oder alle Mitglieder in die Datei kommen. Exportiere für den jeweiligen Zweck nur die Angaben, die du tatsächlich brauchst.
 
 ### Urkunden und Serienbriefe erstellen
 

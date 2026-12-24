@@ -60,6 +60,20 @@ describe('MembersTable', () => {
     expect(wrapper.text()).toContain('Aktiv')
     expect(wrapper.text()).toContain('Teilnahme prüfen')
   })
+
+  it('ticks and clears only the current page with the header checkbox', async () => {
+    const elsewhere = member({ id: 9 })
+    const members = [member(), member({ id: 2 })]
+    const wrapper = mount(MembersTable, {
+      props: { members, loading: false, first: 0, rows: 20, totalRecords: 3, columns, selectable: true, selection: [elsewhere] },
+      global,
+    })
+    await wrapper.get('thead input[type="checkbox"]').setValue(true)
+    expect(wrapper.emitted('update:selection')?.[0]).toEqual([[elsewhere, ...members]])
+    await wrapper.setProps({ selection: [elsewhere, ...members] })
+    await wrapper.get('thead input[type="checkbox"]').setValue(false)
+    expect(wrapper.emitted('update:selection')?.at(-1)).toEqual([[elsewhere]])
+  })
 })
 
 describe('chosen columns', () => {

@@ -153,7 +153,7 @@ function setBound(bound: 'min' | 'max', value: string | undefined) {
   width: 10px;
   height: 10px;
   border-radius: 999px;
-  box-shadow: 0 0 0 1px rgba(23, 32, 51, 0.15);
+  box-shadow: 0 0 0 1px var(--jf-color-border);
 }
 
 .filter-field__range {

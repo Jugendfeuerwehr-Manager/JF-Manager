@@ -168,7 +168,7 @@ class GenerateDocumentTests(DocumentTemplateTestCase):
             self.assertEqual(self.generate(template, self.lena).status_code, 403, missing)
 
     def test_writes_one_copy_per_member_in_the_given_order_and_audits(self):
-        user = self.login(*EXPORTER)
+        user = self.login(*EXPORTER, "members.view_member_birthday")
         template = self.template("{{ name }}, {{ geburtsdatum }}")
         response = self.generate(template, self.finn, self.lena)
         self.assertEqual(response.status_code, 200)
@@ -178,6 +178,13 @@ class GenerateDocumentTests(DocumentTemplateTestCase):
         audit = ExportAudit.objects.get(actor_id=user.pk)
         self.assertEqual((audit.action, audit.object_id, audit.status_code), ("generate", template.pk, 200))
         self.assertEqual(audit.department_ids, [self.north.pk])
+
+    def test_birthday_needs_its_right_but_the_age_does_not(self):
+        self.login(*EXPORTER)
+        response = self.generate(self.template("{{ geburtsdatum }}"), self.lena)
+        self.assertEqual(response.status_code, 403)
+        self.assertIn("Geburtsdatum", response.content.decode())
+        self.assertEqual(self.generate(self.template("{{ alter }}"), self.lena).status_code, 200)
 
     def test_powerpoint_template_gives_powerpoint(self):
         self.login(*EDITOR, *EXPORTER[1:])

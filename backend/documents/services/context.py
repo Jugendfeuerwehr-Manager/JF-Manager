@@ -105,9 +105,9 @@ def _member_value(member, key):
     source = FIELDS_BY_KEY[key].source
     if key == "schwimmer":
         return "Ja" if member.canSwimm else "Nein"
-    if source:
-        return getattr(member, source)
-    return COMPUTED[key](member)
+    if key in COMPUTED:
+        return COMPUTED[key](member)
+    return getattr(member, source)
 
 
 def _extra_value(value, field_type):
