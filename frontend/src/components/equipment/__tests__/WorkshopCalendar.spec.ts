@@ -6,8 +6,8 @@ import WorkshopCalendar from '../WorkshopCalendar.vue'
 function order(id: number, overrides: Partial<WorkOrder> = {}): WorkOrder {
   return {
     id, workshop: 1, station: 3, source: 'due', source_display: 'Fällige Prüfung', title: 'Zweijahresprüfung', notes: '',
-    asset: { id, name: 'Vollmaske', number: `M${id}`, group: 'GAS', model: '', size: '', status: 'ready', status_display: '', place_label: '' },
-    inspection_code: '2J', planned_for: '2026-10-14', due_date: '2026-10-20', position: 0, created_at: '', moved_at: '', closed_at: null,
+    asset: { id, name: 'Vollmaske', number: `M${id}`, group: 'GAS', model: '', size: '', status: 'ready', status_display: '', place_label: '', vehicle: null, compartment: '' },
+    inspection_code: '2J', planned_for: '2026-10-14', due_date: '2026-10-20', position: 0, created_at: '', moved_at: '', closed_at: null, replacement: null, origin_vehicle: null, origin_compartment: '', swapped_back_at: null,
     ...overrides,
   }
 }

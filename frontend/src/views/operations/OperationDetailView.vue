@@ -10,6 +10,7 @@
         <template #badge><StatusBadge :label="store.locked ? 'abgeschlossen' : 'läuft'" :severity="store.locked ? 'success' : 'warning'" /></template>
         <template #actions>
           <Button v-if="operation.may.finalize" label="Kostenersatz (CSV)" icon="pi pi-download" severity="secondary" text @click="store.exportCosts" />
+          <Button v-if="mayReportAccident" label="Unfall melden" icon="pi pi-heart" severity="secondary" outlined @click="router.push({ name: 'accident-new', query: { einsatz: String(operation.id) } })" />
           <Button label="Drucken" icon="pi pi-print" severity="secondary" outlined @click="router.push({ name: 'operation-print', params: { id: String(operation.id) } })" />
         </template>
       </OverviewHeader>
@@ -56,11 +57,13 @@ import OperationLogCards from '@/components/operations/organisms/OperationLogCar
 import OperationPeopleCard from '@/components/operations/organisms/OperationPeopleCard.vue'
 import OperationVehiclesCard from '@/components/operations/organisms/OperationVehiclesCard.vue'
 import TotalReportEditor from '@/components/operations/organisms/TotalReportEditor.vue'
+import { useAccidentReporting } from '@/composables/useAccidentReporting'
 import { useOperationsStore } from '@/stores/operations'
 
 const route = useRoute()
 const router = useRouter()
 const store = useOperationsStore()
+const { mayReportAccident } = useAccidentReporting()
 const editor = ref<InstanceType<typeof TotalReportEditor> | null>(null)
 const operation = computed(() => store.current)
 const editable = computed(() => store.editable && (!store.locked || Boolean(store.reason.trim())))

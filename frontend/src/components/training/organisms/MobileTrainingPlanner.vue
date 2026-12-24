@@ -40,6 +40,7 @@
         <Button v-if="session?.can_manage_plan" label="Plan bearbeiten" icon="pi pi-pencil" severity="secondary" outlined @click="router.push({ name: 'training-planner', params: { id: sessionId }, query: { edit: '1' } })" />
         <router-link v-if="session?.linked_service_id" :to="`/servicebook/${session.linked_service_id}`">Dienst im Dienstbuch</router-link>
         <router-link v-if="session?.linked_service_id && session?.awards_type" :to="{ name: 'qualification-bulk', query: { dienst: session.linked_service_id } }">Lehrgangsergebnis erfassen</router-link>
+        <router-link v-if="session && mayReportAccident" :to="{ name: 'accident-new', query: { dienst: String(session.id) } }">Unfall melden</router-link>
         <Button
           v-if="session?.can_manage_plan"
           label="Löschen"
@@ -158,6 +159,7 @@ import { useTrainingPlannerStore } from '@/stores/trainingPlanner'
 import { useParticipationStore } from '@/stores/participation'
 import ParticipationDialog from '@/components/participation/ParticipationDialog.vue'
 import { useTrainingSessionDelete } from '@/composables/useTrainingSessionDelete'
+import { useAccidentReporting } from '@/composables/useAccidentReporting'
 import type { PlannerBlock } from '@/types/training'
 
 interface Props {
@@ -165,6 +167,7 @@ interface Props {
 }
 const props = defineProps<Props>()
 const router = useRouter()
+const { mayReportAccident } = useAccidentReporting()
 
 const plannerStore = useTrainingPlannerStore()
 

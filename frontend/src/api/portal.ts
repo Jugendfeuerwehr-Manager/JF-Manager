@@ -15,6 +15,8 @@ export interface PortalParentContact {
 }
 
 export interface PortalMe {
+  /** Portal accounts only: whether "Meine Nachweise" is switched on. */
+  can_hand_in_evidence?: boolean
   account: { first_name: string, last_name: string, email: string }
   people: PortalPerson[]
   parent?: PortalParentContact | null

@@ -9,6 +9,7 @@ import MultiSelect from 'primevue/multiselect'
 import InputSwitch from 'primevue/inputswitch'
 import Button from 'primevue/button'
 import Message from 'primevue/message'
+import { moduleEnabled } from '@/composables/useClientConfiguration'
 import { getApiErrorMessage } from '@/utils/apiError'
 
 interface Props {
@@ -34,6 +35,7 @@ const formData = ref<QualificationTypeCreate>({
   description: '',
   is_medical: false,
   needs_document: true,
+  licence_classes: '',
   includes: []
 })
 
@@ -53,6 +55,7 @@ onMounted(async () => {
       description: props.initialData.description || '',
       is_medical: props.initialData.is_medical ?? false,
       needs_document: props.initialData.needs_document ?? true,
+      licence_classes: props.initialData.licence_classes ?? '',
       includes: [...(props.initialData.includes ?? [])]
     }
   } else if (props.typeId) {
@@ -67,6 +70,7 @@ onMounted(async () => {
         description: type.description || '',
         is_medical: type.is_medical ?? false,
         needs_document: type.needs_document ?? true,
+        licence_classes: type.licence_classes ?? '',
         includes: [...(type.includes ?? [])]
       }
     }
@@ -210,6 +214,15 @@ const handleCancel = () => {
           </div>
           <small class="text-gray-600">
             Nur dann erscheint ein Nachweis ohne Datei in der Liste „Ohne Nachweis“
+          </small>
+        </div>
+
+        <!-- Driving licence -->
+        <div v-if="moduleEnabled('operations')" class="flex flex-column gap-2">
+          <label for="licence_classes" class="font-semibold">Führerscheinklassen</label>
+          <InputText id="licence_classes" v-model="formData.licence_classes" maxlength="40" placeholder="z. B. C, C1" :disabled="loading" class="w-full" />
+          <small class="text-gray-600">
+            Nur bei Führerscheinen: Im Fahrzeugbericht erscheint ein Hinweis, wenn dem Maschinisten die Klasse des Fahrzeugs fehlt
           </small>
         </div>
 

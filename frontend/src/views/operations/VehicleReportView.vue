@@ -30,7 +30,7 @@
           </label>
           <VehicleCrewStep
             v-if="step === 0" :seats="report.seats" :crew="draft.crew" :candidates="store.candidates" :names="store.names" :other-departments="store.otherDepartments"
-            :vehicle-name="report.line.vehicle_ref.name" @change="setCrew" @show-all="showAll"
+            :vehicle-name="report.line.vehicle_ref.name" :licence="store.licence" @change="setCrew" @show-all="showAll"
           />
           <VehicleTimesStep v-else-if="step === 1" :times="draft.times" :alarm-at="report.operation.alarm_at" @change="store.change({ times: $event })" />
           <VehicleRespiratoryStep

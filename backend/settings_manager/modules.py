@@ -54,8 +54,14 @@ MODULES = (
     Module(
         "readiness",
         "Einsatzbereitschaft",
-        "Bedarf je Funktion festlegen und sehen, wie viele Personen alle nötigen Nachweise gültig haben.",
-        ("/api/v1/readiness/",),
+        "Bedarf je Funktion festlegen und sehen, wie viele Personen alle nötigen Nachweise gültig haben. Mitglieder sehen "
+        "ihre Nachweise und reichen neue ein.",
+        (
+            "/api/v1/readiness/",
+            "/api/v1/qualifications/submissions/",
+            "/api/v1/my/evidence/",
+            "/api/v1/portal/evidence/",
+        ),
         default=False,
         preview=True,
     ),

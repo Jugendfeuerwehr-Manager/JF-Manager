@@ -386,6 +386,25 @@ const router = createRouter({
           component: () => import('@/views/stocktaking/StockCountPrintView.vue'),
           meta: { requiresPerm: 'stocktaking.count_stockcount' }
         },
+        // Unfallmeldungen: melden und lesen sind getrennte Rechte, die Liste erklärt das selbst
+        {
+          path: 'unfallmeldungen',
+          name: 'accidents',
+          component: () => import('@/views/accidents/AccidentsView.vue'),
+          meta: { module: 'accidents' }
+        },
+        {
+          path: 'unfallmeldungen/neu',
+          name: 'accident-new',
+          component: () => import('@/views/accidents/AccidentFormView.vue'),
+          meta: { requiresPerm: 'accidents.add_accidentreport', module: 'accidents' }
+        },
+        {
+          path: 'unfallmeldungen/:id(\\d+)',
+          name: 'accident',
+          component: () => import('@/views/accidents/AccidentDetailView.vue'),
+          meta: { requiresPerm: 'accidents.view_accidentreport', module: 'accidents' }
+        },
         // Einsätze: Liste, Gesamtbericht, Auswertung und Berichtsvorlagen
         {
           path: 'einsaetze',
@@ -625,7 +644,7 @@ const router = createRouter({
           path: 'qualifications/eingereicht',
           name: 'evidence-submissions',
           component: () => import('@/views/qualifications/EvidenceSubmissionsView.vue'),
-          meta: { requiresPerm: 'qualifications.add_qualification' }
+          meta: { requiresPerm: 'qualifications.add_qualification', module: 'readiness' }
         },
         {
           path: 'qualifications/create',
@@ -941,6 +960,8 @@ router.beforeEach(async (to, from, next) => {
     // Missing permission for this route → redirect to dashboard
     next('/')
   } else {
+    // The page asks for the module switches while it is set up, so they have to be there first (CFG-MOD).
+    if (authStore.isAuthenticated && !authStore.mfaSetupRequired && !authStore.isPortalAccount) await ensureClientConfiguration()
     // Load settings if authenticated and not already loaded. Accounts that must
     // still set up MFA get 403 for everything except the setup itself.
     if (authStore.isAuthenticated && !authStore.mfaSetupRequired && !authStore.isPortalAccount && !settingsStore.general) {

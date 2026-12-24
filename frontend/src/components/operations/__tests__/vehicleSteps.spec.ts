@@ -11,8 +11,8 @@ vi.mock('primevue/useconfirm', () => ({ useConfirm: () => ({ require }) }))
 
 const seats = [{ key: 'driver', label: 'Maschinist' }, { key: 'attack_1', label: 'Angriff, Führung' }]
 const candidates: CrewCandidate[] = [
-  { id: 1, name: 'Mia Muster', department: 'Mitte', on_vehicle: '' },
-  { id: 2, name: 'Tom Beispiel', department: 'Mitte', on_vehicle: 'LF 10' },
+  { id: 1, name: 'Mia Muster', department: 'Mitte', on_vehicle: '', may_drive: null },
+  { id: 2, name: 'Tom Beispiel', department: 'Mitte', on_vehicle: 'LF 10', may_drive: null },
 ]
 const names = new Map(candidates.map((person) => [person.id, person.name]))
 const crewStep = (crew = [{ seat: 'driver', member: 1 }]) =>
@@ -38,6 +38,28 @@ describe('VehicleCrewStep', () => {
     await wrapper.findAll('.seat')[0]?.trigger('click')
     await wrapper.findAll('.picker button').find((button) => button.text() === 'Platz frei machen')?.trigger('click')
     expect(wrapper.emitted('change')?.[0]).toEqual([[]])
+  })
+})
+
+describe('VehicleCrewStep, driving licence', () => {
+  const withLicence = (mayDrive: boolean | null) =>
+    mount(VehicleCrewStep, {
+      props: {
+        seats, crew: [{ seat: 'driver', member: 1 }], names, otherDepartments: false, vehicleName: 'HLF 20', licence: 'C',
+        candidates: candidates.map((person) => ({ ...person, may_drive: person.id === 1 ? mayDrive : true })),
+      },
+    })
+
+  it('warns about a driver without proof but keeps the seat', async () => {
+    const wrapper = withLicence(false)
+    expect(wrapper.findAll('.seat')[0]?.text()).toContain('Führerschein prüfen')
+    await wrapper.findAll('.seat')[0]?.trigger('click')
+    expect(wrapper.get('[role="status"]').text()).toContain('Klasse C')
+    expect(wrapper.emitted('change')).toBeUndefined()
+  })
+
+  it.each([true, null])('says nothing when the answer is %s', (mayDrive) => {
+    expect(withLicence(mayDrive).text()).not.toContain('Führerschein prüfen')
   })
 })
 

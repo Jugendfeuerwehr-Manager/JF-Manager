@@ -11,10 +11,12 @@
           <span class="muted">{{ seat.label }}</span>
           <strong>{{ nameAt(seat.key) || 'Frei' }}</strong>
           <span v-if="departmentAt(seat.key)" class="muted">{{ departmentAt(seat.key) }}</span>
+          <span v-if="seat.key === DRIVER && driverUnproven" class="warn"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> Führerschein prüfen</span>
         </button>
       </div>
       <div class="tile picker">
         <h3>{{ activeLabel }} {{ nameAt(active) ? 'ändern' : 'besetzen' }}</h3>
+        <p v-if="active === DRIVER && driverUnproven" class="warn" role="status"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> Für {{ nameAt(DRIVER) }} liegt kein gültiger Nachweis der Klasse {{ licence }} vor. Der Platz bleibt trotzdem besetzt.</p>
         <button v-if="nameAt(active)" type="button" class="tile person" :disabled="disabled" @click="free"><strong>Platz frei machen</strong></button>
         <button v-if="otherDepartments" type="button" class="tile person person--center" :class="{ 'is-on': all }" :aria-pressed="all" @click="toggleAll">
           <strong>{{ all ? 'Nur die eigene Abteilung' : 'Andere Abteilungen zeigen' }}</strong>
@@ -27,6 +29,7 @@
               <strong>{{ person.name }}</strong>
               <span v-if="person.on_vehicle" class="muted">auf {{ person.on_vehicle }}</span>
               <span v-else-if="mixed" class="muted">{{ person.department }}</span>
+              <span v-if="active === DRIVER && person.may_drive === false" class="warn">ohne Nachweis Klasse {{ licence }}</span>
             </button>
           </li>
         </ul>
@@ -48,9 +51,10 @@ interface Props {
   names: Map<number, string>
   otherDepartments: boolean
   vehicleName: string
+  licence?: string
   disabled?: boolean
 }
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), { licence: '' })
 const emit = defineEmits<{ change: [crew: CrewEntry[]]; 'show-all': [all: boolean] }>()
 const confirm = useConfirm()
 
@@ -58,6 +62,9 @@ const entryAt = (seat: string) => props.crew.find((entry) => entry.seat === seat
 const active = ref(props.seats.find((seat) => !entryAt(seat.key))?.key ?? props.seats[0]?.key ?? '')
 const all = ref(false)
 const search = ref('')
+const DRIVER = 'driver'
+/** Only a clear "no" warns: without a class at the vehicle or evidence in use the server answers null. */
+const driverUnproven = computed(() => props.candidates.find((person) => person.id === entryAt(DRIVER)?.member)?.may_drive === false)
 // The department only helps to tell people apart when several are listed.
 const mixed = computed(() => new Set(props.candidates.map((person) => person.department)).size > 1)
 const filled = computed(() => props.crew.length)
@@ -65,7 +72,9 @@ const activeLabel = computed(() => props.seats.find((seat) => seat.key === activ
 const available = computed(() => {
   const seated = new Set(props.crew.map((entry) => entry.member))
   const wanted = search.value.trim().toLocaleLowerCase('de')
-  return props.candidates.filter((person) => !seated.has(person.id) && person.name.toLocaleLowerCase('de').includes(wanted))
+  const found = props.candidates.filter((person) => !seated.has(person.id) && person.name.toLocaleLowerCase('de').includes(wanted))
+  if (active.value !== DRIVER) return found
+  return found.sort((a, b) => Number(a.may_drive === false) - Number(b.may_drive === false)) // stable: names stay in order
 })
 
 function nameAt(seat: string) {
@@ -114,6 +123,7 @@ function place(person: CrewCandidate, switched: boolean) {
 .picker h3 { margin: 0; font-size: var(--jf-text-lg); }
 .picker ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--jf-space-1); max-height: 24rem; overflow-y: auto; }
 .person { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--jf-space-1); width: 100%; min-height: 3.5rem; padding: var(--jf-space-0-5) 0.875rem; font-size: var(--jf-text-md); text-align: left; }
+.warn { margin: 0; color: var(--jf-color-warning); font-size: var(--jf-text-sm); font-weight: var(--jf-weight-semibold); }
 .person--center { justify-content: center; }
 .search { min-height: 3.5rem; padding: 0 0.875rem; font: inherit; font-size: var(--jf-text-md); }
 @media (min-width: 900px) {

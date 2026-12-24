@@ -22,6 +22,7 @@ ACCOUNTS = (
     ("funkzentrale", "Nora", "Beck", ("operation_control",)),
     ("fahrzeugfuehrung", "Miriam", "Koch", ("vehicle_leader",)),
     ("atemschutzwart", "Deniz", "Kaya", ("equipment_keeper",)),
+    ("zugfuehrung", "Rolf", "Ahrens", ("platoon_leader", "accident_manager")),
 )
 CREW = {
     "einsatz-mitte": (
@@ -73,6 +74,24 @@ INSPECTION_TYPES = (
     ("SLH", "SDR", "Druckprüfung", 1, "year", [_boolean(1, "Druck gehalten")]),
     ("FZG", "HU", "Hauptuntersuchung", 1, "year", []),
 )
+# (Name, Kürzel, Gültigkeit in Monaten oder None, weitere Angaben)
+QUALIFICATIONS = (
+    ("Atemschutzgeräteträger", "AGT", None, {"category": "course"}),
+    ("Belastungsübung Atemschutz", "BÜ", 12, {"needs_document": False}),
+    ("Unterweisung Atemschutz", "UW-A", 12, {"needs_document": False}),
+    ("Eignung Atemschutz (G26.3)", "G26.3", 36, {"category": "exam", "is_medical": True}),
+    ("Maschinist", "MA", None, {"category": "course"}),
+    ("Truppführer", "TF", None, {"category": "course"}),
+    ("Gruppenführer", "GF", None, {"category": "course"}),
+    ("Führerschein Klasse C", "FS-C", 60, {"licence_classes": "C, C1"}),
+)
+# Funktion, Bedarf, nötige Nachweise (Kürzel)
+DEMAND = (
+    ("Atemschutz", 8, ("AGT", "BÜ", "UW-A", "G26.3")),
+    ("Maschinist", 3, ("MA", "FS-C")),
+    ("Truppführung", 5, ("TF",)),
+    ("Gruppenführung", 2, ("GF",)),
+)
 GROUPS = (
     ("FZG", "Fahrzeuge", "vehicle"),
     ("GAS", "Atemschutz", "device"),
@@ -115,6 +134,9 @@ class BrigadeSeeder:
         self._equipment()
         self._workshops()
         self._operations()
+        self._qualifications()
+        self._training()
+        self._accident()
         return self.accounts
 
     def _day(self, offset):
@@ -215,7 +237,7 @@ class BrigadeSeeder:
                 number=str(index + 1),
                 plate=f"XX-FW 12{index + 1:02d}",
                 location="Fahrzeughalle",
-                details={"crew": crew},
+                details={"crew": crew, "licence": "C"},
             )
             for index, (name, crew) in enumerate((("HLF 20", 9), ("LF 10", 9), ("DLK 23", 3)))
         ]
@@ -453,3 +475,115 @@ class BrigadeSeeder:
                 message=message,
                 created_by=self.accounts["funkzentrale"],
             )
+
+    # --- Personal ----------------------------------------------------------------------------------------
+
+    def _give(self, member, code, *, left=None, ago=900):
+        """``left``: Tage bis zum Ablauf (negativ = abgelaufen); ohne Angabe läuft der Nachweis nicht ab."""
+        from qualifications.models import Qualification
+
+        kind = self.qualifications[code]
+        until = None if left is None else self._day(left)
+        start = self._day(-ago) if until is None else until - timedelta(days=30 * kind.validity_period)
+        return Qualification.objects.create(
+            type=kind,
+            member=member,
+            date_acquired=start,
+            date_expires=until,
+            issued_by="Kreisfeuerwehrverband Musterkreis",
+        )
+
+    def _qualifications(self):
+        """Atemschutz liegt mit Absicht unter dem Bedarf: abgelaufene, bald ablaufende und fehlende Nachweise."""
+        from qualifications.models import FunctionRequirement, QualificationType
+
+        self.qualifications = {
+            code: QualificationType.objects.create(
+                name=name, short_name=code, expires=months is not None, validity_period=months, **extra
+            )
+            for name, code, months, extra in QUALIFICATIONS
+        }
+        self.qualifications["GF"].includes.add(self.qualifications["TF"])
+        for order, (name, needed, codes) in enumerate(DEMAND):
+            function = FunctionRequirement.objects.create(
+                department=self.mitte, name=name, needed=needed, sort_order=order
+            )
+            function.types.set([self.qualifications[code] for code in codes])
+        crew = [self.crew["atemschutzwart"], self.crew["fahrzeugfuehrung"], *self.members["einsatz-mitte"]]
+        drills = (210, 28, 300, -12, 75, 160, 240, -40, 120, None)
+        for index, (member, drill) in enumerate(zip(crew, drills, strict=False)):
+            self._give(member, "AGT")
+            self._give(member, "UW-A", left=40 + index * 25)
+            self._give(member, "G26.3", left=-20 if index == 5 else 200 + index * 60)
+            if drill is not None:
+                self._give(member, "BÜ", left=drill)
+        for index, member in enumerate(crew[6:10]):
+            self._give(member, "MA")
+            if index != 3:  # ohne Führerschein: Hinweis im Sitzplan
+                self._give(member, "FS-C", left=(700, 55, 900)[index])
+        for member in crew[1:5]:
+            self._give(member, "TF")
+        for username in ("einsatzleitung", "zugfuehrung"):
+            self._give(self.crew[username], "GF", ago=2400)
+
+    def _training(self):
+        """Ein Lehrgangsdienst mit Anwesenden zum Erfassen, einer in der Zukunft und ein eingereichter Nachweis."""
+        import io
+
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from PIL import Image, ImageDraw
+
+        from qualifications.submissions import submit
+        from servicebook.models import Attendance
+        from training.models import TrainingSession
+        from training.workflow import sync_linked_service
+
+        for offset, title in ((-4, "Belastungsübung Übungsstrecke"), (9, "Belastungsübung Nachholtermin")):
+            session = TrainingSession.objects.create(
+                title=title,
+                date=self._day(offset),
+                start_time=time(18, 0),
+                end_time=time(21, 0),
+                location="Atemschutzübungsstrecke Musterkreis",
+                department=self.mitte,
+                created_by=self.accounts["einsatzleitung"],
+                status=TrainingSession.Status.PUBLISHED,
+                awards_type=self.qualifications["BÜ"],
+            )
+            sync_linked_service(session)
+            if offset < 0:
+                session.refresh_from_db()
+                for index, member in enumerate(self.members["einsatz-mitte"][:7]):
+                    Attendance.objects.create(
+                        person=member, service=session.servicebook_entry, state="E" if index == 4 else "A"
+                    )
+        image = Image.new("RGB", (900, 600), "white")
+        ImageDraw.Draw(image).text((60, 60), "Musterbescheinigung (Demonstration)", fill="black", font_size=36)
+        buffer = io.BytesIO()
+        image.save(buffer, "PNG")
+        submit(
+            self.accounts["fahrzeugfuehrung"],
+            self.crew["fahrzeugfuehrung"],
+            kind=self.qualifications["UW-A"],
+            acquired=self._day(-3),
+            upload=SimpleUploadedFile("bescheinigung.png", buffer.getvalue(), "image/png"),
+        )
+
+    def _accident(self):
+        from accidents.services import submit
+        from operations.models import Operation
+
+        operation = Operation.objects.get(keyword="B 2 Küchenbrand")
+        submit(
+            self.accounts["fahrzeugfuehrung"],
+            {
+                "department": self.mitte,
+                "member": self.members["einsatz-mitte"][2],
+                "operation": operation,
+                "happened_at": operation.alarm_at + timedelta(minutes=34),
+                "place": f"{operation.street}, {operation.city}",
+                "description": "Beim Aufrollen des Schlauchs auf nassem Pflaster ausgerutscht.",
+                "injury": "Prellung am linken Handgelenk",
+                "first_aid": "Gekühlt durch Miriam Koch",
+            },
+        )

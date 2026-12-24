@@ -28,6 +28,12 @@ class ShippedDefaultsTests(TestCase):
             response = self.client.get(f"/api/v1/{path}")
             self.assertEqual((response.status_code, response.json()["code"]), (404, "module_disabled"), path)
 
+    def test_handing_in_evidence_is_off_everywhere(self):
+        for path in ("qualifications/submissions/", "my/evidence/", "portal/evidence/", "accidents/"):
+            response = self.client.get(f"/api/v1/{path}")
+            self.assertEqual((response.status_code, response.json()["code"]), (404, "module_disabled"), path)
+        self.assertEqual(self.client.get("/api/v1/qualifications/").status_code, 200)
+
     def test_every_preview_module_ships_switched_off(self):
         self.assertEqual({m.key for m in MODULES if m.preview}, set(FIRE_MODULES))
         self.assertFalse(any(m.default for m in MODULES if m.preview))

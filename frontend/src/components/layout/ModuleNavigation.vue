@@ -72,6 +72,7 @@ const sections: { label: string; items: NavItem[] }[] = [
   { label: 'Feuerwehr', items: [
     { label: 'Einsatzdienst', icon: 'pi pi-bolt', to: '/einsaetze', permission: 'operations.view_operation', module: 'operations' },
     { label: 'Einweisungen', icon: 'pi pi-check-square', to: '/einweisungen', permission: 'operations.view_briefing', module: 'briefings', mergeInto: '/einsaetze' },
+    { label: 'Unfallmeldungen', icon: 'pi pi-heart', to: '/unfallmeldungen', permission: 'accidents.add_accidentreport', module: 'accidents' },
     { label: 'Geräte & PSA', icon: 'pi pi-shield', to: '/geraete', permission: 'equipment.view_asset', module: 'equipment' },
     { label: 'Werkstätten', icon: 'pi pi-wrench', to: '/werkstaetten', permission: 'equipment.view_asset', module: 'equipment' },
   ] },

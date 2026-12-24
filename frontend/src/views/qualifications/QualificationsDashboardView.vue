@@ -15,9 +15,9 @@
         <Menu id="qualifications-more" ref="moreMenu" :model="moreItems" popup />
         <Button
           v-if="tab !== 'tasks' && mayAdd"
-          label="Lehrgang erfassen"
+          :label="withReadiness ? 'Lehrgang erfassen' : 'Neue Qualifikation'"
           icon="pi pi-plus"
-          @click="router.push({ name: 'qualification-bulk' })"
+          @click="router.push(withReadiness ? { name: 'qualification-bulk' } : '/qualifications/create')"
         />
         <Button v-else-if="tab === 'tasks'" label="Neue Sonderaufgabe" icon="pi pi-plus" @click="router.push('/qualifications/specialtasks/create')" />
       </template>
@@ -224,7 +224,7 @@ const query = computed<Partial<QualificationListParams>>(() => ({
 
 const moreItems = computed<MenuItem[]>(() => [
   { label: 'Einzelne Qualifikation', icon: 'pi pi-plus', command: () => router.push('/qualifications/create') },
-  ...(mayAdd.value ? [{ label: 'Eingereichte Nachweise', icon: 'pi pi-inbox', command: () => router.push({ name: 'evidence-submissions' }) }] : []),
+  ...(mayAdd.value && withReadiness.value ? [{ label: 'Eingereichte Nachweise', icon: 'pi pi-inbox', command: () => router.push({ name: 'evidence-submissions' }) }] : []),
   { label: 'Neue Sonderaufgabe', icon: 'pi pi-plus', command: () => router.push('/qualifications/specialtasks/create') },
   { separator: true },
   { label: 'Qualifikationsarten verwalten', icon: 'pi pi-cog', command: () => router.push('/qualifications/types') },

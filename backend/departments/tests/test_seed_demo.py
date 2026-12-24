@@ -186,3 +186,15 @@ class SeedBrigadeTests(TestCase):
         self.assertEqual(len(rows), 6)
         running = Operation.objects.get(status=Operation.Status.OPEN)
         self.assertEqual(client.post(f"/api/v1/operations/{running.pk}/finalize/", {}, format="json").status_code, 403)
+
+    def test_adds_readiness_with_a_gap_a_submission_and_an_accident(self):
+        from accidents.models import AccidentReport
+        from qualifications.models import EvidenceSubmission
+
+        client = APIClient()
+        client.force_authenticate(get_user_model().objects.get(username="zugfuehrung"))
+        functions = {row["name"]: row for row in client.get("/api/v1/readiness/").json()["functions"]}
+        self.assertLess(functions["Atemschutz"]["available"], functions["Atemschutz"]["needed"])
+        self.assertGreaterEqual(functions["Gruppenführung"]["available"], functions["Gruppenführung"]["needed"])
+        self.assertEqual(EvidenceSubmission.objects.count(), 1)
+        self.assertEqual(AccidentReport.objects.count(), 1)

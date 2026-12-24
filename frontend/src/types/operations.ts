@@ -102,8 +102,8 @@ export interface Operation extends OperationListRow {
 
 export type OperationLine = 'people' | 'vehicles' | 'equipment' | 'units'
 
-export interface CrewCandidate { id: number; name: string; department: string; on_vehicle: string }
-export interface CrewCandidates { other_departments: boolean; results: CrewCandidate[] }
+export interface CrewCandidate { id: number; name: string; department: string; on_vehicle: string; may_drive: boolean | null }
+export interface CrewCandidates { other_departments: boolean; licence: string; results: CrewCandidate[] }
 
 // --- Reports ---------------------------------------------------------------------------------------------
 

@@ -28,6 +28,7 @@ export const MODULE_INFO: Record<ModuleKey, ModuleInfo> = {
   },
   briefings: { group: 'fire', preview: true, places: ['Feuerwehr › Einsatzdienst › Einweisungen', 'Dashboard'] },
   readiness: { group: 'fire', preview: true, places: ['Dienste › Qualifikationen › Einsatzbereitschaft', 'Mein Bereich › Meine Nachweise', 'Dashboard'] },
+  accidents: { group: 'fire', preview: true, places: ['Feuerwehr › Unfallmeldungen', 'Einsatz und Übung › Unfall melden', 'Dashboard'] },
   equipment: {
     group: 'fire',
     preview: true,

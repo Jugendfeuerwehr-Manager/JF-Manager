@@ -18,6 +18,7 @@ from departments.models import Department
 from members.models import Member, Parent
 from participation.throttles import PortalWriteThrottle
 from privacy.consent_kinds import PHOTO_KINDS
+from settings_manager.modules import is_enabled
 from users.auth_security import PasswordActionThrottle
 from users.session_views import SessionCsrfMixin
 
@@ -93,6 +94,7 @@ class PortalMeView(APIView):
                 "people": people,
                 # The parent's own record (always visible contact data; changes go through requests, E2).
                 "parent": parent_contact(link.parent) if link and link.parent_id else None,
+                "can_hand_in_evidence": is_enabled("readiness"),  # portal accounts do not get the module switches
             }
         )
 

@@ -28,6 +28,7 @@ export interface QualificationType {
   is_medical?: boolean
   /** Whether an entry without a file counts as "without evidence". */
   needs_document?: boolean
+  licence_classes?: string
   /** E18: ids of the types a holder of this type also satisfies */
   includes?: number[]
   includes_detail?: { id: number; name: string }[]
@@ -165,6 +166,7 @@ export interface QualificationTypeCreate {
   is_medical?: boolean
   /** Whether an entry without a file counts as "without evidence". */
   needs_document?: boolean
+  licence_classes?: string
   includes?: number[]
 }
 
@@ -177,6 +179,7 @@ export interface QualificationTypeUpdate {
   is_medical?: boolean
   /** Whether an entry without a file counts as "without evidence". */
   needs_document?: boolean
+  licence_classes?: string
   includes?: number[]
 }
 

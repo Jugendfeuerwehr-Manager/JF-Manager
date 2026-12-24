@@ -113,6 +113,7 @@ onMounted(() => store.fetchOwn(props.portal))
 </script>
 
 <style scoped>
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .page { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--jf-space-2); max-width: 46rem; }
 .card, .notice { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--jf-space-1); padding: var(--jf-space-2); border: 1px solid var(--jf-color-border); border-radius: var(--jf-radius-lg); background: var(--jf-color-card); }
 .notice--missing { border-color: var(--jf-color-danger); background: var(--jf-color-danger-surface); }

@@ -9,7 +9,7 @@
       <router-link v-if="auth.linkedPerson.member" to="/ich/daten" class="tab" active-class="tab--active">
         <i class="pi pi-id-card" aria-hidden="true"></i>Meine Daten
       </router-link>
-      <router-link v-if="auth.linkedPerson.member" to="/ich/nachweise" class="tab" active-class="tab--active">
+      <router-link v-if="auth.linkedPerson.member && moduleEnabled('readiness')" to="/ich/nachweise" class="tab" active-class="tab--active">
         <i class="pi pi-verified" aria-hidden="true"></i>Meine Nachweise
       </router-link>
       <router-link v-if="auth.linkedPerson.children" to="/ich/kinder" class="tab" active-class="tab--active">
@@ -37,7 +37,7 @@
         >{{ child.first_name }}<template v-if="child.age !== undefined"> · {{ child.age }}</template></button>
       </div>
 
-      <OwnEvidencePanel v-if="section === 'nachweise'" />
+      <OwnEvidencePanel v-if="section === 'nachweise' && moduleEnabled('readiness')" />
       <template v-else-if="section === 'daten'">
         <OwnDataPanel relation="self" />
         <section class="release" aria-labelledby="release-heading">
@@ -70,6 +70,7 @@ import PortalSessionList from '@/components/portal/PortalSessionList.vue'
 import DutyList from '@/components/duties/DutyList.vue'
 import OwnDataPanel from '@/components/own/OwnDataPanel.vue'
 import OwnEvidencePanel from '@/components/own/OwnEvidencePanel.vue'
+import { moduleEnabled } from '@/composables/useClientConfiguration'
 import { useAccountLinksStore } from '@/stores/accountLinks'
 import { useAuthStore } from '@/stores/auth'
 import { useDutiesStore } from '@/stores/duties'

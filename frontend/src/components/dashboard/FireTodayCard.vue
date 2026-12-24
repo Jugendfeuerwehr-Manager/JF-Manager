@@ -1,7 +1,7 @@
 <template>
-  <section v-if="running.length || tiles.length" class="fire-today" aria-labelledby="fire-today-title">
+  <section v-if="store.running.length || store.tiles.length || store.afterUse" class="fire-today" aria-labelledby="fire-today-title">
     <h2 id="fire-today-title">Feuerwehr heute</h2>
-    <router-link v-for="op in running" :key="op.id" :to="{ name: 'operation-detail', params: { id: String(op.id) } }" class="fire-today__running">
+    <router-link v-for="op in store.running" :key="op.id" :to="{ name: 'operation-detail', params: { id: String(op.id) } }" class="fire-today__running">
       <span class="fire-today__dot" aria-hidden="true"></span>
       <span class="fire-today__running-text">
         <strong>{{ op.keyword || op.kind || 'Einsatz' }} läuft</strong>
@@ -9,87 +9,48 @@
       </span>
       <span class="fire-today__cta">Öffnen<i class="pi pi-arrow-right" aria-hidden="true"></i></span>
     </router-link>
-    <div v-if="tiles.length" class="fire-today__tiles">
-      <router-link v-for="tile in tiles" :key="tile.key" :to="tile.to" class="fire-today__tile">
+    <router-link v-if="store.afterUse" :to="store.afterUseLink" class="fire-today__running">
+      <i class="pi pi-check-square" aria-hidden="true"></i>
+      <span class="fire-today__running-text">
+        <strong>{{ store.afterUse === 1 ? '1 Gerät' : `${store.afterUse} Geräte` }} nach dem Einsatz prüfen</strong>
+        <span>Benutzte Geräte aus abgeschlossenen Einsätzen</span>
+      </span>
+      <span class="fire-today__cta">Prüfliste öffnen<i class="pi pi-arrow-right" aria-hidden="true"></i></span>
+    </router-link>
+    <div v-if="store.tiles.length" class="fire-today__tiles">
+      <router-link v-for="tile in store.tiles" :key="tile.key" :to="tile.to" class="fire-today__tile">
         <span class="fire-today__module">{{ tile.module }}</span>
         <span class="fire-today__value"><strong :class="`is-${tile.tone}`">{{ tile.value }}</strong> {{ tile.label }}</span>
         <span v-if="tile.hint" class="fire-today__hint">{{ tile.hint }}</span>
         <span class="fire-today__cta">{{ tile.link }}<i class="pi pi-arrow-right" aria-hidden="true"></i></span>
       </router-link>
     </div>
+    <section v-if="store.dates.length" class="fire-today__dates" aria-labelledby="fire-dates-title">
+      <h3 id="fire-dates-title">Termine der nächsten zwei Wochen</h3>
+      <ul>
+        <li v-for="entry in store.dates" :key="entry.key">
+          <router-link :to="entry.to"><strong>{{ dayLabel(entry.at) }}</strong><span>{{ entry.title }}<span class="fire-today__hint">{{ entry.kind }}</span></span></router-link>
+        </li>
+      </ul>
+    </section>
   </section>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
-import type { RouteLocationRaw } from 'vue-router'
-import { awardsApi } from '@/api/awards'
-import { equipmentApi } from '@/api/equipment'
-import { formatTime, operationsApi } from '@/api/operations'
-import { moduleEnabled } from '@/composables/useClientConfiguration'
-import { useAuthStore } from '@/stores/auth'
-import { useOperationsStore } from '@/stores/operations'
-import { formatDay } from '@/utils/equipmentDue'
+import { onMounted } from 'vue'
+import { formatTime } from '@/api/operations'
+import { useFireTodayStore } from '@/stores/fireToday'
 
-/**
- * One tile per switched-on fire-brigade module, only with what is to do now; each leads into the matching tab.
- * A tile whose source fails or has nothing to do simply stays away – the dashboard has its own error notice.
- */
-interface Tile { key: string; module: string; value: number; label: string; hint?: string; link: string; to: RouteLocationRaw; tone: 'warning' | 'danger' | 'neutral' }
+/** What is to do now in the switched-on fire-brigade modules, plus the dates of the next two weeks. */
+const store = useFireTodayStore()
 
-const auth = useAuthStore()
-const operations = useOperationsStore()
-const running = computed(() => operations.running)
-const found = ref<Record<string, Tile>>({})
-const order = ['equipment', 'briefings', 'awards']
-const tiles = computed(() => order.map((key) => found.value[key]).filter((tile): tile is Tile => Boolean(tile)))
-
-async function loadOperations() {
-  if (moduleEnabled('operations') && auth.hasPerm('operations.view_operation')) await operations.fetchList()
+function dayLabel(at: string) {
+  const timed = at.length > 10
+  const date = new Date(timed ? at : `${at}T00:00:00`)
+  const day = date.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' })
+  return timed ? `${day} ${date.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}` : day
 }
-
-async function loadEquipment() {
-  if (!moduleEnabled('equipment') || !auth.hasPerm('equipment.view_assetinspection')) return
-  const data = (await equipmentApi.overview()).data
-  if (!data.can_see_dues) return
-  const count = (key: string) => data.todos.find((todo) => todo.key === key)?.count ?? 0
-  const overdue = count('overdue'), soon = count('7'), broken = count('broken')
-  if (!overdue && !soon && !broken) return
-  found.value.equipment = {
-    key: 'equipment', module: 'Geräte & PSA', value: overdue + soon, label: 'Prüfungen fällig', tone: overdue ? 'danger' : 'warning',
-    hint: [overdue ? `${overdue} überfällig` : '', soon ? `${soon} in den nächsten 7 Tagen` : '', broken ? `${broken} defekt` : ''].filter(Boolean).join(' · '),
-    link: 'Prüffristen', to: { name: 'equipment-due' },
-  }
-}
-
-async function loadBriefings() {
-  if (!moduleEnabled('briefings') || !auth.hasPerm('operations.view_briefing')) return
-  const due = (await operationsApi.dueBriefings()).data
-  if (!due.length) return
-  found.value.briefings = {
-    key: 'briefings', module: 'Einweisungen', value: due.length, label: due.length === 1 ? 'Wiederholung fällig' : 'Wiederholungen fällig',
-    tone: due.some((d) => d.overdue) ? 'danger' : 'warning',
-    hint: due.slice(0, 2).map((d) => `${d.title} am ${formatDay(d.repeat_on)}`).join(' · '),
-    link: 'Einweisungen', to: { name: 'briefings' },
-  }
-}
-
-async function loadAwards() {
-  if (!moduleEnabled('awards') || !auth.hasPerm('members.view_event')) return
-  const year = new Date().getFullYear()
-  const due = (await awardsApi.proposals(year)).data.results.filter((p) => p.status === 'due')
-  if (!due.length) return
-  const honours = due.filter((p) => p.rule.kind === 'honour').length
-  found.value.awards = {
-    key: 'awards', module: 'Ehrungen & Beförderungen', value: due.length, label: `fällig in ${year}`, tone: 'neutral',
-    hint: [honours ? `${honours} ${honours === 1 ? 'Ehrung' : 'Ehrungen'}` : '', due.length - honours ? `${due.length - honours} ${due.length - honours === 1 ? 'Beförderung' : 'Beförderungen'}` : ''].filter(Boolean).join(', '),
-    link: 'Ehrungen', to: { name: 'awards' },
-  }
-}
-
-onMounted(() => {
-  for (const load of [loadOperations, loadEquipment, loadBriefings, loadAwards]) void load().catch(() => { /* tile stays away */ })
-})
+onMounted(store.load)
 </script>
 
 <style scoped>
@@ -103,6 +64,13 @@ onMounted(() => {
 .fire-today__tile { display: grid; gap: var(--jf-space-0-5); align-content: start; padding: var(--jf-space-2); border: 1px solid var(--jf-color-border); border-radius: var(--jf-radius-lg); background: var(--jf-color-card); color: var(--jf-color-text); text-decoration: none; }
 .fire-today__tile:hover, .fire-today__running:hover { background: var(--surface-hover); }
 .fire-today__tile:focus-visible, .fire-today__running:focus-visible { outline: var(--jf-focus-ring); outline-offset: 2px; }
+.fire-today__dates { padding: var(--jf-space-2); border: 1px solid var(--jf-color-border); border-radius: var(--jf-radius-lg); background: var(--jf-color-card); }
+.fire-today__dates h3 { margin: 0 0 var(--jf-space-1); font-size: var(--jf-text-md); }
+.fire-today__dates ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr)); column-gap: var(--jf-space-3); }
+.fire-today__dates a { display: grid; grid-template-columns: 8.5rem 1fr; gap: var(--jf-space-1); align-items: center; min-height: 3rem; padding: var(--jf-space-0-5) 0; border-top: 1px solid var(--jf-color-border); color: var(--jf-color-text); font-size: var(--jf-text-sm); text-decoration: none; }
+.fire-today__dates a:hover { background: var(--surface-hover); }
+.fire-today__dates a:focus-visible { outline: var(--jf-focus-ring); outline-offset: 2px; }
+.fire-today__dates .fire-today__hint { display: block; }
 .fire-today__module { color: var(--jf-color-text-muted); font-size: var(--jf-text-xs); font-weight: var(--jf-weight-bold); letter-spacing: 0.06em; text-transform: uppercase; }
 .fire-today__value { font-size: var(--jf-text-sm); }
 .fire-today__value strong { font-size: var(--jf-text-2xl); margin-right: var(--jf-space-0-5); }

@@ -41,6 +41,7 @@ export const useVehicleReportStore = defineStore('vehicleReport', () => {
   const draft = ref<VehicleReportDraft | null>(null)
   const candidates = ref<CrewCandidate[]>([])
   const otherDepartments = ref(false)
+  const licence = ref('')
   const loading = ref(false)
   const loadError = ref<ApiErrorKind | null>(null)
   const state = ref<VehicleReportState>('saved')
@@ -111,9 +112,10 @@ export const useVehicleReportStore = defineStore('vehicleReport', () => {
   }
 
   async function fetchCandidates(all: boolean) {
-    const { data } = await operationsApi.crewCandidates(operationId, all)
+    const { data } = await operationsApi.crewCandidates(operationId, all, lineId)
     candidates.value = data.results
     otherDepartments.value = data.other_departments
+    licence.value = data.licence
   }
 
   function change(patch: Partial<VehicleReportDraft>) {
@@ -249,7 +251,7 @@ export const useVehicleReportStore = defineStore('vehicleReport', () => {
   }
 
   return {
-    report, draft, candidates, otherDepartments, loading, loadError, state, error, stored, reason, names,
+    report, draft, candidates, otherDepartments, licence, loading, loadError, state, error, stored, reason, names,
     open, fetchCandidates, change, save, resolveConflict, submit,
   }
 })

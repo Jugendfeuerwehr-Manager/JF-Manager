@@ -88,16 +88,16 @@ onMounted(load)
 .print-page { display: grid; gap: var(--jf-space-2); }
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--jf-space-1); }
 .toolbar a { display: inline-flex; align-items: center; min-height: var(--jf-touch-target); color: var(--jf-color-primary); }
-.sheet { max-width: 50rem; padding: var(--jf-space-3); background: #fff; color: #000; font-size: 0.875rem; line-height: 1.5; overflow-x: auto; }
+.sheet { max-width: 50rem; padding: var(--jf-space-3); background: var(--p-surface-0); color: var(--p-surface-950); font-size: 0.875rem; line-height: 1.5; overflow-x: auto; }
 h1 { margin: 0 0 var(--jf-space-1); font-size: 1.375rem; }
 h2 { margin: var(--jf-space-2) 0 var(--jf-space-0-5); font-size: 1rem; }
 dl { display: grid; gap: 2px; margin: 0; }
 dl div { display: grid; grid-template-columns: 10rem 1fr; }
-dt { color: #444; }
+dt { color: var(--p-surface-700); }
 dd { margin: 0; }
 .text { white-space: pre-wrap; }
 table { width: 100%; border-collapse: collapse; }
-th, td { padding: 4px 6px; border: 1px solid #999; text-align: left; }
+th, td { padding: 4px 6px; border: 1px solid var(--p-surface-400); text-align: left; }
 tr { break-inside: avoid; }
 .sign { margin-top: 3rem; }
 @media print { .no-print { display: none; } .sheet { max-width: none; padding: 0; } }

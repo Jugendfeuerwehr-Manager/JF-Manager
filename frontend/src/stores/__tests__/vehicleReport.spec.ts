@@ -31,7 +31,7 @@ describe('vehicle report store', () => {
     setActivePinia(createPinia())
     vi.resetAllMocks()
     vi.mocked(operationsApi.vehicleReport).mockResolvedValue(response(report()))
-    vi.mocked(operationsApi.crewCandidates).mockResolvedValue(response({ other_departments: false, results: [{ id: 4, name: 'Mia Muster', department: 'Mitte', on_vehicle: '' }] }))
+    vi.mocked(operationsApi.crewCandidates).mockResolvedValue(response({ other_departments: false, licence: '', results: [{ id: 4, name: 'Mia Muster', department: 'Mitte', on_vehicle: '', may_drive: null }] }))
   })
   afterEach(() => vi.useRealTimers())
 

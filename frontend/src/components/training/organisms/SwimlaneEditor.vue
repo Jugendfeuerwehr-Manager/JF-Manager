@@ -19,6 +19,7 @@
         <span>Version {{ session.revision }}</span>
         <router-link v-if="session.linked_service_id" :to="`/servicebook/${session.linked_service_id}`">Dienst im Dienstbuch</router-link>
         <router-link v-if="session.linked_service_id && session.awards_type" :to="{ name: 'qualification-bulk', query: { dienst: session.linked_service_id } }">Lehrgangsergebnis erfassen</router-link>
+        <router-link v-if="session && mayReportAccident" :to="{ name: 'accident-new', query: { dienst: String(session.id) } }">Unfall melden</router-link>
         <span v-if="session.location || laneSummary">{{ [laneSummary, session.location].filter(Boolean).join(' · ') }}</span>
       </template>
       <template #status>
@@ -307,6 +308,7 @@ import WorkspaceHeader from '@/components/common/WorkspaceHeader.vue'
 import { useElementWidth } from '@/composables/useElementWidth'
 import { headerTier, menuLabel, splitHeaderActions, type HeaderAction } from '../utils/headerActions'
 import { usePlannerLibraryPanel } from '@/composables/usePlannerLibraryPanel'
+import { useAccidentReporting } from '@/composables/useAccidentReporting'
 import { useAuthStore } from '@/stores/auth'
 
 interface Props {
@@ -328,6 +330,7 @@ const sessionDuration = computed(() => {
 // ── Refs ───────────────────────────────────────────────────────────────────
 const plannerScroll = ref<HTMLElement | null>(null)
 const auth = useAuthStore()
+const { mayReportAccident } = useAccidentReporting()
 const {
   width: libraryWidth,
   open: libraryOpen,

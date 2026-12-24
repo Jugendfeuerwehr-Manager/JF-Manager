@@ -20,7 +20,8 @@ export const operationsApi = {
   removeLine: (id: number, kind: OperationLine, lineId: number, reason = '') =>
     apiClient.delete<Operation>(`/operations/${id}/${kind}/${lineId}/`, { data: reason ? { reason } : {} }),
   diary: (id: number, data: Partial<DiaryEntry> & { reason?: string }) => apiClient.post<Operation>(`/operations/${id}/diary/`, data),
-  crewCandidates: (id: number, all = false) => apiClient.get<CrewCandidates>(`/operations/${id}/crew-candidates/`, { params: all ? { all: 1 } : {} }),
+  crewCandidates: (id: number, all = false, vehicle?: number) =>
+    apiClient.get<CrewCandidates>(`/operations/${id}/crew-candidates/`, { params: { ...(all ? { all: 1 } : {}), ...(vehicle ? { vehicle } : {}) } }),
   vehicleOptions: (id: number) => apiClient.get<AssetRef[]>(`/operations/${id}/vehicle-options/`),
   confirm: (id: number, people: number[]) => apiClient.post<Operation>(`/operations/${id}/confirm/`, { people }),
   finalize: (id: number) => apiClient.post<Operation>(`/operations/${id}/finalize/`, {}),

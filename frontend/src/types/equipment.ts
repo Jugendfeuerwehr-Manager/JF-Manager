@@ -240,7 +240,7 @@ export interface EquipmentOverview {
   today: string
   total: number
   can_see_dues: boolean
-  todos: { key: 'overdue' | '7' | 'broken' | 'retire'; count: number | null; hint_count?: number | null }[]
+  todos: { key: 'overdue' | '7' | 'after_use' | 'broken' | 'retire'; count: number | null; hint_count?: number | null }[]
   groups: {
     code: string
     name: string
