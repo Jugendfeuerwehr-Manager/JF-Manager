@@ -207,6 +207,59 @@ jobs:
           path: frontend/coverage/
           retention-days: 14
 
+  # Member table in a real browser, on desktop and phone, against the seeded demo.
+  e2e:
+    name: Browser Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pipenv
+          cache-dependency-path: backend/Pipfile.lock
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install LDAP build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libldap2-dev libsasl2-dev libssl-dev
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: |
+          pip install pipenv==2026.5.2
+          pipenv install --deploy --system
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Browser tests
+        working-directory: frontend
+        run: npm run test:e2e
+
+      # Fictitious demo data only.
+      - name: Upload report
+        uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-test-report
+          path: frontend/playwright-report/
+          retention-days: 7
+
   ops-postgres:
     # Issue #49: jfctl doctor against a real SQL_ASCII PostgreSQL cluster, as
     # Debian creates it in an LXC without locale (native installation).

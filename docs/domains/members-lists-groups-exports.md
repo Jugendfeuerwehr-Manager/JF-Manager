@@ -101,6 +101,51 @@ Write paths lock the member row (`select_for_update`) and run in one transaction
 
 Error codes: `single_group_only`, `foreign_department`; for the policy 409 `stale` and 409 `multiple_groups_in_use` (`count`, `members` with `id`, `full_name`, `groups`, and `hidden_count`).
 
+## Member Table: Columns, Filters, Views
+
+Since issue #70 the member table is configurable. One key names a column, its filter parameter and its export column.
+
+### Filter parameters of `GET /api/v1/members/`
+
+| Parameter | Meaning |
+| --- | --- |
+| `status`, `group`, `departments`, `gender` | one or more values, comma-separated |
+| `age.min`, `age.max` | whole years; `joined` and `left_at` take dates the same way |
+| `city` | part of the text |
+| `canSwimm` | `true` or `false` |
+| `<column>.set` | `true`: value present, `false`: missing (also `email`, `phone`, `mobile`, `parents`, `qualifications`) |
+| `qualification.<type id>` | `valid`, `missing`, `expiring` or `expired`; `.days` sets the window for `expiring` (1 to 730, default 30); higher types count for included ones |
+| `qualifications` | several type ids in one state: `.state` (as above, default `valid`), `.match` (`any` default, or `all`), `.days`; without ids any type on record counts |
+| `search` | name; e-mail and card number only for members whose field the caller may see (`MemberSearchFilter`) |
+| `extra.<key>` | additional field: JSON list for selections, `true`/`false`, text part; `.min`, `.max`, `.set` as above |
+| `ordering` | `name`, `lastname`, `age`, `birthday`, `joined`, `left_at`, `gender`, `city`, `status`, `group`, `extra.<key>`; empty values come last |
+| `include` | optional fields per member: `canSwimm`, `extra_fields`, `qualifications` |
+
+Rules in `members/services/member_table.py`:
+
+- A filter or order on a protected field only considers members whose field the caller may see (`members.field_access.members_with_right`). Otherwise the result would tell what the table hides.
+- `ordering=age` compares whole years, then the name. It never reveals who of two members of the same age is older.
+- `qualifications` is `null` (not `[]`) where the caller may not see them.
+- The Excel export applies the same parameters and accepts `qualifications`, `qualification.<type id>`, `extra.<key>` and `left_at` as columns.
+
+### Saved views
+
+- `GET/POST /api/v1/saved-list-views/`, `PATCH/DELETE /api/v1/saved-list-views/{id}/`: named views per department (`users.SavedListView`), at most 30 per list and owner.
+- `shared: true` moves a view from the account to the department (`user` NULL). Everybody with `members.view_member` there reads it; sharing, changing, deleting and taking back need `members.manage_member_table` in that department, for `department: null` organisation-wide.
+- `/api/v1/list-preferences/` keeps the last used columns, filters and order.
+- Both refuse typed texts (`search`, `city`, text fields): they may contain names.
+
+### Fields on the phone cards
+
+- `GET /api/v1/member-card-fields/`: organisation row and the departments whose members the caller sees, each with `value` (`null` = like the organisation), `effective`, `editable`, `version`.
+- `PUT /api/v1/member-card-fields/{org|department id}/` with `fields` (one or two column keys, `null` removes a department row) and `version`; 409 `stale` after a concurrent change. Right: `members.manage_member_table`.
+- The setting only chooses. What the caller may not see is missing in the list response as always.
+
+### Frontend
+
+- `utils/memberColumns.ts`: column registry and filter helpers. A new column goes there, its cell into `MemberCell.vue`.
+- `composables/useMembersTableState.ts`: state, URL and persistence; `composables/useMemberColumns.ts`: columns and views for the account; `composables/useMemberCard.ts`: fields on the phone cards.
+
 ## Excel Export Changes
 
 ### Members export

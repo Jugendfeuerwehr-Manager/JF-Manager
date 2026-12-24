@@ -116,6 +116,7 @@ Passende Prüfungen ausführen und das Ergebnis nennen, auch Fehlschläge und Au
   - `npm run type-check`
   - `npm run lint -- --no-fix`
   - `npm run test:unit -- --run [datei]`
+  - `npm run test:e2e` bei Änderungen an der Mitgliedertabelle (Browser, eigene Demodatenbank; siehe `docs/getting-started.md`)
 - Lokal läuft SQLite, in der CI PostgreSQL 17. Sortierung mit NULL und Nebenläufigkeit können deshalb erst dort scheitern.
 - `ruff format` nur auf geänderte Dateien, nie auf ganze Apps (schreibt Migrationen um).
 

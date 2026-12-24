@@ -27,12 +27,13 @@ export interface MemberListParams {
   limit?: number
   offset?: number
   search?: string
-  status?: number
-  group?: number
-  gender?: string
+  /** Optional fields per member, comma-separated: canSwimm, extra_fields, qualifications. */
+  include?: string
   /** Exact birthday, YYYY-MM-DD (UX-02.2 duplicate check). */
   birthday?: string
   ordering?: string
+  /** Column filters by parameter name, see utils/memberColumns.ts. */
+  [filter: string]: string | number | undefined
 }
 
 export const membersApi = {
@@ -102,13 +103,14 @@ export const membersApi = {
     return apiClient.get<Event[]>(`/members/${id}/events/`)
   },
 
-  exportExcel(columns?: string[]) {
+  /** `filters`: filters and order of the list; without them the export holds every member. */
+  exportExcel(columns?: string[], filters?: MemberListParams) {
     return apiClient.get('/members/export-excel/', {
       responseType: 'blob',
       headers: {
         'Accept': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
       },
-      params: columns && columns.length > 0 ? { columns: columns.join(',') } : undefined
+      params: { ...filters, ...(columns?.length ? { columns: columns.join(',') } : {}) }
     })
   }
 }

@@ -393,6 +393,26 @@ class Command(BaseCommand):
         parent_user = model.objects.get(username=f"eltern@{DEMO_DOMAIN}")
         submit(child, {"mobile": "0170 5550123", "city": child.city}, parent_user)
 
+    def seed_table_view(self, first_aid):
+        """Member table (issue #70): a shared view "who needs a first-aid course?" and card fields."""
+        from members.models import MemberCardFields
+        from users.models import SavedListView
+
+        column = f"qualification.{first_aid.pk}"
+        SavedListView.objects.create(
+            user=None,
+            view="members",
+            department=self.departments["mitte"],
+            name="Erste Hilfe fehlt",
+            data={
+                "columns": ["age", "group", column],
+                "filters": {"age.min": "13", column: "missing"},
+                "sortField": "age",
+                "sortOrder": -1,
+            },
+        )
+        MemberCardFields.objects.create(department=self.departments["nord"], fields=["age", column])
+
     def seed_qualifications(self):
         from qualifications.models import Qualification, QualificationType, SpecialTask, SpecialTaskType
 
@@ -454,6 +474,7 @@ class Command(BaseCommand):
                         date_acquired=expires - timedelta(days=730),
                         issued_by="Jugendrotkreuz Musterstadt",
                     )
+        self.seed_table_view(first_aid)
         tasks = {
             name: SpecialTaskType.objects.create(name=name, description=text)
             for name, text in (

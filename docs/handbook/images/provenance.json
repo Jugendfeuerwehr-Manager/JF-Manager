@@ -65,5 +65,13 @@
       "verwaltung, akadmin, kc.admin, ak.admin (public development accounts)"
     ],
     "scope": "SSO guide: Keycloak and authentik admin UI, OIDC settings, login page, confirmation dialog."
+  },
+  "member_table": {
+    "captured_on": "2026-12-24",
+    "source": "seed_demo (isolated SQLite, fictitious data)",
+    "accounts": [
+      "jugendwart (synthetic demo account)"
+    ],
+    "scope": "Member table with chosen columns, filters and column drawer; phone list with filters."
   }
 }

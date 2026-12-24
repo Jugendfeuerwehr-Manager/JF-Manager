@@ -1,4 +1,5 @@
 from .attachment import Attachment
+from .card_fields import MemberCardFields
 from .email_message import EmailAttachment, EmailMessage, EmailRecipient
 from .event import Event, EventType
 from .export_audit import ExportAudit
@@ -22,6 +23,7 @@ __all__ = [
     "Group",
     "GroupPolicy",
     "Member",
+    "MemberCardFields",
     "MemberFieldDefinition",
     "MemberList",
     "MemberListEntry",

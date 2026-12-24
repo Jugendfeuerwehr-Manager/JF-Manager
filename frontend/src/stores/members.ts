@@ -45,11 +45,16 @@ export const useMembersStore = defineStore('members', () => {
   )
 
   // Actions
+  let latestFetch = 0
+
   async function fetchMembers(params?: MemberListParams) {
+    const fetchId = ++latestFetch
     loading.value = true
     error.value = null
     try {
       const response = await membersApi.list(params)
+      // A slow answer to an earlier filter must not replace the current one.
+      if (fetchId !== latestFetch) return
       members.value = response.data.results
       pagination.value = {
         count: response.data.count,
@@ -57,10 +62,11 @@ export const useMembersStore = defineStore('members', () => {
         previous: response.data.previous
       }
     } catch (err) {
-      error.value = getApiErrorMessage(err, 'Failed to fetch members')
+      if (fetchId !== latestFetch) return
+      error.value = getApiErrorMessage(err, 'Mitglieder konnten nicht geladen werden')
       throw err
     } finally {
-      loading.value = false
+      if (fetchId === latestFetch) loading.value = false
     }
   }
 
@@ -262,12 +268,12 @@ export const useMembersStore = defineStore('members', () => {
     }
   }
 
-  async function exportExcel(columns?: string[]) {
+  async function exportExcel(columns?: string[], filters?: MemberListParams) {
     loading.value = true
     error.value = null
 
     try {
-      const response = await membersApi.exportExcel(columns)
+      const response = await membersApi.exportExcel(columns, filters)
       
       // Create a download link and trigger download
       const url = window.URL.createObjectURL(new Blob([response.data]))
