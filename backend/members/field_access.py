@@ -34,6 +34,30 @@ def has_member_right(user, member, permission, cache=None):
     return allowed
 
 
+def members_with_right(queryset, user, permission):
+    """Narrow ``queryset`` to members for whom ``has_member_right`` holds, in the database.
+
+    Filters and sort orders on a protected field use it, so they never tell what the field hides.
+    """
+    from departments.mixins import DepartmentScopeViewSetMixin
+    from members.models import Member
+
+    if user.is_superuser:
+        return queryset
+    app_label, codename = permission.split(".", 1)
+    scope = DepartmentScopeViewSetMixin()
+    org_wide = scope._user_is_org_wide(user)
+    if org_wide and user.has_perm(permission):
+        return queryset
+    roles = user.department_roles.all()
+    if not user.has_perm(permission):
+        roles = roles.filter(
+            groups__permissions__content_type__app_label=app_label, groups__permissions__codename=codename
+        )
+    members = Member.departments.through.objects.filter(department_id__in=roles.values("department_id"))
+    return queryset.filter(pk__in=members.values("member_id"))
+
+
 def hidden_fields(member, context):
     request = context.get("request")
     user = getattr(request, "user", None)

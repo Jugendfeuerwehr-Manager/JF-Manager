@@ -1,53 +1,180 @@
-import { reactive } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useQueryTableState } from '@/composables/useQueryTableState'
 import { useMembersStore } from '@/stores/members'
 import { useDepartmentsStore } from '@/stores/departments'
 import { useListPreferencesStore } from '@/stores/listPreferences'
 import type { MemberListParams } from '@/api/members'
-import type { MemberFilters, MemberLazyParams } from '@/types/members'
+import type { MemberLazyParams } from '@/types/members'
+import type { MemberColumn, MemberTableFilters, MemberTableView, MemberViewData } from '@/types/memberTable'
+import { NAME_COLUMN, filterKeys, pruneFilters, storableFilters } from '@/utils/memberColumns'
 
-const URL_DEFAULTS = { offset: 0, rows: 20, sortField: 'lastname', sortOrder: 1 }
+const DEFAULT_SORT = { sortField: 'lastname', sortOrder: 1 as 1 | -1 }
+const URL_DEFAULTS = { offset: 0, rows: 20, ...DEFAULT_SORT, view: 'standard' }
+// URL parameters that are no column filters.
+const RESERVED = new Set(['search', 'offset', 'rows', 'sortField', 'sortOrder', 'columns', 'view', 'department'])
 
 let filterDebounce: ReturnType<typeof setTimeout> | null = null
 let saveDebounce: ReturnType<typeof setTimeout> | null = null
+/** The page is rebuilt per department; the URL of the previous one must not hide the saved settings. */
+let lastDepartment: number | null | undefined
 
-// URL keys that a saved setting may fill; `search` is never saved (UX-02.3).
-const SAVED_KEYS = ['status', 'group', 'gender', 'rows', 'sortField', 'sortOrder']
+export function defaultColumns(available: MemberColumn[]): string[] {
+  return ['age', 'group', 'status', 'departments'].filter((key) => available.some((column) => column.key === key))
+}
 
-export function useMembersTableState() {
+/**
+ * State of the member table: columns, their filters, order, page and the active view.
+ *
+ * It lives in the URL (shareable, survives reload) and is saved per account and department.
+ * Call `restore` once the available columns are known, before the first `loadData`.
+ */
+export function useMembersTableState(available: () => MemberColumn[], views: () => MemberTableView[]) {
   const membersStore = useMembersStore()
   const { getInt, getString, syncToUrl } = useQueryTableState()
   const route = useRoute()
   const departmentsStore = useDepartmentsStore()
   const preferences = useListPreferencesStore()
 
-  const filters = reactive<MemberFilters>({
-    search: getString('search'),
-    status: getInt('status', 0) || null,
-    group: getInt('group', 0) || null,
-    gender: getString('gender'),
-  })
+  const department = departmentsStore.activeDepartmentId
+  const fromUrl = lastDepartment === undefined || lastDepartment === department
+  lastDepartment = department
 
+  const search = ref(fromUrl ? getString('search') : '')
+  const filters = ref<MemberTableFilters>(fromUrl ? urlFilters() : {})
+  const columnKeys = ref<string[]>([])
+  const activeView = ref('standard')
   const lazyParams = reactive<MemberLazyParams>({
-    first: getInt('offset', 0),
-    rows: getInt('rows', 20),
-    sortField: getString('sortField', 'lastname'),
-    sortOrder: (getInt('sortOrder', 1) as 1 | -1),
+    first: fromUrl ? getInt('offset', 0) : 0,
+    rows: fromUrl ? getInt('rows', 20) : 20,
+    sortField: fromUrl ? getString('sortField', DEFAULT_SORT.sortField) : DEFAULT_SORT.sortField,
+    sortOrder: fromUrl && getInt('sortOrder', 1) === -1 ? -1 : 1,
   })
 
-  function buildOrdering() {
-    if (!lazyParams.sortField) return undefined
-    return lazyParams.sortOrder === -1 ? `-${lazyParams.sortField}` : lazyParams.sortField
+  function urlFilters(): MemberTableFilters {
+    const entries = Object.entries(route.query).filter(([key, value]) => !RESERVED.has(key) && typeof value === 'string' && value)
+    return Object.fromEntries(entries) as MemberTableFilters
   }
 
-  function persist() {
+  const visibleColumns = computed(() =>
+    columnKeys.value
+      .map((key) => available().find((column) => column.key === key))
+      .filter((column): column is MemberColumn => column !== undefined),
+  )
+
+  /** Filters on offer: those of the shown columns, plus hidden ones still in effect. */
+  const filterColumns = computed(() => [
+    ...visibleColumns.value.filter((column) => column.filter),
+    ...available().filter(
+      (column) => !columnKeys.value.includes(column.key) && filterKeys(column).some((key) => filters.value[key]),
+    ),
+  ])
+
+  const sortColumns = computed(() => [NAME_COLUMN, ...visibleColumns.value.filter((column) => column.sortField)])
+
+  // ── Views ────────────────────────────────────────────────────────────
+
+  function snapshot(): Required<MemberViewData> {
+    return {
+      columns: [...columnKeys.value],
+      filters: storableFilters(available(), filters.value),
+      sortField: lazyParams.sortField,
+      sortOrder: lazyParams.sortOrder,
+    }
+  }
+
+  const currentView = computed(() => views().find((view) => view.key === activeView.value) ?? views()[0])
+
+  const viewChanged = computed(() => {
+    const view = currentView.value
+    if (!view) return false
+    const saved = known(view.data)
+    const now = snapshot()
+    const sameFilters = (a: MemberTableFilters, b: MemberTableFilters) => {
+      const keys = Object.keys(a)
+      return keys.length === Object.keys(b).length && keys.every((key) => a[key] === b[key])
+    }
+    return (
+      saved.columns.join() !== now.columns.join() ||
+      saved.sortField !== now.sortField ||
+      saved.sortOrder !== now.sortOrder ||
+      !sameFilters(saved.filters, now.filters)
+    )
+  })
+
+  /** `data` without columns, filters and sort orders this account cannot use (any more). */
+  function known(data: MemberViewData): Required<MemberViewData> {
+    const columns = available()
+    const keys = (data.columns ?? defaultColumns(columns)).filter((key) => columns.some((column) => column.key === key))
+    const sortable = !data.sortField || data.sortField === 'lastname' || columns.some((column) => column.sortField === data.sortField)
+    return {
+      columns: keys,
+      filters: pruneFilters(columns, data.filters ?? {}),
+      sortField: (sortable && data.sortField) || DEFAULT_SORT.sortField,
+      sortOrder: sortable && data.sortOrder === -1 ? -1 : 1,
+    }
+  }
+
+  function take(data: MemberViewData) {
+    const next = known(data)
+    columnKeys.value = next.columns
+    filters.value = next.filters
+    lazyParams.sortField = next.sortField
+    lazyParams.sortOrder = next.sortOrder
+  }
+
+  function applyView(key: string) {
+    const view = views().find((entry) => entry.key === key)
+    if (!view) return
+    activeView.value = key
+    take(view.data)
+    changed()
+  }
+
+  // ── Restore and persist ──────────────────────────────────────────────
+
+  async function restore() {
+    const urlColumns = getString('columns')
+    const named = getString('view', 'standard')
+    const base = views().find((view) => view.key === named)
+    const urlHasState =
+      fromUrl && Object.keys(route.query).some((key) => key !== 'search' && key !== 'offset' && key !== 'department')
+    if (urlHasState) {
+      activeView.value = base ? named : 'standard'
+      take({
+        columns: urlColumns ? urlColumns.split(',') : base?.data.columns,
+        filters: filters.value,
+        sortField: lazyParams.sortField,
+        sortOrder: lazyParams.sortOrder,
+      })
+      syncUrl()
+      return
+    }
+    const saved = await preferences.load('members', department)
+    // Settings from before the column choice hold one status, group and gender each.
+    const legacy: MemberTableFilters = {}
+    if (saved.status) legacy.status = String(saved.status)
+    if (saved.group) legacy.group = String(saved.group)
+    if (saved.gender) legacy.gender = saved.gender
+    if (saved.activeView && views().some((view) => view.key === saved.activeView)) activeView.value = saved.activeView
+    if (saved.rows) lazyParams.rows = saved.rows
+    take({
+      columns: saved.columns,
+      filters: saved.filters ?? legacy,
+      sortField: saved.sortField,
+      sortOrder: saved.sortOrder,
+    })
+    syncUrl()
+  }
+
+  function syncUrl() {
+    const standard = columnKeys.value.join() === defaultColumns(available()).join()
     syncToUrl(
       {
-        search: filters.search,
-        status: filters.status,
-        group: filters.group,
-        gender: filters.gender,
+        ...filters.value,
+        search: search.value,
+        columns: standard ? '' : columnKeys.value.join(','),
+        view: activeView.value,
         offset: lazyParams.first,
         rows: lazyParams.rows,
         sortField: lazyParams.sortField,
@@ -55,78 +182,120 @@ export function useMembersTableState() {
       },
       URL_DEFAULTS,
     )
+  }
+
+  function persist() {
+    syncUrl()
     if (saveDebounce) clearTimeout(saveDebounce)
     saveDebounce = setTimeout(() => {
-      void preferences.save('members', departmentsStore.activeDepartmentId, {
-        status: filters.status,
-        group: filters.group,
-        gender: filters.gender,
-        rows: lazyParams.rows,
-        sortField: lazyParams.sortField,
-        sortOrder: lazyParams.sortOrder,
-      })
+      void preferences.save('members', department, { ...snapshot(), rows: lazyParams.rows, activeView: activeView.value })
     }, 800)
   }
 
-  /** Apply the saved filters of this department unless the URL already sets some. */
-  async function restoreSaved() {
-    if (SAVED_KEYS.some((key) => route.query[key] !== undefined)) return
-    const saved = await preferences.load('members', departmentsStore.activeDepartmentId)
-    if (saved.status !== undefined) filters.status = saved.status
-    if (saved.group !== undefined) filters.group = saved.group
-    if (saved.gender !== undefined) filters.gender = saved.gender
-    if (saved.rows) lazyParams.rows = saved.rows
-    if (saved.sortField) lazyParams.sortField = saved.sortField
-    if (saved.sortOrder) lazyParams.sortOrder = saved.sortOrder
-    if (Object.keys(saved).length) {
-      syncToUrl(
-        {
-          search: filters.search, status: filters.status, group: filters.group, gender: filters.gender,
-          offset: lazyParams.first, rows: lazyParams.rows, sortField: lazyParams.sortField, sortOrder: lazyParams.sortOrder,
-        },
-        URL_DEFAULTS,
-      )
-    }
-  }
+  // ── Requests ─────────────────────────────────────────────────────────
 
   /** Filters and order of the list, without the page. */
   function listParams(): MemberListParams {
     return {
-      search: filters.search || undefined,
-      status: filters.status || undefined,
-      group: filters.group || undefined,
-      gender: filters.gender || undefined,
-      ordering: buildOrdering(),
+      ...filters.value,
+      search: search.value.trim() || undefined,
+      ordering: lazyParams.sortOrder === -1 ? `-${lazyParams.sortField}` : lazyParams.sortField,
     }
   }
 
   function loadData() {
-    membersStore.fetchMembers({ offset: lazyParams.first, limit: lazyParams.rows, ...listParams() })
+    const include = [...new Set(visibleColumns.value.flatMap((column) => column.include ?? []))].sort().join(',')
+    // The store keeps the error for the list; nothing else to do here.
+    return membersStore
+      .fetchMembers({ offset: lazyParams.first, limit: lazyParams.rows, include: include || undefined, ...listParams() })
+      .catch(() => undefined)
   }
+
+  /** After any change of what is listed: back to page one, remember, reload. */
+  function changed() {
+    lazyParams.first = 0
+    persist()
+    void loadData()
+  }
+
+  function changedSoon() {
+    if (filterDebounce) clearTimeout(filterDebounce)
+    filterDebounce = setTimeout(changed, 400)
+  }
+
+  // ── Changes from the page ────────────────────────────────────────────
 
   function onPage(event: { first: number; rows: number }) {
     lazyParams.first = event.first
     lazyParams.rows = event.rows
     persist()
-    loadData()
+    void loadData()
+  }
+
+  function setSort(field: string | undefined, order: number | null | undefined) {
+    lazyParams.sortField = field || DEFAULT_SORT.sortField
+    lazyParams.sortOrder = order === -1 ? -1 : 1
+    changed()
   }
 
   function onSort(event: import('primevue/datatable').DataTableSortEvent) {
-    const sf = event.sortField
-    lazyParams.sortField = (typeof sf === 'string' ? sf : undefined) || 'lastname'
-    lazyParams.sortOrder = (event.sortOrder as 1 | -1) || 1
-    persist()
-    loadData()
+    setSort(typeof event.sortField === 'string' && event.sortOrder ? event.sortField : undefined, event.sortOrder)
   }
 
-  function onFilterChange() {
+  function setSearch(value: string) {
+    search.value = value
+    changedSoon()
+  }
+
+  function setFilters(next: MemberTableFilters) {
+    filters.value = Object.fromEntries(Object.entries(next).filter(([, value]) => value !== ''))
+    changedSoon()
+  }
+
+  function resetFilters() {
     if (filterDebounce) clearTimeout(filterDebounce)
-    filterDebounce = setTimeout(() => {
-      lazyParams.first = 0
-      persist()
-      loadData()
-    }, 500)
+    search.value = ''
+    filters.value = {}
+    changed()
   }
 
-  return { filters, lazyParams, listParams, loadData, restoreSaved, onPage, onSort, onFilterChange }
+  function setColumns(keys: string[]) {
+    const before = new Set(visibleColumns.value.flatMap((column) => column.include ?? []))
+    columnKeys.value = keys
+    const sorted = available().find((column) => column.sortField === lazyParams.sortField)
+    // An order nobody can see is confusing; go back to the name.
+    if (sorted && !keys.includes(sorted.key)) {
+      setSort(undefined, 1)
+      return
+    }
+    persist()
+    // Moving or hiding needs no request; a new column may need data the rows do not have yet.
+    if (visibleColumns.value.some((column) => column.include && !before.has(column.include))) void loadData()
+  }
+
+  return {
+    search,
+    filters,
+    columnKeys,
+    visibleColumns,
+    filterColumns,
+    sortColumns,
+    lazyParams,
+    activeView,
+    currentView,
+    viewChanged,
+    snapshot,
+    applyView,
+    restore,
+    persist,
+    listParams,
+    loadData,
+    onPage,
+    onSort,
+    setSort,
+    setSearch,
+    setFilters,
+    resetFilters,
+    setColumns,
+  }
 }

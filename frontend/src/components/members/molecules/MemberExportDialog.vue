@@ -7,7 +7,13 @@
     :draggable="false"
   >
     <div class="export-dialog-content">
-      <p class="hint">Wählen Sie die Spalten, die in der Excel-Datei enthalten sein sollen.</p>
+      <p class="hint">Wähle die Spalten, die in der Excel-Datei stehen sollen.</p>
+
+      <fieldset v-if="matchCount !== undefined" class="scope">
+        <legend>Mitglieder</legend>
+        <label><RadioButton v-model="scope" value="matches" name="export-scope" />Aktuelle Treffer in dieser Reihenfolge ({{ matchCount }})</label>
+        <label><RadioButton v-model="scope" value="all" name="export-scope" />Alle Mitglieder</label>
+      </fieldset>
 
       <div class="column-groups">
         <div
@@ -54,6 +60,7 @@
       <div class="selection-summary">
         <span>{{ selectedColumns.length }} Spalte(n) ausgewählt</span>
         <div>
+          <Button v-if="viewColumns" label="Wie Ansicht" size="small" text @click="useView" />
           <Button label="Alle auswählen" size="small" text @click="selectAll" />
           <Button label="Alle abwählen" size="small" text severity="secondary" @click="deselectAll" />
         </div>
@@ -75,10 +82,14 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import Dialog from 'primevue/dialog'
 import Button from 'primevue/button'
 import Checkbox from 'primevue/checkbox'
+import RadioButton from 'primevue/radiobutton'
+import { useAuthStore } from '@/stores/auth'
+import { useDepartmentsStore } from '@/stores/departments'
+import { canExport } from '@/utils/exportPermission'
 
 interface ColumnDef {
   key: string
@@ -90,22 +101,33 @@ interface ColumnGroup {
   columns: ColumnDef[]
 }
 
+export type ExportScope = 'matches' | 'all'
+
 const props = defineProps<{
   modelValue: boolean
   exporting: boolean
   extraColumnGroups?: ColumnGroup[]
   extraDefaultColumns?: string[]
+  /** Columns of the current table view, preselected on opening. */
+  viewColumns?: string[]
+  /** Number of members the current filters match; offers the choice between them and everyone. */
+  matchCount?: number
 }>()
 
 const emit = defineEmits<{
   'update:modelValue': [value: boolean]
-  export: [columns: string[]]
+  export: [columns: string[], scope: ExportScope]
 }>()
 
 const visible = computed({
   get: () => props.modelValue,
   set: (v) => emit('update:modelValue', v),
 })
+
+const auth = useAuthStore()
+const departments = useDepartmentsStore()
+/** The server leaves the cells empty without the right; do not offer the column at all then. */
+const mayExportBirthday = computed(() => canExport(auth.user, 'view_member_birthday', departments.activeDepartmentId))
 
 const baseColumnGroups: ColumnGroup[] = [
   {
@@ -162,7 +184,10 @@ const baseColumnGroups: ColumnGroup[] = [
 ]
 
 const columnGroups = computed<ColumnGroup[]>(() => [
-  ...baseColumnGroups,
+  ...baseColumnGroups.map((group) => ({
+    ...group,
+    columns: group.columns.filter((column) => column.key !== 'birthday' || mayExportBirthday.value),
+  })),
   ...(props.extraColumnGroups ?? []),
 ])
 
@@ -173,7 +198,23 @@ const defaultColumns = [
   'street', 'zip_code', 'city', 'joined', 'status', 'group',
 ]
 
-const selectedColumns = ref<string[]>([...defaultColumns, ...(props.extraDefaultColumns ?? [])])
+const selectedColumns = ref<string[]>(offered([...defaultColumns, ...(props.extraDefaultColumns ?? [])]))
+const scope = ref<ExportScope>('matches')
+
+function offered(keys: string[]) {
+  return keys.filter((key) => allColumns.value.includes(key))
+}
+
+function useView() {
+  selectedColumns.value = offered(props.viewColumns ?? [])
+}
+
+watch(
+  () => props.modelValue,
+  (open) => {
+    if (open && props.viewColumns) useView()
+  },
+)
 
 function selectGroup(group: ColumnGroup) {
   const keys = group.columns.map((c) => c.key)
@@ -198,7 +239,7 @@ function deselectAll() {
 }
 
 function handleExport() {
-  emit('export', [...selectedColumns.value])
+  emit('export', [...selectedColumns.value], scope.value)
 }
 </script>
 
@@ -213,6 +254,28 @@ function handleExport() {
   color: var(--text-color-secondary);
   margin: 0;
   font-size: 0.9rem;
+}
+
+.scope {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--jf-space-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.scope legend {
+  padding: 0;
+  font-weight: var(--jf-weight-semibold);
+}
+
+.scope label {
+  display: flex;
+  align-items: center;
+  gap: var(--jf-space-1);
+  min-height: var(--jf-touch-target);
+  cursor: pointer;
 }
 
 .column-groups {

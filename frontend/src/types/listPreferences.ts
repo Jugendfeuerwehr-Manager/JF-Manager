@@ -8,6 +8,10 @@ export interface ListPreferenceData {
   rows?: number
   sortField?: string
   sortOrder?: 1 | -1
+  /** Column keys in order, their filters and the active view (issue #70). */
+  columns?: string[]
+  filters?: Record<string, string>
+  activeView?: string
 }
 
 export interface ListPreference {

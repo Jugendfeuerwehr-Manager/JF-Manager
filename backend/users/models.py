@@ -226,3 +226,32 @@ class ListPreference(models.Model):
                 name="unique_list_preference_without_department",
             ),
         ]
+
+
+class SavedListView(models.Model):
+    """A named table view of one account: columns, filters and sort order (issue #70).
+
+    Like ``ListPreference`` it never holds search texts or other personal content.
+    """
+
+    user = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name="saved_list_views")
+    view = models.CharField(max_length=40)
+    department = models.ForeignKey(
+        "departments.Department", on_delete=models.CASCADE, null=True, blank=True, related_name="+"
+    )
+    name = models.CharField(max_length=60)
+    data = models.JSONField(default=dict, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Gespeicherte Ansicht"
+        verbose_name_plural = "Gespeicherte Ansichten"
+        ordering = ["name", "pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["user", "view", "department", "name"], name="unique_saved_list_view"),
+            models.UniqueConstraint(
+                fields=["user", "view", "name"],
+                condition=models.Q(department__isnull=True),
+                name="unique_saved_list_view_without_department",
+            ),
+        ]

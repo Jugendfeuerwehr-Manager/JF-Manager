@@ -25,6 +25,7 @@ from jf_manager_backend.export_audit import ExportAuditMixin
 from jf_manager_backend.permissions import DepartmentRoleModelPermissions
 from jf_manager_backend.renderers import PassthroughRenderer
 from jf_manager_backend.safe_exports import write_safe_cell
+from members.api.filters import MemberTableFilterBackend
 from members.api_serializers import (
     AttachmentSerializer,
     EventSerializer,
@@ -35,11 +36,14 @@ from members.api_serializers import (
     MemberListSerializer,
     ParentSerializer,
 )
-from members.field_access import hidden_fields
+from members.field_access import has_member_right, hidden_fields
 from members.models import Attachment, Group, Member, Status
 from members.selectors import current_members
+from members.services.member_table import VIEW_QUALIFICATION, qualification_overview, visible_definitions
+from members.services.member_table_text import extra_field_text, qualification_text
 from membership.models import MembershipEvent
 from privacy.services.erasure import ErasureError, anonymize_member, erase_member
+from qualifications.models import QualificationType
 from users.step_up import StepUpForExports
 
 
@@ -116,9 +120,11 @@ MEMBER_EXPORT_DEFAULT_COLUMNS = [
         description="Get a paginated list of all members with filtering and sorting",
         parameters=[
             OpenApiParameter("search", OpenApiTypes.STR, description="Search by name, lastname, email"),
-            OpenApiParameter("status", OpenApiTypes.INT, description="Filter by status ID"),
-            OpenApiParameter("group", OpenApiTypes.INT, description="Filter by group ID"),
-            OpenApiParameter("ordering", OpenApiTypes.STR, description="Order by: name, lastname, birthday, joined"),
+            OpenApiParameter(
+                "include",
+                OpenApiTypes.STR,
+                description="Extra fields per member, comma-separated: canSwimm, extra_fields, qualifications",
+            ),
         ],
     ),
     retrieve=extend_schema(summary="Get member details"),
@@ -139,24 +145,16 @@ class MemberViewSet(ExportAuditMixin, DepartmentScopeViewSetMixin, viewsets.Mode
         "parent_set", "departments", "groups"
     )
     permission_classes = [IsAuthenticated, MemberActionPermissions, StepUpForExports]
-    filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
-    # ``group`` is filtered in filter_queryset: members are in several groups (issue #76).
-    filterset_fields = ["status", "canSwimm", "gender", "birthday"]
+    # The other columns filter and sort through MemberTableQuery, one parameter per column (issue #70).
+    filter_backends = [DjangoFilterBackend, filters.SearchFilter, MemberTableFilterBackend]
+    filterset_fields = ["birthday"]
     search_fields = ["name", "lastname", "email", "identityCardNumber"]
-    ordering_fields = ["name", "lastname", "birthday", "joined"]
     ordering = ["lastname", "name"]
     # Members use M2M so we override get_queryset below
     department_field = "departments"
 
     def filter_queryset(self, queryset):
         queryset = super().filter_queryset(queryset)
-        group = self.request.query_params.get("group")
-        if group:
-            from members.services.groups import members_in_groups
-
-            if not group.isdigit():
-                raise ValidationError({"group": "Ungültige Gruppe."})
-            queryset = members_in_groups([int(group)], queryset)
         # Anonymized former members stay for statistics but leave the everyday list.
         if self.action == "list" and self.request.query_params.get("include_anonymized") not in ("1", "true"):
             queryset = queryset.filter(anonymized_at__isnull=True)
@@ -720,6 +718,15 @@ class MemberViewSet(ExportAuditMixin, DepartmentScopeViewSetMixin, viewsets.Mode
             return self._member_protected_response(member, transaction_count)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
+    def _dynamic_export_columns(self):
+        """Columns that depend on the installation: qualification types and additional fields."""
+        columns = {"left_at": "Ausgetreten am", "qualifications": "Qualifikationen"}
+        for pk, name in QualificationType.objects.values_list("pk", "name"):
+            columns[f"qualification.{pk}"] = name
+        for key, definition in visible_definitions(self, self.request.user).items():
+            columns[f"extra.{key}"] = definition.label
+        return columns
+
     @extend_schema(
         summary="Export members to Excel with column selection",
         parameters=[
@@ -728,7 +735,8 @@ class MemberViewSet(ExportAuditMixin, DepartmentScopeViewSetMixin, viewsets.Mode
                 OpenApiTypes.STR,
                 description=(
                     "Comma-separated list of column keys to include. "
-                    f"Available: {', '.join(MEMBER_EXPORT_COLUMNS.keys())}. "
+                    f"Available: {', '.join(MEMBER_EXPORT_COLUMNS.keys())}, left_at, qualifications, "
+                    "qualification.<type id>, extra.<field key>. "
                     "Defaults to basic member fields when omitted."
                 ),
             ),
@@ -744,9 +752,10 @@ class MemberViewSet(ExportAuditMixin, DepartmentScopeViewSetMixin, viewsets.Mode
         columns_param = request.query_params.get("columns", "")
         if columns_param:
             requested = [c.strip() for c in columns_param.split(",") if c.strip()]
-            selected_columns = [c for c in requested if c in MEMBER_EXPORT_COLUMNS]
         else:
-            selected_columns = MEMBER_EXPORT_DEFAULT_COLUMNS
+            requested = MEMBER_EXPORT_DEFAULT_COLUMNS
+        titles = {**MEMBER_EXPORT_COLUMNS, **self._dynamic_export_columns()}
+        selected_columns = [c for c in requested if c in titles]
         if not selected_columns:
             selected_columns = MEMBER_EXPORT_DEFAULT_COLUMNS
 
@@ -769,17 +778,25 @@ class MemberViewSet(ExportAuditMixin, DepartmentScopeViewSetMixin, viewsets.Mode
         header_font = Font(color="FFFFFF", bold=True)
 
         for col_idx, col_key in enumerate(selected_columns, start=1):
-            cell = ws.cell(row=1, column=col_idx, value=MEMBER_EXPORT_COLUMNS[col_key])
+            cell = ws.cell(row=1, column=col_idx, value=titles[col_key])
             cell.fill = header_fill
             cell.font = header_font
             cell.alignment = Alignment(horizontal="center")
 
         today = date.today()
         field_context = {"request": request}
+        members = list(qs)
+        with_qualifications = any(c.startswith("qualification") for c in selected_columns)
+        qualifications = qualification_overview([m.pk for m in members], today) if with_qualifications else {}
 
-        for row_idx, member in enumerate(qs, start=2):
+        for row_idx, member in enumerate(members, start=2):
             # Need-to-know: columns without the field right stay empty for this member.
             hidden = hidden_fields(member, field_context)
+            held = None
+            if with_qualifications and has_member_right(
+                request.user, member, VIEW_QUALIFICATION, field_context["_member_field_rights"]
+            ):
+                held = qualifications.get(member.pk, [])
             parents = list(visible_parents.filter(children=member)[:2])
             p1 = parents[0] if len(parents) > 0 else None
             p2 = parents[1] if len(parents) > 1 else None
@@ -788,6 +805,10 @@ class MemberViewSet(ExportAuditMixin, DepartmentScopeViewSetMixin, viewsets.Mode
                 value: str | int = ""
                 if col_key in hidden:
                     value = ""
+                elif col_key.startswith("extra."):
+                    value = extra_field_text(member.extra_fields.get(col_key.removeprefix("extra.")))
+                elif col_key.startswith("qualification"):
+                    value = qualification_text(col_key, held)
                 elif col_key == "name":
                     value = member.name
                 elif col_key == "lastname":
@@ -817,6 +838,8 @@ class MemberViewSet(ExportAuditMixin, DepartmentScopeViewSetMixin, viewsets.Mode
                     value = member.city
                 elif col_key == "joined":
                     value = member.joined or ""
+                elif col_key == "left_at":
+                    value = member.left_at or ""
                 elif col_key == "status":
                     value = member.status.name if member.status else ""
                 elif col_key == "group":

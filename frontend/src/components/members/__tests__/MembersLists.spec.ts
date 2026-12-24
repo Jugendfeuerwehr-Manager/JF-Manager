@@ -5,6 +5,7 @@ import Tooltip from 'primevue/tooltip'
 import MembersMobileList from '../organisms/MembersMobileList.vue'
 import MembersTable from '../organisms/MembersTable.vue'
 import type { Member } from '@/types/members'
+import type { MemberColumn } from '@/types/memberTable'
 
 vi.mock('@/composables/usePrivateMedia', () => ({ usePrivateMedia: () => ({ value: undefined }) }))
 
@@ -22,11 +23,16 @@ function member(overrides: Partial<Member> = {}): Member {
   }
 }
 
+function column(key: string, extra: Partial<MemberColumn> = {}): MemberColumn {
+  return { key, label: key, group: 'Person', icon: 'pi pi-user', ...extra }
+}
+const columns = [column('age', { sortField: 'age' }), column('group'), column('status')]
+
 const global = { plugins: [PrimeVue], directives: { tooltip: Tooltip } }
 
 describe('MembersMobileList', () => {
   it('opens a member on tap and calls the first reachable parent', async () => {
-    const wrapper = mount(MembersMobileList, { props: { members: [member()], loading: false, rows: 20, totalRecords: 1 }, global })
+    const wrapper = mount(MembersMobileList, { props: { members: [member()], loading: false, rows: 20, totalRecords: 1, columns }, global })
     const call = wrapper.get('a.member-row__call')
     expect(call.attributes('href')).toBe('tel:01711234567')
     expect(call.attributes('aria-label')).toBe('Katrin Weber anrufen (Kontakt von Lena Weber)')
@@ -37,7 +43,7 @@ describe('MembersMobileList', () => {
   })
 
   it('offers no call without a number and keeps destructive actions off the list', () => {
-    const wrapper = mount(MembersMobileList, { props: { members: [member({ parents: [] })], loading: false, rows: 20, totalRecords: 1 }, global })
+    const wrapper = mount(MembersMobileList, { props: { members: [member({ parents: [] })], loading: false, rows: 20, totalRecords: 1, columns }, global })
     expect(wrapper.find('a.member-row__call').exists()).toBe(false)
     expect(wrapper.find('[aria-label*="löschen"]').exists()).toBe(false)
   })
@@ -47,7 +53,7 @@ describe('MembersTable', () => {
   window.matchMedia ??= ((query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia
 
   it('names each row action and shows group and status as text', () => {
-    const wrapper = mount(MembersTable, { props: { members: [member({ has_alert: true })], loading: false, first: 0, rows: 20, totalRecords: 1 }, global })
+    const wrapper = mount(MembersTable, { props: { members: [member({ has_alert: true })], loading: false, first: 0, rows: 20, totalRecords: 1, columns }, global })
     expect(wrapper.find('[aria-label="Lena Weber bearbeiten"]').exists()).toBe(true)
     expect(wrapper.find('[aria-label="Lena Weber löschen"]').exists()).toBe(true)
     expect(wrapper.text()).toContain('Gruppe B')
@@ -56,19 +62,32 @@ describe('MembersTable', () => {
   })
 })
 
-describe('MembersFilters on phones', () => {
-  it('folds the selects behind a filter button that counts active filters', async () => {
-    const { default: MembersFilters } = await import('../molecules/MembersFilters.vue')
-    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 })
-    const wrapper = mount(MembersFilters, {
-      props: { filters: { search: '', status: 1, group: null, gender: '' }, statuses: [], groups: [] },
-      global,
-    })
-    const toggle = wrapper.get('button[aria-controls="member-filter-fields"]')
-    expect(toggle.text()).toContain('Filter (1)')
-    expect(wrapper.findAll('.filter-control').length).toBe(1)
-    await toggle.trigger('click')
-    expect(toggle.attributes('aria-expanded')).toBe('true')
-    expect(wrapper.findAll('.filter-control').length).toBe(4)
+describe('chosen columns', () => {
+  it('moves the age into its own column and drops it when hidden', () => {
+    const mountWith = (shown: MemberColumn[]) =>
+      mount(MembersTable, { props: { members: [member()], loading: false, first: 0, rows: 20, totalRecords: 1, columns: shown }, global })
+    expect(mountWith(columns).text()).not.toContain('12 Jahre')
+    expect(mountWith([column('group')]).text()).toContain('12 Jahre')
+  })
+
+  it('reorders columns by dragging a header onto another', async () => {
+    const wrapper = mount(MembersTable, { props: { members: [member()], loading: false, first: 0, rows: 20, totalRecords: 1, columns }, global })
+    const headers = wrapper.findAll('th[draggable="true"]')
+    expect(headers).toHaveLength(3)
+    await headers[2]!.trigger('dragstart')
+    await headers[0]!.trigger('dragover')
+    expect(wrapper.findAll('th[draggable="true"]')[0]!.classes()).toContain('drop-before')
+    await headers[0]!.trigger('drop')
+    expect(wrapper.emitted('reorder')).toEqual([[['status', 'age', 'group']]])
+  })
+
+  it('tells missing, inherited and hidden qualifications apart', () => {
+    const first = column('qualification.3', { include: 'qualifications' })
+    const text = (qualifications: Member['qualifications']) =>
+      mount(MembersMobileList, { props: { members: [member({ qualifications })], loading: false, rows: 20, totalRecords: 1, columns: [first] }, global }).text()
+    expect(text([])).toContain('fehlt')
+    expect(text(null)).toContain('keine Einsicht')
+    expect(text([{ type: 3, name: 'Truppmann', state: 'valid', date_expires: null, via: 'Truppführer', held: false }])).toContain('durch Truppführer')
+    expect(text([{ type: 3, name: 'Truppmann', state: 'expired', date_expires: '2024-01-31', via: null, held: true }])).toContain('abgelaufen')
   })
 })

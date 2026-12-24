@@ -8,7 +8,7 @@ from jf_manager_backend.media_fields import PrivateAvatarField
 from jf_manager_backend.private_media import private_media_url
 from membership.models import MembershipEvent
 
-from .field_access import MemberFieldAccessMixin
+from .field_access import MemberFieldAccessMixin, has_member_right
 from .models import Attachment, Event, EventType, Group, GroupPolicy, Member, Parent, Status
 
 User = get_user_model()
@@ -93,9 +93,28 @@ def visible_parent_data(member, context, root_instance):
     return context["_visible_parent_data_by_member"].get(member.pk, [])
 
 
+class MemberQualificationStateSerializer(serializers.Serializer):
+    """State of one qualification type for one member (``members.services.member_table``)."""
+
+    type = serializers.IntegerField()
+    name = serializers.CharField()
+    state = serializers.ChoiceField(choices=["valid", "expiring", "expired"])
+    date_expires = serializers.DateField(allow_null=True)
+    via = serializers.CharField(allow_null=True, help_text="Higher qualification that includes this one")
+    held = serializers.BooleanField(help_text="The member has a record of this type itself")
+
+
 @extend_schema_serializer(component_name="MemberSummary")
 class MemberListSerializer(MemberFieldAccessMixin, serializers.ModelSerializer):
-    """Lightweight serializer for list views"""
+    """Lightweight serializer for list views.
+
+    ``OPTIONAL_FIELDS`` travel only when the table shows them (``?include=qualifications,…``).
+    """
+
+    OPTIONAL_FIELDS = ("canSwimm", "extra_fields", "qualifications")
+
+    qualifications = serializers.SerializerMethodField()
+    extra_fields = serializers.SerializerMethodField()
 
     status = StatusSerializer(read_only=True)
     groups = GroupSerializer(many=True, read_only=True)
@@ -129,8 +148,50 @@ class MemberListSerializer(MemberFieldAccessMixin, serializers.ModelSerializer):
             "avatar_url",
             "has_alert",
             "department_ids",
+            "canSwimm",
+            "extra_fields",
+            "qualifications",
         ]
         read_only_fields = ["id", "age", "full_name", "parents", "avatar_url", "has_alert", "anonymized_at"]
+
+    def get_fields(self):
+        fields = super().get_fields()
+        request = self.context.get("request")
+        if request is None:
+            return fields
+        included = request.query_params.get("include", "").split(",")
+        for name in self.OPTIONAL_FIELDS:
+            if name not in included:
+                fields.pop(name)
+        return fields
+
+    @extend_schema_field(serializers.DictField())
+    def get_extra_fields(self, obj):
+        """Only active fields of the caller's departments; the detail page has the rest."""
+        definitions = self.context.get("_visible_extra_fields")
+        if definitions is None:
+            from departments.mixins import DepartmentScopeViewSetMixin
+            from members.services.member_table import visible_definitions
+
+            definitions = visible_definitions(DepartmentScopeViewSetMixin(), self.context["request"].user)
+            self.context["_visible_extra_fields"] = definitions
+        return {key: value for key, value in (obj.extra_fields or {}).items() if key in definitions}
+
+    @extend_schema_field(MemberQualificationStateSerializer(many=True, allow_null=True))
+    def get_qualifications(self, obj):
+        """``None`` where the caller may not see the member's qualifications (not the same as none)."""
+        from members.services.member_table import VIEW_QUALIFICATION, qualification_overview
+
+        user = self.context["request"].user
+        if not has_member_right(user, obj, VIEW_QUALIFICATION, self.context.setdefault("_member_field_rights", {})):
+            return None
+        overview = self.context.get("_qualification_overview")
+        if overview is None:
+            root = self.root.instance
+            members = [root] if isinstance(root, Member) else root
+            overview = qualification_overview([member.pk for member in members])
+            self.context["_qualification_overview"] = overview
+        return MemberQualificationStateSerializer(overview.get(obj.pk, []), many=True).data
 
     @extend_schema_field(serializers.URLField(allow_null=True))
     def get_avatar_url(self, obj):

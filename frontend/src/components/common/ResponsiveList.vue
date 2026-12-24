@@ -6,6 +6,7 @@
       :loading="loading"
       :paginator="paginator"
       :rows="rows"
+      :first="first"
       :total-records="totalRecords"
       :lazy="lazy"
       :data-key="itemKey"
@@ -47,6 +48,7 @@ interface Props {
   items: unknown[]
   loading?: boolean
   rows?: number
+  first?: number
   paginator?: boolean
   totalRecords?: number
   lazy?: boolean
@@ -56,6 +58,7 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
   loading: false,
   rows: 20,
+  first: 0,
   paginator: false,
   totalRecords: 0,
   lazy: false,
