@@ -11,6 +11,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from equipment.api import permissions as rights
+from equipment.inspections import AFTER_USE_CODE
 from equipment.models import Asset, AssetInspection, EquipmentGroup, InspectionSchedule
 from equipment.workshops import open_missing
 
@@ -54,6 +55,10 @@ class OverviewView(APIView):
                 "count": schedules.filter(due_date__gte=today, due_date__lte=today + timedelta(days=7)).count()
                 if can_see_dues
                 else None,
+            },
+            {
+                "key": "after_use",  # used at an operation, not checked yet
+                "count": schedules.filter(code=AFTER_USE_CODE).count() if can_see_dues else None,
             },
             {
                 "key": "broken",

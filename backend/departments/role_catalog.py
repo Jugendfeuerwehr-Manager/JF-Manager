@@ -214,6 +214,13 @@ PERMISSION_BLOCKS = {
         "operations.add_reporttextblock",
         "operations.change_reporttextblock",
     ),
+    # Unfallmeldungen (Erprobung): melden dürfen alle, die im Einsatz führen; lesen nur die eigene Rolle dafür.
+    "accident_reporter": ("accidents.add_accidentreport",),
+    "accident_manager": (
+        "accidents.view_accidentreport",
+        "accidents.add_accidentreport",
+        "accidents.change_accidentreport",
+    ),
     "order_editor": (
         "orders.view_order",
         "orders.add_order",
@@ -415,7 +422,9 @@ ROLE_SPECS = (
         "je Funktion festlegen.",
         "department",
         True,
-        _permissions("operation_editor", "operation_leader", "qualification_reader", "demand_manager"),
+        _permissions(
+            "operation_editor", "operation_leader", "qualification_reader", "demand_manager", "accident_reporter"
+        ),
         module="operations",
     ),
     RoleSpec(
@@ -424,7 +433,7 @@ ROLE_SPECS = (
         "Den Bedarf je Funktion festlegen, Nachweise der Abteilung lesen und Fahrzeugberichte schreiben.",
         "department",
         True,
-        _permissions("vehicle_reporter", "qualification_reader", "demand_manager"),
+        _permissions("vehicle_reporter", "qualification_reader", "demand_manager", "accident_reporter"),
         module="operations",
     ),
     RoleSpec(
@@ -434,7 +443,7 @@ ROLE_SPECS = (
         "ohne den Einsatz abzuschließen.",
         "department",
         True,
-        _permissions("operation_editor"),
+        _permissions("operation_editor", "accident_reporter"),
         module="operations",
     ),
     RoleSpec(
@@ -443,8 +452,17 @@ ROLE_SPECS = (
         "Fahrzeugberichte mit Besatzung, Zeiten, Atemschutz und Geräten schreiben.",
         "department",
         True,
-        _permissions("vehicle_reporter"),
+        _permissions("vehicle_reporter", "accident_reporter"),
         module="operations",
+    ),
+    RoleSpec(
+        "accident_manager",
+        "Unfallmeldungen",
+        "Unfallmeldungen der Abteilung lesen, bearbeiten und abschließen. Enthält Gesundheitsangaben.",
+        "department",
+        False,
+        _permissions("accident_manager"),
+        module="accidents",
     ),
     RoleSpec(
         "order_manager",

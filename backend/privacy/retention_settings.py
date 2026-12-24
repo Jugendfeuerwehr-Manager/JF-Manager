@@ -84,6 +84,14 @@ RETENTIONS = (
         7,
         "Gesundheitsbezogener Abmeldegrund; danach bleibt nur „abgemeldet“.",
     ),
+    Retention(
+        "accident_report_days",
+        "Unfallmeldungen (Tage nach dem Unfall)",
+        1827,
+        1827,
+        "Nachweise über Erste-Hilfe-Leistungen sind fünf Jahre aufzubewahren (DGUV Vorschrift 1, § 24). Danach werden "
+        "abgeschlossene Meldungen gelöscht, offene bleiben.",
+    ),
 )
 
 MAXIMUM_DAYS = 3650

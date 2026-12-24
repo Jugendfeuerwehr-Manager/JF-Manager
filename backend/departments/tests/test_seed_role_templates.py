@@ -20,7 +20,7 @@ def run_seed(*args):
 class SeedRoleTemplatesTests(TestCase):
     def test_catalog_has_separate_scope_variants_and_leadership_only_list_export(self):
         specs = {spec.key: spec for spec in ROLE_SPECS}
-        self.assertEqual(len(specs), 23)
+        self.assertEqual(len(specs), 24)
         self.assertIn("members.export_memberlist", specs["youth_director"].permissions)
         self.assertIn("members.export_memberlist", specs["department_youth_director"].permissions)
         self.assertNotIn("members.export_memberlist", specs["youth_leader"].permissions)
@@ -40,9 +40,9 @@ class SeedRoleTemplatesTests(TestCase):
 
     def test_seed_creates_each_role_once_without_assigning_users(self):
         output = run_seed()
-        self.assertIn("23 neue Vorlagen", output)
-        self.assertEqual(RoleTemplate.objects.count(), 23)
-        self.assertEqual(Group.objects.filter(name__startswith="jf_role__").count(), 23)
+        self.assertIn("24 neue Vorlagen", output)
+        self.assertEqual(RoleTemplate.objects.count(), 24)
+        self.assertEqual(Group.objects.filter(name__startswith="jf_role__").count(), 24)
         for spec in ROLE_SPECS:
             template = RoleTemplate.objects.select_related("group").get(key=spec.key)
             self.assertEqual(template.group.name, spec.group_name)
@@ -56,8 +56,8 @@ class SeedRoleTemplatesTests(TestCase):
             self.assertFalse(template.group.user_set.exists())
 
         self.assertIn("0 neue Vorlagen", run_seed())
-        self.assertEqual(RoleTemplate.objects.count(), 23)
-        self.assertEqual(Group.objects.filter(name__startswith="jf_role__").count(), 23)
+        self.assertEqual(RoleTemplate.objects.count(), 24)
+        self.assertEqual(Group.objects.filter(name__startswith="jf_role__").count(), 24)
 
     def test_existing_customizations_are_reported_and_never_overwritten(self):
         run_seed()

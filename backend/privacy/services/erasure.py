@@ -103,6 +103,9 @@ def anonymize_member(member, *, by=None):
     Registration.objects.filter(member=member).update(reason_note="", reason_category="")
     for submission in member.evidence_submissions.all():
         submission.delete()  # one by one, so django_cleanup removes the files
+    # Accident reports have their own retention period (first-aid record). The link goes, so that the name in the report
+    # does not identify the anonymized row; see ``accidents.models``.
+    member.accident_reports.update(member=None)
     Qualification.objects.filter(member=member).update(note="")
     SpecialTask.objects.filter(member=member).update(note="")
     Order.objects.filter(member=member).update(notes="")

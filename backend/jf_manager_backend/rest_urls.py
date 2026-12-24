@@ -1,5 +1,6 @@
 from rest_framework import routers
 
+from accidents.api import AccidentViewSet
 from admissions.api.viewsets.applications import ApplicationViewSet, CommitteeMeetingViewSet
 from admissions.api.viewsets.forms import AdmissionFormViewSet, AdmissionTextBlockViewSet
 from admissions.api.viewsets.public import PublicAdmissionViewSet
@@ -152,6 +153,7 @@ api.register(r"operations/briefings", BriefingViewSet, basename="briefing")
 api.register(r"operations/report-templates", ReportTemplateViewSet, basename="report-template")
 api.register(r"operations/text-blocks", ReportTextBlockViewSet, basename="report-text-block")
 api.register(r"operations", OperationViewSet, basename="operation")
+api.register(r"accidents", AccidentViewSet, basename="accident")
 api.register(r"awards/rules", RuleViewSet, basename="award-rule")
 api.register(r"awards/proposals", ProposalViewSet, basename="award-proposal")
 api.register(r"contacts/places", PlaceViewSet, basename="contact-place")

@@ -44,6 +44,7 @@ from operations.models import (
     OperationVehicle,
     ReportKind,
 )
+from qualifications.licences import drivers
 
 
 class OperationViewSet(viewsets.ModelViewSet):
@@ -223,7 +224,11 @@ class OperationViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=["get"], url_path="crew-candidates")
     def crew_candidates(self, request, pk=None):
-        """Wer an diesem Einsatz stehen darf: nur ID, Name, Abteilung und das Fahrzeug in diesem Einsatz."""
+        """Wer an diesem Einsatz stehen darf: nur ID, Name, Abteilung und das Fahrzeug in diesem Einsatz.
+
+        Mit ``vehicle`` (Fahrzeug im Einsatz) zusätzlich, ob die Person es fahren darf. Mehr aus den Nachweisen erfährt
+        die Fahrzeugführung nicht; ``null`` heißt, dass Klasse oder Nachweise nicht gepflegt sind.
+        """
         operation = self.get_object()
         self._require_crew_right(operation)
         everyone = request.query_params.get("all") == "1"
@@ -231,17 +236,24 @@ class OperationViewSet(viewsets.ModelViewSet):
         names = access.visible_department_names(operation, members)
         seated = operation.people.filter(vehicle__isnull=False, ended_at__isnull=True)
         vehicles = dict(seated.values_list("member_id", "vehicle__name"))  # für „sitzt schon auf …“
+        members = list(members.only("pk", "name", "lastname"))
+        line_id = request.query_params.get("vehicle", "")
+        line = self._vehicle_line(operation, line_id) if line_id.isdigit() else None
+        day = timezone.localtime(operation.alarm_at).date()
+        may_drive = drivers(members, line.vehicle, day) if line else None
         return Response(
             {
                 "other_departments": access.cross_department_crew(),
+                "licence": (line.vehicle.details or {}).get("licence", "") if line else "",
                 "results": [
                     {
                         "id": m.pk,
                         "name": member_name(m),
                         "department": names.get(m.pk, ""),
                         "on_vehicle": vehicles.get(m.pk, ""),
+                        "may_drive": None if may_drive is None else m.pk in may_drive,
                     }
-                    for m in members.only("pk", "name", "lastname")
+                    for m in members
                 ],
             }
         )

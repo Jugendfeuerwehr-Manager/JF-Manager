@@ -60,6 +60,14 @@ MODULES = (
         preview=True,
     ),
     Module(
+        "accidents",
+        "Unfallmeldungen",
+        "Verletzungen aus Einsatz oder Dienst geschützt festhalten. Lesen darf sie nur, wer das eigene Recht dafür hat.",
+        ("/api/v1/accidents/",),
+        default=False,
+        preview=True,
+    ),
+    Module(
         "awards",
         "Ehrungen & Beförderungen",
         "Wer in einem Jahr für eine Ehrung oder Beförderung fällig ist – nach den Regeln aus MPF.",

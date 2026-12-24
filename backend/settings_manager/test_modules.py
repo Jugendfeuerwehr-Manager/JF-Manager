@@ -8,7 +8,7 @@ from rest_framework.test import APIClient
 from jf_manager_backend.test_runner import restore_modules, switch_modules_on
 from settings_manager.modules import MODULES, is_enabled
 
-FIRE_MODULES = ("equipment", "operations", "briefings", "readiness", "awards", "contacts", "mpf")
+FIRE_MODULES = ("equipment", "operations", "briefings", "readiness", "accidents", "awards", "contacts", "mpf")
 
 
 class ShippedDefaultsTests(TestCase):

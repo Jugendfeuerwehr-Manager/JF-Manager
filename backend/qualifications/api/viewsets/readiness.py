@@ -30,7 +30,7 @@ class EvidenceAccess(StaffAccountRequired):
     def has_permission(self, request, view):
         if not request.user.is_authenticated or not super().has_permission(request, view):
             return False
-        return bool(access.departments_for(request.user, access.VIEW))
+        return request.user.is_superuser or bool(access.departments_for(request.user, access.VIEW))
 
 
 def chosen_department(request, permission=access.VIEW):

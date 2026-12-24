@@ -125,6 +125,7 @@ INSTALLED_APPS = [
     "contacts.apps.ContactsConfig",
     "awards.apps.AwardsConfig",
     "operations.apps.OperationsConfig",
+    "accidents.apps.AccidentsConfig",
     "documents.apps.DocumentsConfig",
     "django_rq",
     "health",

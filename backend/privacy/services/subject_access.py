@@ -78,6 +78,14 @@ def member_data(member):
         "teilnahme": rows(Registration.objects.filter(member=member).select_related("session")),
         "qualifikationen": rows(Qualification.objects.filter(member=member).select_related("type")),
         "eingereichte_nachweise": rows(member.evidence_submissions.select_related("type")),
+        # Without the names of witnesses: they are third parties (Art. 15 Abs. 4 DSGVO).
+        "unfallmeldungen": rows(member.accident_reports.select_related("operation", "session"), skip=("witnesses",)),
+        "zugriffe_unfallmeldungen": rows(
+            ExportAudit.objects.filter(
+                object_type="accidents.accidentreport",
+                object_id__in=list(member.accident_reports.values_list("pk", flat=True)),
+            )
+        ),
         "sonderaufgaben": rows(SpecialTask.objects.filter(member=member)),
         "bestellungen": rows(Order.objects.filter(member=member)),
         "listen": rows(MemberListEntry.objects.filter(member=member).select_related("member_list")),

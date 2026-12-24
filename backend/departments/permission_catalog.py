@@ -91,6 +91,7 @@ OBJECTS = {
     "operations.reporttemplate": ("brigade", "Berichtsvorlagen", "Fragen im Fahrzeug- und Gesamtbericht je Einsatzart"),
     "operations.reporttextblock": ("brigade", "Berichtsbausteine", "Vorgefertigte Sätze für Einsatzberichte"),
     "operations.briefing": ("brigade", "Einweisungen", "Unterweisungen mit Teilnehmenden und Wiederholung"),
+    "accidents.accidentreport": ("brigade", "Unfallmeldungen", "Verletzungen aus Einsatz oder Dienst"),
     "equipment.asset": ("brigade", "Geräte und PSA", "Einzelstücke, Schutzausrüstung und Fahrzeuge"),
     "equipment.equipmentgroup": ("brigade", "Gerätegruppen", "Ordnung der Geräte, z. B. Atemschutz"),
     "equipment.groupaccess": ("brigade", "Geräterechte je Gruppe", "Wer welche Gerätegruppe bearbeiten darf"),
@@ -347,6 +348,21 @@ TEXTS = {
         "Atemschutzeinsätze bestätigen und den Einsatz abschließen. Danach ändert sich der Bericht nicht mehr.",
         "Abgeschlossene Einsätze löschen.",
     ),
+    "accidents.view_accidentreport": (
+        "Ansehen",
+        "Unfallmeldungen der Abteilung mit Gesundheitsangaben lesen. Jedes Öffnen wird protokolliert.",
+        "Meldungen ändern oder abschließen.",
+    ),
+    "accidents.add_accidentreport": (
+        "Melden",
+        "Eine Verletzung aus Einsatz oder Dienst melden.",
+        "Meldungen lesen, auch die eigene nach dem Absenden nicht mehr.",
+    ),
+    "accidents.change_accidentreport": (
+        "Bearbeiten",
+        "Unfallmeldungen ergänzen, als gemeldet eintragen und abschließen.",
+        "Abgeschlossene Meldungen vor Ablauf der Frist löschen.",
+    ),
     "orders.view_order": ("Ansehen", "Bestellungen im eigenen Bereich sehen.", "Bestellungen bearbeiten."),
     "orders.add_order": ("Anlegen", "Bestellungen anlegen und Artikel aus dem Katalog bestellen.", "Status setzen."),
     "orders.can_manage_orders": (
@@ -437,6 +453,7 @@ SENSITIVE = frozenset(
         "admissions.export_application",
         "privacy.view_consentrecord",
         "operations.view_operation",
+        "accidents.view_accidentreport",
         "departments.can_access_all_departments",
         "departments.can_assign_roles",
         "departments.can_delegate_roles",
@@ -450,6 +467,7 @@ SENSITIVE = frozenset(
 )
 
 NEEDS = {
+    "accidents.change_accidentreport": ("accidents.view_accidentreport",),
     "members.view_member_contact": ("members.view_member",),
     "members.view_member_sensitive": ("members.view_member",),
     "members.view_member_health": ("members.view_member",),

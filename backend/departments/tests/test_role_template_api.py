@@ -46,7 +46,7 @@ class RoleTemplateReadApiTests(APITestCase):
         response = self.client.get(url)
         self.assertEqual(response.status_code, 200)
         rows = response.data.get("results", response.data)
-        self.assertEqual(len(rows), 23)
+        self.assertEqual(len(rows), 24)
         detail = self.client.get(f"{url}{self.template.pk}/")
         self.assertEqual(detail.status_code, 200)
         self.assertEqual(detail.data["key"], "youth_leader")

@@ -89,6 +89,13 @@ def _absence_illness(cutoff, dry_run):
     return count
 
 
+def _accident_reports(cutoff, dry_run):
+    from accidents.models import AccidentReport
+
+    queryset = AccidentReport.objects.filter(happened_at__lt=cutoff, status=AccidentReport.Status.CLOSED)
+    return queryset.count() if dry_run else queryset.delete()[0]
+
+
 NOTICE_DAYS = 30
 
 
@@ -196,6 +203,7 @@ PURGES = {
     "sync_run_days": _sync_runs,
     "portal_changelog_days": _portal_changelog,
     "absence_illness_days": _absence_illness,
+    "accident_report_days": _accident_reports,
 }
 
 

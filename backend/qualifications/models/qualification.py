@@ -60,6 +60,14 @@ class QualificationType(models.Model):
         verbose_name="Dokument nötig",
         help_text="Nur dann erscheint ein Nachweis ohne Datei unter „Ohne Nachweis“",
     )
+    licence_classes = models.CharField(
+        max_length=40,
+        blank=True,
+        default="",
+        db_default="",
+        verbose_name="Führerscheinklassen",
+        help_text="Welche Fahrzeugklassen dieser Nachweis abdeckt, z. B. „C, C1“; leer = kein Führerschein",
+    )
     includes = models.ManyToManyField(
         "self",
         symmetrical=False,

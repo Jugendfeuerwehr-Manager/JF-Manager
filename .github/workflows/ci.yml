@@ -98,7 +98,7 @@ jobs:
             api_tests users departments.tests external_sync.tests inventory.tests \
             servicebook.tests training.tests notifications orders.tests members \
             qualifications settings_manager portal participation privacy membership admissions stocktaking documents \
-            equipment operations awards catalogs contacts
+            equipment operations accidents awards catalogs contacts
           coverage xml -o coverage.xml
 
       - name: Upload coverage report

@@ -72,6 +72,14 @@ class StandardRoleMatrixTests(APITestCase):
             "orders/": {"order_manager", "order_manager_organization"},
             "equipment/due/": {"equipment_keeper", "equipment_keeper_organization"},
             "operations/": {"operation_leader", "platoon_leader", "operation_control", "vehicle_leader"},
+            "accidents/options/": {
+                "operation_leader",
+                "platoon_leader",
+                "operation_control",
+                "vehicle_leader",
+                "accident_manager",
+            },
+            "accidents/": {"accident_manager"},
             "emails/": {"email_communicator", "email_communicator_organization"},
             "qualifications/": leadership
             | {"qualification_manager", "qualification_manager_organization", "operation_leader", "platoon_leader"},

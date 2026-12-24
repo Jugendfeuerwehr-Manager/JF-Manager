@@ -5,6 +5,7 @@ Serializers for QualificationType model.
 from rest_framework import serializers
 
 from qualifications.hierarchy import find_cycle
+from qualifications.licences import classes
 from qualifications.models import QualificationType
 
 
@@ -30,6 +31,7 @@ class QualificationTypeSerializer(serializers.ModelSerializer):
             "description",
             "is_medical",
             "needs_document",
+            "licence_classes",
             "includes",
             "includes_detail",
         ]
@@ -39,6 +41,12 @@ class QualificationTypeSerializer(serializers.ModelSerializer):
 
     def validate_short_name(self, value):
         return (value or "").strip()[:10]
+
+    def validate_licence_classes(self, value):
+        found = classes(value)
+        if (value or "").strip() and not found:
+            raise serializers.ValidationError("Bitte Klassen wie „C, C1“ angeben.")
+        return ", ".join(sorted(found))
 
     def validate_includes(self, value):
         own_id = self.instance.pk if self.instance else None
@@ -65,6 +73,7 @@ class QualificationTypeListSerializer(QualificationTypeSerializer):
             "validity_period",
             "is_medical",
             "needs_document",
+            "licence_classes",
             "includes",
             "includes_detail",
         ]
