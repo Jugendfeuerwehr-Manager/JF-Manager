@@ -12,6 +12,7 @@ class RoleSpec:
     is_delegable: bool
     permissions: tuple[str, ...]
     version: int = 1
+    module: str = ""  # optional module (settings_manager.modules); hidden from the list while it is off
 
     @property
     def group_name(self):
@@ -192,6 +193,24 @@ PERMISSION_BLOCKS = {
         "equipment.view_assetinspection",
         "equipment.add_assetinspection",
         "equipment.change_assetinspection",
+    ),
+    # Einsätze (Erprobung): die Fahrzeugführung schreibt nur den eigenen Fahrzeugbericht, die Funkzentrale führt den
+    # Einsatz im Gerätehaus, abschließen darf ihn erst die Einsatzleitung.
+    "vehicle_reporter": ("operations.view_operation", "operations.write_vehicle_report"),
+    "operation_editor": (
+        "operations.view_operation",
+        "operations.add_operation",
+        "operations.change_operation",
+        "operations.write_vehicle_report",
+    ),
+    "operation_leader": (
+        "operations.finalize_operation",
+        "operations.view_reporttemplate",
+        "operations.add_reporttemplate",
+        "operations.change_reporttemplate",
+        "operations.view_reporttextblock",
+        "operations.add_reporttextblock",
+        "operations.change_reporttextblock",
     ),
     "order_editor": (
         "orders.view_order",
@@ -376,6 +395,7 @@ ROLE_SPECS = (
         "department",
         True,
         _permissions("equipment_keeper"),
+        module="equipment",
     ),
     RoleSpec(
         "equipment_keeper_organization",
@@ -384,6 +404,35 @@ ROLE_SPECS = (
         "organization",
         True,
         _permissions("equipment_keeper", "organization_scope"),
+        module="equipment",
+    ),
+    RoleSpec(
+        "operation_leader",
+        "Einsatzleitung",
+        "Einsätze der Abteilung führen und abschließen, Atemschutz bestätigen und Berichtsvorlagen pflegen.",
+        "department",
+        True,
+        _permissions("operation_editor", "operation_leader"),
+        module="operations",
+    ),
+    RoleSpec(
+        "operation_control",
+        "Funkzentrale",
+        "Einsätze der Abteilung anlegen, Kräfte und Zeiten eintragen und den Gesamtbericht schreiben, "
+        "ohne den Einsatz abzuschließen.",
+        "department",
+        True,
+        _permissions("operation_editor"),
+        module="operations",
+    ),
+    RoleSpec(
+        "vehicle_leader",
+        "Fahrzeugführung",
+        "Fahrzeugberichte mit Besatzung, Zeiten, Atemschutz und Geräten schreiben.",
+        "department",
+        True,
+        _permissions("vehicle_reporter"),
+        module="operations",
     ),
     RoleSpec(
         "order_manager",

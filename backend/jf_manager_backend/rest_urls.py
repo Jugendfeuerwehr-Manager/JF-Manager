@@ -47,7 +47,12 @@ from members.api.viewsets import (
 )
 from membership.api.viewsets.events import MembershipEventViewSet
 from membership.api.viewsets.reports import AnnualReportViewSet, StatisticsProfileViewSet
-from operations.api import BriefingViewSet, OperationViewSet
+from operations.api import (
+    BriefingViewSet,
+    OperationViewSet,
+    ReportTemplateViewSet,
+    ReportTextBlockViewSet,
+)
 from orders.api.viewsets import OrderableItemViewSet, OrderItemViewSet, OrderStatusViewSet, OrderViewSet
 from privacy.api.viewsets import ConsentKindViewSet, ConsentRecordViewSet, LegalPageViewSet
 from qualifications.api.viewsets import (
@@ -141,6 +146,8 @@ api.register(r"equipment/work-orders", WorkOrderViewSet, basename="equipment-wor
 api.register(r"equipment/vehicle-log", VehicleLogViewSet, basename="equipment-vehicle-log")
 api.register(r"catalogs/values", ValueListViewSet, basename="catalog-values")
 api.register(r"operations/briefings", BriefingViewSet, basename="briefing")
+api.register(r"operations/report-templates", ReportTemplateViewSet, basename="report-template")
+api.register(r"operations/text-blocks", ReportTextBlockViewSet, basename="report-text-block")
 api.register(r"operations", OperationViewSet, basename="operation")
 api.register(r"awards/rules", RuleViewSet, basename="award-rule")
 api.register(r"awards/proposals", ProposalViewSet, basename="award-proposal")

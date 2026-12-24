@@ -1,4 +1,4 @@
-"""Einsätze (inkl. Atemschutz FwDV 7, Selbst-Einbuchen, Abschluss mit Sperre) und Einweisungen."""
+"""Einsätze (inkl. Atemschutz FwDV 7, Abschluss mit Sperre) und Einweisungen."""
 
 from datetime import date, timedelta
 
@@ -10,7 +10,7 @@ from rest_framework.test import APIClient
 from departments.models import Department
 from equipment.models import Asset, EquipmentGroup, InspectionSchedule
 from members.models import Member
-from operations.models import Operation, OperationChange
+from operations.models import OperationChange
 from operations.services import respiratory_record
 from portal.models import AccountLink
 
@@ -60,9 +60,14 @@ class OperationTests(TestCase):
         self.assertEqual(data["people"][0]["apparatus_ref"]["name"], "PA")
         self.client.post(f"{URL}{op['id']}/equipment/", {"asset": self.saw.pk}, format="json")
         self.client.post(f"{URL}{op['id']}/diary/", {"message": "Lage erkundet", "sender": "ELW"}, format="json")
-        # Atemschutz noch nicht bestätigt → Abschluss verlangt Bestätigung
-        self.assertEqual(self.client.post(f"{URL}{op['id']}/finalize/", {}, format="json").status_code, 400)
-        done = self.client.post(f"{URL}{op['id']}/finalize/", {"confirm_all": True}, format="json").json()
+        # Atemschutz noch nicht bestätigt → der Abschluss bestätigt nichts nebenbei
+        for body in ({}, {"confirm_all": True}):
+            self.assertEqual(self.client.post(f"{URL}{op['id']}/finalize/", body, format="json").status_code, 400)
+        self.assertEqual(self.client.post(f"{URL}{op['id']}/confirm/", {}, format="json").status_code, 400)
+        person = data["people"][0]["id"]
+        self.client.post(f"{URL}{op['id']}/confirm/", {"people": [person]}, format="json")
+        self.assertEqual(self.client.delete(f"{URL}{op['id']}/people/{person}/").status_code, 400)  # Nachweis bleibt
+        done = self.client.post(f"{URL}{op['id']}/finalize/", {}, format="json").json()
         self.assertEqual((done["status"], done["checks_requested"]), ("finalized", 3))  # Säge, PA, Maske
         self.assertTrue(InspectionSchedule.objects.filter(asset=self.pa, code="EINSATZ").exists())
         self.assertEqual(respiratory_record(self.member)[0]["minutes"], 25)
@@ -73,25 +78,18 @@ class OperationTests(TestCase):
         self.assertEqual(OperationChange.objects.get().fields, ["report"])
         self.assertEqual(self.client.delete(f"{URL}{op['id']}/").status_code, 400)
 
-    def test_self_check_in(self):
+    def test_members_cannot_check_themselves_in(self):
         op = self.create()
         user = User.objects.create_user("anna", "a@example.org", "x")
         AccountLink.objects.create(user=user, member=self.member, status=AccountLink.Status.CONFIRMED)
         client = APIClient(SERVER_NAME="localhost")
         client.force_authenticate(user)
-        self.assertEqual([o["id"] for o in client.get(f"{URL}open-for-me/").json()], [op["id"]])
-        response = client.post(
-            f"{URL}{op['id']}/check-in/",
-            {"vehicle": self.hlf.pk, "respiratory": True, "breathing_apparatus": self.pa.pk},
-            format="json",
-        )
-        self.assertEqual(response.status_code, 201, response.content)
-        self.assertTrue(response.json()["self_checked_in"])
-        self.assertTrue(client.get(f"{URL}open-for-me/").json()[0]["checked_in"])
-        self.assertEqual(client.get(f"{URL}{op['id']}/").status_code, 404)  # ohne Einsatzrechte keine Details
-        other = Department.objects.create(name="Andere", code="x", kind="einsatz")
-        foreign = Operation.objects.create(department=other, alarm_at=timezone.now(), keyword="TH")
-        self.assertEqual(client.post(f"{URL}{foreign.pk}/check-in/", {}, format="json").status_code, 403)
+        self.assertEqual(client.get(f"{URL}{op['id']}/").status_code, 403)  # ohne Einsatzrechte keine Details
+        # Auch mit allen Rechten gibt es keine Adresse, über die sich jemand selbst einbucht.
+        user.is_superuser = True
+        user.save()
+        self.assertEqual(client.get(f"{URL}open-for-me/").status_code, 404)
+        self.assertEqual(client.post(f"{URL}{op['id']}/check-in/", {}, format="json").status_code, 404)
 
 
 class BriefingSyncTests(TestCase):

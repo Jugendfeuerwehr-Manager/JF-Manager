@@ -56,6 +56,7 @@ STAFF_KINDS = {
     "parent_access_end": "Ende von Elternzugängen",
     "account_link": "Kontoverknüpfungen",
     "consent_changed": "Einwilligungen aus dem Portal",
+    "operation_report": "Fehlende Fahrzeugberichte",
 }
 
 

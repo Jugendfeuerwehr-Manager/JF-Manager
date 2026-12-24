@@ -481,6 +481,8 @@ class WorkOrder(models.Model):
         DUE = "due", "Fällige Prüfung"
         RETURN = "return", "Rücklauf"
         DEFECT = "defect", "Mangel"
+        MISSING = "missing", "Fehlt"
+        RECALL = "recall", "Rückruf"
 
     workshop = models.ForeignKey(Workshop, on_delete=models.CASCADE, related_name="orders", verbose_name="Werkstatt")
     station = models.ForeignKey(
@@ -496,6 +498,15 @@ class WorkOrder(models.Model):
     due_date = models.DateField(null=True, blank=True, verbose_name="Frist")
     # Letzte bestandene Prüfung dieser Prüfart beim Anlegen: Erst eine neuere erledigt den Auftrag
     last_passed_on = models.DateField(null=True, blank=True, verbose_name="Zuletzt bestanden")
+    # Ersatz während der Reparatur: das Ersatzstück übernimmt den Platz des Originals, bis zurückgetauscht wird
+    replacement = models.ForeignKey(
+        Asset, on_delete=models.SET_NULL, null=True, blank=True, related_name="replaces", verbose_name="Ersatz"
+    )
+    origin_vehicle = models.ForeignKey(
+        Asset, on_delete=models.SET_NULL, null=True, blank=True, related_name="+", verbose_name="Fahrzeug vor Tausch"
+    )
+    origin_compartment = models.CharField(max_length=30, blank=True, default="", verbose_name="Geräteraum vor Tausch")
+    swapped_back_at = models.DateTimeField(null=True, blank=True, verbose_name="Zurückgetauscht")
     position = models.PositiveIntegerField(default=0, verbose_name="Position")
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
@@ -511,6 +522,57 @@ class WorkOrder(models.Model):
 
     def __str__(self):
         return f"{self.asset} @ {self.station}"
+
+
+class MissingItem(models.Model):
+    """Fehlendes Stück der Beladung. Solange es offen ist, gilt das Fahrzeug als unvollständig."""
+
+    vehicle = models.ForeignKey(Asset, on_delete=models.CASCADE, related_name="missing_items", verbose_name="Fahrzeug")
+    asset = models.ForeignKey(Asset, on_delete=models.CASCADE, related_name="missing_reports", verbose_name="Stück")
+    reported_at = models.DateTimeField(auto_now_add=True, verbose_name="Gemeldet am")
+    reported_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    note = models.CharField(max_length=120, blank=True, default="", verbose_name="Bemerkung")
+    order = models.ForeignKey(
+        WorkOrder,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="missing_items",
+        verbose_name="Auftrag",
+    )
+    resolved_at = models.DateTimeField(null=True, blank=True, verbose_name="Erledigt am")
+
+    class Meta:
+        verbose_name = "Fehlendes Stück"
+        verbose_name_plural = "Fehlende Stücke"
+        ordering = ["-reported_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["asset"], condition=models.Q(resolved_at__isnull=True), name="missing_item_open_unique"
+            )
+        ]
+
+
+class CylinderFill(models.Model):
+    """Füllprotokoll einer Atemluftflasche: wer hat wann auf welchen Druck gefüllt."""
+
+    asset = models.ForeignKey(Asset, on_delete=models.CASCADE, related_name="fills", verbose_name="Flasche")
+    filled_at = models.DateTimeField(verbose_name="Gefüllt am")
+    pressure = models.PositiveSmallIntegerField(verbose_name="Fülldruck (bar)")
+    filled_by = models.CharField(max_length=60, blank=True, default="", verbose_name="Gefüllt von")
+    visual_ok = models.BooleanField(default=True, verbose_name="Sichtprüfung in Ordnung")
+    notes = models.CharField(max_length=120, blank=True, default="", verbose_name="Bemerkung")
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Flaschenfüllung"
+        verbose_name_plural = "Füllprotokoll"
+        ordering = ["-filled_at", "-pk"]
 
 
 class AssetLogEntry(models.Model):

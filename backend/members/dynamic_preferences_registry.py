@@ -114,6 +114,19 @@ class CalendarFeed(BooleanPreference):
     required = False
 
 
+@global_preferences_registry.register
+class CrossDepartmentCrew(BooleanPreference):
+    section = service
+    name = "cross_department_crew"
+    verbose_name = "Besatzung aus allen Einsatzabteilungen"
+    help_text = (
+        "Bei Einsätzen lassen sich auch Mitglieder anderer Einsatzabteilungen eintragen. Die Auswahl zeigt dafür deren "
+        "Namen und Abteilung. Jugend- und Kinderabteilungen sind ausgenommen."
+    )
+    default = False
+    required = False
+
+
 # Email settings
 @global_preferences_registry.register
 class EmailHost(StringPreference):

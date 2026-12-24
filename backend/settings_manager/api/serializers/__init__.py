@@ -100,6 +100,9 @@ class ServiceSettingsSerializer(serializers.Serializer):
     calendar_feed = serializers.BooleanField(
         required=False, help_text="Aus: Kalender-Abos sind gesperrt, vorhandene Adressen liefern nichts."
     )
+    cross_department_crew = serializers.BooleanField(
+        required=False, help_text="Bei Einsätzen auch Mitglieder anderer Einsatzabteilungen eintragen."
+    )
 
     def validate(self, data):
         """Validate that start time is before end time"""
@@ -299,11 +302,7 @@ class OIDCSettingsSerializer(serializers.Serializer):
         modes = OIDCConfig.MFAMode
         mode = attrs.get("mfa_mode", modes.LOCAL)
         # Unrelated changes stay possible after the operator withdrew the delegation.
-        if (
-            mode != modes.LOCAL
-            and mode != self.context.get("stored_mode")
-            and not settings.OIDC_ALLOW_MFA_DELEGATION
-        ):
+        if mode != modes.LOCAL and mode != self.context.get("stored_mode") and not settings.OIDC_ALLOW_MFA_DELEGATION:
             raise serializers.ValidationError(
                 {
                     "mfa_mode": "Die Abgabe des zweiten Faktors ist auf dem Server nicht freigeschaltet. "

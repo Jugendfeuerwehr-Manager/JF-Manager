@@ -12,6 +12,7 @@ AREAS = (
     ("members", "Mitglieder"),
     ("service", "Dienste und Ausbildung"),
     ("material", "Material und Bestellungen"),
+    ("brigade", "Einsatzabteilung (Erprobung)"),
     ("portal", "Portal, Aufnahme und Mitgliedschaft"),
     ("communication", "Kommunikation"),
     ("administration", "Verwaltung"),
@@ -81,6 +82,19 @@ OBJECTS = {
     "members.emailrecipient": ("communication", "Rundmail-Empfänger", "Empfänger einer Rundmail"),
     "members.emailattachment": ("communication", "Rundmail-Anhänge", "Dateien an Rundmails"),
     "notifications.inboxitem": ("communication", "Eingang", "Hinweise und Aufgaben im Eingang"),
+    "operations.operation": ("brigade", "Einsätze", "Einsätze mit Kräften, Fahrzeugen, Zeiten und Berichten"),
+    "operations.reporttemplate": ("brigade", "Berichtsvorlagen", "Fragen im Fahrzeug- und Gesamtbericht je Einsatzart"),
+    "operations.reporttextblock": ("brigade", "Berichtsbausteine", "Vorgefertigte Sätze für Einsatzberichte"),
+    "operations.briefing": ("brigade", "Einweisungen", "Unterweisungen mit Teilnehmenden und Wiederholung"),
+    "equipment.asset": ("brigade", "Geräte und PSA", "Einzelstücke, Schutzausrüstung und Fahrzeuge"),
+    "equipment.equipmentgroup": ("brigade", "Gerätegruppen", "Ordnung der Geräte, z. B. Atemschutz"),
+    "equipment.groupaccess": ("brigade", "Geräterechte je Gruppe", "Wer welche Gerätegruppe bearbeiten darf"),
+    "equipment.inspectiontype": ("brigade", "Prüfarten", "Prüfungen mit Frist und Prüfpunkten"),
+    "equipment.assetinspection": ("brigade", "Prüfungen", "Durchgeführte Prüfungen an Geräten"),
+    "equipment.workshop": ("brigade", "Werkstätten", "Werkstätten mit Stationen"),
+    "equipment.workorder": ("brigade", "Werkstattaufträge", "Defekte, Prüf- und Reinigungsaufträge"),
+    "contacts.contact": ("brigade", "Adressbuch", "Behörden, Firmen, Hersteller und Prüfstellen"),
+    "awards.awardrule": ("brigade", "Regeln für Ehrungen", "Wann eine Ehrung oder Beförderung fällig ist"),
     "portal.invitation": ("portal", "Portaleinladungen", "Zugänge für Eltern und Mitglieder"),
     "portal.accountlink": ("portal", "Portal-Verknüpfungen", "Welcher Portalzugang zu welcher Person gehört"),
     "portal.parentaccessextension": (
@@ -298,6 +312,31 @@ TEXTS = {
         "Gezählte Mengen als Bestandskorrektur buchen und die Inventur abschließen.",
         "",
     ),
+    "operations.view_operation": (
+        "Ansehen",
+        "Einsätze der Abteilung mit Kräften, Zeiten und Berichten lesen.",
+        "Einsätze oder Berichte ändern.",
+    ),
+    "operations.add_operation": (
+        "Anlegen",
+        "Neue Einsätze anlegen, z. B. in der Funkzentrale.",
+        "Bestehende Einsätze ändern.",
+    ),
+    "operations.change_operation": (
+        "Ändern",
+        "Kräfte, Fahrzeuge, Zeiten und den Gesamtbericht eines offenen Einsatzes bearbeiten.",
+        "Einsätze abschließen.",
+    ),
+    "operations.write_vehicle_report": (
+        "Fahrzeugbericht",
+        "Den Bericht eines Fahrzeugs schreiben: Besatzung, Zeiten, Atemschutz, Geräte und Mängel.",
+        "Den Gesamtbericht oder Fahrzeuge anderer Abteilungen ändern.",
+    ),
+    "operations.finalize_operation": (
+        "Abschließen",
+        "Atemschutzeinsätze bestätigen und den Einsatz abschließen. Danach ändert sich der Bericht nicht mehr.",
+        "Abgeschlossene Einsätze löschen.",
+    ),
     "orders.view_order": ("Ansehen", "Bestellungen im eigenen Bereich sehen.", "Bestellungen bearbeiten."),
     "orders.add_order": ("Anlegen", "Bestellungen anlegen und Artikel aus dem Katalog bestellen.", "Status setzen."),
     "orders.can_manage_orders": (
@@ -387,6 +426,7 @@ SENSITIVE = frozenset(
         "admissions.view_applicationfile",
         "admissions.export_application",
         "privacy.view_consentrecord",
+        "operations.view_operation",
         "departments.can_access_all_departments",
         "departments.can_assign_roles",
         "departments.can_delegate_roles",
@@ -417,6 +457,8 @@ NEEDS = {
     "admissions.take_over_application": ("admissions.view_application",),
     "admissions.export_application": ("admissions.view_application",),
     "inventory.can_rent": ("inventory.view_item",),
+    "operations.write_vehicle_report": ("operations.view_operation",),
+    "operations.finalize_operation": ("operations.change_operation",),
 }
 
 TECHNICAL_TEXT = "Systeminterner Datensatz. Wird normalerweise nicht als Recht vergeben."

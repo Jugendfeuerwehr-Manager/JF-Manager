@@ -1,8 +1,10 @@
 from uuid import uuid4
 
+from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group, Permission
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
+from django.db.models import Exists, OuterRef, Q
 from django.shortcuts import get_object_or_404
 from django.utils.text import slugify
 from rest_framework import mixins, permissions, status, viewsets
@@ -12,9 +14,13 @@ from rest_framework.response import Response
 
 from departments.api.serializers.role_template import RoleTemplateReadSerializer
 from departments.delegation import approval_digest, can_approve_delegation
-from departments.models import RoleTemplate
+from departments.models import RoleTemplate, UserDepartmentRole
+from departments.role_catalog import ROLE_SPECS
 from departments.role_comparison import compare_role_template
+from settings_manager.modules import is_enabled
 from users.step_up import StepUpForWrites
+
+User = get_user_model()
 
 
 class StaleRoleComparison(APIException):
@@ -46,7 +52,15 @@ class RoleTemplateViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, view
     http_method_names = ["get", "post", "patch", "head", "options"]
 
     def get_queryset(self):
-        return RoleTemplate.objects.select_related("group").order_by("key")
+        queryset = RoleTemplate.objects.select_related("group").order_by("key")
+        if self.action != "list":
+            return queryset
+        # Fire brigade roles stay out of the list until their module is on, unless somebody already holds them.
+        off = [spec.key for spec in ROLE_SPECS if spec.module and not is_enabled(spec.module)]
+        in_use = Exists(User.objects.filter(groups=OuterRef("group"))) | Exists(
+            UserDepartmentRole.objects.filter(groups=OuterRef("group"))
+        )
+        return queryset.filter(~Q(key__in=off) | in_use)
 
     @staticmethod
     def _new_key(data, name):
@@ -55,8 +69,6 @@ class RoleTemplateViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, view
             key = f"custom_{slugify(name).replace('-', '_')[:70] or 'role'}_{uuid4().hex[:8]}"
         if not isinstance(key, str):
             raise ValidationError({"key": "Ein Textwert ist erforderlich."})
-        from departments.role_catalog import ROLE_SPECS
-
         if key in {spec.key for spec in ROLE_SPECS}:
             raise ValidationError({"key": "Dieser Schlüssel ist für eine Standardrolle reserviert."})
         return key

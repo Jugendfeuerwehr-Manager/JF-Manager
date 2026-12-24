@@ -57,10 +57,13 @@ def confirm_respiratory(operation, user, person_ids=None):
     return people.update(confirmed_at=timezone.now(), confirmed_by=user)
 
 
-def finalize(operation, user, confirm_all=False):
+def open_respiratory(operation):
+    """Atemschutzabschnitte, die noch niemand bestätigt hat. Jeder zählt als Nachweis, darum einzeln bestätigen."""
+    return operation.people.filter(respiratory=True, confirmed_at__isnull=True)
+
+
+def finalize(operation, user):
     with transaction.atomic():
-        if confirm_all:
-            confirm_respiratory(operation, user)
         operation.status = Operation.Status.FINALIZED
         operation.finalized_at = timezone.now()
         operation.finalized_by = user
