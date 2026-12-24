@@ -19,13 +19,15 @@ Eine lokal zusätzlich zugewiesene Rolle bleibt unabhängig vom Verzeichnis best
 
 ## Single Sign-On über OIDC
 
-1. Beim Anbieter einen passenden Client für die öffentliche Adresse anlegen. Die Callback-Adresse ist `https://EURE-DOMAIN/api/v1/auth/oidc/callback/`.
+**[Schritt für Schritt mit Bildern: Keycloak und authentik einrichten](sso.md)**
+
+Für andere Anbieter gilt derselbe Ablauf:
+
+1. Beim Anbieter einen vertraulichen Client anlegen. Die Callback-Adresse ist `https://EURE-DOMAIN/api/v1/auth/oidc/callback/`. Der Anbieter muss PKCE mit S256 unterstützen; Authorization- und Token-Endpunkt liegen über HTTPS auf dem Host der Issuer-URL.
 2. Unter **Einstellungen → OIDC / SSO** Issuer, Clientangaben und Anzeigenamen eintragen; Discovery testen.
-3. Der Anbieter muss PKCE mit S256 unterstützen. Authorization- und Token-Endpunkt liegen über HTTPS auf dem Host der Issuer-URL.
-4. Gruppen-Claim und Rollenmapping gezielt konfigurieren. Die tatsächliche Herkunft später auf der Rollenseite prüfen.
-5. Anmeldung und Entzug mit einem Testkonto prüfen, bevor ihr die bisherige Anmeldung einschränkt.
-6. **Zweiter Faktor für SSO-Konten:** Ohne weitere Einstellung prüft JF-Manager ihn selbst, Pflichtkonten richten also einen eigenen ein. Euer Anmeldedienst kann das übernehmen. Dafür muss der Betrieb es zuerst auf dem Server freischalten; bis dahin zeigt die Seite den nötigen Befehl. Danach wählst du „Stufen“ (Keycloak) oder „Verfahren“ (authentik). Die Voraussetzungen je Anmeldedienst stehen unter [Zweiten Faktor dem Anmeldedienst überlassen](../../operations/session-auth.md#mfa-delegation).
-7. Prüfe danach mit einem Testkonto die Anmeldung, eine sensible Aktion (z. B. eine Rolle ändern) und mit einem Verwaltungskonto, dass jede Anmeldung nach dem zweiten Faktor fragt.
+3. Gruppen-Claim und Rollenmapping konfigurieren. Die tatsächliche Herkunft später auf der Rollenseite prüfen.
+4. Entscheiden, [wer den zweiten Faktor prüft](sso.md#zweiter-faktor). Ohne weitere Einstellung macht das JF-Manager.
+5. [Anmeldung, sensible Aktion und Entzug prüfen](sso.md#pruefen), bevor ihr die bisherige Anmeldung einschränkt.
 
 Die Weboberfläche verwendet auch bei SSO Cookie-Sitzungen. Sie speichert kein JWT für spätere API-Anfragen. [Sitzungen, MFA und Passkeys](../../operations/session-auth.md) enthält die technischen Grenzen. Ein lokales Administrationskonto und der Hostzugang bleiben für Störungen nötig.
 

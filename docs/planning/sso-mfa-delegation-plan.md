@@ -200,7 +200,7 @@ Szenarienkatalog für `make sso-test` (je IdP, wo die Matrix es zulässt):
 ## 7. Dokumentation
 
 - `docs/operations/session-auth.md`: Abschnitt SSO neu (Modi, Freischaltung, Back-Channel-Logout, Sitzungsdauer)
-- `docs/handbook/administrators/integrations.md`: Assistent mit Screenshots, je Provider eine kurze Anleitung
+- `docs/handbook/administrators/sso.md`: bebilderte Anleitung für Keycloak und authentik (gebaut mit Phase 1, Bilder aus `make sso-handbook`); mit Phase 4 um den Assistenten ergänzen
 - `docs/planning/configuration-catalog.md`: neue Felder und Umgebungs-Sperren
 - `docs/privacy/`: TOM ergänzen (Delegation der Authentisierung an den IdP der Organisation, Auftragsverarbeitung prüfen, falls der IdP extern betrieben wird)
 - Diese Datei und `docs/architecture/sso-assurance.md` nach jeder Phase auf den gebauten Stand bringen

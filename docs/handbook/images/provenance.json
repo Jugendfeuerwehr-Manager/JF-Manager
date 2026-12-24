@@ -37,5 +37,15 @@
       "leitung.mitte, leitung.nord, betreuer.nord, admin (synthetic demo accounts)"
     ],
     "scope": "Several groups per member (#76): group board, card menu, member form, settings card and conflict dialog."
+  },
+  "sso": {
+    "captured_on": "2026-12-24",
+    "source": "dev/sso (local Keycloak 26.8.4 and authentik 2026.11.1, fictitious accounts)",
+    "source_commit": "70917c50184d450fc935b1b199bce169c4ce57cc",
+    "script": "dev/sso/scripts/handbook-shots.cjs",
+    "accounts": [
+      "verwaltung, akadmin, kc.admin, ak.admin (public development accounts)"
+    ],
+    "scope": "SSO guide: Keycloak and authentik admin UI, OIDC settings, login page, confirmation dialog."
   }
 }
