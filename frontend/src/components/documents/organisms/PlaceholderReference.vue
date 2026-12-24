@@ -18,6 +18,18 @@
       </section>
 
       <section class="placeholders__group">
+        <h3>Foto</h3>
+        <p>
+          Füge an der gewünschten Stelle irgendein Bild ein und schreibe
+          <button type="button" class="placeholders__copy" :aria-label="`${PHOTO} kopieren`" @click="copy(PHOTO)">
+            <code>{{ PHOTO }}</code>
+          </button>
+          in dessen Alternativtext (Rechtsklick auf das Bild). Dort erscheint das Profilbild, passend zugeschnitten.
+          Ohne Profilbild bleibt die Stelle leer. Fertige Beispiele: Urkunde (PowerPoint) und Demo.
+        </p>
+      </section>
+
+      <section class="placeholders__group">
         <h3>Listen und Tabellen</h3>
         <p>
           Eine Tabellenzeile wiederholt sich, wenn darüber und darunter je eine eigene Zeile mit
@@ -61,6 +73,7 @@ import type { DocumentPlaceholderList, DocumentPlaceholders } from '@/types/docu
 const props = defineProps<{ placeholders: DocumentPlaceholders | null }>()
 const toast = useToast()
 
+const PHOTO = '{{ foto }}'
 const LOOP_END = '{%tr endfor %}'
 const CONDITION = '{% if geschlecht == "Weiblich" %}Liebe{% else %}Lieber{% endif %}'
 
@@ -129,14 +142,16 @@ async function copy(text: string) {
   font-size: var(--jf-text-sm);
 }
 
-.placeholders__group li button {
+.placeholders__group li button,
+.placeholders__copy {
   padding: var(--jf-space-0-5) 0;
   border: 0;
   background: none;
   cursor: pointer;
 }
 
-.placeholders__group li button:focus-visible {
+.placeholders__group li button:focus-visible,
+.placeholders__copy:focus-visible {
   outline: var(--jf-focus-ring);
 }
 

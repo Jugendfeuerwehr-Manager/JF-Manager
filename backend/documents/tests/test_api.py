@@ -4,8 +4,11 @@ from datetime import date
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group, Permission
+from django.core.files.base import ContentFile
+from django.core.files.storage import default_storage
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
+from PIL import Image
 from rest_framework.test import APIClient, APITestCase
 
 from departments.models import Department, UserDepartmentRole
@@ -16,6 +19,7 @@ from qualifications.models import Qualification, QualificationType
 from users import mfa
 
 from .helpers import docx_bytes, pptx_bytes, read, slide_texts, texts
+from .test_photos import slide_photos, slide_template
 
 URL = "/api/v1/document-templates/"
 EXPORTER = ("documents.view_documenttemplate", "members.view_member", "members.export_member")
@@ -189,6 +193,22 @@ class GenerateDocumentTests(DocumentTemplateTestCase):
         # The content decides, not the name.
         self.assertEqual(self.create(content, "x.docx", department=self.north.pk).status_code, 400)
         self.assertEqual(self.create(docx_bytes("x"), "x.pptx", department=self.north.pk).status_code, 400)
+
+    def test_photo_of_the_member(self):
+        output = io.BytesIO()
+        Image.new("RGB", (40, 40), "red").save(output, "PNG")
+        Member.objects.filter(pk=self.lena.pk).update(
+            avatar=default_storage.save("a.png", ContentFile(output.getvalue()))
+        )
+        self.login(*EXPORTER)
+        template = self.template("{% if foto %}mit Foto{% else %}ohne Foto{% endif %}")
+        response = self.generate(template, self.lena, self.finn)
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(texts(read(response.content)), ["mit Foto", "ohne Foto"])
+        template.file = upload(slide_template(), "vorlage.pptx")
+        template.save()
+        response = self.generate(template, self.lena, self.finn)
+        self.assertEqual(slide_photos(response.content), [(0.75, "red"), "empty"])
 
     def test_one_foreign_member_refuses_the_whole_document(self):
         user = self.login(*EXPORTER)

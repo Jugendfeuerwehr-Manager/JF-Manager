@@ -10,6 +10,7 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt
+from PIL import Image, ImageDraw
 from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE
@@ -29,6 +30,18 @@ def build_sample(kind, extra_fields=()):
     output = io.BytesIO()
     document.save(output)
     return output.getvalue()
+
+
+def _stand_in():
+    """A grey portrait that shows where the photo will be."""
+    image = Image.new("RGB", (300, 400), "#e5e7eb")
+    draw = ImageDraw.Draw(image)
+    draw.ellipse((90, 80, 210, 220), fill="#9ca3af")
+    draw.ellipse((30, 250, 270, 560), fill="#9ca3af")
+    output = io.BytesIO()
+    image.save(output, "PNG")
+    output.seek(0)
+    return output
 
 
 def _new_document(width, height, margin):
@@ -141,6 +154,16 @@ def _demo(extra_fields):
     formatted.add_run(" und ")
     formatted.add_run("{{ nachname }}").italic = True
 
+    document.add_heading("Foto", 3)
+    document.add_paragraph(
+        "Das graue Bild ist der Platzhalter für das Profilbild. In seinem Alternativtext steht der Platzhalter für "
+        "das Foto (Rechtsklick auf das Bild, „Alternativtext“). Größe, Position und Rahmen des Bildes bleiben, das "
+        "Foto wird passend zugeschnitten. Ohne Profilbild bleibt die Stelle leer."
+    )
+    document.add_picture(_stand_in(), width=Cm(3), height=Cm(4))
+    document.inline_shapes[0]._inline.docPr.set("descr", "{{ foto }}")
+    document.add_paragraph("{% if foto %}Profilbild vorhanden{% else %}Kein Profilbild hinterlegt{% endif %}")
+
     document.add_heading("2. Eigene Zusatzfelder", 2)
     if extra_fields:
         rows = [(definition.label, f"{{{{ {EXTRA}.{definition.key} }}}}") for definition in extra_fields]
@@ -212,6 +235,9 @@ def _slide_certificate(_extra_fields):
     frame = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, SlideCm(1), SlideCm(1), SlideCm(27.7), SlideCm(19))
     frame.fill.background()
     frame.line.color.rgb, frame.line.width = red, SlidePt(6)
+    photo = slide.shapes.add_picture(_stand_in(), SlideCm(24), SlideCm(2.5), SlideCm(3.3), SlideCm(4.4))
+    photo.name = "Foto"
+    photo._element.nvPicPr.cNvPr.set("descr", "{{ foto }}")
     lines = (
         ("Urkunde", 60, True, red, 2.2, 3),
         ("{{ vorname }} {{ nachname }}", 40, True, None, 6, 2.2),

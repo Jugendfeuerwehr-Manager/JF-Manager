@@ -9,6 +9,8 @@ from dataclasses import dataclass
 from members.services.extra_fields import definitions_for
 
 EXTRA = "zusatz"
+# Not in FIELDS: it stands for a picture, see ``photos``.
+PHOTO = "foto"
 
 
 @dataclass(frozen=True)

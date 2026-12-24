@@ -87,10 +87,13 @@ Der Abruf braucht das Recht **Mitglieder · Exportieren**, eine Bestätigung mit
 | Ziel | So schreibst du es |
 | --- | --- |
 | Angabe einsetzen | `{{ vorname }}`, eigenes Zusatzfeld: `{{ zusatz.schule }}` |
+| Profilbild | ein beliebiges Bild einfügen, Rechtsklick, **Alternativtext**, dort `{{ foto }}` eintragen |
 | Text nur manchmal | `{% if geschlecht == "Weiblich" %}Liebe{% else %}Lieber{% endif %}` |
 | Aufzählung im Satz | `{% for q in qualifikationen %}{{ q.name }} {% endfor %}` |
 | Ganzer Absatz nur manchmal | ein Absatz mit `{%p if ausgetreten %}`, darunter der Text, darunter ein Absatz mit `{%p endif %}` |
 | Tabelle | eine Zeile mit `{%tr for m in material %}`, darunter die Zeile mit `{{ m.artikel }}` und `{{ m.menge }}`, darunter eine Zeile mit `{%tr endfor %}` |
+
+Das Profilbild übernimmt Größe, Position und Rahmen des eingefügten Bildes und wird passend zugeschnitten. Hat ein Mitglied kein Profilbild, bleibt die Stelle leer und das Layout unverändert. Mit `{% if foto %}` schreibst du stattdessen einen eigenen Text.
 
 Platzhalter funktionieren auch in Kopf- und Fußzeilen. Fuß- und Endnoten sowie Makros sind nicht möglich, Gesundheitsangaben gibt es bewusst nicht als Platzhalter. Seitenzahlen beginnen je Mitglied bei 1; für „Seite 1 von 2“ nimm in Word das Feld `SectionPages` statt `NumPages`. Ein PDF erzeugst du in Word oder PowerPoint über **Speichern unter**.
 

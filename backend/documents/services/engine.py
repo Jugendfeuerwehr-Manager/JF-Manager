@@ -7,8 +7,11 @@ small part of the language before anything is rendered.
 import io
 import re
 
+from docx.opc.constants import RELATIONSHIP_TYPE as RT
 from docxtpl import DocxTemplate
 from jinja2.sandbox import ImmutableSandboxedEnvironment
+
+from .photos import PICTURE_NEEDED, has_unusable_mark, mark_photos
 
 TAG = re.compile(r"\{[{%].*?[%}]\}", re.DOTALL)
 
@@ -32,6 +35,12 @@ class TemplateEnvironment(ImmutableSandboxedEnvironment):
         return self._compiled[source]
 
 
+def filled_parts(main):
+    """The body and every header and footer of a Word document."""
+    related = [relation.target_part for relation in main.rels.values() if relation.reltype in (RT.HEADER, RT.FOOTER)]
+    return [main, *related]
+
+
 class WordTemplate(DocxTemplate):
     def __init__(self, content):
         super().__init__(io.BytesIO(content))
@@ -41,7 +50,7 @@ class WordTemplate(DocxTemplate):
         if src_xml not in self._patched:
             patched = super().patch_xml(src_xml)
             # German Word turns "Text" into „Text“; docxtpl only knows the closing quote.
-            self._patched[src_xml] = TAG.sub(lambda match: match.group(0).replace("„", '"'), patched)
+            self._patched[src_xml] = mark_photos(TAG.sub(lambda match: match.group(0).replace("„", '"'), patched))
         return self._patched[src_xml]
 
     def render_properties(self, context, jinja_env=None):
@@ -52,13 +61,17 @@ class WordTemplate(DocxTemplate):
 
     def problems(self):
         """What the file contains that cannot be filled."""
-        parts = {str(part.partname): part for part in self.get_docx().part.package.iter_parts()}
+        main = self.get_docx().part
+        parts = {str(part.partname): part for part in main.package.iter_parts()}
         body = self.get_xml()
-        return [
+        problems = [
             f"{label} werden in Vorlagen nicht unterstützt. Bitte entfernen."
             for name, label, reference in UNSUPPORTED_PARTS
             if name in parts and reference in body
         ]
+        if any(has_unusable_mark(part.element) for part in filled_parts(main)):
+            problems.append(PICTURE_NEEDED)
+        return problems
 
     def sources(self):
         """The Jinja source of the body and of every header and footer."""

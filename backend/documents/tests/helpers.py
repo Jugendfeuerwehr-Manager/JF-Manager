@@ -49,9 +49,12 @@ def pptx_bytes(*slides, build=None):
     return output.getvalue()
 
 
+def slides_of(content):
+    return Presentation(io.BytesIO(content)).slides
+
+
 def slide_texts(content):
-    presentation = Presentation(io.BytesIO(content))
     return [
         "|".join(shape.text_frame.text for shape in slide.shapes if shape.has_text_frame)
-        for slide in presentation.slides
+        for slide in slides_of(content)
     ]

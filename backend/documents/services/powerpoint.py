@@ -18,6 +18,7 @@ from pptx.oxml.ns import qn
 from pptx.parts.slide import SlidePart
 
 from .engine import TAG
+from .photos import PICTURE_NEEDED, has_unusable_mark, insert_photos, mark_photos
 
 STRUCTURE = re.compile(r"\{%(p|tr)\s+(.*?)%\}", re.DOTALL)
 MARKER = "jf-marker"
@@ -66,6 +67,8 @@ class PowerPointTemplate:
             for number, slide in enumerate(self.slides, start=1)
             if any(rel.reltype not in SHARED | DROPPED for rel in slide.part.rels.values())
         ]
+        if any(has_unusable_mark(slide.element) for slide in self.slides):
+            problems.append(PICTURE_NEEDED)
         layouts = {slide.slide_layout.part.partname: slide.slide_layout for slide in self.slides}.values()
         backgrounds = [entry.element for layout in layouts for entry in (layout, layout.slide_master)]
         if any(TAG.search(_text(p)) for element in backgrounds for p in element.iter(qn("a:p"))):
@@ -74,7 +77,7 @@ class PowerPointTemplate:
             )
         return problems
 
-    def fill(self, contexts, env):
+    def fill(self, contexts, env, photos):
         originals = [(slide.part, source) for slide, source in zip(self.slides, self._sources, strict=True)]
         root = self.presentation.part
         slide_ids = self.presentation.element.get_or_add_sldIdLst()
@@ -86,6 +89,7 @@ class PowerPointTemplate:
                 element = _render(source, context, env)
                 part = SlidePart(PackURI(f"/ppt/slides/slide{number}.xml"), CT.PML_SLIDE, root.package, element)
                 _copy_relationships(original, part, element)
+                insert_photos(part, element, photos, _shape_sizes(part.slide))
                 slide_ids.add_sldId(root.relate_to(part, RT.SLIDE))
         for old in old_ids:
             slide_ids.remove(old)
@@ -115,7 +119,12 @@ def _jinja_source(slide):
             marker.text = "".join(f"{{% {tag}%}}" for tag in tags)
             element.getparent().replace(element, marker)
     source = MARKED.sub(r"\1", etree.tostring(tree, encoding="unicode"))
-    return TAG.sub(lambda match: _unescape(match.group(0)).translate(QUOTES), source)
+    return mark_photos(TAG.sub(lambda match: _unescape(match.group(0)).translate(QUOTES), source))
+
+
+def _shape_sizes(slide):
+    """By shape id; pictures in a placeholder take their size from the layout."""
+    return {str(shape.shape_id): (shape.width, shape.height) for shape in slide.shapes if shape.width and shape.height}
 
 
 def _unescape(tag):

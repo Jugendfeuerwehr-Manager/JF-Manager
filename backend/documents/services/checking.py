@@ -11,7 +11,8 @@ from jinja2 import TemplateSyntaxError, nodes
 from .engine import TemplateEnvironment
 from .formats import format_of_content
 from .generation import open_template
-from .placeholders import EXTRA, FIELDS_BY_KEY, LISTS_BY_KEY
+from .photos import MARKED_ALT_TEXT
+from .placeholders import EXTRA, FIELDS_BY_KEY, LISTS_BY_KEY, PHOTO
 
 MAX_LOOP_DEPTH = 2
 LOOP_FIELDS = ("index", "first", "last", "length")
@@ -34,6 +35,10 @@ ALLOWED_NODES = (
     nodes.Not,
     nodes.Filter,
 )
+PHOTO_AS_TEXT = (
+    "„foto“ ist ein Bild und kein Text. Bitte ein Bild als Platzhalter einfügen und „{{ foto }}“ in dessen "
+    "Alternativtext schreiben."
+)
 DAMAGED = "Die Datei ist beschädigt oder kein gültiges DOCX oder PPTX."
 
 
@@ -50,6 +55,7 @@ class Usage:
     fields: set = field(default_factory=set)
     extra: set = field(default_factory=set)
     lists: set = field(default_factory=set)
+    photo: bool = False
 
 
 def check_template(content, extra_keys):
@@ -93,6 +99,9 @@ class _Checker:
         self.problems = []
 
     def check_source(self, env, source):
+        if MARKED_ALT_TEXT in source:
+            self.usage.photo = True
+            source = source.replace(MARKED_ALT_TEXT, "")
         # One line per paragraph, so a syntax error can name the text it is in.
         source = re.sub(r"<([wa]):p([ >])", r"\n<\1:p\2", source)
         try:
@@ -118,6 +127,11 @@ class _Checker:
             return
         if isinstance(node, nodes.Getattr):
             self.visit_attribute(node, scope)
+            return
+        if isinstance(node, (nodes.Output, nodes.Filter)) and any(
+            child.name == PHOTO for child in node.iter_child_nodes() if isinstance(child, nodes.Name)
+        ):
+            self.problems.append(PHOTO_AS_TEXT)
             return
         if isinstance(node, nodes.Name):
             self.visit_name(node.name, scope)
@@ -172,12 +186,15 @@ class _Checker:
         if name in scope:
             self.problems.append(f"„{name}“ steht für eine ganze Zeile. Bitte ein Feld nennen, z. B. „{name}.name“.")
             return
+        if name == PHOTO:
+            self.usage.photo = True
+            return
         # A list on its own is fine in conditions ("if material") and with "length".
         if name in LISTS_BY_KEY:
             self.usage.lists.add(name)
             return
         if name not in FIELDS_BY_KEY:
-            self.unknown(name, list(FIELDS_BY_KEY))
+            self.unknown(name, [*FIELDS_BY_KEY, PHOTO])
             return
         self.usage.fields.add(name)
 

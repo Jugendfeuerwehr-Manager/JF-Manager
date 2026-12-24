@@ -182,9 +182,9 @@ async function download(page, action, name) {
       await page.locator('#document-generate .p-select').click();
       await page.getByRole('option', { name: 'Urkunde als Folie' }).click();
       const file = await download(page, () => page.getByRole('button', { name: 'PowerPoint-Datei erstellen' }).click(), 'folien.pptx');
-      const code = 'import sys,pptx;print(len(pptx.Presentation(sys.argv[1]).slides))';
+      const code = 'import sys,pptx;s=pptx.Presentation(sys.argv[1]).slides;print(len(s),sum(hasattr(x,"image") for y in s for x in y.shapes),any("foto }}" in (x._element.xpath(".//p:cNvPr/@descr") or [""])[0] for y in s for x in y.shapes))';
       const count = execFileSync(python, ['-c', code, file.target], { cwd: backend, encoding: 'utf8' }).trim();
-      assert(count === '2', `${count} Folien statt 2`);
+      assert(count === '2 2 False', `Folien, Bilder, offene Platzhalter: ${count}`);
       return file.name;
     });
 

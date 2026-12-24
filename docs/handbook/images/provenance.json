@@ -39,7 +39,7 @@
     "scope": "Several groups per member (#76): group board, card menu, member form, settings card and conflict dialog."
   },
   "documents": {
-    "captured_on": "2026-12-23",
+    "captured_on": "2026-12-24",
     "source_commit": "2a5c09c6f4022491ca25f8bf4359567b2bf84b63",
     "script": "scripts/e2e/documents.cjs",
     "scope": "Word templates (#71): template page with placeholders and generate dialog; captured with the change itself on top of source_commit."

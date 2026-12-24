@@ -9,7 +9,8 @@ from inventory.models import Stock
 from members.field_access import has_member_right, hidden_fields
 from members.models import Member, MemberFieldDefinition
 
-from .placeholders import EXTRA, FIELDS, FIELDS_BY_KEY, LISTS_BY_KEY
+from .photos import Photo
+from .placeholders import EXTRA, FIELDS, FIELDS_BY_KEY, LISTS_BY_KEY, PHOTO
 
 EXPORT_RIGHTS = ("members.view_member", "members.export_member")
 # XML 1.0 allows no other control characters; tabs and form feeds would become markup in docxtpl.
@@ -52,7 +53,12 @@ def build_contexts(request, members, usage):
     if denied:
         raise MissingRights(denied)
     types = dict(MemberFieldDefinition.objects.filter(key__in=usage.extra).values_list("key", "field_type"))
-    return [_context(request.user, member, usage, types) for member in members]
+    contexts = [_context(request.user, member, usage, types) for member in members]
+    if usage.photo:
+        # Like the photo in the member list, it needs no right beyond seeing the member.
+        for number, (member, context) in enumerate(zip(members, contexts, strict=True), start=1):
+            context[PHOTO] = Photo(number, member.avatar or None)
+    return contexts
 
 
 def _denied(request, members, usage):

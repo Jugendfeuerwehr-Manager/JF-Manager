@@ -10,6 +10,8 @@ App `documents`, Issue #71. Nutzung: [Handbuch](../handbook/operators/members.md
 4. `services/powerpoint.py` füllt Folien mit derselben Sandbox und denselben Tags (`{%p`, `{%tr`) und legt je Mitglied eine Kopie aller Folien an. Bilder und Links werden übernommen, Notizen, Kommentare und Abschnitte nicht.
 5. `services/merging.py` fügt die Word-Exemplare zusammen. Jedes behält Seitenformat, Kopf- und Fußzeile; Seitenzahlen und Nummerierungen beginnen neu.
 
+**Foto:** `{{ foto }}` steht im Alternativtext (`descr`) eines Bildes. Beim Füllen wird dort nur die Nummer des Mitglieds vermerkt; `services/photos.py` ersetzt die Bilder zum Schluss, zugeschnitten auf das Seitenverhältnis des Vorlagenbildes. Ohne Profilbild oder bei fehlender Datei kommt ein unsichtbares Bild an die Stelle. Wie in der Mitgliederliste genügt das Leserecht für das Mitglied.
+
 Höchstens 200 Mitglieder je Dokument, weil im Request und nicht im Worker gerendert wird: So müssen fertige Dateien mit Personendaten nicht zwischengespeichert werden. Das kostet wenig (200 Exemplare dauerten auf einem Entwicklungsrechner 2 bis 4 Sekunden).
 
 ## API
