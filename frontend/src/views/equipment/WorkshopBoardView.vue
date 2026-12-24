@@ -35,7 +35,7 @@
       </div>
 
       <DueListView v-if="view === 'due'" :workshop="id" @taken="load" />
-      <WorkshopCalendar v-else-if="view === 'calendar'" :orders="openOrders" :station-names="stationNames" @changed="load" @open="(o) => openDetail(o.asset.id)" />
+      <WorkshopCalendar v-else-if="view === 'calendar'" :orders="openOrders" :station-names="stationNames" @reschedule="reschedule" @open="(o) => openDetail(o.asset.id)" />
 
       <div v-else class="columns" :style="{ '--cols': String(data.columns.length) }">
         <section
@@ -72,13 +72,15 @@
               <span v-if="o.title" class="card__title">{{ o.title }}</span>
               <span class="card__meta">
                 <span class="chip" :class="`chip--${o.source}`">{{ o.source_display }}</span>
-                <span v-if="o.planned_for" class="chip" :class="{ 'chip--over': o.planned_for < data.today && !o.closed_at }">{{ formatDay(o.planned_for) }}</span>
+                <span v-if="o.planned_for" class="chip" :class="{ 'chip--over': o.planned_for < data.today && !o.closed_at }">Termin {{ formatDay(o.planned_for) }}</span>
+                <span v-if="o.due_date && o.due_date !== o.planned_for" class="chip" :class="{ 'chip--over': !o.closed_at && (o.due_date < data.today || (o.planned_for ?? '') > o.due_date) }">Frist {{ formatDay(o.due_date) }}</span>
                 <span v-if="o.asset.place_label" class="muted small">{{ o.asset.place_label }}</span>
               </span>
             </button>
             <div v-if="!o.closed_at" class="card__move">
               <Button v-if="ci > 0" icon="pi pi-chevron-left" text rounded size="small" severity="secondary" :aria-label="`${o.asset.name} zurück nach ${data.columns[ci - 1]!.station.name}`" @click="move(o, data.columns[ci - 1]!.station.id)" />
-              <Button v-if="ci < data.columns.length - 1" :label="data.columns[ci + 1]!.station.name" icon="pi pi-chevron-right" icon-pos="right" text size="small" :aria-label="`${o.asset.name} weiter nach ${data.columns[ci + 1]!.station.name}`" @click="move(o, data.columns[ci + 1]!.station.id)" />
+              <Button v-if="ci < data.columns.length - 1 && needsProof(o, data.columns[ci + 1]!.station)" :label="o.inspection_code ? 'Prüfung erfassen' : 'Prüfen / Reparatur'" icon="pi pi-check-square" text size="small" :aria-label="`${o.asset.name}: Prüfung oder Reparatur erfassen`" @click="openDetail(o.asset.id)" />
+              <Button v-else-if="ci < data.columns.length - 1" :label="data.columns[ci + 1]!.station.name" icon="pi pi-chevron-right" icon-pos="right" text size="small" :aria-label="`${o.asset.name} weiter nach ${data.columns[ci + 1]!.station.name}`" @click="move(o, data.columns[ci + 1]!.station.id)" />
             </div>
           </article>
           <p v-if="!col.orders.length" class="col__empty">{{ col.station.is_done ? 'In den letzten 14 Tagen nichts erledigt.' : 'Leer' }}</p>
@@ -110,7 +112,7 @@ import WorkshopCalendar from '@/components/equipment/WorkshopCalendar.vue'
 import WorkshopSettingsDialog from '@/components/equipment/WorkshopSettingsDialog.vue'
 import DueListView from '@/views/equipment/DueListView.vue'
 import { equipmentApi } from '@/api/equipment'
-import type { AssetDetail, WorkOrder, Workshop, WorkshopBoard } from '@/types/equipment'
+import type { AssetDetail, WorkOrder, Workshop, WorkshopBoard, WorkshopStation } from '@/types/equipment'
 import { classifyApiError, getApiErrorMessage } from '@/utils/apiError'
 
 const route = useRoute()
@@ -163,6 +165,19 @@ async function move(order: WorkOrder, station: number) {
   } catch (error) {
     toast.add({ severity: 'error', summary: 'Nicht verschoben', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
   }
+}
+async function reschedule(order: WorkOrder, plannedFor: string | null) {
+  try {
+    await equipmentApi.updateOrder(order.id, { planned_for: plannedFor })
+    toast.add({ severity: 'success', summary: plannedFor ? `${order.asset.name}: ${formatDay(plannedFor)}` : 'Termin entfernt', life: 2000 })
+    await load()
+  } catch (error) {
+    toast.add({ severity: 'error', summary: 'Nicht umgeplant', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 4000 })
+  }
+}
+/** Prüfaufträge und Mängel enden mit dem Nachweis am Stück, nicht mit einem Klick auf „Fertig“. */
+function needsProof(order: WorkOrder, station: WorkshopStation) {
+  return station.is_done && (!!order.inspection_code || order.source === 'defect' || order.asset.status === 'defect')
 }
 function onDrop(station: number) {
   dropTarget.value = null

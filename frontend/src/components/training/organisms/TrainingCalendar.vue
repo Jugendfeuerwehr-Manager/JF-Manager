@@ -2,12 +2,7 @@
   <div class="training-calendar">
     <!-- Toolbar: period on the left, view switch and actions on the right -->
     <div class="cal-toolbar">
-      <div v-if="!showListView" class="cal-period" role="group" aria-label="Monat wählen">
-        <Button icon="pi pi-chevron-left" text severity="secondary" aria-label="Vorheriger Monat" @click="prevMonth" />
-        <h2 class="cal-title" aria-live="polite">{{ monthLabel }}</h2>
-        <Button icon="pi pi-chevron-right" text severity="secondary" aria-label="Nächster Monat" @click="nextMonth" />
-        <Button label="Heute" severity="secondary" outlined class="cal-today-button" @click="goToday" />
-      </div>
+      <MonthSwitcher v-if="!showListView" v-model:year="currentYear" v-model:month="currentMonth" />
       <h2 v-else class="cal-title">Alle Übungen</h2>
 
       <div class="cal-actions">
@@ -63,78 +58,32 @@
     </div>
 
     <!-- Calendar grid -->
-    <div
+    <MonthGrid
       v-if="!showListView && !loading"
-      ref="gridEl"
-      class="cal-grid"
-      :style="{ '--cal-weeks': String(calendarCells.length / 7) }"
-      :aria-label="`Übungen im ${monthLabel}`"
-      role="group"
+      :year="currentYear"
+      :month="currentMonth"
+      :entries="sessionsByDay"
+      :entry-key="(session) => session.occurrence_key"
+      :label="`Übungen im ${monthLabel(currentYear, currentMonth)}`"
+      :noun="['Übung', 'Übungen']"
+      empty-label="keine Übung"
+      @open-day="openDayDetail"
     >
-      <!-- Weekday headers -->
-      <div
-        v-for="(d, index) in weekDays"
-        :key="d"
-        class="cal-weekday"
-        :class="{ 'is-weekend': index >= 5 }"
-      >
-        <abbr :title="weekDayNames[index]">{{ d }}</abbr>
-      </div>
-
-      <!-- Day cells -->
-      <div
-        v-for="cell in calendarCells"
-        :key="cell.key"
-        class="cal-cell"
-        :class="{
-          'other-month': !cell.inMonth,
-          'today': cell.isToday,
-          'is-weekend': cell.isWeekend,
-          'has-sessions': cell.sessions.length > 0,
-          'is-dense': isDense(cell),
-        }"
-        @click="cell.inMonth && openDayDetail(cell)"
-      >
-        <button
-          v-if="cell.inMonth"
-          type="button"
-          class="cell-day"
-          :aria-label="dayLabel(cell)"
-          :aria-current="cell.isToday ? 'date' : undefined"
-          @click.stop="openDayDetail(cell)"
-        >{{ cell.day }}</button>
-        <span v-else class="cell-day" aria-hidden="true">{{ cell.day }}</span>
-        <div class="cell-sessions">
-          <button
-            v-for="session in cell.sessions.slice(0, shownCount(cell))"
-            :key="session.occurrence_key"
-            type="button"
-            class="session-pill"
-            :class="`session-pill--${session.status ?? 'draft'}`"
-            :style="departmentPillStyle(session.id)"
-            :title="sessionLabel(session)"
-            :aria-label="sessionLabel(session)"
-            @click.stop="openSession(session)"
-          >
-            <i :class="[trainingStatusMeta(session.status).icon, 'session-pill__status']" aria-hidden="true" />
-            <span v-if="session.start_time" class="session-pill__time">{{ formatTime(session.start_time) }}</span>
-            <span class="session-pill__title">{{ session.title }}</span>
-            <i v-if="session.is_recurring" class="pi pi-sync session-pill__recurring" aria-hidden="true" />
-            <span v-if="newCount(session)" class="session-pill__news" aria-hidden="true"><i class="pi pi-inbox" />{{ newCount(session) }}</span>
-            <span v-if="session.location" class="session-pill__place">{{ session.location }}</span>
-          </button>
-          <button
-            v-if="cell.sessions.length > shownCount(cell)"
-            type="button"
-            class="more-pill"
-            :aria-label="`${cell.sessions.length - shownCount(cell)} weitere Übungen am ${dayLabel(cell)}`"
-            @click.stop="openDayDetail(cell)"
-          >
-            +{{ cell.sessions.length - shownCount(cell) }} weitere
-          </button>
-        </div>
-      </div>
-    </div>
+      <template #entry="{ entry: session }">
+        <MonthEntry
+          :title="session.title"
+          :label="sessionLabel(session)"
+          :icon="trainingStatusMeta(session.status).icon"
+          :tone="session.status ?? 'draft'"
+          :time="formatTime(session.start_time)"
+          :detail="session.location"
+          :accent="departmentMeta(session.id).color ?? undefined"
+          :recurring="session.is_recurring"
+          :news="newCount(session)"
+          @click.stop="openSession(session)"
+        />
+      </template>
+    </MonthGrid>
 
     <StateView v-else-if="!showListView" kind="loading" title="Kalender wird geladen …" />
 
@@ -185,7 +134,7 @@
         </div>
       </div>
       <template #footer>
-        <Button v-if="canCreate" label="Aus Vorlage" icon="pi pi-bookmark" severity="secondary" outlined @click="openTemplates(selectedCell?.dateStr ?? null)" />
+        <Button v-if="canCreate" label="Aus Vorlage" icon="pi pi-bookmark" severity="secondary" outlined @click="openTemplates(selectedCell?.iso ?? null)" />
         <Button v-if="canCreate" label="Übung erstellen" icon="pi pi-plus" @click="openCreateForDay" />
       </template>
     </Dialog>
@@ -194,7 +143,7 @@
 
 <script setup lang="ts">
 import TrainingStatusBadge from '../atoms/TrainingStatusBadge.vue'
-import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useConfirm } from 'primevue/useconfirm'
 import Button from 'primevue/button'
@@ -202,6 +151,9 @@ import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
 import SegmentedControl, { type SegmentedOption } from '@/components/common/SegmentedControl.vue'
 import StateView from '@/components/common/StateView.vue'
+import MonthEntry from '@/components/common/calendar/MonthEntry.vue'
+import MonthGrid from '@/components/common/calendar/MonthGrid.vue'
+import MonthSwitcher from '@/components/common/calendar/MonthSwitcher.vue'
 import TrainingSessionForm from '../molecules/TrainingSessionForm.vue'
 import SeriesDialog from '../molecules/SeriesDialog.vue'
 import TrainingTemplatesDialog from './TrainingTemplatesDialog.vue'
@@ -214,7 +166,7 @@ import {
   type TrainingCalendarSession,
 } from '../utils/recurrence'
 import { trainingStatusMeta } from '../utils/trainingStatus'
-import { DEFAULT_SESSIONS_PER_CELL, sessionCapacity, visibleSessionCount } from '../utils/calendarLayout'
+import { monthLabel, toIsoDate, type MonthCell } from '@/utils/calendarLayout'
 
 const router = useRouter()
 const confirm = useConfirm()
@@ -243,7 +195,7 @@ function openTemplates(date: string | null) {
   showTemplates.value = true
 }
 const prefillDate = ref<string | null>(null)
-const selectedCell = ref<CalendarCell | null>(null)
+const selectedCell = ref<MonthCell | null>(null)
 
 // List view state
 type CalendarView = 'calendar' | 'list'
@@ -284,20 +236,6 @@ function formatTime(time: string | null | undefined): string {
   return time ? time.slice(0, 5) : ''
 }
 
-const weekDays = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
-const weekDayNames = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag']
-
-interface CalendarCell {
-  key: string
-  day: number
-  date: Date
-  dateStr: string
-  inMonth: boolean
-  isToday: boolean
-  isWeekend: boolean
-  sessions: TrainingCalendarSession[]
-}
-
 const loading = computed(() => trainingStore.loading)
 const sessions = computed(() => trainingStore.sessions)
 
@@ -320,80 +258,18 @@ const displaySessions = computed(() =>
   ),
 )
 
-const monthLabel = computed(() => {
-  return new Date(currentYear.value, currentMonth.value, 1).toLocaleDateString('de-DE', {
-    month: 'long',
-    year: 'numeric',
-  })
-})
-
 const dayDetailTitle = computed(() => {
   if (!selectedCell.value) return ''
   return selectedCell.value.date.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })
 })
 
-const selectedDaySessions = computed(() => selectedCell.value?.sessions ?? [])
-
-const calendarCells = computed<CalendarCell[]>(() => {
-  const year = currentYear.value
-  const month = currentMonth.value
-  const firstDay = new Date(year, month, 1)
-  const lastDay = new Date(year, month + 1, 0)
-
-  // Monday-based (0=Mo … 6=So)
-  let startDow = firstDay.getDay() - 1
-  if (startDow < 0) startDow = 6
-
-  const cells: CalendarCell[] = []
-
-  // Previous month fill
-  for (let i = startDow - 1; i >= 0; i--) {
-    const d = new Date(year, month, -i)
-    cells.push(makeCell(d, false))
-  }
-
-  // Current month
-  for (let d = 1; d <= lastDay.getDate(); d++) {
-    cells.push(makeCell(new Date(year, month, d), true))
-  }
-
-  // Next month fill: only complete the last week, so a month needs no empty
-  // sixth row and fits a notebook screen.
-  let next = 1
-  while (cells.length % 7 !== 0) {
-    cells.push(makeCell(new Date(year, month + 1, next++), false))
-  }
-
-  return cells
+const sessionsByDay = computed(() => {
+  const byDay: Record<string, TrainingCalendarSession[]> = {}
+  for (const session of displaySessions.value) (byDay[session.occurrence_date] ??= []).push(session)
+  return byDay
 })
 
-function makeCell(date: Date, inMonth: boolean): CalendarCell {
-  const dateStr = toIsoDate(date)
-  const isToday =
-    date.getFullYear() === today.getFullYear() &&
-    date.getMonth() === today.getMonth() &&
-    date.getDate() === today.getDate()
-
-  const cellSessions = displaySessions.value.filter((s) => s.occurrence_date === dateStr)
-
-  return {
-    key: dateStr,
-    day: date.getDate(),
-    date,
-    dateStr,
-    inMonth,
-    isToday,
-    isWeekend: date.getDay() === 0 || date.getDay() === 6,
-    sessions: cellSessions,
-  }
-}
-
-function dayLabel(cell: CalendarCell): string {
-  const date = cell.date.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })
-  const count = cell.sessions.length
-  const sessionsText = count === 0 ? 'keine Übung' : count === 1 ? '1 Übung' : `${count} Übungen`
-  return `${date}${cell.isToday ? ' (heute)' : ''}, ${sessionsText}`
-}
+const selectedDaySessions = computed(() => (selectedCell.value ? sessionsByDay.value[selectedCell.value.iso] ?? [] : []))
 
 function sessionLabel(session: TrainingCalendarSession): string {
   return [
@@ -420,26 +296,6 @@ async function loadSessions() {
   void participationStore.loadNewResponses([...new Set(upcoming)])
 }
 
-function toIsoDate(date: Date): string {
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
-}
-
-function prevMonth() {
-  if (currentMonth.value === 0) { currentYear.value--; currentMonth.value = 11 }
-  else currentMonth.value--
-}
-function nextMonth() {
-  if (currentMonth.value === 11) { currentYear.value++; currentMonth.value = 0 }
-  else currentMonth.value++
-}
-function goToday() {
-  currentYear.value = today.getFullYear()
-  currentMonth.value = today.getMonth()
-}
-
 function openCreate() {
   if (!canCreate.value) return
   prefillDate.value = null
@@ -448,12 +304,12 @@ function openCreate() {
 
 function openCreateForDay() {
   if (!canCreate.value) return
-  if (selectedCell.value) prefillDate.value = selectedCell.value.dateStr
+  if (selectedCell.value) prefillDate.value = selectedCell.value.iso
   showDayDetail.value = false
   showCreate.value = true
 }
 
-function openDayDetail(cell: CalendarCell) {
+function openDayDetail(cell: MonthCell) {
   selectedCell.value = cell
   showDayDetail.value = true
 }
@@ -474,9 +330,6 @@ async function runDeleteSession(
   deleteLinkedService: boolean,
 ) {
   await trainingStore.deleteSession(session.id, { deleteLinkedService })
-  if (selectedCell.value) {
-    selectedCell.value = calendarCells.value.find((c) => c.key === selectedCell.value?.key) ?? null
-  }
   await loadSessions()
 }
 
@@ -541,12 +394,6 @@ function departmentMeta(sessionId: number): { label: string | null; color: strin
   return { label: dept.code || dept.name, color: dept.color || FALLBACK_DEPARTMENT_COLOR }
 }
 
-function departmentPillStyle(sessionId: number): Record<string, string> {
-  const meta = departmentMeta(sessionId)
-  if (!meta.color) return {}
-  return { '--session-accent': meta.color }
-}
-
 function departmentChipStyle(sessionId: number): Record<string, string> {
   const meta = departmentMeta(sessionId)
   return { '--dept-color': meta.color || FALLBACK_DEPARTMENT_COLOR }
@@ -555,76 +402,11 @@ function departmentChipStyle(sessionId: number): Record<string, string> {
 watch([currentYear, currentMonth], loadSessions)
 onMounted(loadSessions)
 
-// UX-09: on desktops the month fills the screen height; each day then lists as many
-// exercises as fit before "+N weitere". Large cells show detailed entries (two-line
-// title, location); a day with more entries than fit that way switches to one-line
-// entries. Without a fixed cell height (phones, tests) the previous three entries remain.
-const gridEl = ref<HTMLElement | null>(null)
-const capacity = ref<{ detailed: number; compact: number } | null>(null)
-let resizeObserver: ResizeObserver | null = null
-let measureFrame = 0
-
-function isDense(cell: CalendarCell): boolean {
-  return !!capacity.value && cell.sessions.length > capacity.value.detailed
-}
-
-function shownCount(cell: CalendarCell): number {
-  if (!capacity.value) return DEFAULT_SESSIONS_PER_CELL
-  return visibleSessionCount(cell.sessions.length, isDense(cell) ? capacity.value.compact : capacity.value.detailed)
-}
-
-function cssLengthPx(element: HTMLElement, property: string, fallbackRem: number): number {
-  const remPx = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
-  const value = parseFloat(getComputedStyle(element).getPropertyValue(property))
-  return (Number.isFinite(value) ? value : fallbackRem) * remPx
-}
-
-function measureCells() {
-  const grid = gridEl.value
-  // The stylesheet marks the fill-height layout; elsewhere rows grow with their content.
-  if (!grid || getComputedStyle(grid).getPropertyValue('--cal-fill').trim() !== '1') {
-    capacity.value = null
-    return
-  }
-  // The smallest cell decides: a busy week may have grown beyond its share.
-  let available = Infinity
-  let gap = 2
-  for (const cell of grid.querySelectorAll<HTMLElement>('.cal-cell')) {
-    const list = cell.querySelector<HTMLElement>('.cell-sessions')
-    if (!list) continue
-    gap = parseFloat(getComputedStyle(list).rowGap) || gap
-    available = Math.min(available, cell.getBoundingClientRect().bottom - list.getBoundingClientRect().top - parseFloat(getComputedStyle(cell).paddingBottom))
-  }
-  if (!Number.isFinite(available)) return
-  // Entry heights are fixed in the stylesheet (rem), so the count never depends on titles.
-  // Never fewer than before UX-09: the week grows instead.
-  capacity.value = {
-    detailed: sessionCapacity(available, cssLengthPx(grid, '--cal-entry-detailed', 1.75), gap),
-    compact: Math.max(DEFAULT_SESSIONS_PER_CELL + 1, sessionCapacity(available, cssLengthPx(grid, '--cal-entry-compact', 1.75), gap)),
-  }
-}
-
-function scheduleMeasure() {
-  cancelAnimationFrame(measureFrame)
-  measureFrame = requestAnimationFrame(measureCells)
-}
-
-watch(gridEl, (grid, previous) => {
-  if (typeof ResizeObserver === 'undefined') return
-  resizeObserver ??= new ResizeObserver(scheduleMeasure)
-  if (previous) resizeObserver.unobserve(previous)
-  if (grid) resizeObserver.observe(grid)
-}, { flush: 'post' })
-watch(calendarCells, () => { void nextTick(scheduleMeasure) })
-onBeforeUnmount(() => {
-  resizeObserver?.disconnect()
-  cancelAnimationFrame(measureFrame)
-})
 </script>
 
 <style scoped>
 .training-calendar {
-  container: training-calendar / inline-size;
+  container: month-calendar / inline-size;
   display: flex;
   flex-direction: column;
   gap: var(--jf-space-2);
@@ -640,13 +422,6 @@ onBeforeUnmount(() => {
   gap: var(--jf-space-1-5) var(--jf-space-2);
 }
 
-.cal-period {
-  display: flex;
-  align-items: center;
-  gap: var(--jf-space-0-5);
-  min-width: 0;
-}
-
 .cal-title {
   margin: 0;
   min-width: 9.5rem;
@@ -658,10 +433,6 @@ onBeforeUnmount(() => {
   white-space: nowrap;
 }
 
-.cal-today-button {
-  margin-left: var(--jf-space-1);
-}
-
 .cal-actions {
   display: flex;
   flex-wrap: wrap;
@@ -670,190 +441,10 @@ onBeforeUnmount(() => {
   gap: var(--jf-space-1);
 }
 
-.cal-period :deep(.p-button),
 .cal-actions :deep(.p-button) {
   min-height: var(--jf-touch-target);
 }
 
-.cal-period :deep(.p-button-icon-only) {
-  min-width: var(--jf-touch-target);
-}
-
-/* Month grid */
-.cal-grid {
-  --cal-cell-min-height: clamp(5.5rem, 11.5vh, 10rem);
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  grid-template-rows: auto;
-  grid-auto-rows: minmax(var(--cal-cell-min-height), auto);
-  gap: 1px;
-  background: var(--jf-color-border);
-  border: 1px solid var(--jf-color-border);
-  border-radius: var(--jf-radius-lg);
-  box-shadow: var(--jf-shadow-sm);
-  overflow: hidden;
-}
-
-.cal-weekday {
-  padding: var(--jf-space-1) var(--jf-space-1);
-  background: var(--jf-color-card);
-  color: var(--jf-color-text-muted);
-  font-size: var(--jf-text-xs);
-  font-weight: var(--jf-weight-semibold);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  text-align: left;
-}
-
-.cal-weekday abbr {
-  text-decoration: none;
-}
-
-.cal-cell {
-  display: flex;
-  flex-direction: column;
-  gap: var(--jf-space-0-5);
-  min-width: 0;
-  padding: var(--jf-space-0-5);
-  background: var(--jf-color-card);
-  cursor: pointer;
-  transition: background-color var(--jf-duration);
-}
-
-.cal-cell.is-weekend,
-.cal-weekday.is-weekend {
-  background: color-mix(in srgb, var(--jf-color-ground) 55%, var(--jf-color-card));
-}
-
-.cal-cell:not(.other-month):hover {
-  background: var(--surface-hover);
-}
-
-.cal-cell.other-month {
-  background: var(--jf-color-ground);
-  cursor: default;
-}
-
-.cell-day {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  align-self: flex-start;
-  flex-shrink: 0;
-  min-width: 1.75rem;
-  height: 1.75rem;
-  padding: 0 var(--jf-space-0-5);
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--jf-color-text);
-  font: inherit;
-  font-size: var(--jf-text-sm);
-  font-weight: var(--jf-weight-semibold);
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-}
-
-button.cell-day {
-  cursor: pointer;
-}
-
-button.cell-day:hover {
-  background: var(--jf-color-selected);
-  color: var(--jf-color-selected-text);
-}
-
-.other-month .cell-day {
-  color: var(--jf-color-text-muted);
-  font-weight: var(--jf-weight-medium);
-}
-
-/* Today: filled day number plus a thin inset ring, not colour alone */
-.cal-cell.today {
-  box-shadow: inset 0 0 0 2px var(--jf-color-primary);
-}
-
-.cal-cell.today .cell-day,
-.cal-cell.today button.cell-day:hover {
-  background: var(--jf-color-primary);
-  color: var(--jf-color-on-primary);
-}
-
-.cell-sessions {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-/* Event chips: time + title, truncated; full text in title/aria-label */
-.session-pill {
-  --session-accent: var(--jf-color-primary);
-  display: flex;
-  align-items: center;
-  gap: var(--jf-space-0-5);
-  width: 100%;
-  min-width: 0;
-  min-height: 1.5rem;
-  padding: 1px var(--jf-space-0-5) 1px calc(var(--jf-space-0-5) + 1px);
-  border: 1px solid transparent;
-  border-left: 3px solid var(--session-accent);
-  border-radius: var(--jf-radius-sm);
-  background: color-mix(in srgb, var(--jf-color-primary) 9%, var(--jf-color-card));
-  color: var(--jf-color-text);
-  font: inherit;
-  font-size: var(--jf-text-xs);
-  line-height: var(--jf-leading-tight);
-  text-align: left;
-  cursor: pointer;
-  transition: background-color var(--jf-duration);
-}
-
-.session-pill:hover {
-  background: color-mix(in srgb, var(--jf-color-primary) 17%, var(--jf-color-card));
-}
-
-.session-pill__status {
-  flex-shrink: 0;
-  font-size: 0.7rem;
-  color: var(--jf-color-text-muted);
-}
-
-.session-pill__time {
-  flex-shrink: 0;
-  color: var(--jf-color-text-muted);
-  font-weight: var(--jf-weight-semibold);
-  font-variant-numeric: tabular-nums;
-}
-
-.session-pill__title {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-weight: var(--jf-weight-medium);
-}
-
-.session-pill__recurring {
-  flex-shrink: 0;
-  font-size: 0.65rem;
-  color: var(--jf-color-text-muted);
-}
-
-.session-pill__news {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 2px;
-  padding: 0 4px;
-  border-radius: var(--jf-radius-sm);
-  background: var(--jf-color-primary);
-  color: var(--jf-color-on-primary);
-  font-size: 0.65rem;
-  font-weight: var(--jf-weight-semibold);
-}
-.session-pill__news i { font-size: 0.6rem; }
 .news-chip {
   display: inline-flex;
   align-items: center;
@@ -863,174 +454,19 @@ button.cell-day:hover {
   color: var(--jf-color-primary);
 }
 
-/* Shown only in large cells (UX-09); the full text is always in the label. */
-.session-pill__place { display: none; }
-
-/* Status: symbol plus shape, never colour alone */
-.session-pill--draft {
-  border-style: dashed;
-  border-color: var(--jf-color-border);
-  border-left: 3px solid var(--session-accent);
-  background: var(--jf-color-card);
-}
-
-.session-pill--completed .session-pill__status {
-  color: var(--p-green-700);
-}
-
-.session-pill--cancelled {
-  background: var(--jf-color-ground);
-  color: var(--jf-color-text-muted);
-}
-
-.session-pill--cancelled .session-pill__title {
-  text-decoration: line-through;
-}
-
-.session-pill--cancelled .session-pill__status {
-  color: var(--p-red-700);
-}
-
-.app-dark .session-pill--completed .session-pill__status { color: var(--p-green-300); }
-.app-dark .session-pill--cancelled .session-pill__status { color: var(--p-red-300); }
-
-.more-pill {
-  align-self: flex-start;
-  min-height: 1.5rem;
-  padding: 0 var(--jf-space-0-5);
-  border: 0;
-  border-radius: var(--jf-radius-sm);
-  background: transparent;
-  color: var(--jf-color-text-muted);
-  font: inherit;
-  font-size: var(--jf-text-xs);
-  font-weight: var(--jf-weight-semibold);
-  cursor: pointer;
-}
-
-.more-pill:hover {
-  color: var(--jf-color-text);
-  background: var(--surface-hover);
-}
-
-.cell-day:focus-visible,
-.session-pill:focus-visible,
-.more-pill:focus-visible,
 .list-session-item:focus-visible {
   outline: var(--jf-focus-ring);
   outline-offset: 1px;
 }
 
-@media (pointer: coarse) {
-  .session-pill,
-  .more-pill { min-height: 2rem; }
+@container month-calendar (max-width: 40rem) {
+  .cal-toolbar { flex-direction: column; align-items: stretch; }
+  .cal-actions { justify-content: flex-start; }
 }
 
-/* Large screens: more room per day and slightly larger chips */
-@container training-calendar (min-width: 75rem) {
-  .cal-cell { padding: var(--jf-space-1); }
-  .session-pill { font-size: var(--jf-text-sm); min-height: 1.75rem; }
-  .cal-weekday { padding: var(--jf-space-1) var(--jf-space-1-5); }
-}
-
-/*
- * UX-09: desktops fill the remaining screen height; the weeks share it equally
- * (minimum row height as on notebooks, so short screens scroll as before).
- * --cal-fill tells the script that cells have a fixed height to fill with entries;
- * --cal-entry-* are the largest entry heights it plans with.
- */
+/* Desktops: the month fills the remaining screen height (see MonthGrid) */
 @media (min-width: 1024px) {
   .training-calendar { flex: 1 1 auto; min-height: 0; }
-  .cal-grid {
-    --cal-fill: 1;
-    --cal-entry-compact: 1.5rem;
-    --cal-entry-detailed: var(--cal-entry-compact);
-    flex: 1 1 0;
-    /* Weekday row plus the minimum week rows; below that the page scrolls. */
-    min-height: calc(2.5rem + var(--cal-weeks, 6) * var(--cal-cell-min-height));
-    grid-template-rows: auto;
-    /* A busy week may still grow (at least three entries per day, as on notebooks before). */
-    grid-auto-rows: minmax(auto, 1fr);
-  }
-  .session-pill { flex: none; max-height: var(--cal-entry-detailed); overflow: hidden; }
-  .is-dense .session-pill { max-height: var(--cal-entry-compact); }
-}
-
-@media (min-width: 1024px) and (pointer: coarse) {
-  .cal-grid { --cal-entry-compact: 2rem; }
-}
-
-@container training-calendar (min-width: 75rem) {
-  .cal-grid { --cal-entry-compact: 1.75rem; }
-}
-
-/* Large screens (about 1600 px of calendar and more): roomier cells, titles over two lines */
-@container training-calendar (min-width: 100rem) {
-  .cal-grid { --cal-entry-detailed: 4rem; }
-  .cal-cell { padding: var(--jf-space-1) var(--jf-space-1-5); gap: var(--jf-space-1); }
-  .cell-sessions { gap: var(--jf-space-0-5); }
-  .cell-day { min-width: 2rem; height: 2rem; font-size: var(--jf-text-md); }
-  .cal-weekday { padding: var(--jf-space-1-5); font-size: var(--jf-text-sm); }
-  .session-pill {
-    flex-wrap: wrap;
-    align-items: flex-start;
-    row-gap: 2px;
-    padding-top: var(--jf-space-0-5);
-    padding-bottom: var(--jf-space-0-5);
-  }
-  .session-pill__status,
-  .session-pill__time,
-  .session-pill__recurring { line-height: var(--jf-leading-tight); }
-  .session-pill__title {
-    text-align: left;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-  /* Location as a second line under time and title */
-  .session-pill__place {
-    display: block;
-    flex: 1 0 100%;
-    min-width: 0;
-    padding-left: calc(0.7rem + var(--jf-space-0-5));
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    color: var(--jf-color-text-muted);
-    font-size: var(--jf-text-xs);
-  }
-  /* Busy days: one line per exercise so more of them fit */
-  .is-dense .session-pill { flex-wrap: nowrap; align-items: center; }
-  .is-dense .session-pill__title { display: block; white-space: nowrap; text-overflow: ellipsis; }
-  .is-dense .session-pill__place { display: none; }
-}
-
-/* Narrow containers (small notebooks with sidebar): drop the time first */
-@container training-calendar (max-width: 46rem) {
-  .session-pill__time,
-  .session-pill__recurring { display: none; }
-}
-
-/* Phones: compact cells, chips become thin bars with the title */
-@container training-calendar (max-width: 34rem) {
-  .cal-grid { --cal-cell-min-height: 4rem; }
-  .cal-cell { padding: 2px; gap: 2px; }
-  .cal-weekday { padding: var(--jf-space-0-5) 2px; text-align: center; letter-spacing: 0; }
-  .cell-day { min-width: 1.5rem; height: 1.5rem; font-size: var(--jf-text-xs); }
-  .session-pill { padding: 0 2px; gap: 2px; font-size: 0.65rem; border-left-width: 2px; }
-  .session-pill__status { display: none; }
-  .more-pill { font-size: 0.65rem; padding: 0 2px; }
-}
-
-@container training-calendar (max-width: 40rem) {
-  .cal-toolbar { flex-direction: column; align-items: stretch; }
-  .cal-period { justify-content: space-between; }
-  .cal-title { flex: 1; min-width: 0; font-size: var(--jf-text-md); }
-  .cal-today-button { margin-left: 0; }
-  .cal-actions { justify-content: flex-start; }
 }
 
 /* Department chip */
@@ -1160,7 +596,7 @@ button.cell-day:hover {
 .list-item-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--jf-space-0-5); }
 .list-item-actions { display: flex; align-items: center; }
 
-@container training-calendar (max-width: 34rem) {
+@container month-calendar (max-width: 34rem) {
   .list-session-item { flex-wrap: wrap; gap: var(--jf-space-1); padding: var(--jf-space-1-5); }
   .list-item-date { min-width: 0; flex-direction: row; gap: var(--jf-space-1); }
 }
