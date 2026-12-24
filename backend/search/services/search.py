@@ -1,0 +1,282 @@
+"""Finds records the user may see. Every restriction is part of the database query.
+
+A field takes part only where the user may read it, before anything is compared.
+Hits, ranking and "more available" therefore say nothing about hidden data.
+"""
+
+from dataclasses import dataclass, field
+
+from django.db import connection
+from django.db.models import Case, F, FloatField, IntegerField, Q, Value, When
+from django.db.models.functions import Greatest
+
+from search.indexes import trigram_available
+from search.providers import providers
+from search.text import WordSimilarity, fold, folded, folded_phone, phone_token, tokens
+
+SHORT_TOKEN = 2
+TYPO_MIN_LENGTH = 4
+TYPO_THRESHOLD = 0.5
+
+SCORE_CODE, SCORE_WORD_START, SCORE_TITLE, SCORE_OTHER = 1000, 100, 60, 30
+
+
+@dataclass
+class Hits:
+    records: list = field(default_factory=list)
+    has_more: bool = False
+
+
+class _Matcher:
+    """Turns the entered words into conditions on the fields this user may read."""
+
+    def __init__(self, provider, access, query):
+        self.provider = provider
+        self.access = access
+        self.model = provider.model
+        self.tokens = tokens(query)
+        self.code = fold(query)
+        self.aliases = {}
+        self.fields = []
+        for number, search_field in enumerate(provider.fields):
+            right = self._right_condition(search_field)
+            if right is None:
+                continue
+            alias = f"search_{number}"
+            if not search_field.many:
+                self.aliases[alias] = self._expression(search_field)
+            self.fields.append((alias, search_field, right))
+
+    @staticmethod
+    def _expression(search_field):
+        return (folded_phone if search_field.phone else folded)(search_field.path)
+
+    def _right_condition(self, search_field):
+        """Records whose departments allow this field; None if there are none."""
+        if search_field.right is None:
+            return Q()
+        ids = self.access.right_ids(search_field.right)
+        if ids is None:
+            return Q()
+        if not ids:
+            return None
+        in_scope = self.model._base_manager.filter(**{f"{self.provider.department_path}__in": ids})
+        return Q(pk__in=in_scope.values("pk"))
+
+    def _compare(self, alias, search_field, right, build):
+        """``build(name)`` as a condition on the record, also across a to-many relation."""
+        if not search_field.many:
+            return right & build(alias)
+        related = self.model._base_manager.alias(related_text=self._expression(search_field))
+        return right & Q(pk__in=related.filter(build("related_text")).values("pk"))
+
+    @staticmethod
+    def _word_start(token):
+        return lambda name: (
+            Q(**{f"{name}__startswith": token})
+            | Q(**{f"{name}__contains": f" {token}"})
+            | Q(**{f"{name}__contains": f"-{token}"})
+        )
+
+    @staticmethod
+    def _contains(token):
+        return lambda name: Q(**{f"{name}__contains": token})
+
+    def _any_field(self, token):
+        conditions = []
+        for alias, search_field, right in self.fields:
+            if len(token) <= SHORT_TOKEN:
+                if search_field.title or search_field.code:
+                    conditions.append(self._compare(alias, search_field, right, self._word_start(token)))
+                continue
+            text = phone_token(token) if search_field.phone else token
+            if len(text) > SHORT_TOKEN:
+                conditions.append(self._compare(alias, search_field, right, self._contains(text)))
+        return _any(conditions)
+
+    def _title(self, build):
+        return _all(
+            _any(self._compare(*entry, build(token)) for entry in self.fields if entry[1].title)
+            for token in self.tokens
+        )
+
+    def exact_code(self):
+        return _any(
+            self._compare(*entry, lambda name: Q(**{name: self.code})) for entry in self.fields if entry[1].code
+        )
+
+    def matching(self, queryset):
+        code = self.exact_code()
+        return (
+            queryset.alias(**self.aliases)
+            .filter(_all(self._any_field(token) for token in self.tokens) | code)
+            .annotate(
+                search_score=Case(
+                    When(code, then=Value(SCORE_CODE)),
+                    When(self._title(self._word_start), then=Value(SCORE_WORD_START)),
+                    When(self._title(self._contains), then=Value(SCORE_TITLE)),
+                    default=Value(SCORE_OTHER),
+                    output_field=IntegerField(),
+                )
+            )
+        )
+
+    def similar(self, queryset):
+        """Titles with typing errors: every longer word has to resemble a word of the title."""
+        words = [token for token in self.tokens if len(token) >= TYPO_MIN_LENGTH and token.isalpha()]
+        titles = [alias for alias, search_field, _ in self.fields if search_field.title and not search_field.many]
+        if not words or not titles:
+            return None
+        queryset = queryset.alias(**self.aliases)
+        total = Value(0.0, output_field=FloatField())
+        for number, word in enumerate(words):
+            similarity = [WordSimilarity(Value(word), F(alias)) for alias in titles]
+            best = Greatest(*similarity) if len(similarity) > 1 else similarity[0]
+            name = f"similarity_{number}"
+            queryset = queryset.alias(**{name: best}).filter(**{f"{name}__gte": TYPO_THRESHOLD})
+            total = total + F(name)
+        for token in self.tokens:
+            if token not in words:
+                queryset = queryset.filter(self._any_field(token))
+        return queryset.annotate(search_score=total)
+
+
+def _any(conditions):
+    result = Q(pk__in=[])
+    for condition in conditions:
+        result |= condition
+    return result
+
+
+def _all(conditions):
+    result = Q()
+    for condition in conditions:
+        result &= condition
+    return result
+
+
+def _fetch(provider, queryset, limit):
+    order = ["-search_score", *(f.path for f in provider.fields if f.title and "__" not in f.path), "pk"]
+    records = list(provider.with_related(queryset).order_by(*order)[: limit + 1])
+    return Hits(records[:limit], len(records) > limit)
+
+
+def _scopes(provider, access):
+    """Visible records here, and those only visible in other departments."""
+    records = provider.model._default_manager.all()
+    here = access.visible(provider, access.department_id)
+    current = records.filter(pk__in=here.values("pk"))
+    if not access.has_other_departments:
+        return current, None
+    everywhere = access.visible(provider, None)
+    return current, records.filter(pk__in=everywhere.values("pk")).exclude(pk__in=here.values("pk"))
+
+
+def _search_providers(selected, access, query, limit):
+    """Per provider the hits here and elsewhere. Similar spellings only count if nothing matches at all."""
+    matchers = [(_Matcher(provider, access, query), _scopes(provider, access)) for provider in selected]
+
+    def run(build):
+        for matcher, scopes in matchers:
+            querysets = [None if scope is None else build(matcher, scope) for scope in scopes]
+            yield [Hits() if queryset is None else _fetch(matcher.provider, queryset, limit) for queryset in querysets]
+
+    found = list(run(_Matcher.matching))
+    if any(hits.records for pair in found for hits in pair) or not trigram_available(connection):
+        return found
+    return list(run(_Matcher.similar))
+
+
+def searchable_providers(access):
+    return [provider for provider in providers() if access.has_right_somewhere(provider.view_right)]
+
+
+def result_data(provider, record, access, *, elsewhere):
+    return {
+        "kind": provider.kind,
+        "module": provider.module,
+        "id": record.pk,
+        "title": provider.title(record),
+        "subtitle": provider.subtitle(record, access),
+        "icon": provider.icon,
+        "to": provider.target(record),
+        "exact_code": getattr(record, "search_score", 0) >= SCORE_CODE,
+        "departments": [
+            {"id": department.pk, "name": department.name, "color": department.color}
+            for department in access.shown_departments(provider, record)
+        ],
+        "open_in": access.opening_context(provider, record) if elsewhere else None,
+    }
+
+
+def search(access, query, *, module="", kind="", limit=5):
+    groups, others, others_have_more = [], [], False
+    selected = [provider for provider in searchable_providers(access) if kind in ("", provider.kind)]
+    found = _search_providers(selected, access, query, limit)
+    for position, (provider, (here, elsewhere)) in enumerate(zip(selected, found, strict=True)):
+        in_module = provider.module == module
+        if here.records:
+            best = here.records[0].search_score
+            groups.append(
+                (
+                    (best < SCORE_CODE, not in_module, -best, position),
+                    {
+                        "kind": provider.kind,
+                        "label": provider.label,
+                        "current_module": in_module,
+                        "has_more": here.has_more,
+                        "results": [result_data(provider, r, access, elsewhere=False) for r in here.records],
+                    },
+                )
+            )
+        others_have_more |= elsewhere.has_more
+        for record in elsewhere.records:
+            score = record.search_score
+            key = (score < SCORE_CODE, not in_module, -score, position)
+            others.append((key, result_data(provider, record, access, elsewhere=True)))
+    groups.sort(key=lambda entry: entry[0])
+    others.sort(key=lambda entry: entry[0])
+    return {
+        "groups": [group for _, group in groups],
+        "other_departments": {
+            "has_more": others_have_more or len(others) > limit,
+            "results": [result for _, result in others[:limit]],
+        },
+    }
+
+
+def _find(provider, pk, access):
+    """The record and whether it lies outside the current department; None if it is not visible."""
+    here, elsewhere = _scopes(provider, access)
+    record = provider.with_related(here).filter(pk=pk).first()
+    if record is not None:
+        return record, False
+    if elsewhere is None:
+        return None
+    record = provider.with_related(elsewhere).filter(pk=pk).first()
+    return None if record is None else (record, True)
+
+
+def preview(access, provider, pk):
+    found = _find(provider, pk, access)
+    if found is None:
+        return None
+    record, elsewhere = found
+    return {
+        **result_data(provider, record, access, elsewhere=elsewhere),
+        "label": provider.label,
+        "facts": [{"label": label, "value": str(value)} for label, value in provider.facts(record, access) if value],
+        "actions": provider.actions(record, access),
+    }
+
+
+def recent(access, references):
+    """Fresh titles for remembered records; whatever is no longer visible is left out."""
+    allowed = {provider.kind: provider for provider in searchable_providers(access)}
+    results = []
+    for reference in references:
+        provider = allowed.get(reference["kind"])
+        found = provider and _find(provider, reference["id"], access)
+        if found:
+            results.append(result_data(provider, found[0], access, elsewhere=found[1]))
+    return results

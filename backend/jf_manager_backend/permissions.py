@@ -73,7 +73,7 @@ class DepartmentRoleModelPermissions(BasePermission):
 
     def _department_role_permissions(self, request, department_id=None):
         user = request.user
-        roles = user.department_roles.prefetch_related("groups__permissions")
+        roles = user.department_roles.prefetch_related("groups__permissions__content_type")
 
         if department_id is None:
             raw_department = request.query_params.get("department")
