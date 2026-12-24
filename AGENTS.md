@@ -15,7 +15,7 @@ JF-Manager verwaltet Jugendfeuerwehren und vergleichbare Organisationen (Vereine
 ### 1. Das Backend entscheidet über Rechte – immer
 
 - Jeder Endpunkt prüft Anmeldung **und** Recht serverseitig. Das Frontend blendet nur aus; es ist nie die Sicherheitsgrenze.
-- Standard: `jf_manager_backend.permissions.CustomDefaultPermissions` (Django-Modellrechte plus Abteilungsrollen). `permission_classes` nur mit Begründung im Code überschreiben.
+- DRF-Standard: `StaffAccountRequired` (sperrt Portalkonten) plus `CustomDefaultPermissions` (nur Django-Modellrechte). Abteilungsrollen wertet erst `DepartmentRoleModelPermissions` aus; `BasePermissionedViewSet` bringt sie mit. Andere `permission_classes` nur mit Begründung im Code.
 - Abteilungsdaten laufen über `departments.mixins.DepartmentScopeViewSetMixin` bzw. eigene Queryset-Helfer nach dem Muster `inventory/api/access.py`.
 - **Sichtbarkeit darf breiter sein als Änderbarkeit:** zentrale Datensätze (`department=NULL`) dürfen sichtbar sein, Schreiben bleibt bei der besitzenden Abteilung.
 - Organisationsweiter Zugriff (`can_access_all_departments`) erteilt **keine** Modellrechte; Abteilungsrollen wirken nur in ihrer Abteilung; `is_staff` allein gewährt nichts.
@@ -46,7 +46,7 @@ backend/{app}/
 - Neue Endpunkte: ViewSet in `{app}/api/viewsets/`, Basis `BasePermissionedViewSet` (`jf_manager_backend/mixins.py`), Registrierung in `jf_manager_backend/rest_urls.py`, eigene Aktionen per `@action`. Referenzimplementierung: `backend/orders/api/`.
 - Listen sind paginiert (`LimitOffsetPagination`, `{count, next, previous, results}`).
 - Seiteneffekte (E-Mail, Push, Sync) laufen asynchron über den RQ-Worker bzw. die vorhandenen Producer/Dispatcher in `notifications/`, nicht synchron im Request.
-- **Bestehende Abweichungen:** `portal/`, `participation/` und `notifications/` nutzen `APIView`s in `*views.py` und eigene `urls.py`. Dort im vorhandenen Stil weiterarbeiten und nicht in derselben Änderung umbauen. Neue Apps folgen dem obigen Schema.
+- **Bestehende Abweichungen:** `portal/`, `participation/` und `notifications/` nutzen `APIView`s in `*views.py` und eigene `urls.py`; einzelne `APIView`s gibt es auch in `users/` (Sitzung, MFA, OIDC), `privacy/` und `jf_manager_backend/`. Dort im vorhandenen Stil weiterarbeiten und nicht in derselben Änderung umbauen. Neue Apps folgen dem obigen Schema.
 - `views.py` mit Django-Templates ist Altbestand: keine neuen Template-Views.
 - Jede Modelländerung mit Migration; Migrationen nicht von Hand editieren. Kein OpenAPI-Schema ins Repository einchecken (wird zur Laufzeit erzeugt).
 
@@ -100,34 +100,31 @@ export const useOrdersStore = defineStore('orders', () => {
 
 ### 5. Code-Stil: Guard Clauses statt verschachtelter Prüfungen
 
-Gilt für neuen und angefassten Code (eingeführt mit dem Aufnahme-Modul). Vorbedingungen und Fehlerfälle werden zuerst geprüft und sofort mit `return`, `raise` oder `continue` verlassen; der Normalfall folgt danach ohne zusätzliche Einrückung. Verschachtelte `if`-Ketten für Vorbedingungen werden nicht neu geschrieben.
+Gilt für neuen und angefassten Code. Vorbedingungen und Fehlerfälle werden zuerst geprüft und sofort mit `return`, `raise` oder `continue` verlassen; der Normalfall folgt danach ohne zusätzliche Einrückung. Verschachtelte `if`-Ketten für Vorbedingungen werden nicht neu geschrieben.
 
-```python
-# nicht so
-def accept(application, user):
-    if application.status == Application.Status.APPROVED:
-        if user.has_perm("admissions.take_over_application"):
-            return take_over(application)
-        else:
-            raise PermissionDenied
-    else:
-        raise ValidationError("Antrag ist nicht angenommen.")
+## Prüfen vor Abschluss
 
-# sondern so
-def accept(application, user):
-    if application.status != Application.Status.APPROVED:
-        raise ValidationError("Antrag ist nicht angenommen.")
-    if not user.has_perm("admissions.take_over_application"):
-        raise PermissionDenied
-    return take_over(application)
-```
+Passende Prüfungen ausführen und das Ergebnis nennen, auch Fehlschläge und Ausgelassenes.
 
-```typescript
-// sondern so
-function voucherLabel(voucher: Voucher | null): string {
-  if (!voucher) return '–'
-  if (voucher.revoked_at) return 'Widerrufen'
-  if (voucher.used_at) return 'Eingelöst'
-  return 'Offen'
-}
-```
+- Backend (`cd backend`):
+  - `pipenv run ruff check .`
+  - `pipenv run python manage.py test <modul>`, z. B. `orders.tests`. Immer mit Modul: Ohne scheitert der Lauf an `inventory/tests.py` neben `inventory/tests/`. Alle Module stehen in `.github/workflows/ci.yml`.
+  - Bei Modelländerungen: `pipenv run python manage.py makemigrations --check --dry-run`
+- Frontend (`cd frontend`):
+  - `npm run type-check`
+  - `npm run lint -- --no-fix`
+  - `npm run test:unit -- --run [datei]`
+- Lokal läuft SQLite, in der CI PostgreSQL 17. Sortierung mit NULL und Nebenläufigkeit können deshalb erst dort scheitern.
+- `ruff format` nur auf geänderte Dateien, nie auf ganze Apps (schreibt Migrationen um).
+
+## Weitere Projektregeln
+
+- Vor jedem Tag `vX.Y.Z` braucht `CHANGELOG.md` einen Abschnitt `## [X.Y.Z] – Datum`; er wird zur Releasebeschreibung.
+- Neue Funktionen ergänzen die Demodaten (`seed_demo`) mit fiktiven Personen.
+- Oberfläche: DES-01-Tokens, Status nie nur über Farbe, Touchflächen ≥ 44 px, mobil zuerst.
+
+## Sprache
+
+- Antworten, Rückfragen, Zusammenfassungen und Statusmeldungen an die Nutzerin bzw. den Nutzer schreibt der Agent auf **Deutsch**.
+- Ebenfalls Deutsch: PR-Titel und -Beschreibungen, Dokumentation unter `docs/`, Changelog sowie alle Texte in der Oberfläche, in E-Mails und Fehlermeldungen.
+- Englisch bleibt, wo das Projekt es schon nutzt: Bezeichner im Code, Code-Kommentare, Commit-Nachrichten im Conventional-Commits-Stil (`feat(members): …`) und englische Bestandsdokumente.
