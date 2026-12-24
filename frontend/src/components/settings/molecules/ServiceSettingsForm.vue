@@ -67,6 +67,23 @@
             </div>
           </div>
         </div>
+        <div v-if="moduleEnabled('operations')" class="col-12">
+          <div class="flex align-items-start gap-3">
+            <ToggleSwitch
+              inputId="cross_department_crew"
+              v-model="formData.cross_department_crew"
+              :disabled="!canEdit"
+              aria-describedby="cross_department_crew_help"
+            />
+            <div>
+              <label for="cross_department_crew" class="block mb-1">Besatzung aus allen Einsatzabteilungen</label>
+              <small id="cross_department_crew_help" class="text-color-secondary">
+                Im Fahrzeugbericht lassen sich auch Namen anderer Einsatzabteilungen auswählen.
+                Mitglieder aus Jugend- und Kinderabteilungen erscheinen dort nie.
+              </small>
+            </div>
+          </div>
+        </div>
       </div>
 
       <div class="flex justify-content-end gap-2 mt-4">
@@ -99,6 +116,7 @@ import Message from 'primevue/message'
 import Calendar from 'primevue/calendar'
 import ToggleSwitch from 'primevue/toggleswitch'
 import SettingsCategoryCard from '../atoms/SettingsCategoryCard.vue'
+import { moduleEnabled } from '@/composables/useClientConfiguration'
 import type { ServiceSettings } from '@/types/settings'
 
 interface Props {
@@ -121,11 +139,13 @@ const formData = reactive<{
   service_end_time: Date | null
   push_show_title: boolean
   calendar_feed: boolean
+  cross_department_crew: boolean
 }>({
   service_start_time: null,
   service_end_time: null,
   push_show_title: true,
-  calendar_feed: false
+  calendar_feed: false,
+  cross_department_crew: false,
 })
 
 const originalData = ref<ServiceSettings | null>(null)
@@ -159,6 +179,7 @@ watch(() => props.settings, (newSettings) => {
     formData.service_end_time = parseTime(newSettings.service_end_time)
     formData.push_show_title = newSettings.push_show_title
     formData.calendar_feed = newSettings.calendar_feed
+    formData.cross_department_crew = newSettings.cross_department_crew
     originalData.value = { ...newSettings }
   }
 }, { immediate: true })
@@ -171,7 +192,8 @@ const hasChanges = computed(() => {
     currentStart !== originalData.value.service_start_time ||
     currentEnd !== originalData.value.service_end_time ||
     formData.push_show_title !== originalData.value.push_show_title ||
-    formData.calendar_feed !== originalData.value.calendar_feed
+    formData.calendar_feed !== originalData.value.calendar_feed ||
+    formData.cross_department_crew !== originalData.value.cross_department_crew
   )
 })
 
@@ -200,6 +222,9 @@ function handleSubmit() {
   if (formData.calendar_feed !== originalData.value?.calendar_feed) {
     changes.calendar_feed = formData.calendar_feed
   }
+  if (formData.cross_department_crew !== originalData.value?.cross_department_crew) {
+    changes.cross_department_crew = formData.cross_department_crew
+  }
   
   if (Object.keys(changes).length > 0) {
     emit('save', changes)
@@ -213,6 +238,7 @@ function handleCancel() {
     formData.service_end_time = parseTime(originalData.value.service_end_time)
     formData.push_show_title = originalData.value.push_show_title
     formData.calendar_feed = originalData.value.calendar_feed
+    formData.cross_department_crew = originalData.value.cross_department_crew
   }
   errorMessage.value = ''
 }

@@ -1,6 +1,6 @@
 """Fill an EMPTY database with fictitious, reproducible demo data for all modules.
 
-Usage: python manage.py seed_demo [--password PW] [--allow-non-debug]
+Usage: python manage.py seed_demo [--password PW] [--allow-non-debug] [--feuerwehr]
 All names, addresses and e-mail addresses are invented (domain example.invalid).
 Nothing is sent: no e-mail, no push (push stays unconfigured).
 """
@@ -131,6 +131,11 @@ class Command(BaseCommand):
             help="Auch ohne DEBUG ausführen (nur für eigene Vorführsysteme ohne echte Daten).",
         )
         parser.add_argument("--seed", type=int, default=112, help="Startwert für reproduzierbare Daten.")
+        parser.add_argument(
+            "--feuerwehr",
+            action="store_true",
+            help="Zusätzlich Einsatzabteilungen, Geräte, Werkstätten und Einsätze anlegen und die Module einschalten.",
+        )
 
     def handle(self, *args, **options):
         if not settings.DEBUG and not options["allow_non_debug"]:
@@ -146,6 +151,8 @@ class Command(BaseCommand):
         # Seeding never sends anything, whatever SMTP configuration exists.
         with override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend"), transaction.atomic():
             self.seed(password)
+            if options["feuerwehr"]:
+                self.seed_brigade(password)
         self.report(password)
 
     # ------------------------------------------------------------------ helpers
@@ -211,9 +218,6 @@ class Command(BaseCommand):
     def seed_accounts(self, password):
         from departments.assignment_sources import set_local_groups
         from departments.models import RoleTemplate, UserDepartmentRole
-        from users.mfa import generate_secret
-        from users.mfa_policy import mfa_required
-        from users.models import MFADevice
 
         model = get_user_model()
         self.accounts = {}
@@ -242,14 +246,30 @@ class Command(BaseCommand):
             for code, groups in by_scope.items():
                 set_local_groups(user, self.departments[code].pk if code else None, groups)
             self.accounts[username] = user
-        # Privileged demo accounts get a confirmed authenticator, readable via `manage.py demo_totp`.
         self.totp_accounts = []
+        self.seed_authenticators()
+        self.instructors = [self.accounts[name] for name in ("ausbilder", "betreuer.mitte", "leitung.mitte")]
+
+    def seed_brigade(self, password):
+        from departments.demo_brigade import BrigadeSeeder
+
+        seeder = BrigadeSeeder(self.today, self.rng, self.accounts["admin"], password, DEMO_DOMAIN)
+        self.accounts.update(seeder.run())
+        self.departments.update(seeder.departments)
+        self.seed_authenticators()
+
+    def seed_authenticators(self):
+        from users.mfa import generate_secret
+        from users.mfa_policy import mfa_required
+        from users.models import MFADevice
+
+        model = get_user_model()
+        # Privileged demo accounts get a confirmed authenticator, readable via `manage.py demo_totp`.
         for user in self.accounts.values():
             user = model.objects.get(pk=user.pk)
-            if mfa_required(user):
+            if user.username not in self.totp_accounts and mfa_required(user):
                 MFADevice.objects.create(user=user, secret=generate_secret(), confirmed_at=timezone.now())
                 self.totp_accounts.append(user.username)
-        self.instructors = [self.accounts[name] for name in ("ausbilder", "betreuer.mitte", "leitung.mitte")]
 
     def seed_members(self):
         from members.models import Event, EventType, Member, Parent

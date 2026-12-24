@@ -1,13 +1,13 @@
 <template>
   <section v-if="running.length || tiles.length" class="fire-today" aria-labelledby="fire-today-title">
     <h2 id="fire-today-title">Feuerwehr heute</h2>
-    <router-link v-for="op in running" :key="op.id" :to="op.checked_in || mayOperations ? { name: 'operations', query: { id: String(op.id) } } : { name: 'operation-check-in' }" class="fire-today__running">
+    <router-link v-for="op in running" :key="op.id" :to="{ name: 'operation-detail', params: { id: String(op.id) } }" class="fire-today__running">
       <span class="fire-today__dot" aria-hidden="true"></span>
       <span class="fire-today__running-text">
-        <strong>{{ op.keyword || 'Einsatz' }} läuft</strong>
-        <span>seit {{ formatTime(op.alarm_at) }}<template v-if="op.place"> · {{ op.place }}</template> · {{ op.checked_in ? 'du bist eingebucht' : 'du bist noch nicht eingebucht' }}</span>
+        <strong>{{ op.keyword || op.kind || 'Einsatz' }} läuft</strong>
+        <span>{{ [`seit ${formatTime(op.alarm_at)}`, op.street, op.city].filter(Boolean).join(' · ') }}</span>
       </span>
-      <span class="fire-today__cta">{{ op.checked_in ? 'Öffnen' : 'Einbuchen' }}<i class="pi pi-arrow-right" aria-hidden="true"></i></span>
+      <span class="fire-today__cta">Öffnen<i class="pi pi-arrow-right" aria-hidden="true"></i></span>
     </router-link>
     <div v-if="tiles.length" class="fire-today__tiles">
       <router-link v-for="tile in tiles" :key="tile.key" :to="tile.to" class="fire-today__tile">
@@ -25,9 +25,10 @@ import { computed, onMounted, ref } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 import { awardsApi } from '@/api/awards'
 import { equipmentApi } from '@/api/equipment'
-import { formatTime, operationsApi, type OpenOperation } from '@/api/operations'
+import { formatTime, operationsApi } from '@/api/operations'
 import { moduleEnabled } from '@/composables/useClientConfiguration'
 import { useAuthStore } from '@/stores/auth'
+import { useOperationsStore } from '@/stores/operations'
 import { formatDay } from '@/utils/equipmentDue'
 
 /**
@@ -37,15 +38,14 @@ import { formatDay } from '@/utils/equipmentDue'
 interface Tile { key: string; module: string; value: number; label: string; hint?: string; link: string; to: RouteLocationRaw; tone: 'warning' | 'danger' | 'neutral' }
 
 const auth = useAuthStore()
-const mayOperations = computed(() => auth.hasPerm('operations.view_operation'))
-const running = ref<OpenOperation[]>([])
+const operations = useOperationsStore()
+const running = computed(() => operations.running)
 const found = ref<Record<string, Tile>>({})
 const order = ['equipment', 'briefings', 'awards']
 const tiles = computed(() => order.map((key) => found.value[key]).filter((tile): tile is Tile => Boolean(tile)))
 
 async function loadOperations() {
-  if (!moduleEnabled('operations')) return
-  running.value = (await operationsApi.openForMe()).data
+  if (moduleEnabled('operations') && auth.hasPerm('operations.view_operation')) await operations.fetchList()
 }
 
 async function loadEquipment() {

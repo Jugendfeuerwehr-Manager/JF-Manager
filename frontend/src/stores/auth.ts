@@ -1,3 +1,4 @@
+import { dropAllDrafts } from '@/utils/vehicleReportDrafts'
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { authApi, type SessionStatus } from '@/api/auth'
@@ -235,6 +236,7 @@ export const useAuthStore = defineStore('auth', () => {
       // The local state is discarded regardless; the session expires server-side.
     }
     clearLocalState()
+    dropAllDrafts() // shared tablets; an expired session keeps them for the next sign-in of the same account
     // `next` lets a signed link survive the switch to the right account.
     hardNavigate(typeof next === 'string' && next ? `/login?next=${encodeURIComponent(next)}` : '/login')
   }

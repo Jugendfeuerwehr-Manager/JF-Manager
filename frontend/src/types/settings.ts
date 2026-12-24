@@ -57,6 +57,8 @@ export interface ServiceSettings {
   push_show_title: boolean
   /** Staff may subscribe to their services with a secret address (CAL-01). */
   calendar_feed: boolean
+  /** Vehicle reports may list members of every fire brigade department. */
+  cross_department_crew: boolean
 }
 
 export interface OrderSettings {

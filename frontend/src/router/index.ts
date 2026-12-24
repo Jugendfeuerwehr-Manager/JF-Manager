@@ -14,6 +14,13 @@ const router = createRouter({
       component: () => import('@/views/LoginView.vue'),
       meta: { requiresAuth: false }
     },
+    // Fahrzeugbericht am Einsatztablet: ganzer Bildschirm, ohne Navigation
+    {
+      path: '/einsaetze/:id(\\d+)/fahrzeug/:line(\\d+)',
+      name: 'vehicle-report',
+      component: () => import('@/views/operations/VehicleReportView.vue'),
+      meta: { requiresPerm: 'operations.view_operation', module: 'operations' }
+    },
     {
       path: '/auth/oidc/callback',
       name: 'oidc-callback',
@@ -379,7 +386,7 @@ const router = createRouter({
           component: () => import('@/views/stocktaking/StockCountPrintView.vue'),
           meta: { requiresPerm: 'stocktaking.count_stockcount' }
         },
-        // Einsätze (mit Atemschutz FwDV 7), Selbst-Einbuchen am Handy, Einweisungen
+        // Einsätze: Liste, Gesamtbericht, Auswertung und Berichtsvorlagen
         {
           path: 'einsaetze',
           name: 'operations',
@@ -387,10 +394,34 @@ const router = createRouter({
           meta: { requiresPerm: 'operations.view_operation', module: 'operations' }
         },
         {
-          path: 'einsatz-einbuchen',
-          name: 'operation-check-in',
-          component: () => import('@/views/operations/CheckInView.vue'),
-          meta: { module: 'operations' }
+          path: 'einsaetze/:id(\\d+)',
+          name: 'operation-detail',
+          component: () => import('@/views/operations/OperationDetailView.vue'),
+          meta: { requiresPerm: 'operations.view_operation', module: 'operations' }
+        },
+        {
+          path: 'einsaetze/:id(\\d+)/drucken',
+          name: 'operation-print',
+          component: () => import('@/views/operations/OperationPrintView.vue'),
+          meta: { requiresPerm: 'operations.view_operation', module: 'operations' }
+        },
+        {
+          path: 'einsaetze/auswertung',
+          name: 'operation-statistics',
+          component: () => import('@/views/operations/OperationStatisticsView.vue'),
+          meta: { requiresPerm: 'operations.view_operation', module: 'operations' }
+        },
+        {
+          path: 'einsaetze/vorlagen',
+          name: 'report-templates',
+          component: () => import('@/views/operations/ReportTemplatesView.vue'),
+          meta: { requiresPerm: 'operations.change_reporttemplate', module: 'operations' }
+        },
+        {
+          path: 'einsaetze/vorlagen/:id(\\d+)',
+          name: 'report-template',
+          component: () => import('@/views/operations/ReportTemplateEditorView.vue'),
+          meta: { requiresPerm: 'operations.change_reporttemplate', module: 'operations' }
         },
         {
           path: 'einweisungen',

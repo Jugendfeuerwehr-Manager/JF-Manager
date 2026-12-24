@@ -49,7 +49,7 @@ describe('Module navigation', () => {
     expect(render().find('a[href="/ich/dienste"]').exists()).toBe(false)
     auth.linkedPerson = { member: true, children: false }
     let links = render().findAll('a').map(link => link.attributes('href'))
-    expect(links).toEqual(['/ich/dienste', '/ich/daten', '/einsatz-einbuchen', '/', '/eingang', '/users'])
+    expect(links).toEqual(['/ich/dienste', '/ich/daten', '/', '/eingang', '/users'])
     auth.linkedPerson = { member: false, children: true }
     links = render().findAll('a').map(link => link.attributes('href'))
     expect(links.slice(0, 1)).toEqual(['/ich/kinder'])

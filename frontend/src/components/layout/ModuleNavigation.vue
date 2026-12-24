@@ -44,7 +44,6 @@ const sections: { label: string; items: NavItem[] }[] = [
     { label: 'Meine Dienste', icon: 'pi pi-calendar-plus', to: '/ich/dienste', own: 'duties' },
     { label: 'Meine Daten', icon: 'pi pi-id-card', to: '/ich/daten', own: 'member' },
     { label: 'Meine Kinder', icon: 'pi pi-users', to: '/ich/kinder', own: 'children' },
-    { label: 'Im Einsatz einbuchen', icon: 'pi pi-sign-in', to: '/einsatz-einbuchen', own: 'member', module: 'operations' },
   ] },
   { label: 'Überblick', items: [{ label: 'Dashboard', icon: 'pi pi-home', to: '/' }, { label: 'Eingang', icon: 'pi pi-inbox', to: '/eingang' }] },
   { label: 'Mitglieder', items: [

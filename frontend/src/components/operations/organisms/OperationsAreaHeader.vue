@@ -17,11 +17,12 @@ import { operationsApi } from '@/api/operations'
 import { moduleEnabled } from '@/composables/useClientConfiguration'
 import { useAuthStore } from '@/stores/auth'
 
-/** Einsätze and Einweisungen form one area "Einsatzdienst"; each tab disappears with its module or right. */
-const props = defineProps<{ active: 'operations' | 'briefings' }>()
+/** Einsätze, Einweisungen, Auswertung and Berichtsvorlagen form one area "Einsatzdienst"; each tab disappears with its module or right. */
+const props = defineProps<{ active: 'operations' | 'briefings' | 'statistics' | 'templates' }>()
 const auth = useAuthStore()
 const mayOperations = computed(() => moduleEnabled('operations') && auth.hasPerm('operations.view_operation'))
 const mayBriefings = computed(() => moduleEnabled('briefings') && auth.hasPerm('operations.view_briefing'))
+const mayTemplates = computed(() => moduleEnabled('operations') && auth.hasPerm('operations.change_reporttemplate'))
 const dueCount = ref(0)
 
 const tabs = computed<AreaTab[]>(() => [
@@ -29,13 +30,17 @@ const tabs = computed<AreaTab[]>(() => [
   ...(mayBriefings.value
     ? [{ key: 'briefings', label: 'Einweisungen', icon: 'pi pi-check-square', to: { name: 'briefings' }, active: props.active === 'briefings', count: dueCount.value, countLabel: 'Wiederholungen fällig' }]
     : []),
+  ...(mayOperations.value ? [{ key: 'statistics', label: 'Auswertung', icon: 'pi pi-chart-bar', to: { name: 'operation-statistics' }, active: props.active === 'statistics' }] : []),
+  ...(mayTemplates.value ? [{ key: 'templates', label: 'Berichtsvorlagen', icon: 'pi pi-file-edit', to: { name: 'report-templates' }, active: props.active === 'templates' }] : []),
 ])
-const title = computed(() => (tabs.value.length > 1 ? 'Einsatzdienst' : props.active === 'operations' ? 'Einsätze' : 'Einweisungen'))
-const subtitle = computed(() =>
-  props.active === 'operations'
-    ? 'Anlegen in Sekunden, Kräfte buchen sich selbst ein, die Einsatzleitung bestätigt und schließt ab.'
-    : 'Unterweisungen mit Wiederholungsdatum und Rückmeldung der Teilnehmenden.',
-)
+const title = computed(() => (tabs.value.length > 1 ? 'Einsatzdienst' : props.active === 'briefings' ? 'Einweisungen' : 'Einsätze'))
+const SUBTITLES: Record<typeof props.active, string> = {
+  operations: 'Die Fahrzeugführung schreibt den Fahrzeugbericht, die Einsatzleitung prüft und schließt ab.',
+  briefings: 'Unterweisungen mit Wiederholungsdatum und Rückmeldung der Teilnehmenden.',
+  statistics: 'Einsätze eines Jahres nach Art und Monat, ohne Namen.',
+  templates: 'Welche Fragen in Fahrzeug- und Gesamtberichten stehen.',
+}
+const subtitle = computed(() => SUBTITLES[props.active])
 
 onMounted(async () => {
   if (!mayBriefings.value) return

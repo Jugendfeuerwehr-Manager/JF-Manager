@@ -1,0 +1,436 @@
+"""Fictitious fire brigade data for ``seed_demo --feuerwehr``: departments, crew, vehicles, workshops and operations.
+
+Switches the preview modules on, because they ship switched off. Everything is invented; plates use the unassigned
+district code "XX".
+"""
+
+from datetime import datetime, time, timedelta
+
+from django.contrib.auth import get_user_model
+from django.utils import timezone
+from dynamic_preferences.registries import global_preferences_registry
+
+from settings_manager.modules import MODULES, SECTION
+
+DEPARTMENTS = (
+    ("einsatz-mitte", "Einsatzabteilung Musterstadt-Mitte", "#7f1d1d"),
+    ("einsatz-nord", "Einsatzabteilung Musterstadt-Nord", "#1e3a8a"),
+)
+# (Konto, Vorname, Nachname, Rollen); die Person ist zugleich Mitglied der Einsatzabteilung Mitte
+ACCOUNTS = (
+    ("einsatzleitung", "Jonas", "Brandt", ("operation_leader", "qualification_manager")),
+    ("funkzentrale", "Nora", "Beck", ("operation_control",)),
+    ("fahrzeugfuehrung", "Miriam", "Koch", ("vehicle_leader",)),
+    ("atemschutzwart", "Deniz", "Kaya", ("equipment_keeper",)),
+)
+CREW = {
+    "einsatz-mitte": (
+        ("Tobias", "Frey"),
+        ("Sara", "Lindner"),
+        ("Paul", "Hartwig"),
+        ("Lena", "Vogt"),
+        ("Jan", "Weber"),
+        ("Aylin", "Demir"),
+        ("Karl", "Osterloh"),
+        ("Pia", "Reuter"),
+        ("Sven", "Maurer"),
+        ("Hanna", "Zeller"),
+        ("Timo", "Krause"),
+        ("Olga", "Petrov"),
+    ),
+    "einsatz-nord": (("Nele", "Brandis"), ("Emre", "Aksoy"), ("Mats", "Holm"), ("Ute", "Seibold"), ("Rico", "Lang")),
+}
+
+
+def _boolean(position, label):
+    return {"position": position, "label": label, "kind": "boolean"}
+
+
+def _numeric(position, label, unit, low, high):
+    row = {"position": position, "label": label, "kind": "numeric", "unit": unit, "min": low, "max": high}
+    return {**row, "decimals": 1}
+
+
+# (Gruppe, Kurzname, Bezeichnung, Intervall, Einheit, Prüfpunkte)
+INSPECTION_TYPES = (
+    (
+        "GAS",
+        "DP",
+        "Maske: Sicht-, Dicht- und Funktionsprüfung",
+        6,
+        "month",
+        [_boolean(1, "Sichtprüfung ohne Befund"), _numeric(2, "Dichtprüfung nach 1 min", "mbar", 0, 1)],
+    ),
+    (
+        "GAS",
+        "PAJ",
+        "Pressluftatmer: Jahresprüfung",
+        1,
+        "year",
+        [_boolean(1, "Sichtprüfung ohne Befund"), _numeric(2, "Mitteldruck", "bar", 6, 9)],
+    ),
+    ("GSO", "ELT", "Elektrogerät: Prüfung", 1, "year", [_boolean(1, "Sichtprüfung ohne Befund")]),
+    ("SLH", "SDR", "Druckschlauch: Druckprüfung", 1, "year", [_boolean(1, "Druck gehalten")]),
+    ("FZG", "HU", "Hauptuntersuchung", 1, "year", []),
+)
+GROUPS = (
+    ("FZG", "Fahrzeuge", "vehicle"),
+    ("GAS", "Atemschutz", "device"),
+    ("KLD", "Einsatzkleidung", "psa"),
+    ("GSO", "Sonstige Geräte", "device"),
+    ("SLH", "Schläuche", "device"),
+)
+WORKSHOPS = (
+    (
+        "Atemschutzwerkstatt",
+        "pi pi-shield",
+        ("GAS",),
+        (("Annahme", 30, "", False), ("Prüfen", None, "workshop", False), ("Fertig", None, "ready", True)),
+    ),
+    (
+        "Gerätewart",
+        "pi pi-wrench",
+        ("GSO", "SLH"),
+        (("Geplant", 30, "", False), ("In Arbeit", None, "workshop", False), ("Fertig", None, "ready", True)),
+    ),
+    (
+        "Kfz",
+        "pi pi-truck",
+        ("FZG",),
+        (("Geplant", 60, "", False), ("In Arbeit", None, "workshop", False), ("Fertig", None, "ready", True)),
+    ),
+)
+
+
+class BrigadeSeeder:
+    def __init__(self, today, rng, admin, password, email_domain):
+        self.today, self.rng, self.admin = today, rng, admin
+        self.password, self.email_domain = password, email_domain
+        self.accounts = {}
+
+    def run(self):
+        self._modules()
+        self._departments()
+        self._people()
+        self._equipment()
+        self._workshops()
+        self._operations()
+        return self.accounts
+
+    def _day(self, offset):
+        return self.today + timedelta(days=offset)
+
+    def _at(self, day, hour, minute=0):
+        return timezone.make_aware(datetime.combine(day, time(hour, minute)))
+
+    def _modules(self):
+        preferences = global_preferences_registry.manager()
+        for module in MODULES:
+            if module.preview and module.key != "mpf":  # der Abgleich braucht einen echten Connector
+                preferences[f"{SECTION}__{module.key}"] = True
+
+    def _departments(self):
+        from departments.models import Department
+
+        self.departments = {
+            code: Department.objects.create(
+                name=name,
+                code=code,
+                color=color,
+                kind=Department.Kind.EINSATZ,
+                address="Am Feuerwehrhaus 1, 12345 Musterstadt",
+                description="Fiktive Abteilung für Demonstrationen.",
+            )
+            for code, name, color in DEPARTMENTS
+        }
+        self.mitte = self.departments["einsatz-mitte"]
+
+    def _member(self, first, last, department):
+        from members.models import Member, Status
+
+        member = Member.objects.create(
+            name=first,
+            lastname=last,
+            birthday=self.today.replace(day=1, year=self.today.year - self.rng.randint(21, 55)),
+            joined=self._day(-self.rng.randint(400, 9000)),
+            status=Status.objects.get(name="Aktiv"),
+        )
+        member.departments.add(department)
+        return member
+
+    def _people(self):
+        from departments.assignment_sources import set_local_groups
+        from departments.models import RoleTemplate, UserDepartmentRole
+        from portal.models import AccountLink
+
+        self.crew = {}
+        for username, first, last, roles in ACCOUNTS:
+            user = get_user_model().objects.create_user(
+                username=username,
+                password=self.password,
+                first_name=first,
+                last_name=last,
+                email=f"{username}@{self.email_domain}",
+            )
+            user.favorite_department = self.mitte
+            user.save(update_fields=["favorite_department"])
+            UserDepartmentRole.objects.create(user=user, department=self.mitte)
+            set_local_groups(user, self.mitte.pk, [RoleTemplate.objects.get(key=key).group for key in roles])
+            member = self._member(first, last, self.mitte)
+            AccountLink.objects.create(
+                user=user, member=member, linked_by=self.admin, status=AccountLink.Status.CONFIRMED
+            )
+            self.accounts[username] = user
+            self.crew[username] = member
+        self.members = {
+            code: [self._member(first, last, self.departments[code]) for first, last in names]
+            for code, names in CREW.items()
+        }
+
+    # --- Geräte und Werkstätten ---------------------------------------------------------------------------
+
+    def _equipment(self):
+        from equipment.models import Asset, EquipmentGroup, InspectionType
+        from equipment.services import recompute
+
+        self.groups = {
+            code: EquipmentGroup.objects.get_or_create(
+                code=code, defaults={"name": name, "kind": kind, "sort_order": index}
+            )[0]
+            for index, (code, name, kind) in enumerate(GROUPS)
+        }
+        self.types = {
+            code: InspectionType.objects.get_or_create(
+                group=self.groups[group],
+                code=code,
+                defaults={"name": name, "interval_value": value, "interval_unit": unit, "checklist": checklist},
+            )[0]
+            for group, code, name, value, unit, checklist in INSPECTION_TYPES
+        }
+        self.vehicles = [
+            Asset.objects.create(
+                group=self.groups["FZG"],
+                department=self.mitte,
+                name=name,
+                number=str(index + 1),
+                plate=f"XX-FW 12{index + 1:02d}",
+                location="Fahrzeughalle",
+                details={"crew": crew},
+            )
+            for index, (name, crew) in enumerate((("HLF 20", 9), ("LF 10", 9), ("DLK 23", 3)))
+        ]
+        self.assets = []
+        self._load_vehicles()
+        for index, vehicle in enumerate(self.vehicles):
+            self._inspected(vehicle, "HU", self._day((23, 75, 160)[index]))
+        recompute([asset.pk for asset in [*self.assets, *self.vehicles]])
+
+    def _asset(self, group, name, number, vehicle=None, compartment="", **extra):
+        from equipment.models import Asset
+
+        asset = Asset.objects.create(
+            group=self.groups[group],
+            department=self.mitte,
+            name=name,
+            number=number,
+            barcode=f"{group}{number}",
+            vehicle=vehicle,
+            compartment=compartment,
+            location="" if vehicle else "Gerätehaus Mitte",
+            **extra,
+        )
+        self.assets.append(asset)
+        return asset
+
+    def _inspected(self, asset, code, due):
+        from equipment.models import AssetInspection
+
+        kind = self.types[code]
+        days = {"month": 30, "year": 365}[kind.interval_unit] * kind.interval_value
+        AssetInspection.objects.create(
+            asset=asset,
+            type=kind,
+            code=code,
+            title=kind.name,
+            date=due - timedelta(days=days),
+            result="passed",
+            valid_until=due,
+            performed_by="Deniz Kaya",
+        )
+
+    def _load_vehicles(self):
+        rand = self.rng.randint
+        for index in range(1, 13):
+            vehicle = self.vehicles[index % 2] if index < 9 else None
+            place = "Mannschaftsraum" if vehicle else ""
+            mask = self._asset("GAS", f"Maske {index:02d}", f"{100 + index}", vehicle, place)
+            self._inspected(mask, "DP", self._day(rand(-15, 80)))
+            if index < 9:
+                apparatus = self._asset("GAS", f"PA {index:02d}", f"{200 + index}", vehicle, place)
+                self._inspected(apparatus, "PAJ", self._day(rand(-10, 200)))
+        gear = (
+            ("Motorsäge", "G1"),
+            ("Drucklüfter", "G4"),
+            ("Tauchpumpe TP 4/1", "G2"),
+            ("Stromerzeuger", "G2"),
+            ("Wärmebildkamera", "Mannschaftsraum"),
+            ("Halligan-Tool", "G3"),
+        )
+        for index, (name, place) in enumerate(gear):
+            for number, vehicle in enumerate(self.vehicles[:2]):
+                asset = self._asset("GSO", name, f"{400 + index * 10 + number}", vehicle, place)
+                self._inspected(asset, "ELT", self._day(rand(-5, 250)))
+        for index in range(1, 17):
+            asset = self._asset("SLH", f"B-Schlauch {index:02d}", f"{500 + index}", self.vehicles[index % 2], "G5")
+            self._inspected(asset, "SDR", self._day(rand(10, 300)))
+
+    def _workshops(self):
+        from equipment.models import Workshop, WorkshopStation
+        from equipment.workshops import report_defect, sync_due
+
+        for order, (name, icon, groups, stations) in enumerate(WORKSHOPS):
+            workshop, created = Workshop.objects.get_or_create(
+                name=name, defaults={"icon": icon, "sort_order": (order + 1) * 10}
+            )
+            workshop.groups.set([self.groups[code] for code in groups])
+            for index, (station, due_days, status, done) in enumerate(stations if created else ()):
+                WorkshopStation.objects.create(
+                    workshop=workshop,
+                    name=station,
+                    sort_order=(index + 1) * 10,
+                    auto_due_days=due_days,
+                    asset_status=status,
+                    is_done=done,
+                )
+            sync_due(workshop)
+        fan = next(asset for asset in self.assets if asset.name == "Drucklüfter")
+        report_defect(fan, "Seilzugstarter klemmt", self.accounts["atemschutzwart"])
+
+    # --- Einsätze -----------------------------------------------------------------------------------------
+
+    def _operations(self):
+        from operations import reports
+
+        reports.install_defaults(None, self.admin)
+        self._finished("B 2 Küchenbrand", "Brand", "Wiesengrund 4", 12, (19, 5), with_respiratory=True)
+        self._finished("TH 1 Ölspur", "Technische Hilfe", "Mühlweg", 40, (16, 20))
+        self._finished("BMA Seniorenheim", "Fehlalarm", "Kirchplatz 2", 75, (3, 10))
+        self._finished("BSW Theater", "Brandsicherheitswache", "Kirchplatz 9", 90, (18, 30))
+        self._finished("Unwetter Keller", "Unwetter", "Brunnenstraße 31", 130, (21, 45))
+        self._running()
+
+    def _operation(self, keyword, kind, street, alarm_at):
+        from operations.models import Operation
+
+        leader = self.crew["einsatzleitung"]
+        return Operation.objects.create(
+            department=self.mitte,
+            keyword=keyword,
+            kind=kind,
+            street=street,
+            postal_code="12345",
+            city="Musterstadt",
+            alarm_at=alarm_at,
+            leader_member=leader,
+            leader=f"{leader.name} {leader.lastname}",
+            created_by=self.accounts["funkzentrale"],
+        )
+
+    def _vehicle(self, operation, vehicle, people, *, minutes=90):
+        """Fahrzeug mit Besatzung und Zeiten; Plätze in der Reihenfolge des Sitzplans."""
+        from operations.crew import seats_for
+        from operations.models import OperationPerson, OperationVehicle
+
+        start = operation.alarm_at + timedelta(minutes=5)
+        line = OperationVehicle.objects.create(
+            operation=operation,
+            vehicle=vehicle,
+            departed_at=start,
+            arrived_at=start + timedelta(minutes=6),
+            left_at=start + timedelta(minutes=minutes - 8),
+            returned_at=start + timedelta(minutes=minutes),
+            kilometres=self.rng.randint(3, 14),
+        )
+        for seat, member in zip(seats_for(vehicle), people, strict=False):
+            OperationPerson.objects.create(
+                operation=operation,
+                member=member,
+                vehicle=vehicle,
+                place=OperationPerson.Place.VEHICLE,
+                seat=seat["key"],
+                task=seat["label"][:30],
+            )
+        return line
+
+    def _submit(self, line, answers, user):
+        from operations import access, reports
+        from operations.models import ReportKind
+
+        operation = line.operation
+        report = reports.ensure_report(operation, ReportKind.VEHICLE, user, vehicle=line)
+        members = set(access.crew_candidates(operation, all_departments=True).values_list("pk", flat=True))
+        usable = access.usable_assets(self.admin, operation)
+        report = reports.save_vehicle_report(report, {"answers": answers}, user, members=members, usable=usable)
+        reports.submit_vehicle_report(report, user)
+
+    def _respiratory(self, operation, vehicle, *, confirmed):
+        from equipment.models import Asset
+
+        users = operation.people.filter(vehicle=vehicle, seat__startswith="attack")
+        load = list(Asset.objects.filter(vehicle=vehicle, group__code="GAS").order_by("name"))
+        masks = [asset for asset in load if asset.name.startswith("Maske")]
+        devices = [asset for asset in load if asset.name.startswith("PA")]
+        for person, mask, device in zip(users, masks, devices, strict=False):
+            person.respiratory = True
+            person.mask, person.breathing_apparatus = mask, device
+            person.pressure_start, person.pressure_end = 300, self.rng.randint(8, 14) * 10
+            person.respiratory_minutes = self.rng.randint(18, 27)
+            if confirmed:
+                person.confirmed_at, person.confirmed_by = timezone.now(), self.accounts["einsatzleitung"]
+            person.save()
+
+    def _finished(self, keyword, kind, street, days_ago, at, *, with_respiratory=False):
+        from operations import reports, services
+        from operations.models import Operation, ReportKind
+
+        leader = self.accounts["einsatzleitung"]
+        operation = self._operation(keyword, kind, street, self._at(self._day(-days_ago), *at))
+        people = [self.crew["atemschutzwart"], self.crew["fahrzeugfuehrung"], *self.members["einsatz-mitte"][:4]]
+        line = self._vehicle(operation, self.vehicles[0], people)
+        if with_respiratory:
+            self._respiratory(operation, self.vehicles[0], confirmed=True)
+        self._submit(line, {"aufgabe": ["Bereitstellung"]}, self.accounts["fahrzeugfuehrung"])
+        operation.ended_at = line.returned_at
+        operation.save(update_fields=["ended_at"])
+        operation = Operation.objects.get(pk=operation.pk)
+        report = reports.ensure_report(operation, ReportKind.TOTAL, leader)
+        reports.save_total_report(report, {"text": reports.suggest_text(operation, report)}, leader)
+        services.finalize(Operation.objects.get(pk=operation.pk), leader)
+
+    def _running(self):
+        """Ein laufender Einsatz: ein Fahrzeugbericht liegt vor, einer ist in Arbeit, einer fehlt."""
+        from operations.models import DiaryEntry, OperationPerson, OperationUnit
+
+        alarm = timezone.now().replace(second=0, microsecond=0) - timedelta(minutes=70)
+        operation = self._operation("B 3 Zimmerbrand", "Brand", "Lindenweg 14", alarm)
+        crew = self.members["einsatz-mitte"]
+        first = self._vehicle(
+            operation, self.vehicles[0], [crew[4], self.crew["fahrzeugfuehrung"], crew[0], *crew[1:4]], minutes=60
+        )
+        self._respiratory(operation, self.vehicles[0], confirmed=False)
+        answers = {"aufgabe": ["Menschenrettung", "Brandbekämpfung"], "loeschmittel": ["Wasser"], "wasser": 600}
+        self._submit(first, answers, self.accounts["fahrzeugfuehrung"])
+        self._vehicle(operation, self.vehicles[1], crew[5:9], minutes=60)
+        self._vehicle(operation, self.vehicles[2], crew[9:11], minutes=60)
+        OperationPerson.objects.create(
+            operation=operation, member=self.crew["funkzentrale"], place=OperationPerson.Place.CONTROL
+        )
+        OperationUnit.objects.create(operation=operation, name="Rettungsdienst Musterkreis", leaders=1, crew=3)
+        for minutes, message in ((6, "HLF 20 an Einsatzstelle, Rauch aus Fenster 1. OG"), (31, "Feuer aus")):
+            DiaryEntry.objects.create(
+                operation=operation,
+                at=alarm + timedelta(minutes=minutes),
+                sender="HLF 20",
+                message=message,
+                created_by=self.accounts["funkzentrale"],
+            )

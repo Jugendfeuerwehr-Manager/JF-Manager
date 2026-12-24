@@ -1,0 +1,12 @@
+/* Shared by the steps of the vehicle report: large, high-contrast touch areas for gloves and bumpy roads. */
+section { display: grid; gap: var(--jf-space-2); align-content: start; }
+h2 { margin: 0; font-size: 1.625rem; line-height: var(--jf-leading-tight); }
+h3 { margin: 0; font-size: var(--jf-text-lg); }
+.lead { margin: 0; color: var(--jf-color-text-muted); font-size: 1.0625rem; }
+.muted { margin: 0; color: var(--jf-color-text-muted); font-size: 0.9375rem; font-weight: 400; }
+.tile { border: 2px solid var(--jf-color-border); border-radius: var(--jf-radius-lg); background: var(--jf-color-card); color: var(--jf-color-text); font-family: inherit; }
+button.tile { cursor: pointer; }
+button.tile:disabled { cursor: default; opacity: 0.7; }
+.tile.is-on { border-color: var(--jf-color-primary); background: var(--jf-color-selected); color: var(--jf-color-selected-text); }
+.tile:focus-visible { outline: var(--jf-focus-ring); outline-offset: 2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

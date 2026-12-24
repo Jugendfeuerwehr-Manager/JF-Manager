@@ -4,6 +4,7 @@ from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TestCase, override_settings
+from rest_framework.test import APIClient
 
 from inventory.models import Stock
 from members.models import Member
@@ -152,3 +153,35 @@ class SeedDemoTests(TestCase):
         self.client.force_login(get_user_model().objects.get(username="eltern@demo.example.invalid"))
         self.assertEqual(self.client.get("/api/v1/users/me/").status_code, 200)
         self.assertEqual(self.client.get("/api/v1/members/").status_code, 403)
+
+
+@override_settings(DEBUG=True)
+class SeedBrigadeTests(TestCase):
+    """``--feuerwehr``: switched on on purpose, otherwise the demo stays a youth fire brigade."""
+
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_role_templates", stdout=StringIO())
+        call_command("seed_demo", password="demo-pass-123", feuerwehr=True, stdout=StringIO())
+
+    def test_adds_operations_with_reports_and_equipment(self):
+        from equipment.models import Asset, WorkOrder
+        from operations.models import Operation, OperationReport
+
+        running = Operation.objects.get(status=Operation.Status.OPEN)
+        self.assertEqual(running.vehicles.count(), 3)
+        self.assertEqual(running.reports.filter(status=OperationReport.Status.SUBMITTED).count(), 1)
+        self.assertEqual(Operation.objects.filter(status=Operation.Status.FINALIZED).count(), 5)
+        self.assertFalse(Operation.objects.filter(status=Operation.Status.FINALIZED, report="").exists())
+        self.assertTrue(Asset.objects.filter(vehicle__isnull=False).exists())
+        self.assertTrue(WorkOrder.objects.filter(source=WorkOrder.Source.DEFECT).exists())
+
+    def test_vehicle_leader_sees_operations_but_cannot_close_them(self):
+        from operations.models import Operation
+
+        client = APIClient()
+        client.force_authenticate(get_user_model().objects.get(username="fahrzeugfuehrung"))
+        rows = client.get("/api/v1/operations/").json()
+        self.assertEqual(len(rows), 6)
+        running = Operation.objects.get(status=Operation.Status.OPEN)
+        self.assertEqual(client.post(f"/api/v1/operations/{running.pk}/finalize/", {}, format="json").status_code, 403)
