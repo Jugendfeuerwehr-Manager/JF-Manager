@@ -12,9 +12,15 @@ from rest_framework.exceptions import ValidationError
 MAX_FILE_BYTES = 10 * 1024 * 1024
 MAX_OWNER_BYTES = 50 * 1024 * 1024
 MAX_OWNER_FILES = 20
+# Main part inside the file, MIME subtype.
+OFFICE_PARTS = {
+    ".docx": ("word/document.xml", "wordprocessingml.document"),
+    ".xlsx": ("xl/workbook.xml", "spreadsheetml.sheet"),
+    ".pptx": ("ppt/presentation.xml", "presentationml.presentation"),
+}
 
 
-def validate_upload(upload, *, image_only=False):
+def validate_upload(upload, *, image_only=False, presentations=False):
     if upload.size > MAX_FILE_BYTES or upload.size == 0:
         raise ValidationError({"file": "Datei ist leer oder zu groß (max. 10 MB)."})
     extension = Path(upload.name).suffix.lower()
@@ -39,12 +45,12 @@ def validate_upload(upload, *, image_only=False):
             return "application/pdf"
         if extension in {".doc", ".xls"} and head.startswith(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"):
             return "application/msword" if extension == ".doc" else "application/vnd.ms-excel"
-        if extension in {".docx", ".xlsx"}:
+        if extension in {".docx", ".xlsx"} or (presentations and extension == ".pptx"):
             with zipfile.ZipFile(upload) as archive:
                 entries = archive.infolist()
                 if len(entries) > 2000 or sum(entry.file_size for entry in entries) > MAX_OWNER_BYTES:
                     raise ValueError("Office-Datei entpackt zu groß")
-                required = "word/document.xml" if extension == ".docx" else "xl/workbook.xml"
+                required = OFFICE_PARTS[extension][0]
                 names = {entry.filename for entry in entries}
                 if (
                     required not in names
@@ -52,9 +58,7 @@ def validate_upload(upload, *, image_only=False):
                     or any("vbaproject" in name.lower() for name in names)
                 ):
                     raise ValueError("Office-Format ungültig oder Makros enthalten")
-            return "application/vnd.openxmlformats-officedocument." + (
-                "wordprocessingml.document" if extension == ".docx" else "spreadsheetml.sheet"
-            )
+            return f"application/vnd.openxmlformats-officedocument.{OFFICE_PARTS[extension][1]}"
         if extension in {".txt", ".csv"}:
             text = upload.read().decode("utf-8-sig")
             if "\x00" in text:

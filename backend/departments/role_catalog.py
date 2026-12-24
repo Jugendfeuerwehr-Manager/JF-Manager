@@ -100,6 +100,12 @@ PERMISSION_BLOCKS = {
         "members.change_memberlistentry",
     ),
     "list_exporter": ("members.export_memberlist", "members.export_member"),
+    # Certificates and form letters (issue #71); filling them also needs members.export_member.
+    "document_editor": (
+        "documents.view_documenttemplate",
+        "documents.add_documenttemplate",
+        "documents.change_documenttemplate",
+    ),
     "service_reader": ("servicebook.view_service", "servicebook.view_attendance"),
     "attendance_editor": (
         "servicebook.view_attendance",
@@ -250,6 +256,7 @@ ROLE_SPECS = (
             "group_editor",
             "list_editor",
             "list_exporter",
+            "document_editor",
             "service_editor",
             "training_editor",
             "library_editor",
@@ -259,7 +266,7 @@ ROLE_SPECS = (
             "leadership_delegation",
             "organization_scope",
         ),
-        version=12,
+        version=13,
     ),
     RoleSpec(
         "department_youth_director",
@@ -283,6 +290,7 @@ ROLE_SPECS = (
             "group_editor",
             "list_editor",
             "list_exporter",
+            "document_editor",
             "service_editor",
             "training_editor",
             "library_editor",
@@ -290,7 +298,7 @@ ROLE_SPECS = (
             "task_editor",
             "delegation",
         ),
-        version=12,
+        version=13,
     ),
     RoleSpec(
         "youth_leader",

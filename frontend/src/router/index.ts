@@ -188,6 +188,12 @@ const router = createRouter({
           component: () => import('@/views/MemberEditView.vue')
         },
         {
+          path: 'members/document-templates',
+          name: 'document-templates',
+          component: () => import('@/views/documents/DocumentTemplatesView.vue'),
+          meta: { requiresPerm: 'documents.view_documenttemplate' }
+        },
+        {
           path: 'members/:id',
           name: 'member-detail',
           component: () => import('@/views/MemberDetailView.vue')
