@@ -174,7 +174,8 @@ class SeedBrigadeTests(TestCase):
         self.assertEqual(Operation.objects.filter(status=Operation.Status.FINALIZED).count(), 5)
         self.assertFalse(Operation.objects.filter(status=Operation.Status.FINALIZED, report="").exists())
         self.assertTrue(Asset.objects.filter(vehicle__isnull=False).exists())
-        self.assertTrue(WorkOrder.objects.filter(source=WorkOrder.Source.DEFECT).exists())
+        for source in ("defect", "missing", "recall", "return", "due"):
+            self.assertTrue(WorkOrder.objects.filter(source=source).exists(), source)
 
     def test_vehicle_leader_sees_operations_but_cannot_close_them(self):
         from operations.models import Operation

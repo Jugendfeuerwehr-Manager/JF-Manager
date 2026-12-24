@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
+import { createPinia } from 'pinia'
 import PrimeVue from 'primevue/config'
 import ToastService from 'primevue/toastservice'
 
@@ -39,7 +40,7 @@ describe('Bestand: Filter', () => {
   })
 
   it('wendet einen angeklickten Filter an', async () => {
-    const wrapper = mount(EquipmentStockView, { global: { plugins: [PrimeVue, ToastService], stubs: { AssetDetailPanel: true, AssetActions: true, BulkInspectDialog: true } } })
+    const wrapper = mount(EquipmentStockView, { global: { plugins: [createPinia(), PrimeVue, ToastService], stubs: { AssetDetailPanel: true, AssetActions: true, BulkInspectDialog: true } } })
     await flushPromises()
     expect(assets).toHaveBeenCalledTimes(1)
     const box = wrapper.find('#f-group-KLD')
@@ -59,7 +60,7 @@ describe('Bestand: Filter', () => {
       ] }],
     } as never)
     vi.mocked(equipmentApi.article).mockResolvedValue({ data: { id: 7, group: 'KLD', group_name: 'Kleidung', name: 'Einsatzjacke', model: '', manufacturer: '', category: '', description: '', max_washes: null, retire_after_years: null, count: 3 } } as never)
-    const wrapper = mount(EquipmentStockView, { global: { plugins: [PrimeVue, ToastService], stubs: { AssetDetailPanel: true, AssetActions: true, BulkInspectDialog: true, AssetEditDialog: true } } })
+    const wrapper = mount(EquipmentStockView, { global: { plugins: [createPinia(), PrimeVue, ToastService], stubs: { AssetDetailPanel: true, AssetActions: true, BulkInspectDialog: true, AssetEditDialog: true } } })
     await flushPromises()
     await wrapper.get('button.tree__label').trigger('click') // Gruppe: aufklappen und filtern
     await flushPromises()
@@ -73,7 +74,7 @@ describe('Bestand: Filter', () => {
   })
 
   it('wendet den Filter auch beim Klick auf die Beschriftung an', async () => {
-    const wrapper = mount(EquipmentStockView, { attachTo: document.body, global: { plugins: [PrimeVue, ToastService], stubs: { AssetDetailPanel: true, AssetActions: true, BulkInspectDialog: true } } })
+    const wrapper = mount(EquipmentStockView, { attachTo: document.body, global: { plugins: [createPinia(), PrimeVue, ToastService], stubs: { AssetDetailPanel: true, AssetActions: true, BulkInspectDialog: true } } })
     await flushPromises()
     await wrapper.findAll('.facet__label')[1]!.trigger('click')
     await flushPromises()

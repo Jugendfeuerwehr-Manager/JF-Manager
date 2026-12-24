@@ -98,6 +98,8 @@
       </button>
     </section>
 
+    <FillLog v-if="isCylinder" :asset="asset" />
+
     <section v-if="asset.allocation_log?.length" class="asset__block" aria-labelledby="allocation-title">
       <h3 id="allocation-title">Zuteilungen</h3>
       <ol class="alloc">
@@ -147,6 +149,7 @@ import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useToast } from 'primevue/usetoast'
 import StatusBadge from '@/components/common/StatusBadge.vue'
+import FillLog from '@/components/equipment/organisms/FillLog.vue'
 import DueBadge from '@/components/equipment/DueBadge.vue'
 import FileList from '@/components/equipment/FileList.vue'
 import InspectionDetailDialog from '@/components/equipment/InspectionDetailDialog.vue'
@@ -158,6 +161,7 @@ import { getApiErrorMessage } from '@/utils/apiError'
 import { formatDay, statusSeverity } from '@/utils/equipmentDue'
 
 const props = defineProps<{ asset: AssetDetail }>()
+const isCylinder = computed(() => props.asset.group.kind !== 'vehicle' && /flasche/i.test(props.asset.name))
 const auth = useAuthStore()
 const mayViewContacts = computed(() => auth.hasPerm('contacts.view_contact'))
 const setOpen = ref(false)

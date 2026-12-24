@@ -535,6 +535,18 @@ const router = createRouter({
           meta: { requiresPerm: 'equipment.change_asset', module: 'equipment' }
         },
         {
+          path: 'werkstaetten/pruefkalender',
+          name: 'workshop-calendar',
+          component: () => import('@/views/equipment/InspectionCalendarView.vue'),
+          meta: { requiresPerm: 'equipment.view_asset', module: 'equipment' }
+        },
+        {
+          path: 'werkstaetten/serienpruefung',
+          name: 'workshop-series',
+          component: () => import('@/views/equipment/SerialInspectionView.vue'),
+          meta: { requiresPerm: 'equipment.add_assetinspection', module: 'equipment' }
+        },
+        {
           path: 'werkstaetten/:id(\\d+)',
           name: 'workshop-board',
           component: () => import('@/views/equipment/WorkshopBoardView.vue'),

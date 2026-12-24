@@ -268,6 +268,10 @@ export interface VehicleRow {
   overdue: number
   due30: number
   last_load_check: string | null
+  /** Bei der Beladungskontrolle vermisst */
+  missing: AssetRef[]
+  /** Defekt oder in der Werkstatt */
+  in_workshop: AssetRef[]
 }
 
 /** Ein Stück im Erfassungsdialog (mehrere Prüfungen / Prüfbericht) mit den Prüfarten seiner Gruppe. */
@@ -280,7 +284,7 @@ export interface BatchAsset {
   group: { code: string; name: string }
   place_label: string
   status: AssetStatus
-  types: { id: number; code: string; name: string; kind?: 'inspection' | 'cleaning' | 'repair'; due_date: string | null; overdue: boolean }[]
+  types: { id: number; code: string; name: string; kind?: 'inspection' | 'cleaning' | 'repair'; checklist: ChecklistPoint[]; due_date: string | null; overdue: boolean }[]
 }
 
 export interface BatchEntry {
@@ -406,8 +410,8 @@ export interface WorkOrder {
   id: number
   workshop: number
   station: number
-  asset: { id: number; name: string; number: string; group: string; model: string; size: string; status: AssetStatus; status_display: string; place_label: string }
-  source: 'manual' | 'due' | 'return' | 'defect'
+  asset: { id: number; name: string; number: string; group: string; model: string; size: string; status: AssetStatus; status_display: string; place_label: string; vehicle: AssetRef | null; compartment: string }
+  source: 'manual' | 'due' | 'return' | 'defect' | 'missing' | 'recall'
   source_display: string
   title: string
   notes: string
@@ -420,7 +424,26 @@ export interface WorkOrder {
   created_at: string
   moved_at: string
   closed_at: string | null
+  /** Ersatzstück auf dem Platz des Originals, bis zurückgetauscht wird */
+  replacement: AssetRef | null
+  origin_vehicle: AssetRef | null
+  origin_compartment: string
+  swapped_back_at: string | null
 }
+export interface AssetRef { id: number; name: string; number: string }
+/** Aufträge, die zusammengehören: ein Rücklauf, ein Rückruf oder dieselbe Prüfung für mehrere Stücke. */
+export interface WorkPackage {
+  key: string
+  workshop: { id: number; name: string }
+  source: WorkOrder['source']
+  title: string
+  article: string
+  planned_for: string | null
+  due_date: string | null
+  inspection_code: string
+  orders: WorkOrder[]
+}
+export interface CylinderFill { id: number; asset: number; filled_at: string; pressure: number; filled_by: string; visual_ok: boolean; notes: string }
 export interface WorkshopBoard {
   workshop: Workshop
   today: string

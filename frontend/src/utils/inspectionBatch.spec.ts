@@ -5,11 +5,11 @@ import { counts, entryFor, entryFromReport, readyItems, setResultForAll, setType
 const jacket: BatchAsset = {
   id: 1, name: 'Jacke', number: 'J1', barcode: '30001234', size: 'L', group: { code: 'KLD', name: 'Kleidung' }, place_label: '', status: 'ready',
   types: [
-    { id: 11, code: 'SICHT', name: 'Sichtprüfung', due_date: '2026-12-01', overdue: true },
-    { id: 12, code: 'WASCH', name: 'Wäsche', due_date: null, overdue: false },
+    { id: 11, code: 'SICHT', name: 'Sichtprüfung', checklist: [], due_date: '2026-12-01', overdue: true },
+    { id: 12, code: 'WASCH', name: 'Wäsche', checklist: [], due_date: null, overdue: false },
   ],
 }
-const trousers: BatchAsset = { ...jacket, id: 2, name: 'Hose', types: [{ id: 21, code: 'wasch', name: 'Wäsche', due_date: null, overdue: false }] }
+const trousers: BatchAsset = { ...jacket, id: 2, name: 'Hose', types: [{ id: 21, code: 'wasch', name: 'Wäsche', checklist: [], due_date: null, overdue: false }] }
 
 describe('inspectionBatch', () => {
   it('preselects the most urgent type or a preferred code', () => {
@@ -36,7 +36,7 @@ describe('inspectionBatch', () => {
   })
 
   it('takes report suggestions and adds the extra cleaning entry', () => {
-    const withWash: BatchAsset = { ...jacket, types: [...jacket.types, { id: 13, code: 'TE', name: 'Turnusprüfung Extern', kind: 'inspection', due_date: null, overdue: false }] }
+    const withWash: BatchAsset = { ...jacket, types: [...jacket.types, { id: 13, code: 'TE', name: 'Turnusprüfung Extern', kind: 'inspection', checklist: [], due_date: null, overdue: false }] }
     const entry = entryFromReport({
       code: '31021715', line: 'Jacke', suggest_failed: false, limited: true, summary: '14× i.O', holder_mismatch: 'Emil Speicher',
       suggested_type: 13, also_type: 12, asset: withWash,

@@ -16,13 +16,16 @@
           <label class="scan">
             <i class="pi pi-qrcode" aria-hidden="true"></i>
             <span class="sr-only">Stück annehmen</span>
-            <input ref="scanInput" v-model="code" type="search" placeholder="Stück scannen – wird angenommen" @keydown.enter.prevent="accept" />
+            <input ref="scanInput" v-model="code" type="search" placeholder="Stück scannen und annehmen" @keydown.enter.prevent="accept" />
           </label>
           <Button v-if="data.may_manage" icon="pi pi-cog" label="Einrichten" severity="secondary" outlined @click="settingsOpen = true" />
         </div>
       </header>
 
       <div class="views" role="tablist" aria-label="Ansicht">
+        <button type="button" role="tab" class="views__tab" :class="{ 'is-on': view === 'packages' }" :aria-selected="view === 'packages'" @click="setView('packages')">
+          <i class="pi pi-box" aria-hidden="true"></i> Pakete
+        </button>
         <button type="button" role="tab" class="views__tab" :class="{ 'is-on': view === 'due' }" :aria-selected="view === 'due'" @click="setView('due')">
           <i class="pi pi-calendar" aria-hidden="true"></i> Prüfliste
         </button>
@@ -34,7 +37,8 @@
         </button>
       </div>
 
-      <DueListView v-if="view === 'due'" :workshop="id" @taken="load" />
+      <WorkPackagesPanel v-if="view === 'packages'" :key="packagesKey" :workshop="id" :stations="data.columns.map((c) => c.station)" @open="openDetail" @changed="load" />
+      <DueListView v-else-if="view === 'due'" :workshop="id" @taken="load" />
       <WorkshopCalendar v-else-if="view === 'calendar'" :orders="openOrders" :station-names="stationNames" @reschedule="reschedule" @open="(o) => openDetail(o.asset.id)" />
 
       <div v-else class="columns" :style="{ '--cols': String(data.columns.length) }">
@@ -109,6 +113,7 @@ import StateView, { stateForError, type StateKind } from '@/components/common/St
 import AssetActions from '@/components/equipment/AssetActions.vue'
 import AssetDetailPanel from '@/components/equipment/AssetDetailPanel.vue'
 import WorkshopCalendar from '@/components/equipment/WorkshopCalendar.vue'
+import WorkPackagesPanel from '@/components/equipment/organisms/WorkPackagesPanel.vue'
 import WorkshopSettingsDialog from '@/components/equipment/WorkshopSettingsDialog.vue'
 import DueListView from '@/views/equipment/DueListView.vue'
 import { equipmentApi } from '@/api/equipment'
@@ -130,12 +135,13 @@ const statusLabel: Record<string, string> = { ready: 'Einsatzbereit', defect: 'D
 const flowText = computed(() => data.value?.columns.map((c) => c.station.name).join(' → ') ?? '')
 const openCount = computed(() => data.value?.columns.filter((c) => !c.station.is_done).reduce((n, c) => n + c.orders.length, 0) ?? 0)
 // Prüfliste (Was ist fällig?) oder Arbeitsplatz (Was liegt gerade wo?) - je Gerät gemerkt
-type View = 'due' | 'board' | 'calendar'
+type View = 'packages' | 'due' | 'board' | 'calendar'
+const packagesKey = ref(0) // reload the packages after a change in the drawer
 const view = ref<View>((() => {
   try {
     const saved = localStorage.getItem('workshop.view')
-    return saved === 'board' || saved === 'calendar' ? saved : 'due'
-  } catch { return 'due' }
+    return saved === 'board' || saved === 'calendar' || saved === 'due' ? saved : 'packages'
+  } catch { return 'packages' }
 })())
 // Kalender: alle offenen Aufträge (nicht in einer Erledigt-Station) nach Plandatum
 const openOrders = computed(() => data.value?.columns.filter((c) => !c.station.is_done).flatMap((c) => c.orders) ?? [])
@@ -177,7 +183,7 @@ async function reschedule(order: WorkOrder, plannedFor: string | null) {
 }
 /** Prüfaufträge und Mängel enden mit dem Nachweis am Stück, nicht mit einem Klick auf „Fertig“. */
 function needsProof(order: WorkOrder, station: WorkshopStation) {
-  return station.is_done && (!!order.inspection_code || order.source === 'defect' || order.asset.status === 'defect')
+  return station.is_done && (!!order.inspection_code || order.source === 'defect' || order.source === 'recall' || order.asset.status === 'defect')
 }
 function onDrop(station: number) {
   dropTarget.value = null
@@ -207,7 +213,8 @@ async function accept() {
     const row = result.results[0]
     if (row?.status === 'done') {
       toast.add({ severity: 'success', summary: `${asset.name} ${asset.number} angenommen`, detail: `liegt jetzt in „${row.station}“`, life: 3000 })
-      setView('board')
+      if (view.value !== 'packages') setView('board')
+      packagesKey.value += 1
     } else toast.add({ severity: 'warn', summary: 'Nicht angenommen', detail: row?.error, life: 4000 })
     code.value = ''
     await load()
@@ -236,6 +243,7 @@ async function openDetail(assetId: number) {
 }
 function onChanged(updated: AssetDetail) {
   detail.value = updated
+  packagesKey.value += 1
   void load() // z. B. nach erfasster Prüfung schließt der geplante Auftrag
 }
 
@@ -246,7 +254,7 @@ onMounted(load)
 <style scoped>
 .board { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--jf-space-2); }
 .switch { display: flex; flex-wrap: wrap; gap: var(--jf-space-1); align-items: center; }
-.switch__back { display: inline-flex; align-items: center; gap: var(--jf-space-1); margin-right: var(--jf-space-1); font-size: var(--jf-text-sm); }
+.switch__back { display: inline-flex; align-items: center; gap: var(--jf-space-1); min-height: 2.5rem; margin-right: var(--jf-space-1); color: var(--jf-color-primary); font-size: var(--jf-text-sm); }
 .switch__chip { display: inline-flex; align-items: center; min-height: 2.5rem; padding: 0 var(--jf-space-1-5); border: 1px solid var(--jf-color-border); border-radius: 999px; color: var(--jf-color-text); text-decoration: none; font-size: var(--jf-text-sm); font-weight: var(--jf-weight-semibold); }
 .switch__chip.is-on { background: var(--jf-color-text); color: var(--jf-color-card); border-color: var(--jf-color-text); }
 .switch__chip:focus-visible, .switch__back:focus-visible { outline: var(--jf-focus-ring); outline-offset: 2px; }
@@ -255,16 +263,16 @@ onMounted(load)
 .head__tools { display: flex; flex-wrap: wrap; gap: var(--jf-space-1); align-items: center; }
 .muted { margin: 0; color: var(--jf-color-text-muted); font-size: var(--jf-text-sm); }
 .small { font-size: var(--jf-text-xs); }
-.scan { display: flex; align-items: center; gap: var(--jf-space-1); min-height: 2.75rem; min-width: min(20rem, 100%); padding: 0 var(--jf-space-1-5); border: 2px solid var(--jf-color-primary); border-radius: var(--jf-radius-md); background: var(--jf-color-card); color: var(--jf-color-primary); }
+.scan { flex: 1 1 20rem; display: flex; align-items: center; gap: var(--jf-space-1); min-height: 2.75rem; min-width: min(20rem, 100%); padding: 0 var(--jf-space-1-5); border: 2px solid var(--jf-color-primary); border-radius: var(--jf-radius-md); background: var(--jf-color-card); color: var(--jf-color-primary); }
 .scan input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--jf-color-text); font: inherit; }
 .scan input:focus { outline: 0; }
 .scan:focus-within { outline: var(--jf-focus-ring); outline-offset: 2px; }
-.views { display: flex; gap: 2px; padding: 3px; border-radius: var(--jf-radius-md); background: var(--jf-color-ground); justify-self: start; }
-.views__tab { display: inline-flex; align-items: center; gap: var(--jf-space-1); min-height: 2.5rem; padding: 0 var(--jf-space-2); border: 0; border-radius: var(--jf-radius-sm, 6px); background: transparent; color: var(--jf-color-text); font: inherit; font-size: var(--jf-text-sm); font-weight: var(--jf-weight-semibold); cursor: pointer; }
+.views { display: flex; max-width: 100%; overflow-x: auto; gap: 2px; padding: 3px; border-radius: var(--jf-radius-md); background: var(--jf-color-ground); justify-self: start; }
+.views__tab { flex: none; display: inline-flex; align-items: center; gap: var(--jf-space-1); min-height: 2.5rem; padding: 0 var(--jf-space-2); border: 0; border-radius: var(--jf-radius-sm, 6px); background: transparent; color: var(--jf-color-text); font: inherit; font-size: var(--jf-text-sm); font-weight: var(--jf-weight-semibold); cursor: pointer; }
 .views__tab.is-on { background: var(--jf-color-card); box-shadow: 0 0 0 1px var(--jf-color-border); }
 .views__tab:focus-visible { outline: var(--jf-focus-ring); }
 .views__count { min-width: 1.5rem; padding: 0 6px; border-radius: 999px; background: var(--jf-color-ground); font-size: var(--jf-text-xs); }
-@media (max-width: 480px) { .views { justify-self: stretch; } .views__tab { flex: 1; justify-content: center; padding: 0 var(--jf-space-1); } }
+@media (max-width: 480px) { .views { justify-self: stretch; } .views__tab { flex: 1 0 auto; justify-content: center; padding: 0 var(--jf-space-1); } }
 .columns { display: grid; grid-template-columns: repeat(var(--cols), minmax(15rem, 1fr)); gap: var(--jf-space-1-5); overflow-x: auto; padding-bottom: var(--jf-space-1); align-items: start; }
 .col { display: grid; gap: var(--jf-space-1); align-content: start; min-height: 16rem; padding: var(--jf-space-1-5); border-radius: var(--jf-radius-lg); background: var(--jf-color-ground); border: 2px dashed transparent; }
 .col--over { border-color: var(--jf-color-primary); }

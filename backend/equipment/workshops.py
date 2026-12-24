@@ -321,7 +321,7 @@ def packages(orders):
     """Offene Aufträge zu Arbeitspaketen zusammenfassen, ohne eigene Tabelle.
 
     Rückläufe, Rückrufe und Fehlendes gehören nach Anlass zusammen (z. B. ein Einsatz), Prüfungen nach Prüfart, Artikel
-    und Termin. Ein Paket kann aus einem einzigen Auftrag bestehen.
+    und Termin; noch nicht eingeplante bilden je Prüfart und Artikel ein Paket mit der frühesten Frist. Ein Paket kann aus einem einzigen Auftrag bestehen.
     """
     by_reason = {WorkOrder.Source.RETURN, WorkOrder.Source.RECALL, WorkOrder.Source.MISSING}
     grouped = {}
@@ -330,7 +330,9 @@ def packages(orders):
             key = (order.source, order.title, "", None)
         else:
             article = order.asset.article.name if order.asset.article_id else order.asset.name
-            key = (order.source, order.inspection_code or order.title, article, order.planned_for)
+            # Termin gleich Frist heißt: Die Werkstatt hat noch nichts eingeplant (siehe ``sync_due``)
+            planned = order.planned_for if order.planned_for != order.due_date else None
+            key = (order.source, order.inspection_code or order.title, article, planned)
         grouped.setdefault(key, []).append(order)
     result = []
     for (source, _reason, article, planned_for), rows in grouped.items():

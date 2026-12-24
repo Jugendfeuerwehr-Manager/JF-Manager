@@ -21,6 +21,9 @@ import type {
   VehicleLogEntry,
   AssetSetData,
   WorkOrder,
+  WorkPackage,
+  AssetRef,
+  CylinderFill,
   Workshop,
   WorkshopBoard,
   VehicleRow,
@@ -51,7 +54,7 @@ export interface BatchPayload {
   date: string
   place?: string
   mark_defect?: boolean
-  items: { asset: number; type: number; result: 'passed' | 'failed'; notes?: string }[]
+  items: { asset: number; type: number; result: 'passed' | 'failed'; notes?: string; values?: Record<string, string | boolean> }[]
 }
 
 export const equipmentApi = {
@@ -85,6 +88,20 @@ export const equipmentApi = {
   updateOrder: (id: number, data: { station?: number; title?: string; notes?: string; planned_for?: string | null; position?: number }) =>
     apiClient.patch<WorkOrder>(`/equipment/work-orders/${id}/`, data),
   deleteOrder: (id: number) => apiClient.delete(`/equipment/work-orders/${id}/`),
+  packages: (workshop?: number) =>
+    apiClient.get<{ today: string; packages: WorkPackage[] }>('/equipment/work-orders/packages/', { params: workshop ? { workshop } : {} }),
+  planOrders: (orders: number[], plannedFor: string | null) =>
+    apiClient.post<{ changed: number }>('/equipment/work-orders/plan/', { orders, planned_for: plannedFor }),
+  moveOrders: (orders: number[], station: number) => apiClient.post<{ changed: number }>('/equipment/work-orders/move/', { orders, station }),
+  replacementCandidates: (order: number) =>
+    apiClient.get<(AssetRef & { place_label: string })[]>(`/equipment/work-orders/${order}/replacement-candidates/`),
+  setReplacement: (order: number, asset: number) => apiClient.post<WorkOrder>(`/equipment/work-orders/${order}/replacement/`, { asset }),
+  swapBack: (order: number) => apiClient.post<WorkOrder>(`/equipment/work-orders/${order}/swap-back/`),
+  swapBacks: () => apiClient.get<WorkOrder[]>('/equipment/work-orders/swap-backs/'),
+  recall: (assets: number[], title: string) =>
+    apiClient.post<{ blocked: number; without_workshop: AssetRef[] }>('/equipment/work-orders/recall/', { assets, title }),
+  fills: (asset: number) => apiClient.get<Paginated<CylinderFill>>('/equipment/fills/', { params: { asset } }),
+  addFills: (data: { assets: number[]; pressure: number; visual_ok: boolean; notes?: string }) => apiClient.post<CylinderFill[]>('/equipment/fills/', data),
   vehicleLog: (vehicle: number) => apiClient.get<VehicleLogEntry[]>('/equipment/vehicle-log/', { params: { vehicle } }),
   addVehicleLog: (entry: Partial<VehicleLogEntry>) => apiClient.post<VehicleLogEntry>('/equipment/vehicle-log/', entry),
   updateVehicleLog: (id: number, entry: Partial<VehicleLogEntry>) => apiClient.patch<VehicleLogEntry>(`/equipment/vehicle-log/${id}/`, entry),

@@ -90,6 +90,8 @@ const sourceIcon: Record<WorkOrder['source'], string> = {
   return: 'pi pi-inbox',
   defect: 'pi pi-wrench',
   manual: 'pi pi-file',
+  missing: 'pi pi-search',
+  recall: 'pi pi-megaphone',
 }
 
 const code = (o: WorkOrder) => [o.asset.group, o.asset.number].filter(Boolean).join('-')

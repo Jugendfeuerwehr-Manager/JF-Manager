@@ -56,7 +56,7 @@ INSPECTION_TYPES = (
     (
         "GAS",
         "DP",
-        "Maske: Sicht-, Dicht- und Funktionsprüfung",
+        "Sicht-, Dicht- und Funktionsprüfung",
         6,
         "month",
         [_boolean(1, "Sichtprüfung ohne Befund"), _numeric(2, "Dichtprüfung nach 1 min", "mbar", 0, 1)],
@@ -64,13 +64,13 @@ INSPECTION_TYPES = (
     (
         "GAS",
         "PAJ",
-        "Pressluftatmer: Jahresprüfung",
+        "Jahresprüfung",
         1,
         "year",
         [_boolean(1, "Sichtprüfung ohne Befund"), _numeric(2, "Mitteldruck", "bar", 6, 9)],
     ),
-    ("GSO", "ELT", "Elektrogerät: Prüfung", 1, "year", [_boolean(1, "Sichtprüfung ohne Befund")]),
-    ("SLH", "SDR", "Druckschlauch: Druckprüfung", 1, "year", [_boolean(1, "Druck gehalten")]),
+    ("GSO", "ELT", "Elektroprüfung", 1, "year", [_boolean(1, "Sichtprüfung ohne Befund")]),
+    ("SLH", "SDR", "Druckprüfung", 1, "year", [_boolean(1, "Druck gehalten")]),
     ("FZG", "HU", "Hauptuntersuchung", 1, "year", []),
 )
 GROUPS = (
@@ -94,7 +94,7 @@ WORKSHOPS = (
         (("Geplant", 30, "", False), ("In Arbeit", None, "workshop", False), ("Fertig", None, "ready", True)),
     ),
     (
-        "Kfz",
+        "KFZ",
         "pi pi-truck",
         ("FZG",),
         (("Geplant", 60, "", False), ("In Arbeit", None, "workshop", False), ("Fertig", None, "ready", True)),
@@ -225,11 +225,14 @@ class BrigadeSeeder:
             self._inspected(vehicle, "HU", self._day((23, 75, 160)[index]))
         recompute([asset.pk for asset in [*self.assets, *self.vehicles]])
 
-    def _asset(self, group, name, number, vehicle=None, compartment="", **extra):
-        from equipment.models import Asset
+    def _asset(self, group, name, number, vehicle=None, compartment="", *, article=None, **extra):
+        from equipment.models import Article, Asset
 
+        if article:  # gleiche Stücke bilden später ein Arbeitspaket
+            article = Article.objects.get_or_create(group=self.groups[group], name=article)[0]
         asset = Asset.objects.create(
             group=self.groups[group],
+            article=article,
             department=self.mitte,
             name=name,
             number=number,
@@ -263,10 +266,12 @@ class BrigadeSeeder:
         for index in range(1, 13):
             vehicle = self.vehicles[index % 2] if index < 9 else None
             place = "Mannschaftsraum" if vehicle else ""
-            mask = self._asset("GAS", f"Maske {index:02d}", f"{100 + index}", vehicle, place)
+            mask = self._asset("GAS", f"Maske {index:02d}", f"{100 + index}", vehicle, place, article="Atemschutzmaske")
             self._inspected(mask, "DP", self._day(rand(-15, 80)))
             if index < 9:
-                apparatus = self._asset("GAS", f"PA {index:02d}", f"{200 + index}", vehicle, place)
+                apparatus = self._asset(
+                    "GAS", f"PA {index:02d}", f"{200 + index}", vehicle, place, article="Pressluftatmer"
+                )
                 self._inspected(apparatus, "PAJ", self._day(rand(-10, 200)))
         gear = (
             ("Motorsäge", "G1"),
@@ -281,12 +286,18 @@ class BrigadeSeeder:
                 asset = self._asset("GSO", name, f"{400 + index * 10 + number}", vehicle, place)
                 self._inspected(asset, "ELT", self._day(rand(-5, 250)))
         for index in range(1, 17):
-            asset = self._asset("SLH", f"B-Schlauch {index:02d}", f"{500 + index}", self.vehicles[index % 2], "G5")
+            asset = self._asset(
+                "SLH", f"B-Schlauch {index:02d}", f"{500 + index}", self.vehicles[index % 2], "G5", article="B-Schlauch"
+            )
             self._inspected(asset, "SDR", self._day(rand(10, 300)))
+        self.cylinders = [
+            self._asset("GAS", f"Atemluftflasche {index:02d}", f"{300 + index}", article="Atemluftflasche")
+            for index in range(1, 7)
+        ]
 
     def _workshops(self):
         from equipment.models import Workshop, WorkshopStation
-        from equipment.workshops import report_defect, sync_due
+        from equipment.workshops import open_order, recall, record_fills, report_defect, report_missing, sync_due
 
         for order, (name, icon, groups, stations) in enumerate(WORKSHOPS):
             workshop, created = Workshop.objects.get_or_create(
@@ -304,7 +315,15 @@ class BrigadeSeeder:
                 )
             sync_due(workshop)
         fan = next(asset for asset in self.assets if asset.name == "Drucklüfter")
-        report_defect(fan, "Seilzugstarter klemmt", self.accounts["atemschutzwart"])
+        keeper = self.accounts["atemschutzwart"]
+        report_defect(fan, "Seilzugstarter klemmt", keeper)
+        by_number = {asset.number: asset for asset in self.assets}
+        report_defect(by_number["102"], "Kopfspinne gerissen", keeper)  # Masken 109 bis 112 liegen als Ersatz bereit
+        report_missing(self.vehicles[1], by_number["451"], keeper)
+        recall([by_number["205"], by_number["206"]], "Rückruf Lungenautomat, Baujahr 2019", keeper)
+        record_fills(self.cylinders[:4], keeper, pressure=300, filled_at=self._at(self._day(-3), 19))
+        for asset in self.cylinders[4:]:
+            open_order(asset, title="Leere Flaschen aus der Übung", source="return", user=keeper)
 
     # --- Einsätze -----------------------------------------------------------------------------------------
 

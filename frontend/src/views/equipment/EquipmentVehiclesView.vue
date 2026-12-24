@@ -16,7 +16,8 @@
         >
           <span class="picker__name">{{ vehicle.name }}</span>
           <span class="mono">{{ vehicle.plate || vehicle.number }}</span>
-          <span v-if="vehicle.overdue" class="picker__dot picker__dot--bad" :aria-label="`${vehicle.overdue} überfällig`"></span>
+          <span v-if="vehicle.missing.length" class="picker__dot picker__dot--bad" :aria-label="`unvollständig, ${vehicle.missing.length} fehlen`"></span>
+          <span v-else-if="vehicle.overdue" class="picker__dot picker__dot--bad" :aria-label="`${vehicle.overdue} überfällig`"></span>
           <span v-else-if="vehicle.due30" class="picker__dot picker__dot--soon" :aria-label="`${vehicle.due30} bald fällig`"></span>
         </button>
       </div>
@@ -28,12 +29,14 @@
               <h2 id="vehicle-title">{{ vehicle.name }}</h2>
               <span v-if="vehicle.plate" class="plate">{{ vehicle.plate }}</span>
               <StatusBadge :label="vehicle.status_display" :severity="statusSeverity[vehicle.status]" />
+              <StatusBadge v-if="vehicle.missing.length" label="unvollständig" severity="danger" />
             </div>
             <span class="muted">{{ [vehicle.model, `${loaded.length} Stücke in ${compartments.length} ${compartments.length === 1 ? 'Geräteraum' : 'Geräteräumen'}`].filter(Boolean).join(' · ') }}</span>
             <div class="head__dues">
               <span v-for="schedule in detail?.schedules ?? []" :key="schedule.id">{{ schedule.title }} <DueBadge :date="schedule.due_date" :bucket="schedule.bucket" /></span>
               <span>Beladung zuletzt kontrolliert: <strong>{{ vehicle.last_load_check ? formatDay(vehicle.last_load_check) : 'noch nie' }}</strong></span>
             </div>
+            <p v-if="vehicle.missing.length" class="muted">Fehlt: {{ vehicle.missing.map((a) => `${a.name} ${a.number}`.trim()).join(', ') }}. Die Werkstatt hat dafür einen Auftrag.</p>
             <dl v-if="keyFacts.length" class="facts">
               <template v-for="fact in keyFacts" :key="fact.label"><dt>{{ fact.label }}</dt><dd>{{ fact.value }}</dd></template>
             </dl>
@@ -221,7 +224,7 @@ async function finishCheck() {
     toast.add({
       severity: data.missing ? 'warn' : 'success',
       summary: data.missing ? `${data.missing} Stück(e) fehlen` : 'Beladung vollständig',
-      detail: data.missing ? 'Die Kontrolle bleibt fällig, bis alles wieder da ist.' : undefined,
+      detail: data.missing ? 'Das Fahrzeug gilt als unvollständig, die Werkstatt hat einen Auftrag bekommen.' : undefined,
       life: 4000,
     })
     checking.value = false
