@@ -15,7 +15,7 @@ from rest_framework.test import APITestCase
 
 from departments.models import Department
 from members.models import EmailAttachment, EmailMessage, EmailRecipient
-from participation.models import Registration
+from participation.models import Registration, StaffResponse
 from participation.tests.helpers import make_member, make_session
 from portal.models import ChangeLog
 from privacy.services.retention import purge_personal_data, retention_days
@@ -91,6 +91,24 @@ class RetentionTests(TestCase):
         old.refresh_from_db(), new.refresh_from_db(), holiday.refresh_from_db()
         self.assertEqual(
             (old.reason_category, new.reason_category, holiday.reason_category), ("", "krankheit", "urlaub")
+        )
+
+    def test_illness_reason_of_staff_is_blanked_after_the_service(self):
+        user = User.objects.create_user("betreuung", password="x")
+        answers = [
+            StaffResponse.objects.create(
+                session=make_session(self.department, day=date.today() - timedelta(days=days)),
+                user=user,
+                state="no",
+                source="self",
+                responded_at=timezone.now(),
+                reason_category="krankheit",
+            )
+            for days in (120, 10)
+        ]
+        purge_personal_data()
+        self.assertEqual(
+            [StaffResponse.objects.get(pk=answer.pk).reason_category for answer in answers], ["", "krankheit"]
         )
 
     def test_old_change_log_rows_are_deleted(self):

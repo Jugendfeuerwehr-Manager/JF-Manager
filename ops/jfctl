@@ -48,6 +48,7 @@ Befehle:
   config [show | set KEY WERT | edit]    Betriebsangaben anzeigen/ändern
   admin bootstrap | recover | reset-mfa  Erstes Administratorkonto / Zugang wiederherstellen /
                                          Zwei-Faktor-Anmeldung zurücksetzen (auch Admin-Konten)
+  admin check-memberships [--fix]        Falsche Zu- und Abgänge im Mitgliedschaftsverlauf anzeigen/korrigieren
   workers hold | release | status        Hintergrundaufträge anhalten/freigeben
   maintenance list | run AUFGABE         Wiederkehrende Wartung (über systemd-Timer)
   migrate legacy-compose --from VERZ.    Alte Compose-Installation übernehmen

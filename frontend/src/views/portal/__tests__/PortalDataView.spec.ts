@@ -36,7 +36,7 @@ describe('PortalDataView', () => {
   it('renders only the released categories', async () => {
     const w = await render({
       id: 2, relation: 'child', categories: ['contact', 'birthday', 'group', 'qualifications'], contact, birthday: '2014-03-14', age: 12,
-      group: { group: 'Gruppe 2', departments: ['Abteilung Mitte'] },
+      group: { groups: ['Gruppe 2'], departments: ['Abteilung Mitte'] },
       qualifications: [
         { type: 'Jugendflamme 1', acquired: '2025-05-10', expires: null, valid: true },
         { type: 'Erste Hilfe', acquired: null, expires: '2024-03-01', valid: false },

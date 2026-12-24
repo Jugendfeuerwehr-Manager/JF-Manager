@@ -30,14 +30,18 @@ import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import Button from 'primevue/button'
 import { getDocument, GlobalWorkerOptions, type PDFDocumentLoadingTask, type PDFDocumentProxy } from 'pdfjs-dist'
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
+import { readBytes } from '@/utils/openFile'
 
 /**
  * Seiten eines PDFs in der App zeichnen (pdf.js) – unabhängig vom PDF-Viewer des Browsers, auch auf dem Handy.
  * Seiten werden erst gezeichnet, wenn sie in Sicht kommen; Zoom 100 % = Breite des Fensters.
+ *
+ * pdf.js bekommt die Bytes, keine Adresse: Mit einer blob:-Adresse lädt pdf.js per fetch, und das verbietet die
+ * Content-Security-Policy der Installation (connect-src 'self'). In Produktion blieb die Vorschau deshalb leer (#75).
  */
 GlobalWorkerOptions.workerSrc = workerUrl
 
-const props = defineProps<{ src: string }>()
+const props = defineProps<{ data: Blob }>()
 const scroller = ref<HTMLElement | null>(null)
 const pageCount = ref(0)
 const ratios = ref<number[]>([])
@@ -48,6 +52,7 @@ const rendered = new Map<number, number>() // Seite → gezeichnete Breite
 let doc: PDFDocumentProxy | null = null
 let task: PDFDocumentLoadingTask | null = null
 let observer: IntersectionObserver | null = null
+let opening = 0
 
 function registerPage(page: number, el: HTMLElement | null) {
   if (!el) return
@@ -74,13 +79,16 @@ function setZoom(value: number) {
   zoom.value = Math.min(3, Math.max(0.5, value))
 }
 
-async function open(src: string) {
+async function open(data: Blob) {
+  const current = ++opening
   error.value = ''
   pageCount.value = 0
   rendered.clear()
   try {
     await task?.destroy()
-    task = getDocument({ url: src })
+    const bytes = new Uint8Array(await readBytes(data))
+    if (current !== opening) return
+    task = getDocument({ data: bytes })
     doc = await task.promise
     const sizes = await Promise.all(
       Array.from({ length: doc.numPages }, async (_, i) => {
@@ -101,9 +109,9 @@ onMounted(() => {
     { root: scroller.value, rootMargin: '600px 0px' }
   )
   for (const el of elements.values()) observer.observe(el)
-  void open(props.src)
+  void open(props.data)
 })
-watch(() => props.src, (src) => void open(src))
+watch(() => props.data, (data) => void open(data))
 watch(zoom, async () => {
   if (scroller.value) scroller.value.style.setProperty('--pdf-zoom', String(zoom.value))
   rendered.clear()

@@ -61,6 +61,10 @@ export interface MFAStatus {
   setup_pending: boolean
   recovery_codes_remaining: number
   required: boolean
+  /** The identity provider supplies the second factor of this SSO account. */
+  managed_by_provider: boolean
+  uses_password: boolean
+  step_up_max_age_seconds: number
 }
 
 export interface MFASetup {
@@ -74,6 +78,7 @@ export interface DeviceSession {
   created_at: string
   last_seen_at: string
   current: boolean
+  second_factor: boolean
 }
 
 export interface DeviceRevokeResult {

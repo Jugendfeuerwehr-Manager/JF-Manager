@@ -4,6 +4,7 @@ from .event import Event, EventType
 from .export_audit import ExportAudit
 from .extra_field import MemberFieldDefinition
 from .group import Group
+from .group_policy import GroupPolicy
 from .member import Member
 from .member_list import MemberList, MemberListEntry, MemberListLegacyTarget
 from .parent import Parent
@@ -20,6 +21,7 @@ __all__ = [
     "EventType",
     "ExportAudit",
     "Group",
+    "GroupPolicy",
     "Member",
     "MemberFieldDefinition",
     "MemberList",

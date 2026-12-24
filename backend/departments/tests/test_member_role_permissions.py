@@ -51,10 +51,8 @@ class MemberRolePermissionTests(APITestCase):
     def test_statistics_count_only_members_with_read_permission(self):
         group_a = MemberGroup.objects.create(name="Visible group", department=self.department_a)
         group_b = MemberGroup.objects.create(name="Hidden group", department=self.department_b)
-        self.member_a.group = group_a
-        self.member_a.save(update_fields=["group"])
-        self.member_b.group = group_b
-        self.member_b.save(update_fields=["group"])
+        self.member_a.groups.add(group_a)
+        self.member_b.groups.add(group_b)
         self.client.force_authenticate(user=self.reader)
 
         response = self.client.get("/api/v1/members/statistics/")

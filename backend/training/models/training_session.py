@@ -47,6 +47,12 @@ class TrainingSession(models.Model):
         help_text="Leerlassen = Alle Gruppen",
     )
 
+    # Only selected people and planners know this service exists (issue #57, training.visibility).
+    restricted = models.BooleanField(default=False, verbose_name="Nur für ausgewählte Personen")
+
+    # When it was published or last moved: reminders due before that moment are not sent later (NOTIF-04).
+    reminders_from = models.DateTimeField(null=True, blank=True, editable=False)
+
     # Recurrence support
     series_parent = models.ForeignKey(
         "self",

@@ -44,6 +44,7 @@
         </ul>
       </section>
 
+      <OpenDutiesCard class="dashboard-card" />
       <OwnAreaEntry v-if="authStore.hasOwnArea" class="dashboard-card" />
 
       <section v-if="inboxTasks.length || inboxNotices.length" class="dashboard-card dashboard-card--inbox" aria-labelledby="inbox-title">
@@ -146,6 +147,7 @@ import { categoryLabel } from '@/utils/inbox'
 import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 import StateView from '@/components/common/StateView.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
+import OpenDutiesCard from '@/components/duties/OpenDutiesCard.vue'
 import OwnAreaEntry from '@/components/own/OwnAreaEntry.vue'
 import FireTodayCard from '@/components/dashboard/FireTodayCard.vue'
 

@@ -281,6 +281,13 @@ Inventory is intentionally more nuanced than simple CRUD scoping.
 - source and target locations must fit the owning department rules
 - personal member locations may be used as target/source when allowed by the transaction flow
 
+### Member Group Rules (issue #76)
+
+- Changing a member's groups (`PATCH /members/{id}/` with `groups`, `POST /members/{id}/groups/`) needs `members.change_member` for the member and, for every group that is added or removed, the right in that group's department (`_has_right_in_department`). Central groups need organisation-wide scope.
+- A group of a department the member does not belong to is refused (`foreign_department`), whatever the caller's rights.
+- Group policy (`/group-policies/`): reading needs `members.view_group` in a department and shows only those departments; writing a department row needs `members.change_group` there; the organisation row needs organisation-wide scope plus `members.change_group`. `GroupPolicyViewSet` overrides `permission_classes` for this per-row check.
+- The 409 conflict list names members only where the caller has `members.view_member` in one of the member's departments; everyone else is counted (`hidden_count`). The data concerns minors.
+
 ## Route And API Enforcement
 
 The system intentionally enforces permissions in both layers.

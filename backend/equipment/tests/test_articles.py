@@ -138,7 +138,7 @@ class ArticleDocumentTests(TestCase):
     """Bild und Dokumente am Artikel (nur JF Manager, kein Abgleich mit MPF)."""
 
     @property
-    def PNG(self):  # noqa: N802
+    def PNG(self):
         import io
 
         from PIL import Image

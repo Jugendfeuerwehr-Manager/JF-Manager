@@ -4,6 +4,7 @@ import { useQueryTableState } from '@/composables/useQueryTableState'
 import { useMembersStore } from '@/stores/members'
 import { useDepartmentsStore } from '@/stores/departments'
 import { useListPreferencesStore } from '@/stores/listPreferences'
+import type { MemberListParams } from '@/api/members'
 import type { MemberFilters, MemberLazyParams } from '@/types/members'
 
 const URL_DEFAULTS = { offset: 0, rows: 20, sortField: 'lastname', sortOrder: 1 }
@@ -88,16 +89,19 @@ export function useMembersTableState() {
     }
   }
 
-  function loadData() {
-    membersStore.fetchMembers({
-      offset: lazyParams.first,
-      limit: lazyParams.rows,
+  /** Filters and order of the list, without the page. */
+  function listParams(): MemberListParams {
+    return {
       search: filters.search || undefined,
       status: filters.status || undefined,
       group: filters.group || undefined,
       gender: filters.gender || undefined,
       ordering: buildOrdering(),
-    })
+    }
+  }
+
+  function loadData() {
+    membersStore.fetchMembers({ offset: lazyParams.first, limit: lazyParams.rows, ...listParams() })
   }
 
   function onPage(event: { first: number; rows: number }) {
@@ -124,5 +128,5 @@ export function useMembersTableState() {
     }, 500)
   }
 
-  return { filters, lazyParams, loadData, restoreSaved, onPage, onSort, onFilterChange }
+  return { filters, lazyParams, listParams, loadData, restoreSaved, onPage, onSort, onFilterChange }
 }

@@ -55,6 +55,16 @@ describe('step-up with passkeys', () => {
     expect(stepUpState.needsCode).toBe(true)
   })
 
+  it('delegated accounts confirm at the provider even with an old local factor', async () => {
+    mfaStatus.mockResolvedValue({ data: { ...status(true, 1).data, managed_by_provider: true, uses_password: false, step_up_max_age_seconds: 600 } })
+    void requestStepUp(true, 'reverification')
+    await flushPromises()
+    expect(stepUpState.ssoOnly).toBe(true)
+    expect(stepUpState.needsPassword).toBe(false)
+    expect(stepUpState.reason).toBe('reverification')
+    expect(stepUpState.validMinutes).toBe(10)
+  })
+
   it('a cancelled passkey keeps the dialog open with a message', async () => {
     mfaStatus.mockResolvedValue(status(false, 1))
     void requestStepUp(true)

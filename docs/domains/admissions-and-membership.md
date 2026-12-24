@@ -34,9 +34,20 @@ Both build on the privacy module (`privacy.ConsentRecord`, `privacy.ConsentKind`
 - `GET /api/v1/members/{id}/` returns `movement` (`join_kind`, `exit_kind`, `exit_reason`) to prefill
   the form; `frontend/src/utils/membershipMovements.ts` mirrors the rules and shows before saving
   what will be logged and where it counts.
+- Department changes (`record_department_changes()`) are transfers: `joined_other_org` in the new
+  department and an exit in the old one. The exit is `exit_ea` when the member afterwards belongs
+  only to departments of the kind `EA` (`StatisticsProfile.org_kind`), otherwise `exit_other` without
+  a reason. Nothing is logged for former members; undoing a change on the same day removes the
+  movement; the first department adopts movements logged without one. The member form saves the leave
+  before the department change, so the leave stays with the departments the member had.
 - `/api/v1/membership/events/` lists movements and lets editors correct date, kind, reason or note
-  (member rights; no create or delete; a join stays a join).
+  and remove wrong joins and exits (member rights; no create; a join stays a join). Correcting the
+  date of the member's own join or leave moves `joined` or `left_at` too. The last movement behind
+  `joined` or `left_at` cannot be removed.
 - `manage.py backfill_membership_events` creates the join for members that only have `joined`.
+- `manage.py check_membership_events` lists movements that older versions logged wrongly around
+  department changes (`membership/services/event_check.py`); `--fix` repairs them. On a server: `jfctl admin check-memberships [--fix]`. Finalized reports
+  stay as they are.
 
 ## Application forms
 
@@ -151,11 +162,17 @@ Both build on the privacy module (`privacy.ConsentRecord`, `privacy.ConsentKind`
 
 ## DJF annual report
 
-- `StatisticsProfile` per department: 21-character DJF organisation id, JF/KF, founding date and
+- `StatisticsProfile` per department: 21-character DJF organisation id, kind (JF/KF/EA), founding date and
   the stage categories that count as members (default trial + active).
 - `membership.services.annual_report.compute()` returns the portal fields: members at 31.12. by
   m/w/d, joins (new, other organisation, children's brigade), exits (Einsatzabteilung, other + six
   reasons), age structure (under 5, 5–18, over 18), supervisors and activities entered by hand.
+- `left_at` belongs to the member, movements belong to a department. `_Periods` combines them into the
+  periods a member belonged to *this* department, with at most one join and one exit each: a leave
+  after an earlier move counts only in the last department, opposite movements of the same day cancel
+  out, and a leave logged in another department supplies its kind and reason. An exit of a member who
+  still belongs to the department is not counted but listed as a warning, as are a gone stage without
+  a leave date and moves into another department without a reason.
 - `movement_details` traces every movement row to its members (date, gender, logged movement or
   only a bare date). It is part of the preview only; `finalize()` drops it, so the sealed snapshot
   keeps numbers, not names. The view shows it in the tab "Nachweis".

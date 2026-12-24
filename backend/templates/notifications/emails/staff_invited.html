@@ -1,0 +1,9 @@
+<p>Hallo {{ recipient.first_name }},</p>
+{% if series.dates %}<p>es sind neue Dienste geplant: <strong>{{ series.title }}</strong> an diesen Tagen:</p>
+<ul>{% for day in series.dates %}<li>{{ day }}</li>{% endfor %}</ul>
+<p>Bitte gib für jeden Dienst Bescheid, ob du dabei bist. Du findest sie unter „Meine Dienste“.</p>
+{% else %}<p>{% if invitation.reason == "asked" %}die Dienstleitung bittet um deine Rückmeldung: {% endif %}Bist du bei <strong>{{ session.title }}</strong> am {{ session.date }}, {{ session.time }}{% if session.place %}, {{ session.place }}{% endif %} dabei?</p>
+<p>Bitte gib bis {{ deadlines.response }} Bescheid.</p>{% endif %}
+{% if session.public_note %}<p>Hinweis: {{ session.public_note }}</p>{% endif %}
+{% include "notifications/emails/_actions.html" %}
+{% include "notifications/emails/_footer.html" %}

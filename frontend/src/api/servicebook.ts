@@ -25,6 +25,7 @@ import type {
   PaginatedResponse,
   ServiceRegistrations,
   ApplyExcusedPreview,
+  ApplyExcusedStaff,
   ServiceOverview,
 } from '@/types/servicebook'
 
@@ -60,6 +61,12 @@ export const servicesApi = {
     return apiClient.post<ApplyExcusedPreview>(
       `/servicebook/services/${id}/registrations/apply-excused/`,
       data,
+    )
+  },
+  applyExcusedStaff(id: number, dryRun: boolean) {
+    return apiClient.post<ApplyExcusedStaff>(
+      `/servicebook/services/${id}/registrations/apply-excused/`,
+      { kind: 'staff', dry_run: dryRun },
     )
   },
   /** PART-02: mobile list buckets (today, upcoming, attendance open). */

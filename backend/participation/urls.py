@@ -1,5 +1,7 @@
-from django.urls import path
+from django.urls import path, re_path
 
+from .defaults_views import CircleDetailView, CirclesView, DefaultsDetailView, DefaultsView
+from .staff_response_views import StaffResponseDetailView, StaffResponsesView
 from .staff_views import (
     AssignmentPublishView,
     AssignmentView,
@@ -21,6 +23,20 @@ from .template_views import (
 from .views import EligibilityPreviewView, EligibilityValidateView
 
 urlpatterns = [
+    path("defaults/", DefaultsView.as_view(), name="participation-defaults"),
+    re_path(r"^defaults/(?P<scope>org|[0-9]+)/$", DefaultsDetailView.as_view(), name="participation-defaults-detail"),
+    path("circles/", CirclesView.as_view(), name="participation-circles"),
+    path("circles/<int:pk>/", CircleDetailView.as_view(), name="participation-circle"),
+    path(
+        "sessions/<int:session_id>/staff-responses/",
+        StaffResponsesView.as_view(),
+        name="participation-staff-responses",
+    ),
+    path(
+        "sessions/<int:session_id>/staff-responses/<int:user_id>/",
+        StaffResponseDetailView.as_view(),
+        name="participation-staff-response",
+    ),
     path("eligibility/validate/", EligibilityValidateView.as_view(), name="participation-eligibility-validate"),
     path("eligibility/preview/", EligibilityPreviewView.as_view(), name="participation-eligibility-preview"),
     path("sessions/news/", NewResponsesView.as_view(), name="participation-new-responses"),

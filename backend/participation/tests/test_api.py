@@ -40,8 +40,9 @@ class PreviewApiTests(TestCase):
         )
         cls.members = []
         for i in range(30):
-            m = Member.objects.create(name=f"M{i:02d}", lastname="Test", birthday=date(2000, 1, 1), group=cls.red)
+            m = Member.objects.create(name=f"M{i:02d}", lastname="Test", birthday=date(2000, 1, 1))
             m.departments.add(cls.dept)
+            m.groups.add(cls.red)
             if i % 3 == 0:
                 Qualification.objects.create(type=cls.qtype, member=m, date_acquired=date(2020, 1, 1))
             cls.members.append(m)
@@ -91,7 +92,8 @@ class PreviewApiTests(TestCase):
         )
 
     def test_preview_with_groups_uses_group_members(self):
-        blue_member = Member.objects.create(name="Blau", lastname="Mitglied", group=self.blue)
+        blue_member = Member.objects.create(name="Blau", lastname="Mitglied")
+        blue_member.groups.add(self.blue)
         self.session.groups.set([self.blue])
         body = self.post().json()
         self.assertEqual(body["total"], 1)
@@ -103,8 +105,9 @@ class PreviewApiTests(TestCase):
         with self.assertNumQueries(self._count()):
             self.post()
         for i in range(30):
-            m = Member.objects.create(name=f"X{i}", lastname="Neu", group=self.red)
+            m = Member.objects.create(name=f"X{i}", lastname="Neu")
             m.departments.add(self.dept)
+            m.groups.add(self.red)
         with self.assertNumQueries(self._count()):
             body = self.post().json()
         self.assertEqual(body["total"], 60)
@@ -138,10 +141,10 @@ class PreviewApiTests(TestCase):
         self.assertEqual(self.client.post(PREVIEW, {"rule": self.rule, "session": "1"}, format="json").status_code, 400)
 
     def test_target_cap(self):
-        Member.objects.bulk_create([Member(name="B", lastname=str(i), group=self.red) for i in range(470)])
+        self.red.members.add(*Member.objects.bulk_create([Member(name="B", lastname=str(i)) for i in range(470)]))
         self.session.groups.set([self.red])
         self.assertEqual(self.post().status_code, 200)  # exactly 500
-        Member.objects.create(name="Z", lastname="Z", group=self.red)
+        Member.objects.create(name="Z", lastname="Z").groups.add(self.red)
         res = self.post()
         self.assertEqual(res.status_code, 400)
         self.assertIn("session", res.json()["errors"])

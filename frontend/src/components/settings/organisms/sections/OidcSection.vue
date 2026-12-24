@@ -13,6 +13,7 @@
 import { onMounted } from 'vue'
 import { useToast } from 'primevue/usetoast'
 import { useSettingsStore } from '@/stores/settings'
+import { getApiErrorMessage } from '@/utils/apiError'
 import OidcSettingsForm from '../../molecules/OidcSettingsForm.vue'
 import type { OIDCSettings } from '@/types/oidc'
 
@@ -33,8 +34,8 @@ async function handleSave(data: Partial<OIDCSettings>) {
   try {
     await settingsStore.updateOidc(data)
     toast.add({ severity: 'success', summary: 'Erfolgreich', detail: 'OIDC Einstellungen gespeichert', life: 3000 })
-  } catch {
-    toast.add({ severity: 'error', summary: 'Fehler', detail: 'Fehler beim Speichern', life: 5000 })
+  } catch (err) {
+    toast.add({ severity: 'error', summary: 'Fehler', detail: getApiErrorMessage(err, 'Fehler beim Speichern'), life: 10000 })
   }
 }
 </script>

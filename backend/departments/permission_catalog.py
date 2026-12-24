@@ -30,6 +30,7 @@ OBJECTS = {
     "members.memberlistentry": ("members", "Listeneinträge", "Einzelne Zeilen einer Liste"),
     "members.event": ("members", "Protokoll", "Einträge im Protokoll (Ereignisse an Mitgliedern)"),
     "members.eventtype": ("members", "Protokollarten", "Auswahlwerte für Protokolleinträge"),
+    "documents.documenttemplate": ("members", "Dokumentvorlagen", "Word-Vorlagen für Urkunden und Serienbriefe"),
     "servicebook.service": ("service", "Dienste", "Dienstplan und Dienstbuch"),
     "servicebook.attendance": ("service", "Anwesenheit", "An- und Abwesenheit von Mitgliedern bei Diensten"),
     "servicebook.staffattendance": ("service", "Betreuer-Anwesenheit", "Anwesenheit von Betreuenden bei Diensten"),
@@ -227,6 +228,12 @@ TEXTS = {
         "Rundmails an Mitglieder und Eltern im eigenen Bereich verschicken.",
         "Empfänger außerhalb des eigenen Bereichs anschreiben.",
     ),
+    "documents.view_documenttemplate": (
+        "Ansehen",
+        "Word-Vorlagen sehen, herunterladen und zusammen mit „Mitglieder · Exportieren“ für Mitglieder ausfüllen.",
+        "Angaben ausgeben, die die Person nicht sehen darf.",
+    ),
+    "documents.add_documenttemplate": ("Anlegen", "Neue Word-Vorlagen hochladen.", "Bestehende Vorlagen ändern."),
     "servicebook.view_service": ("Ansehen", "Dienstplan und Dienstbuch lesen.", "Dienste anlegen oder ändern."),
     "servicebook.change_service": (
         "Ändern",

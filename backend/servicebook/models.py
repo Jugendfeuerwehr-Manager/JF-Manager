@@ -34,6 +34,8 @@ class Service(models.Model):
     )
     # Letzte Änderung (inkl. Anwesenheit, s. external_sync): Grundlage für „neuester gewinnt“ beim MPF-Abgleich.
     updated_at = models.DateTimeField(auto_now=True, null=True, verbose_name="Aktualisiert am")
+    # Copy of TrainingSession.restricted: the entry stays hidden when the exercise is deleted (issue #57).
+    restricted = models.BooleanField(default=False, editable=False, verbose_name="Nur für ausgewählte Personen")
 
     def has_events(self):
         return bool(self.events and len(self.events) > 0)

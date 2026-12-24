@@ -9,6 +9,7 @@
   >
     <i :class="[icon, 'session-pill__status']" aria-hidden="true" />
     <span v-if="time" class="session-pill__time">{{ time }}</span>
+    <i v-if="restricted" class="pi pi-eye-slash session-pill__recurring" aria-hidden="true" />
     <span class="session-pill__title">{{ title }}</span>
     <i v-if="recurring" class="pi pi-sync session-pill__recurring" aria-hidden="true" />
     <span v-if="news" class="session-pill__news" aria-hidden="true"><i class="pi pi-inbox" />{{ news }}</span>
@@ -30,6 +31,8 @@ defineProps<{
   detail?: string
   accent?: string
   recurring?: boolean
+  /** Only visible to selected people */
+  restricted?: boolean
   news?: number
 }>()
 </script>

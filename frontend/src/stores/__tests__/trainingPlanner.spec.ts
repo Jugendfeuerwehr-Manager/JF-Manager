@@ -144,6 +144,19 @@ describe('complete local training drafts', () => {
     expect(api.savePlan).not.toHaveBeenCalled()
   })
 
+  it('takes over objective, safety notes and material from the library form', async () => {
+    const store = useTrainingPlannerStore()
+    await store.loadBlocks(1)
+    api.getLibrary.mockResolvedValue({ data: {
+      content: '<p>Knoten</p>', color: '', learning_objective: 'Mastwurf sicher legen', safety_notes: 'Handschuhe',
+      materials: [{ id: 3, item: 5, variant: null, quantity: 12, label: 'Feuerwehrleine' }],
+    } })
+    await store.addBlock({ session: 1, title: 'Knoten', library_block: 7 })
+    const added = store.blocks[2]!
+    expect([added.learning_objective, added.safety_notes]).toEqual(['Mastwurf sicher legen', 'Handschuhe'])
+    expect(added.materials).toEqual([{ item: 5, variant: null, quantity: 12, label: 'Feuerwehrleine' }])
+  })
+
   it('does not restore an old plan after resetting during a pending save', async () => {
     const store = useTrainingPlannerStore()
     await store.loadBlocks(1)

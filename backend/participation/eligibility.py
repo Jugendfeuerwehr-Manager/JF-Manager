@@ -1,7 +1,7 @@
 """Evaluation of eligibility rules (PART-03.2, E10, E11).
 
 ``evaluate`` is pure: it only looks at preloaded ``PersonFacts``. ``load_facts`` collects the
-facts of many members in a constant number of queries (members, departments, confirmed account
+facts of many members in a constant number of queries (members, departments, groups, confirmed account
 links, qualifications, special tasks).
 """
 
@@ -32,8 +32,9 @@ class PersonFacts:
     member_id: int
     gender: str = ""
     birthday: date | None = None
-    group_id: int | None = None
     status_id: int | None = None
+    # a member can be in several groups (issue #76); "group in" holds when any of them is listed
+    group_ids: frozenset = frozenset()
     department_ids: frozenset = frozenset()
     # type id -> [(valid_from, valid_until or None)]; member and linked-account entries merged (E10)
     qualifications: dict = field(default_factory=dict)
@@ -167,7 +168,13 @@ def _eval_in(cond, facts, names):
         if not facts.department_ids:
             return Result(False, ["Keiner Abteilung zugeordnet"])
         return Result(False, [f"Nur für die Abteilung {_list(_quoted(names, kind, values), 'oder')}"])
-    current = facts.group_id if kind == "group" else facts.status_id
+    if kind == "group":
+        if facts.group_ids & set(values):
+            return Result(True)
+        if not facts.group_ids:
+            return Result(False, [f"{KIND_LABELS[kind]} ist nicht erfasst"])
+        return Result(False, [f"Nur für {KIND_LABELS[kind]} {_list(_quoted(names, kind, values), 'oder')}"])
+    current = facts.status_id
     if current in values:
         return Result(True)
     label = KIND_LABELS[kind]
@@ -228,24 +235,30 @@ def evaluate(rule, facts, on_date, names=None):
 
 
 def load_facts(member_ids):
-    """Facts for many members in a constant number of queries (5)."""
+    """Facts for many members in a constant number of queries (6)."""
     from members.models import Member
     from portal.models import AccountLink
     from qualifications.models import Qualification, SpecialTask
 
     member_ids = list(member_ids)
     facts = {}
-    for pk, gender, birthday, group_id, status_id in Member.objects.filter(pk__in=member_ids).values_list(
-        "pk", "gender", "birthday", "group_id", "status_id"
+    for pk, gender, birthday, status_id in Member.objects.filter(pk__in=member_ids).values_list(
+        "pk", "gender", "birthday", "status_id"
     ):
-        facts[pk] = PersonFacts(pk, gender, birthday, group_id, status_id)
+        facts[pk] = PersonFacts(pk, gender, birthday, status_id)
     departments = defaultdict(set)
     for member_id, department_id in Member.departments.through.objects.filter(member_id__in=member_ids).values_list(
         "member_id", "department_id"
     ):
         departments[member_id].add(department_id)
+    groups = defaultdict(set)
+    for member_id, group_id in Member.groups.through.objects.filter(member_id__in=member_ids).values_list(
+        "member_id", "group_id"
+    ):
+        groups[member_id].add(group_id)
     for pk, person in facts.items():
         person.department_ids = frozenset(departments[pk])
+        person.group_ids = frozenset(groups[pk])
 
     # E10: only confirmed links count; pending or rejected links grant nothing.
     user_to_member = dict(

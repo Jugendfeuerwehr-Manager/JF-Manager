@@ -66,3 +66,14 @@ export function classifyApiError(error: unknown): ApiErrorKind {
   if (status >= 400 && status < 500) return 'validation'
   return 'server'
 }
+
+/** Download requests receive their error body as Blob; returns the error with the parsed body. */
+export async function readBlobError(error: unknown): Promise<unknown> {
+  const response = (error as ApiErrorShape).response
+  if (!(response?.data instanceof Blob)) return error
+  try {
+    return { response: { status: response.status, data: JSON.parse(await response.data.text()) as unknown } }
+  } catch {
+    return { response: { status: response.status } }
+  }
+}

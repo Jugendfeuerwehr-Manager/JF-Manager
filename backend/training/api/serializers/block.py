@@ -3,15 +3,16 @@
 from django.contrib.auth import get_user_model
 from rest_framework import serializers
 
-from inventory.models import Item, ItemVariant
 from jf_manager_backend.html_safety import SanitizedHTMLField, sanitize_rich_html
 from members.models import Group
 from training.api.permissions import can_manage_training_department
 from training.api.validation import validate_block_times, validate_session_times
 from training.copying import copied_files, copy_owned_files, eligible_instructors
+from training.library import material_rows
 from training.models import TrainingBlock, TrainingBlockMaterial, TrainingMedia
 
 from .library_block import TrainingMediaSerializer
+from .material import MaterialSerializer
 
 
 def validate_block_target(serializer, attrs):
@@ -63,36 +64,6 @@ class InstructorMiniSerializer(serializers.ModelSerializer):
 
     def get_name(self, obj):
         return obj.get_full_name() or obj.username
-
-
-class MaterialSerializer(serializers.ModelSerializer):
-    """Item/variant need with quantity, or free text. Never books stock."""
-
-    item = serializers.PrimaryKeyRelatedField(queryset=Item.objects.all(), allow_null=True, required=False)
-    variant = serializers.PrimaryKeyRelatedField(
-        queryset=ItemVariant.objects.select_related("parent_item"), allow_null=True, required=False
-    )
-    quantity = serializers.IntegerField(min_value=1, max_value=100000, default=1)
-    label = serializers.CharField(max_length=200, required=False, allow_blank=True)
-
-    class Meta:
-        model = TrainingBlockMaterial
-        fields = ["id", "item", "variant", "quantity", "label"]
-        read_only_fields = ["id"]
-
-    def validate(self, attrs):
-        item, variant = attrs.get("item"), attrs.get("variant")
-        if variant is not None:
-            if item is not None and variant.parent_item_id != item.pk:
-                raise serializers.ValidationError({"variant": "Die Variante gehört zu einem anderen Artikel."})
-            attrs["item"] = item = variant.parent_item
-        label = (attrs.get("label") or "").strip()
-        if not label:
-            label = str(variant) if variant is not None else (item.name if item is not None else "")
-        if not label:
-            raise serializers.ValidationError({"label": "Artikel wählen oder Bezeichnung angeben."})
-        attrs["label"] = label
-        return attrs
 
 
 def save_resources(block, instructors, materials):
@@ -229,6 +200,13 @@ class TrainingBlockCreateSerializer(serializers.ModelSerializer):
             validated_data["content"] = sanitize_rich_html(library_block.content)
         if library_block and not validated_data.get("color"):
             validated_data["color"] = library_block.color
+        if library_block:
+            # Same fields as the library form: whatever the caller left out comes from the template.
+            for name in ("learning_objective", "safety_notes"):
+                if name not in validated_data:
+                    validated_data[name] = getattr(library_block, name)
+            if materials is None:
+                materials = material_rows(library_block)
         block = super().create(validated_data)
         block.groups.set(groups)
         save_resources(block, instructors, materials)

@@ -49,7 +49,7 @@ class PortalView(APIView):
 
 def portal_session_or_404(session_id, member):
     """Visible session whose target group contains the person, else 404 (no hint that it exists)."""
-    session = TrainingSession.objects.filter(pk=session_id, status__in=VISIBLE).first()
+    session = TrainingSession.objects.filter(pk=session_id, status__in=VISIBLE, restricted=False).first()
     if session is None or not service.is_target_member(session, member.pk):
         raise NotFound("Dienst nicht gefunden.")
     participation, _ = service.participation_for(session)
@@ -105,7 +105,9 @@ def build_items(member, sessions, *, now=None):
         if not participation.portal_visible:
             continue
         registration = registrations.get(session.pk)
-        dept_defaults = defaults.setdefault(session.department_id, service.effective_defaults(session.department_id))
+        if session.department_id not in defaults:
+            defaults[session.department_id] = service.effective_defaults(session.department_id)
+        dept_defaults = defaults[session.department_id]
         due = service.deadlines(session, participation, dept_defaults)
         rule = participation.eligibility
         result = None

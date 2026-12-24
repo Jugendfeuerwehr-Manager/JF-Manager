@@ -61,7 +61,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, watch } from 'vue'
 import Dialog from 'primevue/dialog'
 import Tabs from 'primevue/tabs'
 import TabList from 'primevue/tablist'
@@ -73,21 +73,26 @@ import Button from 'primevue/button'
 import FileUpload from 'primevue/fileupload'
 import Message from 'primevue/message'
 import { useLibraryStore } from '@/stores/library'
-import type { LibraryImportResult } from '@/types/training'
+import type { LibraryBlockList, LibraryImportResult } from '@/types/training'
 
-defineProps<{ visible: boolean }>()
 const emit = defineEmits<{
   'update:visible': [v: boolean]
   imported: []
 }>()
 
+const props = defineProps<{ visible: boolean }>()
 const libraryStore = useLibraryStore()
-const blocks = computed(() => libraryStore.blocks)
+// Own list: the export selection must not replace the library's current search result.
+const blocks = ref<LibraryBlockList[]>([])
 const selectedIds = ref<number[]>([])
 const exporting = ref(false)
 const importResult = ref<LibraryImportResult | null>(null)
 
-onMounted(() => libraryStore.fetchBlocks({ limit: 1000 }))
+watch(() => props.visible, async (open) => {
+  if (!open) return
+  importResult.value = null
+  blocks.value = await libraryStore.listAllBlocks()
+}, { immediate: true })
 
 async function doExport() {
   exporting.value = true

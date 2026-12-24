@@ -285,7 +285,7 @@ class SpondFieldMappingTests(TestCase):
         self.assertFalse(Group.objects.filter(name="Department Top").exists())
         subgroup = Group.objects.get(name="Group A")
         member = Member.objects.get(name="Nina", lastname="Nested")
-        self.assertEqual(member.group_id, subgroup.id)
+        self.assertEqual(list(member.groups.values_list("id", flat=True)), [subgroup.id])
 
     async def _fake_fetch_groups_top_level_members_with_subgroup_ids(self, job):
         return [
@@ -322,7 +322,7 @@ class SpondFieldMappingTests(TestCase):
         self.provider.run(job=self.job, triggered_by=None)
 
         member = Member.objects.get(name="Paul", lastname="Primary")
-        self.assertEqual(member.group.name, "Group B")
+        self.assertEqual(list(member.groups.values_list("name", flat=True)), ["Group B"])
 
     async def _fake_fetch_groups_top_level_members_with_subgroups_key(self, job):
         return [
@@ -352,7 +352,7 @@ class SpondFieldMappingTests(TestCase):
         self.provider.run(job=self.job, triggered_by=None)
 
         member = Member.objects.get(name="Finley", lastname="Goldhorn")
-        self.assertEqual(member.group.name, "Group Finley")
+        self.assertEqual(list(member.groups.values_list("name", flat=True)), ["Group Finley"])
 
     async def _fake_fetch_groups_nested_subgroups_with_top_level_members(self, job):
         return [
@@ -383,7 +383,7 @@ class SpondFieldMappingTests(TestCase):
         self.provider.run(job=self.job, triggered_by=None)
 
         member = Member.objects.get(name="Mila", lastname="Main")
-        self.assertEqual(member.group.name, "Group Nine")
+        self.assertEqual(list(member.groups.values_list("name", flat=True)), ["Group Nine"])
 
     async def _fake_fetch_groups_member_subgroups_as_objects(self, job):
         return [
@@ -413,7 +413,7 @@ class SpondFieldMappingTests(TestCase):
         self.provider.run(job=self.job, triggered_by=None)
 
         member = Member.objects.get(name="Noah", lastname="Objects")
-        self.assertEqual(member.group.name, "Group Ten")
+        self.assertEqual(list(member.groups.values_list("name", flat=True)), ["Group Ten"])
 
     async def _fake_fetch_groups_for_members_only_sync(self, job):
         return [
@@ -447,7 +447,7 @@ class SpondFieldMappingTests(TestCase):
         self.provider.run(job=self.job, triggered_by=None)
 
         member = Member.objects.get(name="Mia", lastname="MemberOnly")
-        self.assertIsNone(member.group)
+        self.assertFalse(member.groups.exists())
         self.assertFalse(Group.objects.filter(name="Department Top 20").exists())
         self.assertFalse(Group.objects.filter(name="Group 20").exists())
         self.assertFalse(SyncBinding.objects.filter(job=self.job, object_type=SyncBinding.ObjectType.GROUP).exists())
@@ -490,7 +490,7 @@ class SpondFieldMappingTests(TestCase):
         result = self.provider.run(job=self.job, triggered_by=None)
 
         mara = Member.objects.get(name="Mara", lastname="Dept")
-        self.assertIsNone(mara.group)
+        self.assertFalse(mara.groups.exists())
         self.assertEqual(mara.departments.filter(name="Jugend Mitte").count(), 1)
         self.assertEqual(mara.departments.filter(name="Jugend Nord").count(), 1)
 

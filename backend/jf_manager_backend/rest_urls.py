@@ -5,7 +5,6 @@ from admissions.api.viewsets.forms import AdmissionFormViewSet, AdmissionTextBlo
 from admissions.api.viewsets.public import PublicAdmissionViewSet
 from admissions.api.viewsets.vouchers import AdmissionVoucherViewSet
 from awards.api import ProposalViewSet, RuleViewSet
-from operations.api import BriefingViewSet, OperationViewSet
 from catalogs.api import ValueListViewSet
 from contacts.api import ContactViewSet, PlaceViewSet
 from departments.api.viewsets.departments import DepartmentViewSet
@@ -14,6 +13,7 @@ from departments.api.viewsets.permission_catalog import PermissionCatalogViewSet
 from departments.api.viewsets.role_assignments import RoleAssignmentViewSet
 from departments.api.viewsets.role_templates import RoleTemplateViewSet
 from departments.api.viewsets.user_department_roles import UserDepartmentRoleViewSet
+from documents.api.viewsets import DocumentTemplateViewSet
 from equipment.api.articles import ArticleViewSet
 from equipment.api.documents import InspectionViewSet
 from equipment.api.reports import InspectionReportViewSet
@@ -37,6 +37,7 @@ from members.api.viewsets import (
     EmailMessageViewSet,
     EventTypeViewSet,
     EventViewSet,
+    GroupPolicyViewSet,
     GroupViewSet,
     MemberFieldDefinitionViewSet,
     MemberListViewSet,
@@ -46,6 +47,7 @@ from members.api.viewsets import (
 )
 from membership.api.viewsets.events import MembershipEventViewSet
 from membership.api.viewsets.reports import AnnualReportViewSet, StatisticsProfileViewSet
+from operations.api import BriefingViewSet, OperationViewSet
 from orders.api.viewsets import OrderableItemViewSet, OrderItemViewSet, OrderStatusViewSet, OrderViewSet
 from privacy.api.viewsets import ConsentKindViewSet, ConsentRecordViewSet, LegalPageViewSet
 from qualifications.api.viewsets import (
@@ -98,6 +100,7 @@ api.register(r"parents", ParentViewSet)
 api.register(r"statuses", StatusViewSet)
 api.register(r"member-fields", MemberFieldDefinitionViewSet, basename="member-fields")
 api.register(r"groups", GroupViewSet)
+api.register(r"group-policies", GroupPolicyViewSet, basename="group-policies")
 api.register(r"member-lists", MemberListViewSet)
 api.register(r"events", EventViewSet)
 api.register(r"event-types", EventTypeViewSet)
@@ -112,6 +115,8 @@ api.register(r"admissions/vouchers", AdmissionVoucherViewSet, basename="admissio
 api.register(r"admissions/applications", ApplicationViewSet, basename="admission-applications")
 api.register(r"admissions/meetings", CommitteeMeetingViewSet, basename="admission-meetings")
 api.register(r"public/admissions", PublicAdmissionViewSet, basename="public-admissions")
+
+api.register(r"document-templates", DocumentTemplateViewSet, basename="document-templates")
 
 
 api.register(r"inventory/items", ItemViewSet)

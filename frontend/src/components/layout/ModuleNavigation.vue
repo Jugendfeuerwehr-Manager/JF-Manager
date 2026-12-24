@@ -8,6 +8,7 @@
              name reads "Portal, 1 offener Antrag" without a gap before the comma. -->
         <i :class="item.icon" aria-hidden="true"></i><span>{{ item.label }}<span v-if="countSentence(item.to)" class="sr-only">{{ countSentence(item.to) }}</span></span>
         <span v-if="item.to === '/eingang' && inbox.counts.total > 0" class="nav-badge" aria-hidden="true">{{ inbox.counts.total }}</span>
+        <span v-if="item.to === '/ich/dienste' && duties.openCount > 0" class="nav-badge" aria-hidden="true">{{ duties.openCount }}</span>
         <span v-if="item.to === '/portal-verwaltung' && requestCount > 0" class="nav-badge" aria-hidden="true">{{ requestCount }}</span>
       </router-link>
     </section>
@@ -18,7 +19,9 @@
 import { computed, ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { useDutiesStore } from '@/stores/duties'
 import { useInboxStore } from '@/stores/inbox'
+import { openAnswersText } from '@/utils/duties'
 import { useClientConfiguration, type ModuleKey } from '@/composables/useClientConfiguration'
 defineEmits<{ navigate: [] }>()
 const { configuration, refresh, moduleEnabled } = useClientConfiguration()
@@ -26,17 +29,19 @@ onMounted(() => { void refresh().catch(() => { /* Existing labels remain usable 
 const route = useRoute()
 const auth = useAuthStore()
 const inbox = useInboxStore()
+const duties = useDutiesStore()
 const search = ref('')
 const requestCount = computed(() => inbox.counts.by_category?.requests ?? 0)
-const settingsRights = ['all', 'general', 'email', 'member', 'service', 'order', 'ldap', 'oidc'].map(category => `settings_manager.view_${category}_settings`)
+// Planners open the section "Dienste" for the reminders and circles of their department (#57).
+const settingsRights = [...['all', 'general', 'email', 'member', 'service', 'order', 'ldap', 'oidc'].map(category => `settings_manager.view_${category}_settings`), 'training.can_manage_training']
 // `mergeInto`: an area with tabs shows one entry; the tab's own entry only appears when the area's main entry is not
 // available (module off or no right), so nobody loses access.
-interface NavItem { label: string; icon: string; to: string; permission?: string; admin?: boolean; own?: 'member' | 'children'; module?: ModuleKey; mergeInto?: string }
+interface NavItem { label: string; icon: string; to: string; permission?: string; admin?: boolean; own?: 'member' | 'children' | 'duties'; module?: ModuleKey; mergeInto?: string }
 interface ShownItem extends NavItem { also: string[]; keywords: string }
 const sections: { label: string; items: NavItem[] }[] = [
   // PORTAL-04: only for accounts with a confirmed link to their own records.
   { label: 'Mein Bereich', items: [
-    { label: 'Meine Dienste', icon: 'pi pi-calendar-plus', to: '/ich/dienste', own: 'member' },
+    { label: 'Meine Dienste', icon: 'pi pi-calendar-plus', to: '/ich/dienste', own: 'duties' },
     { label: 'Meine Daten', icon: 'pi pi-id-card', to: '/ich/daten', own: 'member' },
     { label: 'Meine Kinder', icon: 'pi pi-users', to: '/ich/kinder', own: 'children' },
     { label: 'Im Einsatz einbuchen', icon: 'pi pi-sign-in', to: '/einsatz-einbuchen', own: 'member', module: 'operations' },
@@ -90,7 +95,7 @@ const sections: { label: string; items: NavItem[] }[] = [
 ]
 const vocabularyLabel = (item: NavItem) => ({ '/members': configuration.member_label, '/servicebook': configuration.service_label, '/training': configuration.training_label }[item.to] || item.label)
 const allowed = (item: NavItem) =>
-  (!item.own || auth.linkedPerson?.[item.own]) &&
+  (!item.own || ownVisible(item.own)) &&
   moduleEnabled(item.module) &&
   (!item.permission || (item.to === '/settings' ? settingsRights.some(permission => auth.hasPerm(permission)) : auth.hasPerm(item.permission)))
 // Entries the user may open, with tab entries folded into their area entry.
@@ -119,9 +124,15 @@ const activeTo = computed(() => {
   return best
 })
 function isActive(target: string) { return activeTo.value === target }
+/** "Meine Dienste" also belongs to staff who are asked for a service without an own member record. */
+function ownVisible(own: NonNullable<NavItem['own']>): boolean {
+  if (own === 'duties') return !!auth.linkedPerson?.member || duties.duties.length > 0
+  return !!auth.linkedPerson?.[own]
+}
 
 function countSentence(to: string): string {
   if (to === '/eingang' && inbox.counts.total > 0) return `, ${inbox.counts.total} offen`
+  if (to === '/ich/dienste' && duties.openCount > 0) return `, ${openAnswersText(duties.openCount)}`
   if (to === '/portal-verwaltung' && requestCount.value > 0) {
     return `, ${requestCount.value} ${requestCount.value === 1 ? 'offener Antrag' : 'offene Anträge'}`
   }

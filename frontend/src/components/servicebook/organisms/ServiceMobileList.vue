@@ -1,5 +1,6 @@
 <template>
   <div class="mobile-list">
+    <OpenDutiesCard />
     <OwnAreaEntry v-if="auth.hasOwnArea" />
     <StateView v-if="store.overviewLoading && !hasAny" kind="loading" title="Dienste werden geladen …" />
     <StateView
@@ -37,6 +38,7 @@ import { computed, onMounted, watch } from 'vue'
 import StateView, { stateForError } from '@/components/common/StateView.vue'
 import ServiceOverviewCard from '../molecules/ServiceOverviewCard.vue'
 import { useServiceRegistrationsStore } from '@/stores/serviceRegistrations'
+import OpenDutiesCard from '@/components/duties/OpenDutiesCard.vue'
 import OwnAreaEntry from '@/components/own/OwnAreaEntry.vue'
 import { useAuthStore } from '@/stores/auth'
 

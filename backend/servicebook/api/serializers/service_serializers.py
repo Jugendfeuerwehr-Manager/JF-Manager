@@ -49,6 +49,7 @@ class ServiceListSerializer(serializers.ModelSerializer):
             "place",
             "topic",
             "department",
+            "restricted",
             "training_session",
             "training_status",
             "operations_manager",
@@ -131,6 +132,7 @@ class ServiceDetailSerializer(serializers.ModelSerializer):
             "description",
             "events",
             "department",
+            "restricted",
             "training_session",
             "training_status",
             "operations_manager",
@@ -194,6 +196,9 @@ class ServiceDetailSerializer(serializers.ModelSerializer):
         return None
 
 
+STAFF_FIELDS = ("staff_circles", "staff_users", "staff_request")
+
+
 class ServiceCreateSerializer(serializers.ModelSerializer):
     """Serializer for creating new services."""
 
@@ -202,6 +207,15 @@ class ServiceCreateSerializer(serializers.ModelSerializer):
     )
     # Also publish the exercise in the training calendar; it then owns time, topic and place.
     create_training_session = serializers.BooleanField(write_only=True, required=False, default=False)
+    # Only together with an exercise: who is asked, and whether others may know the service (issue #57).
+    restricted = serializers.BooleanField(write_only=True, required=False, default=False)
+    staff_circles = serializers.ListField(
+        child=serializers.IntegerField(min_value=1), max_length=50, write_only=True, required=False
+    )
+    staff_users = serializers.ListField(
+        child=serializers.IntegerField(min_value=1), max_length=200, write_only=True, required=False
+    )
+    staff_request = serializers.BooleanField(write_only=True, required=False, allow_null=True)
 
     class Meta:
         model = Service
@@ -215,17 +229,27 @@ class ServiceCreateSerializer(serializers.ModelSerializer):
             "department",
             "operations_manager_ids",
             "create_training_session",
+            "restricted",
+            "staff_circles",
+            "staff_users",
+            "staff_request",
         ]
 
     def validate(self, data):
         """Validate service data."""
         if data.get("start") and data.get("end") and data["end"] <= data["start"]:
             raise serializers.ValidationError({"end": "End time must be after start time."})
+        planned = data.get("create_training_session")
+        if not planned and (data.get("restricted") or any(data.get(name) is not None for name in STAFF_FIELDS)):
+            raise serializers.ValidationError(
+                {"create_training_session": "Ein Personenkreis braucht einen Termin im Ausbildungskalender."}
+            )
         return data
 
     def create(self, validated_data):
-        # Not a model field; the viewset routes a requested exercise before saving.
-        validated_data.pop("create_training_session", None)
+        # Not model fields; the viewset routes a requested exercise before saving.
+        for name in ("create_training_session", "restricted", *STAFF_FIELDS):
+            validated_data.pop(name, None)
         return super().create(validated_data)
 
 

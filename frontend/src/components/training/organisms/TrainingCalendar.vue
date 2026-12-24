@@ -41,7 +41,7 @@
           <div class="list-item-info">
             <strong class="session-title-with-icon">
               <i v-if="session.is_recurring" class="pi pi-sync recurrence-icon" title="Terminserie" />
-              {{ session.title }} <TrainingStatusBadge :status="session.status" />
+              {{ session.title }} <TrainingStatusBadge :status="session.status" /> <RestrictedBadge v-if="session.restricted" />
             </strong>
             <span v-if="departmentMeta(session.id).label" class="dept-chip" :style="departmentChipStyle(session.id)">
               {{ departmentMeta(session.id).label }}
@@ -78,6 +78,7 @@
           :time="formatTime(session.start_time)"
           :detail="session.location"
           :accent="departmentMeta(session.id).color ?? undefined"
+          :restricted="session.restricted"
           :recurring="session.is_recurring"
           :news="newCount(session)"
           @click.stop="openSession(session)"
@@ -119,7 +120,7 @@
           <div class="session-info">
             <strong class="session-title-with-icon">
               <i v-if="session.is_recurring" class="pi pi-sync recurrence-icon" title="Terminserie" />
-              {{ session.title }} <TrainingStatusBadge :status="session.status" />
+              {{ session.title }} <TrainingStatusBadge :status="session.status" /> <RestrictedBadge v-if="session.restricted" />
             </strong>
             <span v-if="departmentMeta(session.id).label" class="dept-chip" :style="departmentChipStyle(session.id)">
               {{ departmentMeta(session.id).label }}
@@ -144,16 +145,18 @@
 <script setup lang="ts">
 import TrainingStatusBadge from '../atoms/TrainingStatusBadge.vue'
 import { ref, computed, onMounted, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useConfirm } from 'primevue/useconfirm'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
+import RestrictedBadge from '@/components/common/RestrictedBadge.vue'
 import SegmentedControl, { type SegmentedOption } from '@/components/common/SegmentedControl.vue'
 import StateView from '@/components/common/StateView.vue'
 import MonthEntry from '@/components/common/calendar/MonthEntry.vue'
 import MonthGrid from '@/components/common/calendar/MonthGrid.vue'
 import MonthSwitcher from '@/components/common/calendar/MonthSwitcher.vue'
+import { RESTRICTED_LABEL } from '@/utils/duties'
 import TrainingSessionForm from '../molecules/TrainingSessionForm.vue'
 import SeriesDialog from '../molecules/SeriesDialog.vue'
 import TrainingTemplatesDialog from './TrainingTemplatesDialog.vue'
@@ -169,6 +172,7 @@ import { trainingStatusMeta } from '../utils/trainingStatus'
 import { monthLabel, toIsoDate, type MonthCell } from '@/utils/calendarLayout'
 
 const router = useRouter()
+const route = useRoute()
 const confirm = useConfirm()
 const trainingStore = useTrainingStore()
 const participationStore = useParticipationStore()
@@ -179,8 +183,10 @@ const auth = useAuthStore()
 const canCreate = computed(() => auth.hasPerm('training.can_manage_training'))
 
 const today = new Date()
-const currentYear = ref(today.getFullYear())
-const currentMonth = ref(today.getMonth()) // 0-based
+// `?month=YYYY-MM` (e.g. from the planner's back link) selects the initial month.
+const requested = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(String(route.query.month ?? ''))
+const currentYear = ref(requested ? Number(requested[1]) : today.getFullYear())
+const currentMonth = ref(requested ? Number(requested[2]) - 1 : today.getMonth()) // 0-based
 
 const showCreate = ref(false)
 const showDayDetail = ref(false)
@@ -276,6 +282,7 @@ function sessionLabel(session: TrainingCalendarSession): string {
     formatTime(session.start_time),
     session.title,
     trainingStatusMeta(session.status).label,
+    session.restricted ? RESTRICTED_LABEL : '',
     session.is_recurring ? 'Terminserie' : '',
     newCount(session) ? `${newCount(session)} neue Rückmeldung${newCount(session) === 1 ? '' : 'en'}` : '',
     departmentMeta(session.id).label ?? '',

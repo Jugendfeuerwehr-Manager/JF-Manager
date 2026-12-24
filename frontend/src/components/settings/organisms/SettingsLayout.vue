@@ -84,7 +84,8 @@ const activeItem = computed(() => {
 async function load() {
   try {
     await settingsStore.fetchPermissions()
-    if (settingsStore.canViewAnySettings) {
+    // Planners without a settings right only see the cards of their department.
+    if (settingsStore.hasSettingsRight) {
       await settingsStore.fetchAllSettings()
     }
     hasLoadedOnce.value = true

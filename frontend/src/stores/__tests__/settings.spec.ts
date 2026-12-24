@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
+import { useAuthStore } from '@/stores/auth'
 import { useSettingsStore } from '../settings'
 import { settingsApi } from '@/api/settings'
 import type {
@@ -107,6 +108,18 @@ describe('Settings Store', () => {
       store.permissions = mockPermissions
       
       expect(store.canViewAnySettings).toBe(true)
+    })
+
+    it('opens only the service section for planners without settings rights', () => {
+      const store = useSettingsStore()
+      const none = Object.fromEntries(Object.keys(mockPermissions.categories).map(key => [key, { can_view: false, can_change: false }]))
+      store.permissions = { ...mockPermissions, can_view_all: false, categories: none as typeof mockPermissions.categories }
+      expect(store.canViewAnySettings).toBe(false)
+
+      useAuthStore().user = { qualified_permissions: ['training.can_manage_training'], department_roles: [], role_assignments: [] } as unknown as ReturnType<typeof useAuthStore>['user']
+      expect(store.canViewAnySettings).toBe(true)
+      expect(store.availableTabs.map(tab => tab.id)).toEqual(['service'])
+      expect(store.canViewCategory('service')).toBe(false)
     })
 
     it('canViewCategory returns correct permissions', () => {

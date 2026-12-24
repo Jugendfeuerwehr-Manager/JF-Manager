@@ -29,9 +29,8 @@ class Command(BaseCommand):
                 member.birthday = date(2005, 6, 15)
                 member.save()
 
-            if not member.group:
-                member.group = group
-                member.save()
+            if not member.groups.exists():
+                member.groups.add(group)
 
             if not member.status:
                 member.status = status

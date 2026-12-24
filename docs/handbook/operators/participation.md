@@ -8,7 +8,7 @@ Für geplante Dienste legst du fest, wer sich anmelden darf, wie viele Plätze e
 
 | Einstellung | Bedeutung |
 | --- | --- |
-| **Abmeldung** | Alle aus der Zielgruppe sind erwartet und melden sich bei Bedarf ab. Positionen gibt es in diesem Modus nicht. |
+| **Abmeldung** | Alle aus der Zielgruppe sind erwartet und melden sich bei Bedarf ab. Positionen gibt es in diesem Modus nicht. Zur Zielgruppe gehört, wer in mindestens einer Gruppe der Übung ist – jede Person einmal, auch bei mehreren Gruppen. |
 | **Anmeldung** | Nur wer sich anmeldet, nimmt teil. Plätze werden in der Reihenfolge der Anmeldung vergeben. |
 | **Zuteilung** | Personen bewerben sich, du verteilst die Plätze auf einem Board und veröffentlichst das Ergebnis. |
 | **Fristen** | Anmelde- und Abmeldeschluss. Danach sind Änderungen nur noch durch die Leitung möglich. |
@@ -34,6 +34,26 @@ Belegte Positionen lassen sich nicht verkleinern oder löschen; verschiebe vorhe
 Der Reiter **Meldungen** zeigt Zusagen, Absagen, Wartelisten und Bewerbungen mit Position oder Wunsch und Herkunft der Meldung (Elternkonto, selbst, Betreuende).
 
 ![Meldungen eines Dienstes mit Status und Position je Person](../images/participation-registrations.png)
+
+### Betreuende um Rückmeldung bitten
+
+Auch Betreuende können zu- oder absagen. Im Reiter **Teilnahme** legst du unter **Betreuende** fest, ob dieser Dienst fragt, bis wann und wen: einen oder mehrere **Personenkreise**, **Einzelne Personen** oder ohne Auswahl den Standardkreis der Abteilung. Die Vorgaben stehen unter [Einstellungen → Dienste](../administrators/settings.md).
+
+Die Antworten stehen im Reiter **Meldungen**. Dort trägst du auch Antworten ein, die dich mündlich erreichen, und bittest offene Personen erneut. Planende sehen den Absagegrund, andere Betreuende nicht.
+
+![Rückmeldungen der Betreuenden mit Zusagen, Absagen und offenen Personen](../images/duty-responses.png)
+
+- Nach der Rückmeldefrist sind Antworten weiter möglich und als verspätet markiert. Ab Dienstbeginn lässt sich nichts mehr ändern.
+- Wer als Mitglied an der Übung teilnimmt und auch Betreuer/in ist, wird nur einmal gefragt.
+- Zusagen setzen keine Anwesenheit. Absagen übernimmst du bei der Anwesenheit mit einem Klick als entschuldigt.
+
+### Dienste nur für ausgewählte Personen
+
+Mit **Nur ausgewählte Betreuende sehen diesen Dienst** verschwindet ein Dienst für alle anderen aus Kalender, Dienstbuch, Auswertungen und Mitteilungen. Sehen können ihn die Ausgewählten, wer schon geantwortet hat, die Übungsleitung und **alle, die in der Abteilung Übungen planen dürfen**. Setze den Schalter schon beim Anlegen, damit vorher niemand eine Mitteilung bekommt.
+
+### Erinnerungen
+
+Unter **Erinnerungen** übernimmst du die Zeitpunkte der Abteilung oder setzt eigene. Die erste Reihe geht an Personen ohne Rückmeldung, die zweite an alle, die kommen. Im Modus **Abmeldung** gelten Mitglieder als erwartet und bekommen nur die zweite Reihe.
 
 ### Plätze zuteilen
 

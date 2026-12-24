@@ -29,7 +29,9 @@ Wer nicht auf die Frist für deaktivierte Benutzerkonten warten will: Superuser 
 | Export-Auditeinträge | `AUDIT_RETENTION_DAYS`, Standard 180 Tage | `purge_export_audits` |
 | Gespeicherte Buchungsantworten (Inventar) | 30 Tage | `purge_booking_requests` |
 | Erledigte Aufgaben und gelesene Hinweise im Eingang | 180 Tage | `purge_inbox` |
-| Abmelde-Kurztexte | 90 Tage nach dem Dienst | `purge_registration_notes` |
+| Kurztexte zu Ab- und Absagen (Mitglieder und Betreuende) | 90 Tage nach dem Dienst | `purge_registration_notes` |
+| Vermerke über versendete Erinnerungen | 90 Tage nach dem Dienst | `purge_registration_notes` |
+| Kalender-Abos | 180 Tage ohne Abruf; sofort beim Widerrufen oder Deaktivieren des Kontos | `purge_registration_notes` bzw. sofort |
 | Elternzugang | endet, wenn kein minderjähriges Kind mehr verknüpft ist (volljährig, ausgetreten oder entfernt) | `portal_access_lifecycle` |
 | Portalzugang ohne Datensatz | endet sofort beim Löschen des Datensatzes, sonst im nächtlichen Lauf | Signal bzw. `portal_access_lifecycle` |
 | Zugriffsprotokolle (Webserver) | 14 Tage | logrotate bzw. Docker-Größenlimit ([production-security.md](production-security.md)) |

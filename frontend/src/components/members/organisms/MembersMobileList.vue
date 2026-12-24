@@ -34,6 +34,7 @@
 </template>
 
 <script setup lang="ts">
+import { groupNames } from '@/utils/groupNames'
 import { telHref } from '@/utils/contactHref'
 import StateView from '@/components/common/StateView.vue'
 import ResponsiveList from '@/components/common/ResponsiveList.vue'
@@ -58,7 +59,7 @@ const emit = defineEmits<{
 }>()
 
 function metaFor(member: Member) {
-  return [member.age ? `${member.age} J.` : '', member.group?.name ?? ''].filter(Boolean).join(' · ')
+  return [member.age ? `${member.age} J.` : '', groupNames(member.groups)].filter(Boolean).join(' · ')
 }
 
 /** First parent with a phone number; members without one get no call button. */

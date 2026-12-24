@@ -78,12 +78,15 @@ def _portal_changelog(cutoff, dry_run):
 
 
 def _absence_illness(cutoff, dry_run):
-    from participation.models import Registration
+    from participation.models import Registration, StaffResponse
 
-    queryset = Registration.objects.filter(
-        reason_category=Registration.Reason.ILLNESS, session__date__lt=timezone.localtime(cutoff).date()
-    )
-    return queryset.count() if dry_run else queryset.update(reason_category="")
+    count = 0
+    for model in (Registration, StaffResponse):
+        queryset = model.objects.filter(
+            reason_category=Registration.Reason.ILLNESS, session__date__lt=timezone.localtime(cutoff).date()
+        )
+        count += queryset.count() if dry_run else queryset.update(reason_category="")
+    return count
 
 
 NOTICE_DAYS = 30
@@ -157,10 +160,13 @@ def _portal_accounts(cutoff, dry_run):
 
 def _staff_accounts(cutoff, dry_run):
     """Deactivated staff accounts keep their name for references, nothing else."""
-    from django.db.models import Q
+    from django.db.models import Exists, OuterRef, Q
 
+    from participation.models import StaffResponse
+
+    reasons = StaffResponse.objects.filter(user=OuterRef("pk")).exclude(reason_category="", reason_note="")
     personal = ~Q(email="") | ~Q(phone="") | ~Q(mobile_phone="") | ~Q(street="") | ~Q(zip_code="") | ~Q(city="")
-    personal |= ~Q(avatar="") | ~Q(email_signature="")
+    personal |= ~Q(avatar="") | ~Q(email_signature="") | Exists(reasons)
     queryset = _inactive(cutoff).exclude(account_kind="portal").filter(personal)
     if dry_run:
         return queryset.count()
@@ -170,6 +176,8 @@ def _staff_accounts(cutoff, dry_run):
             user.avatar.delete(save=False)
         user.email = user.phone = user.mobile_phone = user.street = user.zip_code = user.city = ""
         user.email_signature = ""
+        # Like for members: the answer stays for the statistics of the service, its reason does not.
+        StaffResponse.objects.filter(user=user).update(reason_category="", reason_note="")
         user.save(
             update_fields=["email", "phone", "mobile_phone", "street", "zip_code", "city", "avatar", "email_signature"]
         )

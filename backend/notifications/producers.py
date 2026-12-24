@@ -30,6 +30,7 @@ from participation.signals import (
 from .dispatch import common_context, queue_email, queue_push
 from .inbox import complete_tasks, notify, staff_with_permission
 from .models import InboxItem
+from .push_text import WEEKDAYS, session_push_text
 
 User = get_user_model()
 PLANNING = "training.can_manage_training"
@@ -40,7 +41,6 @@ STATE_LABELS = {
     "applied": "beworben",
     "assigned": "zugeteilt",
 }
-WEEKDAYS = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
 
 
 # ----------------------------------------------------------------------------- formatting
@@ -70,6 +70,13 @@ def _session(session, participation=None):
         "place": session.location or "",
         "public_note": participation.public_note if participation else "",
     }
+
+
+def describe_schedule(values):
+    day = values.get("date")
+    text = _date(day) if hasattr(day, "weekday") else str(day or "")
+    start = values.get("start_time")
+    return f"{text}, {start:%H:%M} Uhr" if hasattr(start, "hour") else text
 
 
 def _frontend(path):
@@ -128,8 +135,23 @@ def _person_label(member, relation):
 
 # ----------------------------------------------------------------------------- portal side (E16, E19)
 def _participant_mail(
-    kind, user, relation, member, session, participation, *, title, extra, withdraw, event_key, bundle_key=""
+    kind,
+    user,
+    relation,
+    member,
+    session,
+    participation,
+    *,
+    title,
+    push,
+    extra,
+    withdraw,
+    event_key,
+    bundle_key="",
+    inbox_key="",
+    push_expires_at=None,
 ):
+    """``push`` introduces the push text; it must not contain a name."""
     route = f"/portal/termine/{session.pk}"
     open_url = _link(user, "open", {"r": route}, route)
     withdraw_action, withdraw_label = withdraw
@@ -147,14 +169,17 @@ def _participant_mail(
         "session": _session(session, participation),
         **extra,
     }
-    group = bundle_key or None
+    group = bundle_key or inbox_key or None
     item = notify(
         kind=kind,
         category=InboxItem.Category.PARTICIPATION,
         title=title,
+        push_text=session_push_text(push, session),
         recipients=[user],
         link=route,
         group_key=group,
+        push_expires_at=push_expires_at,
+        counted=not inbox_key,
     )
     queue_email(
         kind,
@@ -180,6 +205,7 @@ def _withdraw_for(state, member, relation):
 
 @receiver(session_published)
 def on_session_published(sender, session, **kwargs):
+    from participation.audience import members_asked_as_staff
     from participation.eligibility import evaluate_members
     from participation.service import deadlines, has_rule, participation_for
     from participation.views import target_members
@@ -188,6 +214,8 @@ def on_session_published(sender, session, **kwargs):
     if not participation.portal_visible:
         return
     members = list(target_members(session) or [])
+    as_staff = members_asked_as_staff(session, [m.pk for m in members], participation)
+    members = [m for m in members if m.pk not in as_staff]  # one person, one question (issue #57)
     if has_rule(participation):
         results = evaluate_members(participation.eligibility, [m.pk for m in members], session.date)
         members = [m for m in members if results[m.pk].ok]  # no invitation for people who cannot take part (E19)
@@ -216,6 +244,7 @@ def on_session_published(sender, session, **kwargs):
                 session,
                 participation,
                 title=f"Neuer Termin für {member.name}: {session.title} am {_date(session.date)}",
+                push="Neuer Termin",
                 extra=extra,
                 withdraw=withdraw,
                 event_key=f"session_published:{session.pk}:{user.pk}:{member.pk}",
@@ -254,6 +283,7 @@ def on_response_requested(sender, session, member_ids, **kwargs):
                 session,
                 participation,
                 title=f"Bitte um Rückmeldung für {member.name}: {session.title} am {_date(session.date)}",
+                push="Bitte um Rückmeldung",
                 extra=extra,
                 withdraw=withdraw,
                 event_key=f"response_requested:{session.pk}:{stamp}:{user.pk}:{member.pk}",
@@ -269,16 +299,10 @@ def on_session_changed(sender, session, kind, old, new, member_ids, **kwargs):
     participation, _ = participation_for(session)
     states = dict(Registration.objects.filter(session=session).values_list("member_id", "state"))
 
-    def describe(values):
-        day = values.get("date")
-        text = _date(day) if hasattr(day, "weekday") else str(day or "")
-        start = values.get("start_time")
-        return f"{text}, {start:%H:%M} Uhr" if hasattr(start, "hour") else text
-
     change = {
         "kind": kind,
-        "old": describe(old),
-        "new": describe(new) if kind != "changed" else f"Ort: {new.get('place') or '–'}",
+        "old": describe_schedule(old),
+        "new": describe_schedule(new) if kind != "changed" else f"Ort: {new.get('place') or '–'}",
     }
     label = "Abgesagt" if kind == "cancelled" else "Geändert"
     stamp = timezone.now().strftime("%Y%m%d%H%M%S")
@@ -297,6 +321,7 @@ def on_session_changed(sender, session, kind, old, new, member_ids, **kwargs):
                 session,
                 participation,
                 title=f"{label}: {session.title} ({_date(session.date)})",
+                push=label,
                 extra={"change": change},
                 withdraw=withdraw,
                 event_key=f"session_changed:{session.pk}:{stamp}:{user.pk}:{member.pk}",
@@ -329,6 +354,7 @@ def on_registration_changed(
                 session,
                 participation,
                 title=f"Warteliste: {session.title} ({_date(session.date)})",
+                push="Auf der Warteliste",
                 extra={
                     "waitlist": {
                         "position": waitlist_position(registration) or 0,
@@ -352,6 +378,7 @@ def on_registration_changed(
                 session,
                 participation,
                 title=f"{member.name} ist nachgerückt: {session.title}",
+                push="Nachgerückt",
                 extra={"deadlines": {"cancellation": _moment(due.cancellation_closes_at)}},
                 withdraw=("cancel", f"{member.name} abmelden" if relation == "child" else "Abmelden"),
                 event_key=f"waitlist_promoted:{registration_id}:{stamp}:{user.pk}",
@@ -383,6 +410,7 @@ def _assignment_mail(registration, session, member, participation, stamp, from_s
             session,
             participation,
             title=f"{label}: {session.title} ({_date(session.date)})" + (f" · {slot}" if slot else ""),
+            push=label,
             extra={
                 "assignment": {
                     "result": registration.state,
@@ -413,6 +441,7 @@ def on_place_freed(sender, session_id, slot_label, waiting, **kwargs):
         category=InboxItem.Category.STAFFING,
         item_type=InboxItem.ItemType.TASK,
         title=f"Platz frei{where} – Warteliste prüfen · {session.title}, {_date(session.date)}",
+        push_text=session_push_text("Platz frei, Warteliste prüfen", session),
         department=session.department_id,
         obj=session,
         permission=PLANNING,
@@ -487,13 +516,15 @@ def _staff_registration(registration, session, member, participation, stamp, fro
     when = f"{session.title}, {_date(session.date)}"
     if to_state == "applied":
         title = f"Bewerbungen zuteilen ({counts['applied']} offen) · {when}"
-        item = _open_task(session, "reg_received", title)
+        push_text = session_push_text(f"Bewerbungen zuteilen ({counts['applied']} offen)", session)
+        item = _open_task(session, "reg_received", title, push_text)
         if item is None:
             item = notify(
                 kind="reg_received",
                 category=InboxItem.Category.REGISTRATIONS,
                 item_type=InboxItem.ItemType.TASK,
                 title=title,
+                push_text=push_text,
                 department=session.department_id,
                 obj=session,
                 permission=PLANNING,
@@ -505,10 +536,12 @@ def _staff_registration(registration, session, member, participation, stamp, fro
         label = "Zuteilen"
     else:
         registered = counts["registered"] + counts["waitlisted"]
+        amount = f"{registered} Anmeldung{'en' if registered != 1 else ''}"
         item = notify(
             kind="reg_received",
             category=InboxItem.Category.REGISTRATIONS,
-            title=f"{registered} Anmeldung{'en' if registered != 1 else ''} · {when}",
+            title=f"{amount} · {when}",
+            push_text=session_push_text(amount, session),
             department=session.department_id,
             obj=session,
             permission=PLANNING,
@@ -537,7 +570,7 @@ def _staff_registration(registration, session, member, participation, stamp, fro
     )
 
 
-def _open_task(session, kind, title):
+def _open_task(session, kind, title, push_text):
     """The open task of ``kind`` for ``session``, moved up with a new title, or None."""
     from django.db.models import F
 
@@ -550,7 +583,9 @@ def _open_task(session, kind, title):
     ).first()
     if task is None:
         return None
-    InboxItem.objects.filter(pk=task.pk).update(count=F("count") + 1, title=title[:200], updated_at=timezone.now())
+    InboxItem.objects.filter(pk=task.pk).update(
+        count=F("count") + 1, title=title[:200], push_text=push_text, updated_at=timezone.now()
+    )
     task.refresh_from_db()
     return task
 
@@ -572,12 +607,14 @@ def _staff_cancellation(registration, session, member, participation, stamp, act
     inbox, mail = staff_recipients(session, actor_id)
     if not inbox:
         return
-    title = f"{cancelled} Abmeldung{'en' if cancelled != 1 else ''} · {session.title}, {_date(session.date)}"
+    amount = f"{cancelled} Abmeldung{'en' if cancelled != 1 else ''}"
+    title = f"{amount} · {session.title}, {_date(session.date)}"
     route = f"/training/sessions/{session.pk}/plan"
     item = notify(
         kind="reg_cancelled",
         category=InboxItem.Category.REGISTRATIONS,
         title=title,
+        push_text=session_push_text(amount, session),
         department=session.department_id,
         obj=session,
         permission=PLANNING,
@@ -597,6 +634,7 @@ def _staff_cancellation(registration, session, member, participation, stamp, act
             category=InboxItem.Category.STAFFING,
             item_type=InboxItem.ItemType.TASK,
             title=f"Mindestbesetzung gefährdet · {session.title}, {_date(session.date)}",
+            push_text=session_push_text("Mindestbesetzung gefährdet", session),
             department=session.department_id,
             obj=session,
             permission=PLANNING,
@@ -654,6 +692,7 @@ def on_eligibility_conflict(sender, session, registration_ids, **kwargs):
         category=InboxItem.Category.STAFFING,
         item_type=InboxItem.ItemType.TASK,
         title=f"Voraussetzung nicht mehr erfüllt · {session.title}, {_date(session.date)}",
+        push_text=session_push_text("Voraussetzung nicht mehr erfüllt", session),
         department=session.department_id,
         obj=session,
         permission=PLANNING,

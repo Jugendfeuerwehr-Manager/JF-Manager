@@ -14,6 +14,7 @@ from rest_framework.response import Response
 
 from departments.mixins import DepartmentScopeViewSetMixin
 from inventory.models import Item
+from participation.copying import copy_configuration
 from training.api.filters import TrainingSessionFilter
 from training.api.permissions import CanManageTraining, can_manage_training_department, filter_training_queryset
 from training.api.plan import PlanInputSerializer, advance_revision, lock_sessions, prepare_plan, save_plan
@@ -250,6 +251,9 @@ class TrainingSessionViewSet(DepartmentScopeViewSetMixin, viewsets.ModelViewSet)
         title = payload.validated_data.get("title") or session.title
         with copied_files() as files:
             copy = copy_session(session, payload.validated_data["date"], request.user, files, title=title)
+        if session.restricted:
+            # The copy stays hidden, so it needs the same selected people.
+            copy_configuration(session, copy)
         return Response(
             TrainingSessionDetailSerializer(copy, context=self.get_serializer_context()).data,
             status=status.HTTP_201_CREATED,

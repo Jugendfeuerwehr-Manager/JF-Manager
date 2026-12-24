@@ -18,13 +18,16 @@ User = get_user_model()
 
 
 def member(dept, **kwargs):
+    group = kwargs.pop("group", None)
     m = Member.objects.create(name=kwargs.pop("name", "Max"), lastname="M", **kwargs)
     m.departments.add(dept)
+    if group:
+        m.groups.add(group)
     return m
 
 
 def loaded(qs):
-    return qs.select_related("group").prefetch_related("event_set__type", "qualifications__type", "departments")
+    return qs.prefetch_related("event_set__type", "qualifications__type", "departments", "groups")
 
 
 class EngineTests(TestCase):

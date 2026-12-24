@@ -29,8 +29,8 @@ class EmailAttachmentTests(APITestCase):
             name="Max",
             lastname="Mustermann",
             email="max@example.com",
-            group=self.group,
         )
+        self.member.groups.add(self.group)
 
         self.client = APIClient()
         self.client.force_authenticate(user=self.admin_user)
@@ -180,8 +180,8 @@ class SignatureNoDuplicationTests(APITestCase):
             name="Max",
             lastname="Mustermann",
             email="max@example.com",
-            group=self.group,
         )
+        self.member.groups.add(self.group)
 
         self.client = APIClient()
         self.client.force_authenticate(user=self.admin_user)

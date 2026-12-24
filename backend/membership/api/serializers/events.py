@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from membership.models import MembershipEvent
+from membership.services import lifecycle
 
 
 class MembershipEventSerializer(serializers.ModelSerializer):
@@ -43,6 +44,9 @@ class MembershipEventCorrectionSerializer(MembershipEventSerializer):
         if reason and kind != MembershipEvent.Kind.EXIT_OTHER:
             raise serializers.ValidationError({"exit_reason": "Ein Grund gehört nur zu „Abgang sonstige“."})
         return attrs
+
+    def update(self, instance, validated_data):
+        return lifecycle.correct_event(instance, **validated_data)
 
     @staticmethod
     def _direction(kind):

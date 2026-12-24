@@ -191,6 +191,12 @@ const router = createRouter({
           component: () => import('@/views/MemberEditView.vue')
         },
         {
+          path: 'members/document-templates',
+          name: 'document-templates',
+          component: () => import('@/views/documents/DocumentTemplatesView.vue'),
+          meta: { requiresPerm: 'documents.view_documenttemplate' }
+        },
+        {
           path: 'members/:id',
           name: 'member-detail',
           component: () => import('@/views/MemberDetailView.vue')
@@ -745,6 +751,13 @@ const router = createRouter({
           props: route => ({ section: route.params.section })
         },
         {
+          // Target of push messages and the calendar subscription (issue #57)
+          path: 'ich/dienste/:id(\\d+)',
+          name: 'own-duty',
+          component: () => import('@/views/own/DutyDetailView.vue'),
+          props: route => ({ id: Number(route.params.id) })
+        },
+        {
           path: 'profile',
           name: 'profile',
           component: () => import('@/views/ProfileView.vue')
@@ -763,6 +776,18 @@ const router = createRouter({
           component: () => import('@/views/training/LibraryView.vue'),
           // Block list next to the editor: uses the full width of large screens.
           meta: { wide: true }
+        },
+        {
+          path: 'training/library/new',
+          name: 'training-library-new',
+          component: () => import('@/views/training/LibraryBlockEditView.vue'),
+          props: (route) => ({ initialTitle: typeof route.query.title === 'string' ? route.query.title : '' })
+        },
+        {
+          path: 'training/library/:id(\\d+)/edit',
+          name: 'training-library-edit',
+          component: () => import('@/views/training/LibraryBlockEditView.vue'),
+          props: (route) => ({ blockId: Number(route.params.id) })
         },
         {
           path: 'training/sessions/:id/plan',
@@ -838,7 +863,8 @@ router.beforeEach(async (to, from, next) => {
   ) {
     // A pending link waits for the account's decision before anything else (E13).
     next({ name: 'account-link-confirm', query: to.fullPath === '/' ? {} : { next: to.fullPath } })
-  } else if (to.meta.ownArea && authStore.isAuthenticated && !authStore.hasOwnArea) {
+  } else if (to.meta.ownArea && to.params.section !== 'dienste' && authStore.isAuthenticated && !authStore.hasOwnArea) {
+    // "Meine Dienste" is open to every staff account: it may be asked as staff without a linked record.
     next('/')
   } else if (to.meta.requiresSettings && authStore.isAuthenticated) {
     try {

@@ -4,6 +4,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import PrimeVue from 'primevue/config'
 import OwnAreaView from '../OwnAreaView.vue'
 import { portalApi } from '@/api/portal'
+import { dutiesApi } from '@/api/duties'
 import { accountLinksApi } from '@/api/accountLinks'
 import { usePortalStore } from '@/stores/portal'
 
@@ -13,6 +14,7 @@ vi.mock('@/api/portal', () => ({
   portalApi: { useBase: vi.fn(), me: vi.fn(), person: vi.fn(), sessions: vi.fn() },
 }))
 vi.mock('@/api/accountLinks', () => ({ accountLinksApi: { requestRelease: vi.fn() } }))
+vi.mock('@/api/duties', () => ({ dutiesApi: { list: vi.fn() } }))
 const api = vi.mocked(portalApi)
 
 const me = {
@@ -45,6 +47,7 @@ describe('OwnAreaView (PORTAL-04.3)', () => {
     setActivePinia(createPinia())
     vi.clearAllMocks()
     auth.linkedPerson = { member: true, children: true }
+    vi.mocked(dutiesApi.list).mockResolvedValue({ data: { duties: [], open_count: 0 } } as never)
     api.me.mockResolvedValue({ data: me } as never)
     api.person.mockResolvedValue({ data: { id: 1, relation: 'self', categories: [], contact: {} } } as never)
   })
@@ -57,6 +60,20 @@ describe('OwnAreaView (PORTAL-04.3)', () => {
     expect(wrapper.text()).toContain('Meine nächsten Dienste')
     expect(wrapper.find('.sessions-stub').exists()).toBe(true)
     expect(wrapper.findAll('nav a').map(a => a.attributes('href'))).toEqual(['/ich/dienste', '/ich/daten', '/ich/kinder'])
+  })
+
+  it('shows the services an account is asked for as staff, without a member record (issue #57)', async () => {
+    auth.linkedPerson = { member: false, children: false }
+    const duty = { id: 7, title: 'Löschangriff', date: '2027-01-13', start_time: '19:00:00', end_time: '21:00:00', place: 'Gerätehaus', state: 'open', may_answer: true, restricted: true, session_status: 'published' }
+    vi.mocked(dutiesApi.list).mockResolvedValue({ data: { duties: [duty], open_count: 1 } } as never)
+    const wrapper = render('dienste')
+    await flushPromises()
+    expect(api.me).not.toHaveBeenCalled()
+    expect(wrapper.get('.duty').attributes('href')).toBe('/ich/dienste/7')
+    expect(wrapper.get('.duty').text()).toContain('Mi 13.01. · 19:00–21:00 Uhr')
+    expect(wrapper.get('.duty').text()).toContain('Nur für Ausgewählte')
+    expect(wrapper.text()).toContain('1 Rückmeldung offen')
+    expect(wrapper.find('.sessions-stub').exists()).toBe(false)
   })
 
   it('offers only the children in the children section', async () => {

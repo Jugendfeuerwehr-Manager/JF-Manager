@@ -25,7 +25,8 @@ class DepartmentTransferTests(TestCase):
     def setUp(self):
         self.other = Department.objects.create(name="Andere", code="andere")
         self.group = Group.objects.create(name="Demo")
-        self.member = Member.objects.create(name="Fiktiv", group=self.group)
+        self.member = Member.objects.create(name="Fiktiv")
+        self.member.groups.add(self.group)
         self.parent = Parent.objects.create(name="Demo-Eltern")
         self.parent.children.add(self.member)
         self.list = MemberList.objects.create(name="Demo", organization_wide=True)
@@ -107,7 +108,8 @@ class DepartmentTransferTests(TestCase):
         self.assertEqual(set(self.member.departments.values_list("code", flat=True)), {"andere", "neu"})
 
     def test_foreign_incoming_reference_blocks_move(self):
-        member = Member.objects.create(name="Andere Demo", group=self.group)
+        member = Member.objects.create(name="Andere Demo")
+        member.groups.add(self.group)
         member.departments.add(self.other)
         with self.assertRaises(CommandError):
             self.apply()

@@ -590,6 +590,77 @@ for _key in PARTICIPATION:
     )
 
 
+# ---------------------------------------------------------------- own services of staff (issue #57)
+
+
+def _duty(user, objects):
+    from participation.duties import duty_or_none
+
+    session_id = objects.get("s")
+    duty = duty_or_none(user, session_id) if isinstance(session_id, int) else None
+    if duty is None:
+        raise Gone()
+    return duty
+
+
+def _duty_lines(duty):
+    lines = [duty.session.title, _when(duty.session)]
+    if duty.response is not None:
+        lines.append(f"Deine Rückmeldung: {duty.response.get_state_display()}")
+    return lines
+
+
+def _duty_actions(state, title, message):
+    def preview(user, objects, duty):
+        route = f"/ich/dienste/{duty.session.pk}"
+        body = {"title": title, "lines": _duty_lines(duty), "target_route": route}
+        if duty.state == state:
+            return {**body, "state": DONE}
+        if not duty.may_answer(timezone.now()):
+            blocked = "Der Dienst nimmt keine Rückmeldungen mehr an."
+            return {**body, "lines": [*body["lines"], blocked], "state": NOT_AVAILABLE}
+        if state == "no":
+            field = _reason_fields()[0]
+            body["payload_fields"] = [{**field, "optional": not duty.defaults["decline_reason_required"]}]
+        return {**body, "state": READY}
+
+    def run(user, objects, duty, payload):
+        from participation.service import ParticipationError
+        from participation.staff_responses import set_staff_response
+
+        route = f"/ich/dienste/{duty.session.pk}"
+        if duty.state == state:
+            return {"state": DONE, "message": "Bereits erledigt.", "lines": _duty_lines(duty), "target_route": route}
+        reason = payload.get("reason_category") if state == "no" else ""
+        try:
+            set_staff_response(
+                duty.session.pk,
+                user.pk,
+                state,
+                actor=user,
+                reason_category=reason if isinstance(reason, str) else "",
+            )
+        except ParticipationError as error:
+            if error.status == 400:
+                raise
+            return {"state": NOT_AVAILABLE, "message": error.message, "target_route": route}
+        return {
+            "state": DONE,
+            "message": message,
+            "lines": _duty_lines(_duty(user, objects)),
+            "target_route": route,
+        }
+
+    return preview, run
+
+
+for _key, _spec in {
+    "staff_confirm": ("yes", "Beim Dienst dabei?", "Du hast zugesagt."),
+    "staff_decline": ("no", "Dienst absagen?", "Du hast abgesagt."),
+}.items():
+    register(Action(_key, CONFIRM, _duty, *_duty_actions(*_spec), expiry_cap=_session_start_of))
+
+
 # ---------------------------------------------------------------- hooks for later packages
 
 

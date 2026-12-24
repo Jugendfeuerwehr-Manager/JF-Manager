@@ -19,7 +19,7 @@
         <h2 class="m-0 mb-2">{{ member.full_name }}</h2>
         <div class="flex gap-2 mb-2">
           <Tag v-if="member.status" :value="member.status.name" :style="{ backgroundColor: member.status.color }" />
-          <Tag v-if="member.group" :value="`Gruppe: ${member.group.name}`" severity="secondary" />
+          <Tag v-if="member.groups?.length" :value="`${member.groups.length === 1 ? 'Gruppe' : 'Gruppen'}: ${groupNames(member.groups)}`" severity="secondary" />
         </div>
         <p v-if="member.age" class="m-0 text-color-secondary">{{ member.age }} Jahre alt</p>
       </div>
@@ -132,6 +132,7 @@
 </template>
 
 <script setup lang="ts">
+import { groupNames } from '@/utils/groupNames'
 import ContactLink from '@/components/common/ContactLink.vue'
 import { computed } from 'vue'
 import type { Member } from '@/types/api'

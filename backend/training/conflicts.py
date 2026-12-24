@@ -131,6 +131,27 @@ def shared_groups(a, b):
     return bool(a.groups & b.groups)
 
 
+def group_members(blocks):
+    """Member ids per group of the blocks, for members in several groups (issue #76)."""
+    from members.models import Member
+
+    group_ids = set().union(*(block.groups for block in blocks if block.groups is not ALL))
+    result = defaultdict(set)
+    links = Member.groups.through.objects.filter(group_id__in=group_ids).values_list("group_id", "member_id")
+    for group_id, member_id in links:
+        result[group_id].add(member_id)
+    return result
+
+
+def members_in_both(a, b, members_by_group):
+    """Members that belong to a group of ``a`` and to a group of ``b`` (disjoint group sets)."""
+    if a.groups is ALL or b.groups is ALL:
+        return set()
+    left = set().union(*(members_by_group[pk] for pk in a.groups))
+    right = set().union(*(members_by_group[pk] for pk in b.groups))
+    return left & right
+
+
 def available_stock(item_id, variant_id):
     """Stock outside member storage locations; a computed figure, never a reservation."""
     stock = Stock.objects.filter(location__is_member=False)
@@ -159,7 +180,11 @@ def find_conflicts(session, group_names, blocks, user):
         common = (a.groups or b.groups) if (a.groups is ALL or b.groups is ALL) else (a.groups & b.groups)
         return ", ".join(sorted(group_names.get(pk, f"Gruppe {pk}") for pk in common))
 
+    def names(groups):
+        return ", ".join(sorted(group_names.get(pk, f"Gruppe {pk}") for pk in groups))
+
     # Within the exercise: groups, instructors and locations.
+    members_by_group = group_members(blocks)
     ordered = sorted(blocks, key=lambda b: (b.start, b.ref))
     for i, a in enumerate(ordered):
         for b in ordered[i + 1 :]:
@@ -170,6 +195,15 @@ def find_conflicts(session, group_names, blocks, user):
                 warn(
                     "group",
                     f"Gruppenüberschneidung ({label_groups(a, b)}): „{a.title}“ und „{b.title}“, {span}.",
+                    [a.ref, b.ref],
+                )
+            elif both := members_in_both(a, b, members_by_group):
+                # A count only: planners need not have the right to see members (data of minors).
+                who = "1 Mitglied ist" if len(both) == 1 else f"{len(both)} Mitglieder sind"
+                warn(
+                    "group",
+                    f"{who} in „{names(a.groups)}“ und „{names(b.groups)}“ und damit gleichzeitig bei "
+                    f"„{a.title}“ und „{b.title}“ eingeplant ({span}).",
                     [a.ref, b.ref],
                 )
             for pk in a.instructors.keys() & b.instructors.keys():

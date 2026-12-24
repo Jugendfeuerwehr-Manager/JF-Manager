@@ -83,7 +83,9 @@ class AnnualReportTests(TestCase):
         self.assertTrue(data["ok"], data["checks"])
         nord = annual_report.compute(other, 2026)
         self.assertEqual(nord["members"]["total"], 0)
-        self.assertIn("Abgang ohne Grund", {warning["message"] for warning in nord["warnings"]})
+        self.assertIn(
+            "Wechsel in eine andere Abteilung ohne Grund", {warning["message"] for warning in nord["warnings"]}
+        )
 
     def test_missing_gender_breaks_plausibility_and_is_listed(self):
         self.member("Ohne", "", date(2012, 3, 1), date(2020, 1, 1))

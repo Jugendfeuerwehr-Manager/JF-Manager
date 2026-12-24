@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
@@ -9,12 +8,14 @@ import Password from 'primevue/password'
 import { setStepUpHandler } from '@/api'
 import { cancelStepUp, confirmStepUp, confirmStepUpWithPasskey, requestStepUp, stepUpState } from '@/composables/useStepUp'
 import { useAuthStore } from '@/stores/auth'
+import { getApiErrorMessage } from '@/utils/apiError'
 
 const auth = useAuthStore()
-const route = useRoute()
 const password = ref('')
 const code = ref('')
 const showRecovery = ref(false)
+const repeatsFactor = computed(() => stepUpState.reason === 'reverification')
+const validity = computed(() => (stepUpState.validMinutes === 1 ? 'eine Minute' : `${stepUpState.validMinutes} Minuten`))
 
 watch(() => stepUpState.visible, visible => {
   if (!visible) {
@@ -45,12 +46,20 @@ function usePasskey() {
   void confirmStepUpWithPasskey(password.value)
 }
 
-function signInAgain() {
-  cancelStepUp()
-  void auth.loginWithOidc(route.fullPath)
+/** Leaves the page; the dialog stays open until the browser has moved on. */
+async function confirmAtProvider() {
+  stepUpState.busy = true
+  stepUpState.error = ''
+  try {
+    // The address bar is right even while the first navigation is still pending.
+    await auth.loginWithOidc(window.location.pathname + window.location.search + window.location.hash, true)
+  } catch (err) {
+    stepUpState.error = getApiErrorMessage(err, 'Der Anmeldedienst ist nicht erreichbar.')
+    stepUpState.busy = false
+  }
 }
 
-onMounted(() => setStepUpHandler(() => requestStepUp(auth.user?.auth_source !== 'oidc')))
+onMounted(() => setStepUpHandler(reason => requestStepUp(auth.user?.auth_source !== 'oidc', reason)))
 onUnmounted(() => setStepUpHandler(null))
 </script>
 
@@ -58,14 +67,18 @@ onUnmounted(() => setStepUpHandler(null))
   <Dialog
     :visible="stepUpState.visible"
     modal
-    header="Aktion bestätigen"
+    :header="repeatsFactor ? 'Zweiten Faktor bestätigen' : 'Aktion bestätigen'"
     :style="{ width: 'min(28rem, 92vw)' }"
     @update:visible="onVisibleChange"
   >
     <form v-if="!stepUpState.ssoOnly" class="step-up-form" @submit.prevent="submit">
-      <p class="hint">
+      <p v-if="repeatsFactor" class="hint">
+        Deine letzte Bestätigung mit dem zweiten Faktor liegt länger zurück. Bitte bestätige ihn erneut,
+        danach geht es hier weiter.
+      </p>
+      <p v-else class="hint">
         Diese Aktion erweitert Zugriffe oder gibt viele Personendaten aus. Bitte bestätige sie erneut.
-        Die Bestätigung gilt fünf Minuten.
+        Die Bestätigung gilt {{ validity }}.
       </p>
       <div v-if="stepUpState.needsPassword" class="field">
         <label for="step-up-password">Passwort</label>
@@ -99,10 +112,18 @@ onUnmounted(() => setStepUpHandler(null))
       </div>
     </form>
     <div v-else class="step-up-form">
-      <p class="hint">Dein Konto meldet sich über SSO an. Bitte melde dich dort erneut an und wiederhole danach die Aktion.</p>
+      <p v-if="repeatsFactor" class="hint">
+        Deine letzte Bestätigung mit dem zweiten Faktor liegt länger zurück. Bitte bestätige ihn beim Anmeldedienst;
+        danach kommst du auf diese Seite zurück.
+      </p>
+      <p v-else class="hint">
+        Bitte bestätige diese Aktion beim Anmeldedienst. Danach kommst du auf diese Seite zurück und wiederholst die
+        Aktion. Nicht gespeicherte Eingaben gehen dabei verloren. Die Bestätigung gilt {{ validity }}.
+      </p>
+      <Message v-if="stepUpState.error" severity="error" role="alert">{{ stepUpState.error }}</Message>
       <div class="actions">
-        <Button label="Erneut über SSO anmelden" icon="pi pi-sign-in" @click="signInAgain" />
-        <Button label="Abbrechen" severity="secondary" text @click="cancelStepUp" />
+        <Button label="Beim Anmeldedienst bestätigen" icon="pi pi-sign-in" :loading="stepUpState.busy" @click="confirmAtProvider" />
+        <Button label="Abbrechen" severity="secondary" text :disabled="stepUpState.busy" @click="cancelStepUp" />
       </div>
     </div>
   </Dialog>

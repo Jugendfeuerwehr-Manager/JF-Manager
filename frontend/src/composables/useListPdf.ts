@@ -1,6 +1,7 @@
 /**
  * PDF checklist generator for MemberLists using pdfmake.
  */
+import { groupNames } from '@/utils/groupNames'
 import type { MemberListDetail } from '@/types/lists'
 
 export function useListPdf() {
@@ -54,7 +55,7 @@ export function useListPdf() {
           bold: true,
           color: entry.checked ? '#166534' : '#1e293b',
         },
-        { text: entry.member.group?.name ?? '–', color: '#64748b', fontSize: 9 },
+        { text: groupNames(entry.member.groups) || '–', color: '#64748b', fontSize: 9 },
         {
           text: entry.member.status?.name ?? '–',
           color: entry.member.status?.color ?? '#64748b',

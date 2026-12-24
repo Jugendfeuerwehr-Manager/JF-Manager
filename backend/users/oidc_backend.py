@@ -12,6 +12,7 @@ Subclasses mozilla_django_oidc.auth.OIDCAuthenticationBackend to:
 
 import logging
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from mozilla_django_oidc.auth import OIDCAuthenticationBackend
@@ -19,6 +20,7 @@ from mozilla_django_oidc.auth import OIDCAuthenticationBackend
 from jf_manager_backend.log_safety import mask_email
 
 logger = logging.getLogger("users.oidc_backend")
+security_log = logging.getLogger("security.oidc")
 
 
 class JFManagerOIDCBackend(OIDCAuthenticationBackend):
@@ -229,29 +231,22 @@ class JFManagerOIDCBackend(OIDCAuthenticationBackend):
 
         # Staff / superuser flags from group membership
         if config.staff_group:
-            new_staff = config.staff_group in groups
-            if user.is_staff != new_staff:
-                logger.info(
-                    "OIDC: setting is_staff=%s for user '%s' (group '%s')",
-                    new_staff,
-                    user.username,
-                    config.staff_group,
-                )
-            user.is_staff = new_staff
-
+            self._set_flag(user, "is_staff", config.staff_group in groups)
         if config.admin_group:
-            new_admin = config.admin_group in groups
-            if user.is_superuser != new_admin:
-                logger.info(
-                    "OIDC: setting is_superuser=%s for user '%s' (group '%s')",
-                    new_admin,
-                    user.username,
-                    config.admin_group,
-                )
-            user.is_superuser = new_admin
+            is_admin = config.admin_group in groups
+            # Unless allowed on the host, the provider can only revoke superuser rights.
+            if not is_admin or settings.OIDC_SUPERUSER_FROM_CLAIM:
+                self._set_flag(user, "is_superuser", is_admin)
 
         user.save()
         self._sync_group_mappings(user, groups, config)
+
+    @staticmethod
+    def _set_flag(user, flag, value):
+        if getattr(user, flag) == value:
+            return
+        setattr(user, flag, value)
+        security_log.warning("oidc_flag_changed user=%s flag=%s value=%s", user.pk, flag, value)
 
     def _has_any_group_mapping(self, groups, config):
         """Check if at least one OIDCGroupMapping matches the user's groups."""

@@ -59,7 +59,7 @@ class MemberFacts:
     ranks: list  # [(Titel, ab)]
     positions: set
     courses: list  # Namen der Lehrgänge
-    group: str
+    groups: set  # Gruppennamen, casefold
 
 
 def facts_for(member):
@@ -74,7 +74,7 @@ def facts_for(member):
         elif type_name == POSITION_TYPE and title and event.end_date is None:
             positions.add(title.casefold())
     courses = [q.type.name for q in member.qualifications.all() if q.type.category == "course"]
-    return MemberFacts(honours, ranks, positions, courses, member.group.name if member.group_id else "")
+    return MemberFacts(honours, ranks, positions, courses, {g.name.casefold() for g in member.groups.all()})
 
 
 def _conditions(rule, facts):
@@ -87,7 +87,7 @@ def _conditions(rule, facts):
             has = value.casefold() in facts.honours
             checks.append(Check(f"{'hat' if require else 'hat nicht'} Ehrung „{value}“", has if require else not has))
         elif category == "Einheit":
-            has = facts.group.casefold() == value.casefold()
+            has = value.casefold() in facts.groups
             label = f"Einheit „{value}“" if require else f"nicht in Einheit „{value}“"
             checks.append(Check(label, has if require else not has))
         else:

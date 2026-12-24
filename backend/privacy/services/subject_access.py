@@ -109,6 +109,8 @@ def parent_data(parent):
 
 
 def user_data(user):
+    from participation.models import CalendarSubscription, StaffResponse
+    from servicebook.models import StaffAttendance
     from users.models import UserSession
 
     return {
@@ -118,6 +120,13 @@ def user_data(user):
             for role in user.department_roles.select_related("department").prefetch_related("groups")
         ],
         "sitzungen": rows(UserSession.objects.filter(user=user), skip=("session_id",)),
+        "rueckmeldungen_dienste": rows(
+            StaffResponse.objects.filter(user=user).select_related("session", "created_by"), skip=("version",)
+        ),
+        "personenkreise": [str(circle) for circle in user.staff_circles.select_related("department")],
+        "anwesenheit": rows(StaffAttendance.objects.filter(person=user).select_related("service")),
+        # Never the hash of the address: it is a credential.
+        "kalender_abos": rows(CalendarSubscription.objects.filter(user=user), skip=("token_hash",)),
         **_common("user", user),
     }
 

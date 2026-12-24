@@ -25,6 +25,13 @@ export interface OIDCLoginResponse {
 // Settings (admin UI)
 // ============================================================================
 
+export type MfaMode = 'local' | 'provider_amr' | 'provider_acr'
+
+export interface OIDCAcrMapping {
+  acr_value: string
+  level: 'aal1' | 'aal2'
+}
+
 export interface OIDCSettings {
   enabled: boolean
   provider_name: string
@@ -39,7 +46,10 @@ export interface OIDCSettings {
   admin_group: string
   require_group_mapping: boolean
   hide_local_login: boolean
-  trust_provider_mfa: boolean
+  mfa_mode: MfaMode
+  step_up_acr: string
+  acr_mappings: OIDCAcrMapping[]
+  mfa_delegation_allowed: boolean  // read-only, set on the host
 }
 
 // ============================================================================

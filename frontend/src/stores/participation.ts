@@ -1,9 +1,9 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import {
-  participationApi, staffingTemplatesApi,
+  participationApi, staffingTemplatesApi, type ConfigUpdate,
   type ParticipationConfig, type ParticipationMode, type ReasonCategory, type RegistrationOverview,
-  type RegistrationTarget, type ResponseRequestResult, type Rule, type RuleErrors, type RulePreviewResult, type WaitlistMode,
+  type RegistrationTarget, type ReminderSeries, type ResponseRequestResult, type Rule, type RuleErrors, type RulePreviewResult, type WaitlistMode,
 } from '@/api/participation'
 import { getApiErrorMessage } from '@/utils/apiError'
 
@@ -23,7 +23,16 @@ export interface ConfigDraft {
   eligibility: Rule
   extra_places: number | null
   slots: SlotDraft[]
+  restricted: boolean
+  staff_request: boolean | null
+  staff_circles: number[]
+  staff_users: number[]
+  staff_response_closes_at: string | null
+  reminders: ReminderSeries | null
 }
+
+/** Sent only when changed: an unchanged selection may hold accounts that left the department since. */
+const STAFF_FIELDS = ['restricted', 'staff_request', 'staff_circles', 'staff_users', 'staff_response_closes_at', 'reminders'] as const
 
 /** A position while editing; `key` keeps list rendering stable for new rows without id. */
 export interface SlotDraft { key: string, id: number | null, label: string, min: number, max: number, rule: Rule }
@@ -52,6 +61,12 @@ export function draftFrom(config: ParticipationConfig): ConfigDraft {
     waitlist_mode: config.waitlist_mode,
     eligibility: rule && 'rules' in rule ? clone(rule) : emptyRule(),
     extra_places: config.extra_places ?? null,
+    restricted: config.restricted ?? false,
+    staff_request: config.staff_request ?? null,
+    staff_circles: [...(config.staff_circles ?? [])],
+    staff_users: [...(config.staff_users ?? [])],
+    staff_response_closes_at: config.staff_response_closes_at ?? null,
+    reminders: config.reminders ? clone(config.reminders) : null,
     slots: (config.slots ?? []).map(slot => ({
       key: `slot-${slot.id}`,
       id: slot.id,
@@ -190,13 +205,18 @@ export const useParticipationStore = defineStore('participation', () => {
     conflict.value = null
   }
 
-  function payload(current: ConfigDraft, revision: number) {
+  function payload(current: ConfigDraft, base: ParticipationConfig) {
     const rule = current.eligibility
     const slots = current.slots.map(slot => ({
       id: slot.id, label: slot.label.trim(), min: Number(slot.min) || 0, max: Number(slot.max) || 0,
       rule: slot.rule.rules.length ? slot.rule : {},
     }))
-    return { ...current, slots, eligibility: rule.rules.length ? rule : {}, revision }
+    const body: ConfigUpdate = { ...current, slots, eligibility: rule.rules.length ? rule : {}, revision: base.revision }
+    const before = draftFrom(base)
+    for (const field of STAFF_FIELDS) {
+      if (JSON.stringify(current[field]) === JSON.stringify(before[field])) delete body[field]
+    }
+    return body
   }
 
   /** Copy a staffing template into this service (PART-04.5); the server answers with the new configuration. */
@@ -251,7 +271,7 @@ export const useParticipationStore = defineStore('participation', () => {
     notice.value = null
     fieldErrors.value = {}
     try {
-      const response = await participationApi.saveConfig(sessionId.value, payload(draft.value, config.value.revision))
+      const response = await participationApi.saveConfig(sessionId.value, payload(draft.value, config.value))
       adopt(response.data)
       conflict.value = null
       notice.value = 'Gespeichert.'

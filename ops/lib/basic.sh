@@ -169,7 +169,7 @@ cmd_config() {
                 printf -v "$key" '%s' "$value"
                 config_validate || die "$EX_USAGE" "Ungültige Angabe, nichts geändert."
                 conf_save
-            elif [[ $key =~ ^(EMAIL_|DEFAULT_FROM_EMAIL|ALLOWED_HOSTS|CSRF_TRUSTED_ORIGINS|FRONTEND_URL|WEB_PUSH_|WEBAUTHN_|SECURE_|TRUST_PROXY_SSL_HEADER|CSP_REPORT_ONLY|AUDIT_|SESSION_|LOG_) ]]; then
+            elif [[ $key =~ ^(EMAIL_|DEFAULT_FROM_EMAIL|ALLOWED_HOSTS|CSRF_TRUSTED_ORIGINS|FRONTEND_URL|WEB_PUSH_|WEBAUTHN_|SECURE_|TRUST_PROXY_SSL_HEADER|CSP_REPORT_ONLY|AUDIT_|SESSION_|PRIVILEGED_SESSION_|MFA_|STEP_UP_|OIDC_ALLOW_MFA_DELEGATION$|OIDC_SUPERUSER_FROM_CLAIM$|LOG_) ]]; then
                 kv_set "$JF_APP_ENV" "$key" "$value"
             else
                 die "$EX_USAGE" "$key ist nicht über jfctl änderbar. Schlüssel: jfctl config edit (fachliche Einstellungen: Weboberfläche)."
@@ -318,7 +318,15 @@ cmd_admin() {
                 die "$EX_ABORTED" "Abgebrochen."
             ad_manage reset_mfa --user "$user" || die "$EX_ERROR" "Zurücksetzen fehlgeschlagen (Benutzer vorhanden?)."
             _log_file "AUDIT admin reset-mfa user=$user" ;;
-        *) die "$EX_USAGE" "jfctl admin bootstrap [--user NAME --email ADRESSE] | recover --user NAME [--reset-mfa] | reset-mfa --user NAME" ;;
+        check-memberships)
+            # Wrong joins and exits from department changes in older versions (#80).
+            ad_manage check_membership_events || die "$EX_ERROR" "Prüfung des Mitgliedschaftsverlaufs fehlgeschlagen."
+            [ "${1:-}" = --fix ] || return 0
+            confirm_yes "Die angezeigten Einträge jetzt korrigieren? Vorher eine Sicherung anlegen (jfctl backup create)." ||
+                die "$EX_ABORTED" "Abgebrochen."
+            ad_manage check_membership_events --fix || die "$EX_ERROR" "Korrektur fehlgeschlagen."
+            _log_file "AUDIT admin check-memberships --fix" ;;
+        *) die "$EX_USAGE" "jfctl admin bootstrap [--user NAME --email ADRESSE] | recover --user NAME [--reset-mfa] | reset-mfa --user NAME | check-memberships [--fix]" ;;
     esac
 }
 

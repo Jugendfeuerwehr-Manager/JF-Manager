@@ -124,7 +124,7 @@ const baseColumnGroups: ColumnGroup[] = [
       { key: 'city', label: 'Stadt' },
       { key: 'joined', label: 'Eingetreten am' },
       { key: 'status', label: 'Status' },
-      { key: 'group', label: 'Gruppe' },
+      { key: 'group', label: 'Gruppen' },
       { key: 'departments', label: 'Abteilungen' },
       { key: 'identityCardNumber', label: 'Ausweisnummer' },
       { key: 'canSwimm', label: 'Schwimmer' },
