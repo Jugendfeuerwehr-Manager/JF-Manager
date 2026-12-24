@@ -74,6 +74,10 @@ Im Bereich **Eltern** pflegst du die zugehörigen Kontaktdaten. Halte insbesonde
 
 In der Mitgliederübersicht helfen Suche und Filter beim Finden von Personen. Mit dem entsprechenden Exportrecht kannst du die benötigten Spalten auswählen. Exportiere für den jeweiligen Zweck nur die Angaben, die du tatsächlich brauchst.
 
+### Urkunden und Serienbriefe erstellen
+
+Kreuze Mitglieder an und wähle **Dokument erstellen**, um eine Word- oder PowerPoint-Vorlage für sie auszufüllen. Alle Schritte mit Bildern stehen unter [Urkunden und Serienbriefe](documents.md).
+
 ### Gruppen organisieren
 
 Unter **Gruppen** legst du organisatorische Gruppen an und ordnest Mitglieder zu, zum Beispiel nach Ausbildungsgruppe. Gruppen können auch bei der Auswahl von Empfängern oder Teilnehmern helfen.

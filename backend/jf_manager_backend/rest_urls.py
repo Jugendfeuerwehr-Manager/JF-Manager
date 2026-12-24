@@ -10,6 +10,7 @@ from departments.api.viewsets.permission_catalog import PermissionCatalogViewSet
 from departments.api.viewsets.role_assignments import RoleAssignmentViewSet
 from departments.api.viewsets.role_templates import RoleTemplateViewSet
 from departments.api.viewsets.user_department_roles import UserDepartmentRoleViewSet
+from documents.api.viewsets import DocumentTemplateViewSet
 from external_sync.api import SyncJobViewSet, SyncRunViewSet
 from inventory.api import (
     CategoryViewSet,
@@ -100,6 +101,8 @@ api.register(r"admissions/vouchers", AdmissionVoucherViewSet, basename="admissio
 api.register(r"admissions/applications", ApplicationViewSet, basename="admission-applications")
 api.register(r"admissions/meetings", CommitteeMeetingViewSet, basename="admission-meetings")
 api.register(r"public/admissions", PublicAdmissionViewSet, basename="public-admissions")
+
+api.register(r"document-templates", DocumentTemplateViewSet, basename="document-templates")
 
 
 api.register(r"inventory/items", ItemViewSet)

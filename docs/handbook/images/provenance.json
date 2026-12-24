@@ -46,5 +46,14 @@
       "leitung.mitte, ausbilder, betreuer.mitte (synthetic demo accounts)"
     ],
     "scope": "Staff answers, reminder settings and calendar subscription (#57)."
+  },
+  "documents": {
+    "captured_on": "2026-12-24",
+    "source_commit": "d77e74d798c68a5f6d866334751230e3a2223f8c",
+    "script": "scripts/docs/capture-documents.cjs",
+    "accounts": [
+      "leitung.mitte (synthetic demo account)"
+    ],
+    "scope": "Certificates and form letters (#71): selection, dialogs, templates, placeholders; examples rendered with LibreOffice."
   }
 }

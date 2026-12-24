@@ -16,6 +16,8 @@
 
 `duties.cjs` ist die Browserabnahme für Rückmeldungen der Betreuenden, Erinnerungen, verborgene Dienste und das Kalender-Abo (#57). Bilder landen in `JF_E2E_SHOTS` (Standard: `$TMPDIR/jf-e2e-duties`), bei Fehlern auch ein Bild jeder offenen Seite. `JF_E2E_STOP=1` beendet den Lauf beim ersten Fehler. Braucht ebenfalls für jeden Lauf eine frische Demo. Ergebnis: `docs/planning/duties-browser-acceptance.md`.
 
+`documents.cjs` prüft Urkunden und Serienbriefe (#71): Beispiel laden, fehlerhafte und gültige Vorlage hochladen, Auswahl über Seiten, Dokument für Auswahl und alle Treffer, PowerPoint-Vorlage, fehlende Rechte und 390 px. Bilder zur Sichtprüfung landen in `JF_E2E_SHOTS` (Standard: `$TMPDIR/jf-e2e-documents`), die Handbuchbilder erzeugt `scripts/docs/capture-documents.cjs`. Die Beispieldateien erzeugt das Python aus `JF_DEMO_PYTHON`. Jeder Lauf braucht eine frische Demo.
+
 Das Skript läuft **nur gegen die isolierte Demo** aus `backend/demo.py` (prüft Demo-Verzeichnis, Einstellungen und `localhost`). Es legt bei jedem Lauf eigene Datensätze an; wiederholte Läufe sind möglich. Einladungsmails bleiben im Speicher der Demo, daher erzeugt das Skript den Link der offenen Einladung über `manage.py shell`; die Einladung selbst läuft über die echte API.
 
 ## Ausführen

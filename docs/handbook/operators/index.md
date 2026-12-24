@@ -6,6 +6,7 @@ Beginne mit der richtigen Abteilung. Welche Aufgaben du übernehmen kannst, ergi
 | --- | --- |
 | Anmeldung, Orientierung, Smartphone, eigenes Profil | [Start und mobile Bedienung](start.md) |
 | Aufnahme, Elternkontakte, Gruppen, Listen und Nachweise | [Mitglieder und Listen](members.md) |
+| Urkunden, Briefe und Listen aus Word- oder PowerPoint-Vorlagen | [Urkunden und Serienbriefe](documents.md) |
 | Austritt erfassen, DJF-Ausweis drucken, Mitgliedschaftsverlauf | [Mitglieder: Austritt und Ausweis](members.md#austritt-erfassen) |
 | Digitaler Aufnahmeantrag, Ausschussbeschluss, Jahresmeldung | [Aufnahme und Jahresmeldung](admissions.md) |
 | Termin dokumentieren und gemeinsam abhaken | [Dienstbuch und Anwesenheit](services.md) |

@@ -17,7 +17,13 @@
         @sort="emit('sort', $event)"
         @row-click="(e) => emit('view', e.data)"
         class="clickable-rows"
+        data-key="id"
+        :selection="selection"
+        :select-all="allOnPageSelected"
+        @update:selection="emit('update:selection', $event)"
+        @select-all-change="togglePage($event.checked)"
       >
+        <Column v-if="selectable" selection-mode="multiple" :style="{ width: '3rem' }" />
         <Column field="lastname" header="Name" sortable>
           <template #body="{ data }">
             <MemberIdentity :member="data">
@@ -65,6 +71,7 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import { groupNames } from '@/utils/groupNames'
 import Card from 'primevue/card'
 import DataTable from 'primevue/datatable'
@@ -85,11 +92,16 @@ interface Props {
   totalRecords: number
   departments?: Department[]
   showDepartments?: boolean
+  /** Shows checkboxes; the selection survives paging and filtering. */
+  selectable?: boolean
+  selection?: Member[]
 }
 
-withDefaults(defineProps<Props>(), {
+const props = withDefaults(defineProps<Props>(), {
   departments: () => [],
   showDepartments: false,
+  selectable: false,
+  selection: () => [],
 })
 
 const emit = defineEmits<{
@@ -98,7 +110,20 @@ const emit = defineEmits<{
   view: [member: Member]
   edit: [member: Member]
   delete: [member: Member]
+  'update:selection': [members: Member[]]
 }>()
+
+const selectedIds = computed(() => new Set(props.selection.map((member) => member.id)))
+const allOnPageSelected = computed(
+  () => props.members.length > 0 && props.members.every((member) => selectedIds.value.has(member.id)),
+)
+
+/** The header checkbox changes this page only; members ticked on other pages stay ticked. */
+function togglePage(checked: boolean) {
+  const pageIds = new Set(props.members.map((member) => member.id))
+  const others = props.selection.filter((member) => !pageIds.has(member.id))
+  emit('update:selection', checked ? [...others, ...props.members] : others)
+}
 
 function formatDate(dateString: string | null) {
   if (!dateString) return '-'
