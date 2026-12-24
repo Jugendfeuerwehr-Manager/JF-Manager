@@ -16,11 +16,22 @@
 
 Gib Benutzername und Passwort ein und wähle **Anmelden**. Hast du im Profil unter **Zwei-Faktor-Anmeldung** einen Passkey hinzugefügt, genügt **Mit Passkey anmelden**: Das Gerät fragt Fingerabdruck, Gesicht oder Geräte-PIN ab, Benutzername, Passwort und Code entfallen (gilt für lokale Konten; bei LDAP- und SSO-Konten bestätigt der Passkey die Anmeldung als zweiter Faktor). Wenn eure Organisation Single Sign-On eingerichtet hat, steht zusätzlich die konfigurierte externe Anmeldung zur Verfügung. Bei einem lokalen Konto hilft der Link zum Zurücksetzen des Passworts. Bei extern verwalteten Konten änderst du das Passwort beim jeweiligen Identitätsanbieter.
 
-Am Computer stehen die Module in einer dauerhaften Seitenleiste. Auf dem Smartphone findest du häufige Ziele unten; **Alle Module** oder **Module** öffnet die vollständige Navigation. Über die Modulsuche findest du auch selten verwendete Bereiche. Das Benutzermenü führt zu deinem Profil, dem Farbschema und **Abmelden**.
+Am Computer stehen die Module in einer dauerhaften Seitenleiste. Auf dem Smartphone findest du häufige Ziele unten; das Menü oben links öffnet alle Module. Über die Modulsuche findest du auch selten verwendete Bereiche. Das Benutzermenü führt zu deinem Profil, dem Farbschema und **Abmelden**.
 
 ![Übersicht und dauerhaft sichtbare Modulnavigation](../images/dashboard.png)
 
 *Das Dashboard bietet nächste Aufgaben und den Abteilungswechsel. Die Modulsuche steht in der linken Navigation.*
+
+### Alles durchsuchen
+
+Die Suche findet Mitglieder, Eltern und Inventar, dazu Seiten und Aktionen wie „Mitglied anlegen“. Du öffnest sie über das Feld oben, mit **Strg K** (Mac: **⌘ K**) oder am Smartphone unten mit **Suche**. In der Bibliothek springt das Tastenkürzel wie bisher in deren eigene Suche.
+
+- Du kannst nach Namen, Artikeln, Inventarnummern und Barcodes suchen, mit dem passenden Recht auch nach Telefonnummer und E-Mail-Adresse. „Krueger“ findet auch „Krüger“, und kleine Tippfehler sind erlaubt.
+- Treffer aus dem Bereich, in dem du gerade bist, stehen oben.
+- Gesucht wird in deiner aktuellen Abteilung. Passendes aus anderen Abteilungen, die du sehen darfst, steht darunter unter **In anderen Abteilungen**. Öffnest du so einen Treffer, wechselt JF-Manager in diese Abteilung und sagt dir das.
+- Neben der Liste (am Smartphone über **⋯**) siehst du eine Vorschau und die wichtigsten Aktionen, zum Beispiel **Anrufen** oder **Material ausgeben**.
+
+Die Suche zeigt nur, was du auch in den einzelnen Bereichen sehen darfst.
 
 ### Abteilungen und Berechtigungen
 
@@ -64,7 +75,7 @@ Der JF-Manager kann als Web-App vom Startbildschirm geöffnet werden. Die produk
 
 ![Mobile Navigation mit Schnellzugriff und allen Modulen](../images/mobile.png)
 
-*Alle Module öffnet die vollständige mobile Navigation, auch für selten verwendete Aufgaben.*
+*Das Menü oben links öffnet die vollständige mobile Navigation, auch für selten verwendete Aufgaben.*
 
 ### Android und Desktop
 
