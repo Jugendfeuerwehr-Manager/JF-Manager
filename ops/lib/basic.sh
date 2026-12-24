@@ -318,7 +318,15 @@ cmd_admin() {
                 die "$EX_ABORTED" "Abgebrochen."
             ad_manage reset_mfa --user "$user" || die "$EX_ERROR" "Zurücksetzen fehlgeschlagen (Benutzer vorhanden?)."
             _log_file "AUDIT admin reset-mfa user=$user" ;;
-        *) die "$EX_USAGE" "jfctl admin bootstrap [--user NAME --email ADRESSE] | recover --user NAME [--reset-mfa] | reset-mfa --user NAME" ;;
+        check-memberships)
+            # Wrong joins and exits from department changes in older versions (#80).
+            ad_manage check_membership_events || die "$EX_ERROR" "Prüfung des Mitgliedschaftsverlaufs fehlgeschlagen."
+            [ "${1:-}" = --fix ] || return 0
+            confirm_yes "Die angezeigten Einträge jetzt korrigieren? Vorher eine Sicherung anlegen (jfctl backup create)." ||
+                die "$EX_ABORTED" "Abgebrochen."
+            ad_manage check_membership_events --fix || die "$EX_ERROR" "Korrektur fehlgeschlagen."
+            _log_file "AUDIT admin check-memberships --fix" ;;
+        *) die "$EX_USAGE" "jfctl admin bootstrap [--user NAME --email ADRESSE] | recover --user NAME [--reset-mfa] | reset-mfa --user NAME | check-memberships [--fix]" ;;
     esac
 }
 

@@ -9,6 +9,9 @@ User = get_user_model()
 
 
 class DepartmentSerializer(serializers.ModelSerializer):
+    # JF, KF or EA from the statistics profile; the member form needs it to preview transfers.
+    org_kind = serializers.SerializerMethodField()
+
     class Meta:
         model = Department
         fields = [
@@ -20,10 +23,15 @@ class DepartmentSerializer(serializers.ModelSerializer):
             "address",
             "phone",
             "is_active",
+            "org_kind",
             "created_at",
             "updated_at",
         ]
         read_only_fields = ["id", "created_at", "updated_at"]
+
+    def get_org_kind(self, obj) -> str:
+        profile = getattr(obj, "statistics_profile", None)
+        return profile.org_kind if profile else "JF"
 
 
 class DepartmentMiniSerializer(serializers.ModelSerializer):

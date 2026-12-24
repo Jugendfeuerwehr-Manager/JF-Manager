@@ -74,6 +74,7 @@ class StatisticsProfile(models.Model):
     class OrgKind(models.TextChoices):
         YOUTH = "JF", "Jugendfeuerwehr"
         CHILDREN = "KF", "Kinderfeuerwehr"
+        OPERATIONAL = "EA", "Einsatzabteilung"
 
     department = models.OneToOneField(
         "departments.Department", on_delete=models.CASCADE, related_name="statistics_profile"

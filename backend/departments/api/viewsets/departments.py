@@ -28,9 +28,9 @@ class DepartmentViewSet(viewsets.ModelViewSet):
         if user.has_perm("departments.can_access_all_departments") or user.has_perm(
             "departments.can_manage_all_departments"
         ):
-            return Department.objects.all()
+            return Department.objects.select_related("statistics_profile")
         # Otherwise only departments the user is assigned to
-        return Department.objects.filter(user_roles__user=user).distinct()
+        return Department.objects.filter(user_roles__user=user).select_related("statistics_profile").distinct()
 
     def perform_destroy(self, instance):
         user = self.request.user

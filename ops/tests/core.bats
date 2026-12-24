@@ -156,6 +156,21 @@ setup() { jf_source_libs; }
     grep -q "run --rm --no-deps -T -e DJANGO_COLLECTSTATIC=off backend python manage.py reset_mfa --user chef" "$BATS_TEST_TMPDIR/calls"
 }
 
+@test "admin check-memberships only shows; --fix repairs after confirmation" {
+    jf_minimal_install compose
+    : >"$BATS_TEST_TMPDIR/calls"
+    jf_stub docker 'echo "docker $*" >>"$BATS_TEST_TMPDIR/calls"'
+    run "$OPS_DIR/jfctl" admin check-memberships
+    [ "$status" -eq 0 ]
+    grep -q "python manage.py check_membership_events$" "$BATS_TEST_TMPDIR/calls"
+    run "$OPS_DIR/jfctl" --non-interactive admin check-memberships --fix
+    [ "$status" -eq 5 ]
+    ! grep -q -- "check_membership_events --fix" "$BATS_TEST_TMPDIR/calls"
+    run "$OPS_DIR/jfctl" --yes admin check-memberships --fix
+    [ "$status" -eq 0 ]
+    grep -q "python manage.py check_membership_events --fix$" "$BATS_TEST_TMPDIR/calls"
+}
+
 @test "custom compose project is persisted and used by later commands" {
     jf_minimal_install compose
     conf_load

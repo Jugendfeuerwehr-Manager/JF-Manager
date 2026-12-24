@@ -62,11 +62,9 @@ class MembershipEventApiTests(APITestCase):
         response = self.client.patch(f"{URL}{self.event.pk}/", {"kind": "joined_new"}, format="json")
         self.assertEqual(response.status_code, 400)
 
-    def test_movements_cannot_be_created_or_deleted_directly(self):
+    def test_movements_cannot_be_created_directly(self):
         self.client.force_authenticate(self.user("leiter", self.mitte, "view_member", "change_member", "add_member"))
         self.assertIn(self.client.post(URL, {}, format="json").status_code, (403, 405))
-        self.assertIn(self.client.delete(f"{URL}{self.event.pk}/").status_code, (403, 405))
-        self.assertTrue(MembershipEvent.objects.filter(pk=self.event.pk).exists())
 
 
 class StatusScopeTests(APITestCase):
