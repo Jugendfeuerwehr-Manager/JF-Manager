@@ -1,6 +1,6 @@
 # Entwicklung und Prüfung. Produktion (Installation, Updates, Sicherungen)
 # läuft ausschließlich über jfctl: docs/operations/ops-jfctl.md
-.PHONY: help dev-up dev-down dev-logs sso-up sso-up-app sso-down sso-probe sso-test ops-check release-local
+.PHONY: help dev-up dev-down dev-logs sso-up sso-up-app sso-down sso-probe sso-test sso-handbook ops-check release-local
 
 help: ## Diese Hilfe
 	@awk 'BEGIN {FS = ":.*?## "} /^[a-zA-Z_-]+:.*?## / {printf "  %-15s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -28,6 +28,9 @@ sso-probe: ## Verhalten beider Identity Provider messen (schreibt dev/sso/claims
 
 sso-test: ## Anmeldung an JF-Manager über beide Identity Provider prüfen
 	NODE_EXTRA_CA_CERTS=dev/sso/.ca/root.crt node dev/sso/scripts/jf-login.cjs
+
+sso-handbook: ## SSO nach Handbuch einrichten und dessen Bilder aufnehmen
+	NODE_EXTRA_CA_CERTS=dev/sso/.ca/root.crt node dev/sso/scripts/handbook-shots.cjs
 
 ops-check: ## ShellCheck und bats-Tests des Betriebswerkzeugs
 	shellcheck -x ops/jfctl ops/lib/*.sh ops/release/build-release.sh ops/proxmox/jf-lxc.sh

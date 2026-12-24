@@ -44,6 +44,7 @@ nav:
       - Rollen und Delegation: handbook/administrators/roles.md
       - Einstellungen: handbook/administrators/settings.md
       - Integrationen: handbook/administrators/integrations.md
+      - SSO mit Keycloak und authentik: handbook/administrators/sso.md
       - Portalzugänge und verknüpfte Konten: handbook/administrators/portal.md
   - Eltern und Mitglieder:
       - Portal: handbook/portal.md

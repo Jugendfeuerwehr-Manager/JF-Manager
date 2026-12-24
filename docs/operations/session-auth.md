@@ -177,6 +177,8 @@ Danach steht unter **Einstellungen → OIDC / SSO → Zweiter Faktor für SSO-Ko
 - Eigene Faktoren von SSO-Konten bleiben gespeichert, werden aber nicht abgefragt. Neue lassen sich nicht einrichten.
 - Wird die Freischaltung zurückgenommen, brauchen SSO-Konten wieder einen eigenen zweiten Faktor in JF-Manager, auch in laufenden Sitzungen. Das wirkt innerhalb einer Minute nach dem Neustart.
 
+Bebilderte Anleitung für beide Dienste: [Single Sign-On mit Keycloak oder authentik](../handbook/administrators/sso.md).
+
 **Keycloak:** Im Realm unter „ACR to LoA Mapping“ Namen für die Stufen vergeben (z. B. `aal1` = 1, `aal2` = 2) und einen Anmelde-Flow mit „Condition - Level of Authentication“ einrichten. Für Stufe 2 „Max Age“ 0 setzen. Ein deaktiviertes Konto bleibt in JF-Manager angemeldet; Sitzung dort zusätzlich unter „Angemeldete Geräte“ bzw. durch Sperren des Kontos beenden.
 
 **authentik:** Der Anmelde-Flow für JF-Manager muss immer nach dem zweiten Faktor fragen („Last validation threshold“ 0). Einen gemerkten Faktor meldet authentik nur als Passwort, und Konten mit MFA-Pflicht kommen dann nicht hinein. Ab Werk meldet authentik `email_verified: false`; für neue Konten ist ein eigenes E-Mail-Mapping nötig.

@@ -2,6 +2,7 @@
 
 JF_SSO_PROVIDER ist "keycloak" oder "authentik". JF_SSO_MODE ist "local" (JF-Manager
 prüft den zweiten Faktor) oder "provider" (der Identity Provider prüft ihn).
+JF_SSO_ISSUER, JF_SSO_CLIENT_ID und JF_SSO_CLIENT_SECRET ersetzen die festen Werte.
 """
 
 import os
@@ -38,9 +39,9 @@ name, issuer = ISSUERS[os.environ["JF_SSO_PROVIDER"]]
 config = OIDCConfig.get_or_create_default()
 config.enabled = True
 config.provider_name = name
-config.issuer_url = issuer
-config.client_id = "jf-manager"
-config.client_secret = "nur-dev-client-secret"
+config.issuer_url = os.environ.get("JF_SSO_ISSUER", issuer)
+config.client_id = os.environ.get("JF_SSO_CLIENT_ID", "jf-manager")
+config.client_secret = os.environ.get("JF_SSO_CLIENT_SECRET", "nur-dev-client-secret")
 config.scope = "openid email profile"
 config.groups_claim = "groups"
 config.admin_group = "jf-admin"
