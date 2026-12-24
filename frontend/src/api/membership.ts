@@ -18,7 +18,9 @@ export const membershipApi = {
     apiClient.get<MembershipEventPage>('/membership/events/', { params }),
 
   correctEvent: (id: number, data: MembershipEventCorrection) =>
-    apiClient.patch<MembershipEvent>(`/membership/events/${id}/`, data)
+    apiClient.patch<MembershipEvent>(`/membership/events/${id}/`, data),
+
+  removeEvent: (id: number) => apiClient.delete<void>(`/membership/events/${id}/`)
 }
 
 export const annualReportApi = {

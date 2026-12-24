@@ -71,7 +71,7 @@ If you cannot edit sessions or library entries, ask an administrator to assign t
 - Staff accounts answer yes or no per service (`participation.StaffResponse`, written only by `participation/staff_responses.py`). Who is asked comes from circles and single people (`participation/audience.py`); a circle never grants a right.
 - The response deadline is soft: later answers are marked late, from the start of the service they are frozen.
 - `notifications/reminders.py` sends two series: without an answer (relative to the deadline) and confirmed (relative to the start). It runs inside `send_push --loop`.
-- `participation/calendar_feed.py` renders the optional calendar subscription. It is the only exception to cookie sessions, see `docs/operations/session-auth.md`.
+- `participation/calendar_feed.py` renders the optional calendar subscription. It is a narrow exception to cookie sessions, see `docs/operations/session-auth.md`.
 - Everything is off until a department or the organisation switches it on (Settings → Services).
 
 ## Routes

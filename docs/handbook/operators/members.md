@@ -21,7 +21,7 @@ Felder, die eure Organisation zusätzlich braucht (z. B. Schule oder T-Shirt-Gr�
 
 ### Mitgliedschaft und Verlauf
 
-Der Reiter **Mitgliedschaft** zeigt Zugänge, Stufenwechsel und Abgänge mit Datum, Abteilung und wer sie eingetragen hat. Aus diesem Verlauf entsteht die [Jahresmeldung](admissions.md#jahresmeldung). Fehlt bei einem Abgang der Grund, kannst du ihn hier nachtragen.
+Der Reiter **Mitgliedschaft** zeigt Zugänge, Stufenwechsel und Abgänge mit Datum, Abteilung und wer sie eingetragen hat. Aus diesem Verlauf entsteht die [Jahresmeldung](admissions.md#jahresmeldung). Fehlt bei einem Abgang der Grund, kannst du ihn hier nachtragen oder den Abgang als Übertritt in die Einsatzabteilung zählen lassen. Mit **Falschen Eintrag entfernen** löschst du einen Zu- oder Abgang, der nie stattgefunden hat. Der Zugang zum Eintrittsdatum und der Abgang zum Austrittsdatum bleiben geschützt; sie änderst du unter **Bearbeiten** bzw. mit **Austritt zurücknehmen**.
 
 ![Reiter Mitgliedschaft mit einem Abgang und Grund](../images/member-membership.png)
 
@@ -47,6 +47,14 @@ Texte für Eltern sind verschlüsselt und zunächst verborgen. **Einblenden** fr
 *Der Dialog erklärt, was nach dem Austritt passiert.*
 
 Das Mitglied bleibt sichtbar und ist als ausgetreten gekennzeichnet. Anwesenheiten und Qualifikationen bleiben für Dienstbuch und Statistik erhalten. Nach Ablauf der Aufbewahrungsfrist (Standard 12 Monate, einstellbar unter **Einstellungen › Datenschutz**) wird es automatisch anonymisiert; 30 Tage vorher bekommt die Leitung eine Aufgabe im Eingang. Bis dahin lässt sich der Austritt über **Austritt zurücknehmen** rückgängig machen.
+
+### Wechsel in die Einsatzabteilung oder eine andere Abteilung
+
+Führt ihr die Einsatzabteilung als eigene Abteilung im JF-Manager, ändere beim Wechsel unter **Bearbeiten** die **Abteilungen** und erfasse **keinen Austritt**. Ein Austritt startet die Aufbewahrungsfrist, danach würde das Mitglied anonymisiert. Abteilungen ändert die Organisationsverwaltung.
+
+- Gehört das Mitglied danach nur noch zur Einsatzabteilung, zählt der Wechsel in der Jahresmeldung der Jugend als **Abgang in die Einsatzabteilung**. Dafür muss die Abteilung unter **Mitglieder › Jahresmeldung › Organisation** die Art **Einsatzabteilung** haben.
+- Gehört es vorerst zu beiden, zählt es in der Jugend weiter mit. Der Abgang entsteht erst, wenn du die Jugendabteilung entfernst.
+- Ein Wechsel in eine andere Jugendabteilung zählt als sonstiger Abgang; den Grund trägst du im Reiter **Mitgliedschaft** nach.
 
 ### DJF-Mitgliedsausweis drucken
 

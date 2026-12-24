@@ -99,6 +99,10 @@ Die Weboberfläche zeigt sie unter **Einstellungen → System → Betriebsstatus
 - Läuft gerade ein Update, eine Wiederherstellung oder eine Sicherung, überspringt die Wartung ihren Lauf ohne Fehler; der nächste Lauf holt ihn nach. `sync-due` pausiert zusätzlich, solange Worker angehalten sind.
 - Ergebnisse stehen im Journal: `journalctl -u 'jf-manager-maint@*' -u jf-manager-backup`.
 
+## Mitgliedschaftsverlauf prüfen
+
+`sudo jfctl admin check-memberships` zeigt Zu- und Abgänge, die ältere Versionen bei Abteilungswechseln falsch erfasst haben (Mitgliedsnummer, Abteilung, Datum, keine Namen), und ändert nichts. Mit `--fix` korrigiert der Befehl die angezeigten Einträge nach einer Rückfrage. Vorher eine Sicherung anlegen. Festgeschriebene Jahresmeldungen bleiben unverändert.
+
 ## Daten zwischen Organisation und Abteilungen verschieben
 
 `jfctl departments list` zeigt aktive/inaktive Abteilungen mit ihren eindeutigen Kürzeln.
