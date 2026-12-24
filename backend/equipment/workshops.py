@@ -14,11 +14,20 @@
 from datetime import date, timedelta
 
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import F, Q
 from django.utils import timezone
 
 from equipment.inspections import AFTER_USE_CODE, complete_after_use, has_inspection_type, inspector_sign
-from equipment.models import Asset, AssetInspection, InspectionSchedule, InspectionType, WorkOrder, Workshop
+from equipment.models import (
+    Asset,
+    AssetInspection,
+    CylinderFill,
+    InspectionSchedule,
+    InspectionType,
+    MissingItem,
+    WorkOrder,
+    Workshop,
+)
 
 DONE_VISIBLE_DAYS = 14
 
@@ -70,6 +79,8 @@ def release_blocker(order):
     confirmable = order.inspection_code == AFTER_USE_CODE and not has_inspection_type(order.asset)
     if order.inspection_code and not confirmable:
         return f"Erst die Prüfung „{order.title or order.inspection_code}“ erfassen."
+    if order.source == WorkOrder.Source.RECALL:
+        return "Das Stück ist vom Rückruf betroffen. Erst eine Reparatur oder eine bestandene Prüfung erfassen."
     if order.source == WorkOrder.Source.DEFECT:
         return "Der Mangel ist noch offen. Erst eine Reparatur oder eine bestandene Prüfung erfassen."
     if order.asset.status == Asset.Status.DEFECT:
@@ -159,8 +170,184 @@ def _place(order, station, position=None, *, released=False):
     if position is not None:
         order.position = position
     order.save()
+    if order.closed_at and order.source == WorkOrder.Source.MISSING:
+        _found(MissingItem.objects.filter(order=order))
     _apply_status(order, released=released)
     return order
+
+
+# --- Mängel, Fehlendes, Rückruf, Ersatz --------------------------------------------------------------
+
+
+@transaction.atomic
+def report_defect(asset, title, user=None, *, source=WorkOrder.Source.DEFECT):
+    """Stück sperren und einen Auftrag in der zuständigen Werkstatt anlegen (``None`` ohne Werkstatt)."""
+    if asset.status == Asset.Status.RETIRED:
+        return None
+    if asset.status != Asset.Status.DEFECT:
+        asset.status = Asset.Status.DEFECT
+        asset.status_note = title[:60]
+        asset.save(update_fields=["status", "status_note", "updated_at"])
+    return open_order(asset, source=source, title=title, user=user)
+
+
+def report_failed_check(asset, inspection, user=None):
+    """Nicht bestandene Prüfung: sperren; liegt das Stück noch nicht in der Werkstatt, entsteht ein Reparaturauftrag."""
+    title = f"Nicht bestanden: {inspection.title or inspection.code}"
+    if not WorkOrder.objects.filter(asset=asset, inspection_code="", closed_at__isnull=True).exists():
+        report_defect(asset, title, user)
+        return
+    asset.status = Asset.Status.DEFECT
+    asset.save(update_fields=["status", "updated_at"])
+
+
+@transaction.atomic
+def report_missing(vehicle, asset, user=None, note=""):
+    """Stück fehlt in der Beladung: Fahrzeug gilt als unvollständig, die Werkstatt bekommt einen Auftrag."""
+    item = MissingItem.objects.filter(asset=asset, resolved_at__isnull=True).first()
+    if item is not None:
+        return item
+    order = open_order(asset, source=WorkOrder.Source.MISSING, title=f"Fehlt auf {vehicle.name}", user=user, notes=note)
+    return MissingItem.objects.create(vehicle=vehicle, asset=asset, order=order, reported_by=user, note=note[:120])
+
+
+def _found(items):
+    return items.filter(resolved_at__isnull=True).update(resolved_at=timezone.now())
+
+
+@transaction.atomic
+def mark_found(vehicle, keep_missing=()):
+    """Beladung kontrolliert: Was nicht mehr als fehlend gemeldet ist, ist wieder da; sein Auftrag ist erledigt."""
+    items = MissingItem.objects.filter(vehicle=vehicle, resolved_at__isnull=True).exclude(asset_id__in=keep_missing)
+    for item in items.select_related("order__workshop", "order__asset", "order__station"):
+        if item.order_id and item.order.closed_at is None:
+            finish(item.order)
+        _found(MissingItem.objects.filter(pk=item.pk))
+
+
+@transaction.atomic
+def recall(assets, title, user=None):
+    """Rückruf eines Herstellers: Stücke sperren und als Arbeitspaket einplanen; gibt die Stücke ohne Werkstatt zurück."""
+    without_workshop = []
+    for asset in assets:
+        if report_defect(asset, title, user, source=WorkOrder.Source.RECALL) is None:
+            without_workshop.append(asset)
+    return without_workshop
+
+
+@transaction.atomic
+def set_replacement(order, replacement):
+    """Ersatzstück auf den Platz des Originals legen. Original und Ersatz merken sich den Tausch am Auftrag."""
+    asset = order.asset
+    if order.closed_at or order.replacement_id:
+        raise ReleaseError("Für diesen Auftrag gibt es schon einen Ersatz, oder er ist erledigt.")
+    if asset.vehicle_id is None:
+        raise ReleaseError("Das Stück liegt auf keinem Fahrzeug, ein Ersatz ist nicht nötig.")
+    if replacement.pk == asset.pk or replacement.is_vehicle or replacement.status != Asset.Status.READY:
+        raise ReleaseError("Als Ersatz geht nur ein anderes, einsatzbereites Stück.")
+    if replacement.vehicle_id or replacement.member_id:
+        raise ReleaseError("Das Ersatzstück ist schon vergeben.")
+    order.replacement = replacement
+    order.origin_vehicle_id, order.origin_compartment = asset.vehicle_id, asset.compartment
+    order.save(update_fields=["replacement", "origin_vehicle", "origin_compartment"])
+    replacement.vehicle_id, replacement.compartment = asset.vehicle_id, asset.compartment
+    replacement.assigned_since = timezone.localdate()
+    replacement.save(update_fields=["vehicle", "compartment", "assigned_since", "updated_at"])
+    asset.vehicle, asset.compartment, asset.assigned_since = None, "", None
+    asset.save(update_fields=["vehicle", "compartment", "assigned_since", "updated_at"])
+    return order
+
+
+@transaction.atomic
+def swap_back(order):
+    """Original zurück aufs Fahrzeug, Ersatz wird frei. Erst wenn das Original wieder einsatzbereit ist."""
+    if order.replacement_id is None or order.swapped_back_at:
+        raise ReleaseError("Hier gibt es nichts zurückzutauschen.")
+    asset, replacement = order.asset, order.replacement
+    if asset.status != Asset.Status.READY:
+        raise ReleaseError("Das Original ist noch nicht einsatzbereit.")
+    asset.vehicle_id, asset.compartment = order.origin_vehicle_id, order.origin_compartment
+    asset.assigned_since = timezone.localdate()
+    asset.save(update_fields=["vehicle", "compartment", "assigned_since", "updated_at"])
+    if replacement.vehicle_id == order.origin_vehicle_id:
+        replacement.vehicle, replacement.compartment, replacement.assigned_since = None, "", None
+        replacement.save(update_fields=["vehicle", "compartment", "assigned_since", "updated_at"])
+    order.swapped_back_at = timezone.now()
+    order.save(update_fields=["swapped_back_at"])
+    return order
+
+
+def replacement_candidates(order, assets):
+    """Freie, einsatzbereite Stücke der gleichen Art: gleicher Artikel, sonst gleiche Gruppe und Bezeichnung."""
+    asset = order.asset
+    free = assets.filter(status=Asset.Status.READY, vehicle__isnull=True, member__isnull=True).exclude(pk=asset.pk)
+    if asset.article_id:
+        return free.filter(article_id=asset.article_id).order_by("number", "pk")
+    return free.filter(group_id=asset.group_id, name__iexact=asset.name).order_by("number", "pk")
+
+
+@transaction.atomic
+def record_fills(assets, user, *, pressure, visual_ok=True, notes="", filled_at=None):
+    """Füllungen eintragen. Fällt eine Flasche bei der Sichtprüfung durch, wird sie gesperrt und zum Auftrag."""
+    blocked = [str(asset) for asset in assets if asset.status == Asset.Status.DEFECT or asset.is_vehicle]
+    if blocked:
+        raise ReleaseError(f"Gesperrt und nicht zu füllen: {', '.join(blocked[:3])}.")
+    fills = [
+        CylinderFill.objects.create(
+            asset=asset,
+            pressure=pressure,
+            visual_ok=visual_ok,
+            notes=notes,
+            filled_at=filled_at or timezone.now(),
+            filled_by=inspector_sign(user),
+            created_by=user,
+        )
+        for asset in assets
+    ]
+    if not visual_ok:
+        for asset in assets:
+            report_defect(asset, f"Sichtprüfung beim Füllen: {notes or 'nicht in Ordnung'}", user)
+    return fills
+
+
+def open_missing(vehicle_ids):
+    """Offene Fehlmeldungen, solange das Stück noch zu diesem Fahrzeug gehört (ein Ersatz füllt die Lücke)."""
+    return MissingItem.objects.filter(
+        vehicle_id__in=vehicle_ids, resolved_at__isnull=True, asset__vehicle_id=F("vehicle_id")
+    ).exclude(asset__status=Asset.Status.RETIRED)
+
+
+def packages(orders):
+    """Offene Aufträge zu Arbeitspaketen zusammenfassen, ohne eigene Tabelle.
+
+    Rückläufe, Rückrufe und Fehlendes gehören nach Anlass zusammen (z. B. ein Einsatz), Prüfungen nach Prüfart, Artikel
+    und Termin. Ein Paket kann aus einem einzigen Auftrag bestehen.
+    """
+    by_reason = {WorkOrder.Source.RETURN, WorkOrder.Source.RECALL, WorkOrder.Source.MISSING}
+    grouped = {}
+    for order in orders:
+        if order.source in by_reason:
+            key = (order.source, order.title, "", None)
+        else:
+            article = order.asset.article.name if order.asset.article_id else order.asset.name
+            key = (order.source, order.inspection_code or order.title, article, order.planned_for)
+        grouped.setdefault(key, []).append(order)
+    result = []
+    for (source, _reason, article, planned_for), rows in grouped.items():
+        due = min((row.due_date for row in rows if row.due_date), default=None)
+        result.append(
+            {
+                "key": "|".join(str(part or "") for part in (source, _reason, article, planned_for)),
+                "source": source,
+                "title": rows[0].title or rows[0].get_source_display(),
+                "article": article,
+                "planned_for": planned_for,
+                "due_date": due,
+                "inspection_code": rows[0].inspection_code,
+                "orders": rows,
+            }
+        )
+    return sorted(result, key=lambda p: (p["planned_for"] or p["due_date"] or date.max, p["title"], p["article"]))
 
 
 def done_station(workshop):
@@ -305,7 +492,15 @@ def board(workshop, visible_assets, today=None):
     orders = (
         WorkOrder.objects.filter(workshop=workshop, asset__in=visible_assets)
         .filter(Q(closed_at__isnull=True) | Q(closed_at__gte=since, station__is_done=True))
-        .select_related("asset", "asset__group", "asset__member", "asset__vehicle", "station")
+        .select_related(
+            "asset__group",
+            "asset__article",
+            "asset__member",
+            "asset__vehicle",
+            "station",
+            "replacement",
+            "origin_vehicle",
+        )
     )
     by_station = {}
     for order in orders:

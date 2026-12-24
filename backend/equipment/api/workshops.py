@@ -1,4 +1,4 @@
-"""``/equipment/workshops/``, ``/equipment/work-orders/``, ``/equipment/vehicle-log/``."""
+"""``/equipment/workshops/`` und ``/equipment/vehicle-log/``; Aufträge stehen in ``work_orders``."""
 
 from datetime import date
 
@@ -13,15 +13,8 @@ from rest_framework.response import Response
 from equipment import workshops as service
 from equipment.api import permissions as rights
 from equipment.api.rooms import may_manage
+from equipment.api.work_orders import OrderSerializer, may_work, visible_assets
 from equipment.models import Article, Asset, EquipmentGroup, VehicleLogEntry, WorkOrder, Workshop, WorkshopStation
-
-
-def _visible(user):
-    return rights.filter_visible(Asset.objects.exclude(status=Asset.Status.RETIRED), user)
-
-
-def _may_work(user, asset):
-    return rights.may_change(user, asset) or rights.may_inspect(user, asset)
 
 
 class StationSerializer(serializers.ModelSerializer):
@@ -89,45 +82,6 @@ class WorkshopSerializer(serializers.ModelSerializer):
         removed.delete()
 
 
-class OrderSerializer(serializers.ModelSerializer):
-    asset = serializers.SerializerMethodField()
-    source_display = serializers.CharField(source="get_source_display", read_only=True)
-
-    class Meta:
-        model = WorkOrder
-        fields = [
-            "id",
-            "workshop",
-            "station",
-            "asset",
-            "source",
-            "source_display",
-            "title",
-            "notes",
-            "inspection_code",
-            "planned_for",
-            "due_date",
-            "position",
-            "created_at",
-            "moved_at",
-            "closed_at",
-        ]
-
-    def get_asset(self, obj):
-        a = obj.asset
-        return {
-            "id": a.pk,
-            "name": a.name,
-            "number": a.number,
-            "group": a.group.code,
-            "model": a.model,
-            "size": a.size,
-            "status": a.status,
-            "status_display": a.get_status_display(),
-            "place_label": a.place_label,
-        }
-
-
 class WorkshopViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated]
     serializer_class = WorkshopSerializer
@@ -142,7 +96,7 @@ class WorkshopViewSet(viewsets.ModelViewSet):
             raise PermissionDenied("Keine Berechtigung, Werkstätten einzurichten.")
 
     def list(self, request, *args, **kwargs):
-        visible = _visible(request.user)
+        visible = visible_assets(request.user)
         result = []
         for workshop in self.get_queryset():
             data = WorkshopSerializer(workshop).data
@@ -166,7 +120,7 @@ class WorkshopViewSet(viewsets.ModelViewSet):
     def board(self, request, pk=None):
         workshop = self.get_object()
         service.sync_due(workshop)
-        visible = _visible(request.user)
+        visible = visible_assets(request.user)
         today = date.today()
         return Response(
             {
@@ -191,11 +145,11 @@ class WorkshopViewSet(viewsets.ModelViewSet):
             raise ValidationError({"assets": "Stücke fehlen."})
         workshop = get_object_or_404(Workshop, pk=request.data["workshop"]) if request.data.get("workshop") else None
         title = str(request.data.get("title") or "Rücklauf")[:120]
-        found = {a.pk: a for a in _visible(request.user).filter(pk__in=ids)}
+        found = {a.pk: a for a in visible_assets(request.user).filter(pk__in=ids)}
         results = []
         for asset_id in ids:
             asset = found.get(asset_id)
-            if asset is None or not _may_work(request.user, asset):
+            if asset is None or not may_work(request.user, asset):
                 results.append(
                     {"asset": asset_id, "status": "error", "error": "Keine Berechtigung oder nicht gefunden."}
                 )
@@ -214,93 +168,6 @@ class WorkshopViewSet(viewsets.ModelViewSet):
                     }
                 )
         return Response({"results": results, "done": sum(r["status"] == "done" for r in results)})
-
-
-class OrderCreateSerializer(serializers.Serializer):
-    asset = serializers.IntegerField()
-    workshop = serializers.PrimaryKeyRelatedField(queryset=Workshop.objects.all(), required=False, allow_null=True)
-    station = serializers.PrimaryKeyRelatedField(
-        queryset=WorkshopStation.objects.all(), required=False, allow_null=True
-    )
-    source = serializers.ChoiceField(
-        choices=[WorkOrder.Source.MANUAL, WorkOrder.Source.DEFECT], default=WorkOrder.Source.MANUAL
-    )
-    title = serializers.CharField(required=False, allow_blank=True, max_length=120, default="")
-    notes = serializers.CharField(required=False, allow_blank=True, default="")
-    planned_for = serializers.DateField(required=False, allow_null=True)
-
-
-class WorkOrderViewSet(
-    mixins.CreateModelMixin, mixins.UpdateModelMixin, mixins.DestroyModelMixin, viewsets.GenericViewSet
-):
-    """Aufträge anlegen (von Hand oder als Mangel), verschieben, bearbeiten, entfernen."""
-
-    permission_classes = [IsAuthenticated]
-    serializer_class = OrderSerializer
-
-    def get_queryset(self):
-        return WorkOrder.objects.filter(asset__in=_visible(self.request.user)).select_related("asset", "station")
-
-    def create(self, request, *args, **kwargs):
-        data = OrderCreateSerializer(data=request.data)
-        data.is_valid(raise_exception=True)
-        values = data.validated_data
-        asset = get_object_or_404(_visible(request.user), pk=values["asset"])
-        if not _may_work(request.user, asset):
-            raise PermissionDenied("Keine Berechtigung für dieses Stück.")
-        station = values.get("station")
-        workshop = station.workshop if station else values.get("workshop")
-        try:
-            order = service.open_order(
-                asset,
-                workshop,
-                source=values["source"],
-                title=values["title"],
-                station=station,
-                user=request.user,
-                notes=values["notes"],
-            )
-        except service.ReleaseError as exc:
-            raise ValidationError({"station": str(exc)}) from exc
-        if order is None:
-            raise ValidationError({"detail": "Für dieses Stück ist keine Werkstatt zuständig."})
-        if values.get("planned_for"):
-            order.planned_for = values["planned_for"]
-            order.save(update_fields=["planned_for"])
-        return Response(OrderSerializer(order).data, status=201)
-
-    def partial_update(self, request, *args, **kwargs):
-        order = self.get_object()
-        if not _may_work(request.user, order.asset):
-            raise PermissionDenied("Keine Berechtigung für dieses Stück.")
-        if "station" in request.data:
-            station = get_object_or_404(WorkshopStation, pk=request.data["station"])
-            try:
-                service.move(order, station, request.data.get("position"), request.user)
-            except ValueError as exc:
-                raise ValidationError({"station": str(exc)}) from exc
-        changed = []
-        for field in ("title", "notes"):
-            if field in request.data:
-                setattr(order, field, str(request.data[field])[: 120 if field == "title" else 2000])
-                changed.append(field)
-        if "planned_for" in request.data:
-            order.planned_for = (
-                serializers.DateField(allow_null=True).to_internal_value(request.data["planned_for"])
-                if request.data["planned_for"]
-                else None
-            )
-            changed.append("planned_for")
-        if changed:
-            order.save(update_fields=changed)
-        return Response(OrderSerializer(order).data)
-
-    def destroy(self, request, *args, **kwargs):
-        order = self.get_object()
-        if not _may_work(request.user, order.asset):
-            raise PermissionDenied("Keine Berechtigung für dieses Stück.")
-        order.delete()
-        return Response(status=204)
 
 
 class VehicleLogSerializer(serializers.ModelSerializer):

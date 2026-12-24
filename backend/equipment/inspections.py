@@ -144,8 +144,9 @@ def record(
         inspection.report = report
     inspection.save()
     if mark_defect and result == AssetInspection.Result.FAILED and asset.status != Asset.Status.DEFECT:
-        asset.status = Asset.Status.DEFECT
-        asset.save(update_fields=["status", "updated_at"])
+        from .workshops import report_failed_check
+
+        report_failed_check(asset, inspection, user)
     recompute([asset.pk])
     finished = [inspection]
     if result == AssetInspection.Result.PASSED and inspection.kind == InspectionType.Kind.INSPECTION:

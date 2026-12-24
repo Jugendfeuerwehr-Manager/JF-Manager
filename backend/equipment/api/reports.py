@@ -48,6 +48,7 @@ def _asset_row(asset, today):
                 "code": t.code,
                 "name": t.name,
                 "kind": t.kind,
+                "checklist": t.checklist,
                 "due_date": schedules.get(t.code.upper()),
                 "overdue": bool(schedules.get(t.code.upper()) and schedules[t.code.upper()] < today),
             }
@@ -61,6 +62,7 @@ class ItemSerializer(serializers.Serializer):
     type = serializers.IntegerField()
     result = serializers.ChoiceField(choices=["passed", "failed"])
     notes = serializers.CharField(required=False, allow_blank=True, default="")
+    values = serializers.DictField(required=False, default=dict)  # {Prüfpunkt-Position: Messwert}
 
 
 class RecordSerializer(serializers.Serializer):
@@ -228,6 +230,7 @@ def record_batch(request, report=None):
                 result=item["result"],
                 place=values["place"],
                 notes=item["notes"] or (f"Prüfbericht {report.name}" if report else ""),
+                values=item["values"],
                 mark_defect=values["mark_defect"],
                 report=report,
             )

@@ -21,7 +21,8 @@ from equipment.api.rooms import StorageRoomViewSet
 from equipment.api.sets import SetViewSet
 from equipment.api.types import InspectionTypeViewSet
 from equipment.api.viewsets import AssetViewSet, DueViewSet, EquipmentGroupViewSet
-from equipment.api.workshops import VehicleLogViewSet, WorkOrderViewSet, WorkshopViewSet
+from equipment.api.work_orders import CylinderFillViewSet, WorkOrderViewSet
+from equipment.api.workshops import VehicleLogViewSet, WorkshopViewSet
 from external_sync.api import SyncJobViewSet, SyncRunViewSet
 from external_sync.api.accounts import ExternalAccountViewSet
 from inventory.api import (
@@ -143,6 +144,7 @@ api.register(r"equipment/articles", ArticleViewSet, basename="equipment-article"
 api.register(r"equipment/sets", SetViewSet, basename="equipment-set")
 api.register(r"equipment/workshops", WorkshopViewSet, basename="equipment-workshop")
 api.register(r"equipment/work-orders", WorkOrderViewSet, basename="equipment-work-order")
+api.register(r"equipment/fills", CylinderFillViewSet, basename="equipment-fill")
 api.register(r"equipment/vehicle-log", VehicleLogViewSet, basename="equipment-vehicle-log")
 api.register(r"catalogs/values", ValueListViewSet, basename="catalog-values")
 api.register(r"operations/briefings", BriefingViewSet, basename="briefing")

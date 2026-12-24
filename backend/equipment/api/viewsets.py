@@ -45,6 +45,7 @@ from equipment.models import (
     InspectionType,
 )
 from equipment.services import BUCKETS, bucket_for, bucket_range, recompute
+from equipment.workshops import mark_found, report_missing
 from members.models import Member
 
 GROUP_BY = ("due", "location", "member", "group", "type")
@@ -398,18 +399,27 @@ class AssetViewSet(
         ]
         if data.validated_data.get("notes"):
             lines.append(data.validated_data["notes"])
+        with transaction.atomic():
+            inspection = self._save_load_check(request.user, vehicle, missing, lines)
+        return Response({"inspection": InspectionSerializer(inspection).data, "missing": len(missing)}, status=201)
+
+    @staticmethod
+    def _save_load_check(user, vehicle, missing, lines):
         inspection = AssetInspection.objects.create(
             asset=vehicle,
             code="BELADUNG",
             title="Beladung kontrolliert",
             date=date.today(),
             result=AssetInspection.Result.FAILED if missing else AssetInspection.Result.PASSED,
-            performed_by=inspector_sign(request.user),
+            performed_by=inspector_sign(user),
             notes="\n".join(lines),
-            created_by=request.user,
+            created_by=user,
         )
+        mark_found(vehicle, keep_missing=[asset.pk for asset in missing])
+        for asset in missing:
+            report_missing(vehicle, asset, user)
         recompute([vehicle.pk])
-        return Response({"inspection": InspectionSerializer(inspection).data, "missing": len(missing)}, status=201)
+        return inspection
 
     def update(self, request, *args, **kwargs):
         asset = self.get_object()
