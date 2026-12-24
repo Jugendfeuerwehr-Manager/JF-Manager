@@ -19,6 +19,11 @@ function report(name, ok, detail = '') {
   console.log(`${ok ? 'ok    ' : 'FEHLER'} ${name}${detail ? `: ${detail}` : ''}`)
 }
 
+function result() {
+  console.log(failed ? `${failed} Abweichungen` : 'alles wie erwartet')
+  process.exit(failed ? 1 : 0)
+}
+
 function django(code, env = {}) {
   const flags = Object.entries(env).flatMap(([key, value]) => ['-e', `${key}=${value}`])
   return execFileSync('docker', ['compose', '--profile', 'app', 'exec', '-T', ...flags, 'jf-backend', 'python', 'manage.py', 'shell', '-c', code], { cwd: ROOT, encoding: 'utf8' })
@@ -214,8 +219,7 @@ async function main() {
     })))
   }
   await browser.close()
-  console.log(failed ? `${failed} Abweichungen` : 'alles wie erwartet')
-  process.exit(failed ? 1 : 0)
+  result()
 }
-module.exports = { APP, age, confirm, login, outlastMaxAge, seed }
+module.exports = { APP, age, confirm, login, outlastMaxAge, report, result, seed, session }
 if (require.main === module) main().catch(error => { console.error(error); process.exit(1) })

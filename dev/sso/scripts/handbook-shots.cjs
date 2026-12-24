@@ -14,7 +14,10 @@ const path = require('node:path')
 const { ROOT, launchChrome, request } = require('./lib.cjs')
 const { APP, age, confirm, login, outlastMaxAge, seed } = require('./jf-login.cjs')
 
+const logout = require('./jf-logout.cjs')
+
 const CALLBACK = `${APP}/api/v1/auth/oidc/callback/`
+const LOGOUT = `${APP}/api/v1/auth/oidc/backchannel-logout/`
 const OUT = process.env.JF_SSO_SHOTS || path.join(ROOT, '../../docs/handbook/images')
 const ADMIN_PASSWORD = 'nur-dev-admin'
 
@@ -102,6 +105,18 @@ async function keycloak(browser) {
   await main.getByRole('tab', { name: 'Credentials' }).click()
   await main.getByText('Client Secret', { exact: true }).first().waitFor()
   await shot(page, 'keycloak-secret', [group(main.getByText('Client Secret', { exact: true }).first())])
+
+  // Abmeldung an JF-Manager melden
+  await main.getByRole('tab', { name: 'Settings' }).click()
+  await field('logout-settings').waitFor()
+  if (await field('kc-frontchannelLogout-switch').isChecked()) await toggle('kc-frontchannelLogout-switch').click()
+  await page.getByTestId('backchannelLogoutUrl').fill(LOGOUT)
+  if (!(await field('backchannelLogoutSessionRequired').isChecked())) throw new Error('Keycloak: Backchannel logout session required ist ab Werk aus')
+  await field('backchannelLogoutSessionRequired').scrollIntoViewIfNeeded()
+  await field('logout-settings').evaluate(element => element.scrollIntoView({ block: 'start' }))
+  await shot(page, 'keycloak-logout', [group(field('kc-frontchannelLogout-switch')), group(page.getByTestId('backchannelLogoutUrl')), group(field('backchannelLogoutSessionRequired'))])
+  await page.getByTestId('settings-save').click()
+  await page.getByText(/successfully updated/i).first().waitFor()
 
   // 2. Gruppen
   await main.getByRole('tab', { name: 'Client scopes' }).click()
@@ -277,11 +292,6 @@ async function authentik(browser) {
   await row('name').locator('input').fill(NAMES.provider)
   await row('authorizationFlow').locator('input').first().click()
   await page.getByText(/implicit-consent/).last().click()
-  const clientId = await row('clientId').locator('input').inputValue()
-  const secret = await row('clientSecret').locator('input').inputValue()
-  // Geheimnisse gehören auch als Wegwerfwert nicht ins Handbuch.
-  await row('clientSecret').locator('input').evaluate(input => { input.style.webkitTextSecurity = 'disc' })
-  await shot(page, 'authentik-provider', [row('authorizationFlow'), row('clientId'), row('clientSecret')], dialog)
   for (const grant of ['implicit', 'hybrid', 'refresh_token', 'client_credentials', 'password', 'urn:ietf:params:oauth:grant-type:device_code']) {
     await row('grantTypes').locator(`input[name="${grant}"]`).uncheck({ force: true })
   }
@@ -290,6 +300,17 @@ async function authentik(browser) {
   await row('redirectUris').locator('input[name=url]').press('Tab')
   await row('grantTypes').evaluate(element => element.scrollIntoView({ block: 'start' }))
   await shot(page, 'authentik-redirect', [row('redirectUris').locator('input[name=url]')], dialog)
+  await row('logoutUri').locator('input').fill(LOGOUT)
+  await row('logoutUri').locator('input').press('Tab')
+  await row('logoutUri').evaluate(element => element.scrollIntoView({ block: 'center' }))
+  await shot(page, 'authentik-logout', [row('logoutUri')], dialog)
+  // Erst jetzt: authentik erzeugt beide Werte neu, sobald die Logout URI eingetragen wird.
+  const clientId = await row('clientId').locator('input').inputValue()
+  const secret = await row('clientSecret').locator('input').inputValue()
+  // Geheimnisse gehören auch als Wegwerfwert nicht ins Handbuch.
+  await row('clientSecret').locator('input').evaluate(input => { input.style.webkitTextSecurity = 'disc' })
+  await row('name').evaluate(element => element.scrollIntoView({ block: 'start' }))
+  await shot(page, 'authentik-provider', [row('authorizationFlow'), row('clientId'), row('clientSecret')], dialog)
   await dialog.getByText('Erweiterte Protokolleinstellungen').first().click()
   const mappings = row('propertyMappings')
   await mappings.getByText("OpenID 'email'").last().waitFor()
@@ -309,6 +330,13 @@ async function authentik(browser) {
   await open('flow/stages')
   await page.locator('tr', { hasText: 'default-authentication-mfa-validation' }).first().locator('button[aria-label="Edit Stage"]').click()
   await shot(page, 'authentik-stage', [row('lastAuthThreshold')], dialog)
+
+  // 4. Sitzungsdauer: authentik meldet auch abgelaufene Sitzungen
+  await open('flow/stages')
+  await page.locator('tr', { hasText: 'default-authentication-login' }).first().locator('button[aria-label="Edit Stage"]').click()
+  await row('sessionDuration').locator('input').fill('days=30')
+  console.log(`authentik: Feld „${(await row('sessionDuration').innerText()).split('\n')[0]}“`)
+  await shot(page, 'authentik-sitzung', [row('sessionDuration')], dialog)
   await context.close()
   return { issuer: `https://authentik.localhost/application/o/${SLUG}/`, secret, clientId }
 }
@@ -327,6 +355,7 @@ async function jfManager(browser, provider, connection) {
   await page.goto(`${APP}/settings/oidc`)
   const issuer = page.locator('#oidc_issuer_url')
   await issuer.waitFor()
+  if (provider === 'keycloak') await shot(page, 'jf-adressen', [], page.locator('.oidc-addresses'))
   await page.getByRole('button', { name: 'Testen' }).click()
   await page.getByText('Discovery erfolgreich').waitFor()
   await issuer.evaluate(element => element.scrollIntoView({ block: 'center' }))
@@ -350,6 +379,11 @@ async function jfManager(browser, provider, connection) {
   const step = await confirm(page, user)
   if (step.error || !step.asked.includes('code')) throw new Error(`${provider}: Bestätigung ${step.error}, gefragt: ${step.asked.join('+')}`)
   console.log(`${provider}: Bestätigung, gefragt: ${step.asked.join('+')}`)
+
+  await logout[provider].signOut(page, REALM)
+  const ended = await logout.secondsUntilEnd(context, logout[provider].wait)
+  if (ended === null) throw new Error(`${provider}: Sitzung besteht nach der Abmeldung weiter`)
+  console.log(`${provider}: Sitzung nach der Abmeldung beendet`)
   await context.close()
 
   if (provider !== 'keycloak') return
