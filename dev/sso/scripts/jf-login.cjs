@@ -23,8 +23,8 @@ function django(code, env = {}) {
   const flags = Object.entries(env).flatMap(([key, value]) => ['-e', `${key}=${value}`])
   return execFileSync('docker', ['compose', '--profile', 'app', 'exec', '-T', ...flags, 'jf-backend', 'python', 'manage.py', 'shell', '-c', code], { cwd: ROOT, encoding: 'utf8' })
 }
-function seed(provider, mode) {
-  const out = django(fs.readFileSync(path.join(__dirname, 'seed_jf.py'), 'utf8'), { JF_SSO_PROVIDER: provider, JF_SSO_MODE: mode })
+function seed(provider, mode, overrides = {}) {
+  const out = django(fs.readFileSync(path.join(__dirname, 'seed_jf.py'), 'utf8'), { JF_SSO_PROVIDER: provider, JF_SSO_MODE: mode, ...overrides })
   if (!out.includes('JF_SEED_OK')) throw new Error(out)
 }
 /** Zeitstempel der laufenden Sitzung zurückdrehen, statt Tage zu warten. */
@@ -186,4 +186,5 @@ async function main() {
   console.log(failed ? `${failed} Abweichungen` : 'alles wie erwartet')
   process.exit(failed ? 1 : 0)
 }
-main().catch(error => { console.error(error); process.exit(1) })
+module.exports = { APP, age, confirm, login, outlastMaxAge, seed }
+if (require.main === module) main().catch(error => { console.error(error); process.exit(1) })
