@@ -1,6 +1,6 @@
 # Dokumentvorlagen (Urkunden und Serienbriefe)
 
-App `documents`, Issue #71. Nutzung: [Handbuch](../handbook/operators/members.md#urkunden-und-serienbriefe-erstellen).
+App `documents`, Issue #71. Nutzung: [Handbuch](../handbook/operators/documents.md).
 
 ## Ablauf
 

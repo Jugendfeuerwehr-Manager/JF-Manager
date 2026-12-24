@@ -1,5 +1,5 @@
 /*
- * Browser acceptance for certificates and form letters from Word templates (#71), with handbook images.
+ * Browser acceptance for certificates and form letters from Word templates (#71).
  * Runs only against the isolated demo from backend/demo.py; see scripts/e2e/README.md.
  * Each run changes demo data: start a fresh demo for every run.
  */

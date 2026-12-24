@@ -5,7 +5,7 @@
     modal
     :draggable="false"
     :closable="!store.generating"
-    :style="{ width: 'min(560px, 95vw)' }"
+    :style="{ width: 'min(620px, 95vw)' }"
     @update:visible="(value: boolean) => { if (!value) emit('close') }"
   >
     <StateView v-if="store.loading" kind="loading" />

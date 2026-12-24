@@ -63,7 +63,7 @@ def _letter(_extra_fields):
     document.add_paragraph("Liebe Eltern,")
     document.add_paragraph(
         "{{ vorname }} ist seit {{ eingetreten }} bei uns in der Jugendfeuerwehr"
-        "{% if gruppen %} und gehört zur Gruppe {{ gruppen }}{% endif %}."
+        "{% if gruppen %} ({{ gruppen }}){% endif %}."
     )
     document.add_paragraph("{%p if qualifikationen %}")
     document.add_paragraph("Diese Qualifikationen sind bei uns eingetragen:")
