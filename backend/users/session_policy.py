@@ -38,8 +38,11 @@ def start_session_clock(sender, request, user, **kwargs):
     now = int(time.time())
     request.session[STARTED_KEY] = now
     request.session[ACTIVITY_KEY] = now
-    # A completed login counts as a fresh confirmation for security changes.
-    request.session[REAUTH_KEY] = now
+    # A completed login counts as a fresh confirmation for security changes. An SSO
+    # login may be silent (existing provider session); users.services.assurance and
+    # the local second factor set the stamp themselves once something was checked.
+    if user.auth_source != user.AuthSource.OIDC:
+        request.session[REAUTH_KEY] = now
     _apply_profile(request.session, privileged_account(user), now)
 
 

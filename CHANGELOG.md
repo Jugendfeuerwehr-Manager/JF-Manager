@@ -4,6 +4,41 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+### Hinweise zum Update
+
+Datenbankmigrationen `settings_manager.0014` bis `settings_manager.0016` und `users.0017`. Keine Änderung an Rollenvorlagen.
+
+- **Nur bei SSO mit „MFA des Providers anerkennen“:** Diese Einstellung muss jetzt zusätzlich auf dem Server freigeschaltet werden. Ohne Freischaltung brauchen betroffene SSO-Konten nach dem Update einen eigenen zweiten Faktor in JF-Manager. Direkt nach dem Update als root:
+
+  ```bash
+  jfctl config set OIDC_ALLOW_MFA_DELEGATION true
+  jfctl restart
+  ```
+
+  Der Anmeldedienst muss außerdem `auth_time` im ID-Token liefern, und Verwaltungskonten geben dort bei jeder Anmeldung den zweiten Faktor neu ein. Voraussetzungen je Anmeldedienst: `docs/operations/session-auth.md`.
+- **Zweiter Faktor nach 30 Tagen:** Wer mit zweitem Faktor angemeldet ist, bestätigt ihn spätestens nach 30 Tagen erneut, ohne abgemeldet zu werden. Einstellbar von 1 bis 30 Tagen.
+- **SSO-Konten ohne eigenen zweiten Faktor** bestätigen sensible Aktionen jetzt mit einer echten neuen Anmeldung beim Anmeldedienst. Eine stille Wiederanmeldung reicht nicht mehr.
+
+### Neu
+
+- **Zweiter Faktor über den eigenen Anmeldedienst (#77):** Keycloak (Stufen, `acr`) und authentik (Verfahren, `amr`) können den zweiten Faktor für SSO-Konten übernehmen. JF-Manager legt weiter fest, wer ihn braucht, und prüft den Nachweis. Verwaltungskonten brauchen ihn bei jeder Anmeldung.
+- **Einstellbare Zeiten (#77):** Unter Einstellungen → Sicherheit → Sitzungen stehen jetzt auch die Wiederholung des zweiten Faktors und die Dauer einer Bestätigung (1 bis 15 Minuten).
+- `OIDC_SUPERUSER_FROM_CLAIM=false` verhindert, dass die Admin-Gruppe des Anmeldedienstes Superuser erzeugt. Der Standard bleibt vorerst `true`.
+- „Angemeldete Geräte“ zeigt, ob eine Sitzung mit zweitem Faktor bestätigt ist.
+
+### Behoben
+
+- `jfctl config set` lehnte `MFA_REQUIRED_FOR_MEMBER_DATA` und die Zeiten für Verwaltungskonten ab, obwohl die Anleitung sie nennt.
+
+### Sicherheit
+
+- Eine SSO-Anmeldung aus bestehender Sitzung beim Anmeldedienst galt bisher als frische Bestätigung für sensible Aktionen. Jetzt prüft JF-Manager den Zeitpunkt der Anmeldung.
+- Änderungen an Sicherheitszeiten und an Superuser-/Staff-Rechten durch SSO stehen im Sicherheitslog.
+
+### Tests
+
+- Anmeldung, Bestätigung, Wiederholung und Manipulation im Browser gegen echte Keycloak- und authentik-Server (`make sso-test`).
+
 ## [3.11.0] – 2026-12-20
 
 ### Hinweise zum Update

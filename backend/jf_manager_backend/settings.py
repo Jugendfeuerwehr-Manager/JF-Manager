@@ -299,9 +299,26 @@ PRIVILEGED_SESSION_IDLE_TIMEOUT_SECONDS = _bounded_seconds(
     "PRIVILEGED_SESSION_IDLE_TIMEOUT_SECONDS", 8 * 3600, 300, 86400
 )
 PRIVILEGED_SESSION_MAX_AGE_SECONDS = _bounded_seconds("PRIVILEGED_SESSION_MAX_AGE_SECONDS", 8 * 3600, 3600, 7 * 86400)
+# Within a running session the second factor is asked again after this time.
+MFA_REVERIFY_SECONDS = _bounded_seconds("MFA_REVERIFY_SECONDS", 30 * 86400, 86400, 30 * 86400)
+# How long a confirmation (step-up) counts for sensitive actions.
+STEP_UP_MAX_AGE_SECONDS = _bounded_seconds("STEP_UP_MAX_AGE_SECONDS", 300, 60, 900)
 SESSION_COOKIE_AGE = SESSION_MAX_AGE_SECONDS
 # DSGVO Art. 32: accounts that can read member data (minors) need a second factor.
 MFA_REQUIRED_FOR_MEMBER_DATA = os.environ.get("MFA_REQUIRED_FOR_MEMBER_DATA", "true").lower() not in (
+    "0",
+    "false",
+    "no",
+)
+# Host-only switches (jfctl). Delegation lets the identity provider supply the
+# second factor of SSO accounts; without it OIDCConfig.mfa_mode has no effect.
+OIDC_ALLOW_MFA_DELEGATION = os.environ.get("OIDC_ALLOW_MFA_DELEGATION", "false").strip().lower() in (
+    "1",
+    "true",
+    "yes",
+)
+# When off, the OIDC admin group can only revoke superuser rights, never grant them.
+OIDC_SUPERUSER_FROM_CLAIM = os.environ.get("OIDC_SUPERUSER_FROM_CLAIM", "true").strip().lower() not in (
     "0",
     "false",
     "no",
@@ -313,6 +330,8 @@ CONFIGURATION_ENV_OVERRIDES = frozenset(
         "SESSION_MAX_AGE_SECONDS",
         "PRIVILEGED_SESSION_IDLE_TIMEOUT_SECONDS",
         "PRIVILEGED_SESSION_MAX_AGE_SECONDS",
+        "MFA_REVERIFY_SECONDS",
+        "STEP_UP_MAX_AGE_SECONDS",
     )
     if name in os.environ
 )

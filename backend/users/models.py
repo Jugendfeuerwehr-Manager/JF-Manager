@@ -187,6 +187,10 @@ class UserSession(models.Model):
     user_agent = models.CharField(max_length=200, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
     last_seen_at = models.DateTimeField()
+    # Display only; the session itself holds the binding assurance state.
+    assurance_level = models.CharField(max_length=4, default="aal1")
+    # Provider session id (`sid`), so a back-channel logout can find this session.
+    oidc_sid = models.CharField(max_length=255, blank=True, default="", db_index=True)
 
     class Meta:
         verbose_name = "Angemeldetes Gerät"

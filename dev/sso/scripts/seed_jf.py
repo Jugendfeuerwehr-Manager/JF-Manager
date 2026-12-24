@@ -1,15 +1,24 @@
 """Nur Entwicklung: SSO in JF-Manager einrichten ("manage.py shell -c").
 
-JF_SSO_PROVIDER ist "keycloak" oder "authentik", JF_SSO_TRUST_MFA "1" oder "0".
+JF_SSO_PROVIDER ist "keycloak" oder "authentik". JF_SSO_MODE ist "local" (JF-Manager
+prüft den zweiten Faktor) oder "provider" (der Identity Provider prüft ihn).
 """
 
 import os
 
-from departments.models import Department
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
+from django.core.cache import cache
 from django.core.management import call_command
-from settings_manager.models import OIDCConfig, OIDCGroupMapping
+
+from departments.models import Department
+from settings_manager.models import (
+    OIDCAcrMapping,
+    OIDCConfig,
+    OIDCGroupMapping,
+    SecurityPolicy,
+)
 
 ISSUERS = {
     "keycloak": ("Keycloak", "https://keycloak.localhost/realms/jf-dev"),
@@ -35,8 +44,19 @@ config.client_secret = "nur-dev-client-secret"
 config.scope = "openid email profile"
 config.groups_claim = "groups"
 config.admin_group = "jf-admin"
-config.trust_provider_mfa = os.environ.get("JF_SSO_TRUST_MFA") == "1"
+delegated = os.environ.get("JF_SSO_MODE") == "provider"
+provider_mode = "provider_acr" if os.environ["JF_SSO_PROVIDER"] == "keycloak" else "provider_amr"
+config.mfa_mode = provider_mode if delegated else "local"
+config.step_up_acr = "aal2" if config.mfa_mode == "provider_acr" else ""
 config.save()
+for value in ("aal1", "aal2"):
+    OIDCAcrMapping.objects.update_or_create(oidc_config=config, acr_value=value, defaults={"level": value})
+SecurityPolicy.objects.all().delete()
+# Jeder Lauf beginnt mit der ersten Anmeldung. Ein neu importierter Realm vergibt
+# außerdem neue Kennungen, zu denen die alten Konten nicht mehr passen.
+get_user_model().objects.filter(auth_source="oidc").delete()
+# Drosselung und zwischengespeicherte Angaben des vorigen Laufs.
+cache.clear()
 
 for claim, (code, role) in MAPPINGS.items():
     department, _ = Department.objects.get_or_create(

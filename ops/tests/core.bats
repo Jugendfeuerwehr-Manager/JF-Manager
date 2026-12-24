@@ -114,6 +114,19 @@ setup() { jf_source_libs; }
     [ "$(kv_get "$JFCTL_ETC/app.env" DJANGO_SECRET_KEY)" = django-secret-value ]
 }
 
+@test "config set accepts the documented security switches" {
+    jf_minimal_install compose
+    jf_stub docker 'exit 0'
+    for pair in OIDC_ALLOW_MFA_DELEGATION=true OIDC_SUPERUSER_FROM_CLAIM=false MFA_REQUIRED_FOR_MEMBER_DATA=false \
+        MFA_REVERIFY_SECONDS=864000 STEP_UP_MAX_AGE_SECONDS=600 PRIVILEGED_SESSION_MAX_AGE_SECONDS=14400; do
+        run "$OPS_DIR/jfctl" config set "${pair%%=*}" "${pair#*=}"
+        [ "$status" -eq 0 ]
+        [ "$(kv_get "$JFCTL_ETC/app.env" "${pair%%=*}")" = "${pair#*=}" ]
+    done
+    run "$OPS_DIR/jfctl" config set OIDC_ALLOW_MFA_DELEGATION_X true
+    [ "$status" -eq "$EX_USAGE" ]
+}
+
 @test "config show masks secrets" {
     jf_minimal_install compose
     run "$OPS_DIR/jfctl" config show

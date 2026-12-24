@@ -10,6 +10,8 @@ POLICY_FIELDS = {
     "session_max_age_seconds": (3600, 365 * 86400),
     "privileged_session_idle_timeout_seconds": (300, 86400),
     "privileged_session_max_age_seconds": (3600, 7 * 86400),
+    "mfa_reverify_seconds": (86400, 30 * 86400),
+    "step_up_max_age_seconds": (60, 15 * 60),
 }
 
 

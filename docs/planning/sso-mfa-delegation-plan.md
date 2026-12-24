@@ -32,7 +32,7 @@ Getroffen von Lukas am 22.12.2026:
 5. **SCIM wird eingeführt.** Die Ausnahme für den Maschinenzugang steht in der [ADR](../architecture/adr-scim-machine-access.md) und in AGENTS.md, Abschnitt 2.
 6. **Die Zeiten für den zweiten Faktor sind einstellbar**, in festen Grenzen. Werte: [Architektur, Abschnitt 6.1](../architecture/sso-assurance.md#61-einstellbare-zeiten).
 
-Noch zu bestätigen sind die vorgeschlagenen Grenzen und Standardwerte aus Punkt 6, vor allem 30 Tage als Standard und Obergrenze für `mfa_reverify_seconds`.
+Phase 1 setzt für Punkt 6 die vorgeschlagenen Werte um: 1 bis 30 Tage (Standard 30) für die Wiederholung, 1 bis 15 Minuten (Standard 5) für die Bestätigung.
 
 ## 4. Phasen
 
@@ -50,7 +50,15 @@ Ergebnis des Gates: **Beide IdPs sind für die Delegation geeignet**, Keycloak m
 
 Offen aus Phase 0: Popup in Firefox, Safari und als installierte PWA (von Hand, sobald es die Oberfläche aus Phase 2 gibt); CI-Job `sso-integration` (Abschnitt 5, Punkt 7). Der SCIM-Provider in authentik folgt mit Phase 5.
 
-### Phase 1: Vertrauensstufen im Backend
+### Phase 1: Vertrauensstufen (umgesetzt am 22.12.2026)
+
+Abweichungen vom ursprünglichen Plan unten:
+
+- **Die Bestätigung beim IdP ist schon enthalten**, als voller Seitenwechsel (`login/?confirm=1`). Ohne sie wären delegierte Konten nach Ablauf einer Frist oder bei einer sensiblen Aktion nicht weitergekommen. Die Sperre „nicht vor Phase 2 freigeben“ entfällt damit. Phase 2 liefert nur noch das Popup.
+- `UserSession.authenticated_at` und die Rohwerte `acr`, `amr`, `auth_time` in der Sitzung entfallen, weil nichts sie braucht.
+- Der Ablauf steckt in `users/services/oidc_flow.py`, getrennt von der Tokenprüfung (`oidc_tokens.py`).
+- `jfctl config set` kannte die Schalter `MFA_*` und `PRIVILEGED_SESSION_*` bisher nicht und lehnte auch das dokumentierte `MFA_REQUIRED_FOR_MEMBER_DATA` ab. Das ist behoben.
+- Offen: die Warnung vor `OIDC_SUPERUSER_FROM_CLAIM` im Assistenten (Phase 4) und in `jfctl doctor`.
 
 Dateien: `users/services/assurance.py` (neu), `users/services/oidc_tokens.py` (neu, aus `oidc_views.py` herausgelöst), `users/oidc_views.py`, `users/mfa_policy.py`, `users/session_views.py`, `users/mfa_views.py`, `settings_manager/models/oidc_config.py`, `settings_manager/models/oidc_acr_mapping.py` (neu), Migrationen, `jf_manager_backend/settings.py`.
 
@@ -79,7 +87,9 @@ Tests (`backend/api_tests/test_oidc_assurance.py`, Mocks wie in `test_oidc_flow.
 
 Integrationstest (Phase-0-Umgebung, siehe Abschnitt 5): Login `kc.betreuer` → `aal1`; `kc.jugendwart` mit OTP → `aal2`; `kc.admin` mit IdP-Sitzung von gestern → Zwangs-Neuanmeldung; dieselben Fälle mit `ak.*`.
 
-### Phase 2: Delegiertes Step-up
+### Phase 2: Delegiertes Step-up im Popup
+
+Der Rückfall auf den vollen Seitenwechsel und die Prüfungen bestehen seit Phase 1.
 
 Dateien: `users/oidc_step_up_views.py` (neu), `users/step_up.py`, URL-Datei der Auth-Views, `frontend/src/components/security/StepUpDialog.vue`, `frontend/src/api/index.ts`, `frontend/src/stores/auth.ts`, `frontend/src/views/auth/OidcStepUpDone.vue` (neu, Abschlussseite für das Popup).
 

@@ -127,6 +127,8 @@ services:
       # Wie in Produktion: Secure-Cookies und keine Entwicklungsausnahmen.
       DEBUG: "False"
       REQUESTS_CA_BUNDLE: /ca/root.crt
+      # Ob die Abgabe wirkt, entscheidet zusätzlich mfa_mode (scripts/seed_jf.py).
+      OIDC_ALLOW_MFA_DELEGATION: "true"
     volumes:
       - ../../backend:/app:ro
       - ./.ca/root.crt:/ca/root.crt:ro

@@ -1,4 +1,5 @@
 import { reactive } from 'vue'
+import type { StepUpReason } from '@/api'
 import { authApi } from '@/api/auth'
 import { getApiErrorMessage } from '@/utils/apiError'
 import { getPasskeyAssertion, passkeyErrorMessage, passkeysSupported } from '@/utils/webauthn'
@@ -14,13 +15,19 @@ export const stepUpState = reactive({
   /** Passkey-only accounts may fall back to a recovery code. */
   codeOptional: false,
   ssoOnly: false,
+  reason: 'action' as StepUpReason,
+  /** How long the confirmation counts; configurable by the organisation. */
+  validMinutes: 5,
   error: '',
 })
 
 let resolveRequest: ((confirmed: boolean) => void) | null = null
 
 /** Opens the dialog; resolves true once the server accepted the confirmation. */
-export async function requestStepUp(usesPassword: boolean): Promise<boolean> {
+export async function requestStepUp(usesPassword: boolean, reason: StepUpReason = 'action'): Promise<boolean> {
+  let needsPassword = usesPassword
+  let managedByProvider = false
+  let validMinutes = 5
   let needsCode = false
   let passkeyAvailable = false
   let codeOptional = false
@@ -30,17 +37,22 @@ export async function requestStepUp(usesPassword: boolean): Promise<boolean> {
     // Passkey-only accounts confirm with the key; the code field is a fallback.
     needsCode = status.totp_enabled || (status.enabled && !passkeyAvailable)
     codeOptional = status.enabled && !status.totp_enabled && passkeyAvailable
+    needsPassword = status.uses_password ?? usesPassword
+    managedByProvider = !!status.managed_by_provider
+    validMinutes = Math.round((status.step_up_max_age_seconds ?? 300) / 60)
   } catch {
     // Without status the server still decides; ask for the password only.
   }
   Object.assign(stepUpState, {
     visible: true,
     busy: false,
-    needsPassword: usesPassword,
+    needsPassword,
     needsCode,
     passkeyAvailable,
     codeOptional,
-    ssoOnly: !usesPassword && !needsCode && !passkeyAvailable && !codeOptional,
+    ssoOnly: managedByProvider || (!needsPassword && !needsCode && !passkeyAvailable && !codeOptional),
+    reason,
+    validMinutes,
     error: '',
   })
   return new Promise<boolean>(resolve => { resolveRequest = resolve })

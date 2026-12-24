@@ -27,7 +27,7 @@ sso-probe: ## Verhalten beider Identity Provider messen (schreibt dev/sso/claims
 	node dev/sso/scripts/claims-probe.cjs
 
 sso-test: ## Anmeldung an JF-Manager über beide Identity Provider prüfen
-	node dev/sso/scripts/jf-login.cjs
+	NODE_EXTRA_CA_CERTS=dev/sso/.ca/root.crt node dev/sso/scripts/jf-login.cjs
 
 ops-check: ## ShellCheck und bats-Tests des Betriebswerkzeugs
 	shellcheck -x ops/jfctl ops/lib/*.sh ops/release/build-release.sh ops/proxmox/jf-lxc.sh
