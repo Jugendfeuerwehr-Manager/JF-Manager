@@ -35,6 +35,26 @@ Der Reiter **Meldungen** zeigt Zusagen, Absagen, Wartelisten und Bewerbungen mit
 
 ![Meldungen eines Dienstes mit Status und Position je Person](../images/participation-registrations.png)
 
+### Betreuende um Rückmeldung bitten
+
+Auch Betreuende können zu- oder absagen. Im Reiter **Teilnahme** legst du unter **Betreuende** fest, ob dieser Dienst fragt, bis wann und wen: einen oder mehrere **Personenkreise**, **Einzelne Personen** oder ohne Auswahl den Standardkreis der Abteilung. Die Vorgaben stehen unter [Einstellungen → Dienste](../administrators/settings.md).
+
+Die Antworten stehen im Reiter **Meldungen**. Dort trägst du auch Antworten ein, die dich mündlich erreichen, und bittest offene Personen erneut. Planende sehen den Absagegrund, andere Betreuende nicht.
+
+![Rückmeldungen der Betreuenden mit Zusagen, Absagen und offenen Personen](../images/duty-responses.png)
+
+- Nach der Rückmeldefrist sind Antworten weiter möglich und als verspätet markiert. Ab Dienstbeginn lässt sich nichts mehr ändern.
+- Wer als Mitglied an der Übung teilnimmt und auch Betreuer/in ist, wird nur einmal gefragt.
+- Zusagen setzen keine Anwesenheit. Absagen übernimmst du bei der Anwesenheit mit einem Klick als entschuldigt.
+
+### Dienste nur für ausgewählte Personen
+
+Mit **Nur ausgewählte Betreuende sehen diesen Dienst** verschwindet ein Dienst für alle anderen aus Kalender, Dienstbuch, Auswertungen und Mitteilungen. Sehen können ihn die Ausgewählten, wer schon geantwortet hat, die Übungsleitung und **alle, die in der Abteilung Übungen planen dürfen**. Setze den Schalter schon beim Anlegen, damit vorher niemand eine Mitteilung bekommt.
+
+### Erinnerungen
+
+Unter **Erinnerungen** übernimmst du die Zeitpunkte der Abteilung oder setzt eigene. Die erste Reihe geht an Personen ohne Rückmeldung, die zweite an alle, die kommen. Im Modus **Abmeldung** gelten Mitglieder als erwartet und bekommen nur die zweite Reihe.
+
 ### Plätze zuteilen
 
 Im Modus **Zuteilung** öffnest du den Reiter **Zuteilung**. Links stehen die Bewerbungen mit passenden Positionen, Wunsch und Qualifikationen, rechts die Positionen mit Belegung.

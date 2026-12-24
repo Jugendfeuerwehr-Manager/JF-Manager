@@ -15,7 +15,7 @@ From the start of the session every change is frozen, also for staff (D8).
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, time, timedelta
 
 from django.db import transaction
 from django.db.models import Exists, OuterRef, Q
@@ -35,6 +35,13 @@ HARD_DEFAULTS = {
     "cancellation_offset_h": 2,
     "waitlist_mode": WaitlistMode.AUTO,
     "urgent_notice_h": 24,
+    "staff_request": False,
+    "staff_response_offset_h": 48,
+    "decline_reason_required": False,
+    "reminders_open": [],
+    "reminders_start": [],
+    "quiet_from": time(21),
+    "quiet_until": time(8),
 }
 SEATED = (Registration.State.REGISTERED, Registration.State.ASSIGNED)
 REASON_NOTE_MAX = 200
@@ -140,7 +147,7 @@ def target_sessions_for(member):
         condition |= ~Q(Exists(group_link)) & Q(department_id__in=department_ids)
     if not condition:
         return TrainingSession.objects.none()
-    return TrainingSession.objects.filter(condition)
+    return TrainingSession.objects.filter(condition, restricted=False)
 
 
 # ---------------------------------------------------------------- eligibility

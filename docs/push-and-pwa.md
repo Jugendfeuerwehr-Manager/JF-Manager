@@ -53,9 +53,14 @@ Ereignisse werden zuerst in der Datenbank vorgemerkt; die API-Anfrage wartet nic
 | --- | --- |
 | Dienste | Dienst neu angelegt; Änderungen an Zeit, Ort, Thema, Beschreibung, besonderen Vorkommnissen oder Abteilung |
 | Bestellungen | Neue Bestellung; dokumentierter Statuswechsel eines Bestellartikels |
+| Rückmeldungen und Erinnerungen | Bitte um Rückmeldung, Antworten von Betreuenden (für Planende), Änderung oder Absage eines zugesagten Dienstes, Erinnerungen zu den eingestellten Zeitpunkten |
 | Test senden | Testnachricht ausschließlich an das aktuelle, registrierte Gerät |
 
-Anwesenheitsklicks lösen keine Push-Flut aus. Direkte Datenbankänderungen oder Bulk-Updates, die Django-Signale umgehen, erzeugen keine Meldungen. Empfänger benötigen aktuelle Leserechte auf das jeweilige Objekt; die Rechte werden sowohl beim Vormerken als auch vor dem Versand geprüft. Der Sperrbildschirm enthält allgemeine Hinweise und keine Mitgliedernamen. Öffnen führt zum entsprechenden Modul, dessen API weiterhin eine Anmeldung verlangt.
+Anwesenheitsklicks lösen keine Push-Flut aus. Direkte Datenbankänderungen oder Bulk-Updates, die Django-Signale umgehen, erzeugen keine Meldungen. Empfänger benötigen aktuelle Leserechte auf das jeweilige Objekt; die Rechte werden sowohl beim Vormerken als auch vor dem Versand geprüft. Mitteilungen zu Diensten nennen Titel, Datum und Beginn, nie Personennamen; den Titel schaltet die Organisation unter **Einstellungen → Dienste** ab. Öffnen führt direkt zum Dienst, dessen API weiterhin eine Anmeldung verlangt.
+
+### Erinnerungen
+
+Erinnerungen verschickt derselbe Worker (`send_push --loop`), der höchstens einmal je Minute nach fälligen Zeitpunkten sieht; ein weiterer Zeitplan ist nicht nötig. Ohne laufenden Worker gibt es keine Erinnerungen, auch nicht per E-Mail. Nach einem Ausfall holt er höchstens zwölf Stunden nach und verschickt nur die jüngste verpasste Erinnerung. Jede Erinnerung geht je Person einmal hinaus; wird der Dienst verschoben, gelten die Zeitpunkte neu.
 
 ## Einrichtung durch Nutzer
 

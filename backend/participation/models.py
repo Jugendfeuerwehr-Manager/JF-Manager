@@ -4,6 +4,8 @@ Positions (``Slot``), minimum staffing and the waiting list per position belong 
 (concept 4.7).
 """
 
+from datetime import time
+
 from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
@@ -47,6 +49,20 @@ class ParticipationDefaults(models.Model):
         validators=[MinValueValidator(0), MaxValueValidator(24 * 90)],
         verbose_name="Sofortmeldung bei Änderung (Stunden vor Beginn)",
     )
+    # Answers of the staff themselves and reminders (issue #57); everything is off until switched on.
+    staff_request = models.BooleanField(default=False, verbose_name="Betreuende um Rückmeldung bitten")
+    staff_response_offset_h = models.PositiveIntegerField(
+        default=48,
+        validators=[MaxValueValidator(24 * 90)],
+        verbose_name="Rückmeldefrist für Betreuende (Stunden vor Beginn)",
+    )
+    decline_reason_required = models.BooleanField(default=False, verbose_name="Grund bei Absage verlangen")
+    # Hours before the response deadline ("open") and before the start ("start").
+    reminders_open = models.JSONField(default=list, blank=True)
+    reminders_start = models.JSONField(default=list, blank=True)
+    quiet_from = models.TimeField(default=time(21), verbose_name="Nachtruhe ab")
+    quiet_until = models.TimeField(default=time(8), verbose_name="Nachtruhe bis")
+    version = models.PositiveIntegerField(default=1)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -64,6 +80,39 @@ class ParticipationDefaults(models.Model):
 
     def __str__(self):
         return f"Standard {self.department or 'Organisation'}"
+
+
+class StaffCircle(models.Model):
+    """Named group of staff accounts of one department who are asked for a service (issue #57, E20).
+
+    A circle only decides who is asked; it never grants a right. Its people are the chosen accounts
+    and everybody holding one of ``roles`` in the department. The default circle replaces the
+    built-in one (all staff who may record attendance).
+    """
+
+    department = models.ForeignKey("departments.Department", on_delete=models.CASCADE, related_name="staff_circles")
+    name = models.CharField(max_length=80, verbose_name="Name")
+    users = models.ManyToManyField(settings.AUTH_USER_MODEL, blank=True, related_name="staff_circles")
+    roles = models.ManyToManyField("auth.Group", blank=True, related_name="+")
+    is_default = models.BooleanField(default=False, verbose_name="Standardkreis")
+    archived_at = models.DateTimeField(null=True, blank=True)
+    version = models.PositiveIntegerField(default=1)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Personenkreis"
+        verbose_name_plural = "Personenkreise"
+        ordering = ["name", "pk"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["department"],
+                condition=Q(is_default=True, archived_at__isnull=True),
+                name="staff_circle_one_default",
+            ),
+        ]
+
+    def __str__(self):
+        return self.name
 
 
 class SessionParticipation(models.Model):
@@ -96,6 +145,15 @@ class SessionParticipation(models.Model):
     template_source = models.ForeignKey(
         "participation.StaffingTemplate", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
+    # Answers of the staff (issue #57). NULL follows the defaults; without circles and people the
+    # default circle of the department is asked.
+    staff_request = models.BooleanField(null=True, blank=True, verbose_name="Betreuende um Rückmeldung bitten")
+    staff_circles = models.ManyToManyField(StaffCircle, blank=True, related_name="+")
+    staff_users = models.ManyToManyField(settings.AUTH_USER_MODEL, blank=True, related_name="+")
+    staff_response_closes_at = models.DateTimeField(null=True, blank=True)
+    staff_requested_at = models.DateTimeField(null=True, blank=True)
+    # NULL follows the defaults, otherwise {"open": [hours], "start": [hours]}; empty lists mean none.
+    reminders = models.JSONField(null=True, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -222,6 +280,44 @@ class RegistrationSeen(models.Model):
         constraints = [models.UniqueConstraint(fields=["user", "session"], name="unique_registration_seen")]
 
 
+class StaffResponse(models.Model):
+    """Whether a staff account comes to a planned service (issue #57, E20).
+
+    Independent of ``Registration``: places, waiting list and requirements do not apply to staff.
+    Written only through ``participation.staff_responses``.
+    """
+
+    class State(models.TextChoices):
+        YES = "yes", "Zugesagt"
+        NO = "no", "Abgesagt"
+
+    class Source(models.TextChoices):
+        SELF = "self", "Selbst"
+        STAFF = "staff", "Durch Planende"
+
+    session = models.ForeignKey("training.TrainingSession", on_delete=models.CASCADE, related_name="staff_responses")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="staff_responses")
+    state = models.CharField(max_length=3, choices=State.choices)
+    reason_category = models.CharField(max_length=12, choices=Registration.Reason.choices, blank=True, default="")
+    # Short free text, visible to planners only, deleted 90 days after the service (D4).
+    reason_note = models.CharField(max_length=200, blank=True, default="")
+    source = models.CharField(max_length=5, choices=Source.choices)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    late = models.BooleanField(default=False)
+    responded_at = models.DateTimeField()
+    version = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        verbose_name = "Rückmeldung (Betreuende)"
+        verbose_name_plural = "Rückmeldungen (Betreuende)"
+        constraints = [models.UniqueConstraint(fields=["session", "user"], name="staff_response_unique_user")]
+
+    def __str__(self):
+        return f"{self.user_id} @ {self.session_id}: {self.state}"
+
+
 class StaffingTemplate(models.Model):
     """Reusable staffing (PART-04.5): mode, requirements, positions, numbers and waiting list.
 
@@ -266,8 +362,32 @@ class TemplateParticipation(models.Model):
     staffing_template = models.ForeignKey(
         StaffingTemplate, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
+    # {restricted, staff_request, circles, users, reminders} (issue #57)
+    staff = models.JSONField(default=dict, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         verbose_name = "Teilnahme der Übungsvorlage"
         verbose_name_plural = "Teilnahme der Übungsvorlagen"
+
+
+class CalendarSubscription(models.Model):
+    """Address under which a calendar app reads the own services of one account (CAL-01, issue #57).
+
+    Only the SHA-256 hash of the random address is stored; the address itself is shown once when it
+    is created. Revoking deletes the row. See ``participation.calendar_feed``.
+    """
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="calendar_subscriptions")
+    name = models.CharField(max_length=60, verbose_name="Gerät oder Kalender")
+    token_hash = models.CharField(max_length=64, unique=True, editable=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    last_used_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "Kalender-Abo"
+        verbose_name_plural = "Kalender-Abos"
+        ordering = ["-created_at", "-pk"]
+
+    def __str__(self):
+        return f"{self.name} ({self.user_id})"

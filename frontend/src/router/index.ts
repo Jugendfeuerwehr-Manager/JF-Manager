@@ -582,6 +582,13 @@ const router = createRouter({
           props: route => ({ section: route.params.section })
         },
         {
+          // Target of push messages and the calendar subscription (issue #57)
+          path: 'ich/dienste/:id(\\d+)',
+          name: 'own-duty',
+          component: () => import('@/views/own/DutyDetailView.vue'),
+          props: route => ({ id: Number(route.params.id) })
+        },
+        {
           path: 'profile',
           name: 'profile',
           component: () => import('@/views/ProfileView.vue')
@@ -686,7 +693,8 @@ router.beforeEach(async (to, from, next) => {
   ) {
     // A pending link waits for the account's decision before anything else (E13).
     next({ name: 'account-link-confirm', query: to.fullPath === '/' ? {} : { next: to.fullPath } })
-  } else if (to.meta.ownArea && authStore.isAuthenticated && !authStore.hasOwnArea) {
+  } else if (to.meta.ownArea && to.params.section !== 'dienste' && authStore.isAuthenticated && !authStore.hasOwnArea) {
+    // "Meine Dienste" is open to every staff account: it may be asked as staff without a linked record.
     next('/')
   } else if (to.meta.requiresSettings && authStore.isAuthenticated) {
     try {

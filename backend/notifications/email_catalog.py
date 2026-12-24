@@ -52,6 +52,14 @@ SESSION_VARIABLE = {
 }
 PERSON_VARIABLE = {"name": "person", "type": "object", "description": "Betroffene Person", "properties": ["first_name"]}
 
+RESPONSE_DEADLINE = {
+    "name": "deadlines",
+    "type": "object",
+    "description": "Rückmeldefrist",
+    "properties": ["response"],
+}
+MODE_VARIABLE = {"name": "participation", "type": "object", "description": "Teilnahme", "properties": ["mode"]}
+
 BASE_LINKS = ("links.open", "links.preferences")
 PARTICIPATION_LINKS = (*BASE_LINKS, "links.withdraw", "links.withdraw_label")
 
@@ -374,6 +382,104 @@ CATALOG = {
             "session": SESSION_SAMPLE,
             "deadlines": {"registration": "So 12.10., 18:00 Uhr", "cancellation": "Di 14.10., 16:00 Uhr"},
             "participation": {"mode": "opt_in"},
+        },
+        required=PARTICIPATION_LINKS,
+    ),
+    "staff_invited": _type(
+        "Betreuende: Bist du dabei?",
+        "Bist du dabei? {{ session.title }} am {{ session.date }}",
+        "events",
+        [
+            SESSION_VARIABLE,
+            RESPONSE_DEADLINE,
+            {"name": "series", "type": "object", "description": "Serie (optional)", "properties": ["title", "dates"]},
+            {
+                "name": "invitation",
+                "type": "object",
+                "description": "Anlass: published, added oder asked",
+                "properties": ["reason"],
+            },
+        ],
+        {
+            "session": SESSION_SAMPLE,
+            "deadlines": {"response": "So 12.10., 18:00 Uhr"},
+            "series": {"title": "", "dates": []},
+            "invitation": {"reason": "published"},
+        },
+    ),
+    "staff_changed": _type(
+        "Betreuende: Dienst geändert oder abgesagt",
+        '{% if change.kind == "cancelled" %}Abgesagt{% else %}Geändert{% endif %}: {{ session.title }}',
+        "important",
+        [
+            SESSION_VARIABLE,
+            {"name": "change", "type": "object", "description": "Änderung", "properties": ["kind", "old", "new"]},
+            {
+                "name": "answer",
+                "type": "object",
+                "description": "Eigene Rückmeldung: yes, no oder open",
+                "properties": ["state"],
+            },
+        ],
+        {
+            "session": SESSION_SAMPLE,
+            "change": {"kind": "moved", "old": "Di 14.10., 18:00 Uhr", "new": "Mi 15.10., 18:00 Uhr"},
+            "answer": {"state": "yes"},
+        },
+    ),
+    "staff_response": _type(
+        "Absage von Betreuenden",
+        "Absage: {{ session.title }} am {{ session.date }}",
+        "important",
+        [
+            SESSION_VARIABLE,
+            {"name": "entries", "type": "list", "description": "Absagen: name, at, late (ohne Grund)"},
+            {
+                "name": "counts",
+                "type": "object",
+                "description": "Zähler",
+                "properties": ["yes", "no", "open", "total"],
+            },
+        ],
+        {
+            "session": SESSION_SAMPLE,
+            "entries": [{"name": "Tobias Lehmann", "at": "heute 16:40", "late": False}],
+            "counts": {"yes": 4, "no": 1, "open": 2, "total": 7},
+        },
+    ),
+    "reminder_open": _type(
+        "Erinnerung: Rückmeldung offen",
+        "Rückmeldung offen: {{ session.title }} am {{ session.date }}",
+        "events",
+        [PERSON_VARIABLE, SESSION_VARIABLE, RESPONSE_DEADLINE, MODE_VARIABLE],
+        {
+            "person": {"first_name": "Mia"},
+            "session": SESSION_SAMPLE,
+            "deadlines": {"response": "So 12.10., 18:00 Uhr"},
+            "participation": {"mode": "opt_in"},
+        },
+        required=PARTICIPATION_LINKS,
+    ),
+    "reminder_start": _type(
+        "Erinnerung vor dem Dienst",
+        "Erinnerung: {{ session.title }} am {{ session.date }}",
+        "events",
+        [
+            PERSON_VARIABLE,
+            SESSION_VARIABLE,
+            {
+                "name": "deadlines",
+                "type": "object",
+                "description": "Abmeldeschluss, leer wenn vorbei",
+                "properties": ["cancellation"],
+            },
+            MODE_VARIABLE,
+        ],
+        {
+            "person": {"first_name": "Mia"},
+            "session": SESSION_SAMPLE,
+            "deadlines": {"cancellation": "Di 14.10., 16:00 Uhr"},
+            "participation": {"mode": "opt_out"},
         },
         required=PARTICIPATION_LINKS,
     ),

@@ -6,10 +6,12 @@ const { auth } = vi.hoisted(() => ({ auth: { isOrgWide: true, hasPerm: vi.fn(), 
 vi.mock('@/stores/auth', () => ({ useAuthStore: () => auth }))
 const { inbox } = vi.hoisted(() => ({ inbox: { counts: { open_tasks: 0, unread_notices: 0, total: 0, by_category: {} as Record<string, number> } } }))
 vi.mock('@/stores/inbox', () => ({ useInboxStore: () => inbox }))
+const { duties } = vi.hoisted(() => ({ duties: { duties: [] as unknown[], openCount: 0 } }))
+vi.mock('@/stores/duties', () => ({ useDutiesStore: () => duties }))
 vi.mock('vue-router', () => ({ useRoute: () => ({ path: '/members/42' }) }))
 function render() { return mount(ModuleNavigation, { global: { stubs: { RouterLink: { props: ['to'], template: '<a :href="to"><slot /></a>' } } } }) }
 describe('Module navigation', () => {
-  beforeEach(() => { inbox.counts.total = 0; inbox.counts.by_category = {}; auth.isOrgWide = true; auth.linkedPerson = { member: false, children: false }; auth.hasPerm.mockReset().mockReturnValue(true) })
+  beforeEach(() => { duties.duties = []; duties.openCount = 0; inbox.counts.total = 0; inbox.counts.by_category = {}; auth.isOrgWide = true; auth.linkedPerson = { member: false, children: false }; auth.hasPerm.mockReset().mockReturnValue(true) })
   it('exposes every module without an overflow menu and highlights detail pages', () => {
     const wrapper = render()
     for (const path of ['/members', '/servicebook', '/training', '/qualifications', '/inventory', '/emails/history', '/users', '/settings']) {
@@ -46,6 +48,14 @@ describe('Module navigation', () => {
     auth.linkedPerson = { member: false, children: true }
     links = render().findAll('a').map(link => link.attributes('href'))
     expect(links.slice(0, 1)).toEqual(['/ich/kinder'])
+  })
+  it('offers "Meine Dienste" to staff who are asked without an own member record (issue #57)', () => {
+    auth.hasPerm.mockReturnValue(false)
+    duties.duties = [{ id: 1 }]
+    duties.openCount = 1
+    const wrapper = render()
+    expect(wrapper.findAll('a').map(link => link.attributes('href')).slice(0, 2)).toEqual(['/ich/dienste', '/'])
+    expect(wrapper.get('a[href="/ich/dienste"] .sr-only').text()).toBe(', 1 Rückmeldung offen')
   })
   it('finds modules directly by name', async () => {
     const wrapper = render()

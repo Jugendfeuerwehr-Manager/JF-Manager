@@ -15,6 +15,7 @@
     >
       <template v-if="session" #meta>
         <TrainingStatusBadge :status="session.status" />
+        <RestrictedBadge v-if="session.restricted" />
         <span>Version {{ session.revision }}</span>
         <router-link v-if="session.linked_service_id" :to="`/servicebook/${session.linked_service_id}`">Dienst im Dienstbuch</router-link>
         <span v-if="session.location || laneSummary">{{ [laneSummary, session.location].filter(Boolean).join(' · ') }}</span>
@@ -278,6 +279,7 @@ const { configuration, refresh: refreshDefaults } = useClientConfiguration()
 onMounted(() => { void refreshDefaults().catch(() => { /* Keep safe fallback duration. */ }) })
 import Button from 'primevue/button'
 import TrainingStatusBadge from '../atoms/TrainingStatusBadge.vue'
+import RestrictedBadge from '@/components/common/RestrictedBadge.vue'
 import Dialog from 'primevue/dialog'
 import TrainingBlockTile from '../molecules/TrainingBlockTile.vue'
 import LibraryBlockPicker from '../molecules/LibraryBlockPicker.vue'

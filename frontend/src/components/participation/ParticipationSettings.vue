@@ -17,6 +17,7 @@
 
       <div class="part-settings__layout">
         <div class="part-settings__main">
+          <p v-if="store.draft.restricted" class="part-settings__conflict"><i class="pi pi-eye-slash" aria-hidden="true"></i> Mitglieder und Eltern sehen diesen Dienst nicht. Angaben zu Teilnehmenden haben keine Wirkung.</p>
           <StaffingTemplatePanel :session-id="sessionId" :department="store.config?.department ?? null" :readonly="readonly" />
           <fieldset class="part-card" :disabled="readonly">
             <legend class="part-card__title">Teilnahmemodus</legend>
@@ -84,6 +85,9 @@
             </div>
           </fieldset>
 
+          <StaffAudienceCard v-if="store.config?.department" :department="store.config.department" :readonly="readonly" />
+          <ReminderCard :readonly="readonly" />
+
           <SlotEditor
             :readonly="readonly"
             :disabled="optOut"
@@ -140,11 +144,14 @@ import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
 import Button from 'primevue/button'
 import RuleBuilder from './RuleBuilder.vue'
 import RulePreview from './RulePreview.vue'
+import ReminderCard from './ReminderCard.vue'
 import SlotEditor from './SlotEditor.vue'
+import StaffAudienceCard from './StaffAudienceCard.vue'
 import StaffingTemplatePanel from './StaffingTemplatePanel.vue'
 import { STALE_MESSAGE, draftCapacity, useParticipationStore } from '@/stores/participation'
 import { useRuleOptions } from '@/composables/useRuleOptions'
 import type { ParticipationMode } from '@/api/participation'
+import { toDateTimeLocal } from '@/utils/dateParsing'
 
 const props = defineProps<{ sessionId: number, readonly?: boolean }>()
 const store = useParticipationStore()
@@ -167,18 +174,9 @@ const withSlots = computed(() => (store.draft?.slots.length ?? 0) > 0)
 const capacity = computed(() => (store.draft ? draftCapacity(store.draft) : null))
 const summary = computed(() => store.preview?.summary ?? store.config?.eligibility_summary ?? null)
 
-/** `datetime-local` works with local wall-clock time without zone. */
-function toLocalInput(iso: string | null): string {
-  if (!iso) return ''
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return ''
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
-}
 function deadlineValue(key: DeadlineKey): string {
   const own = store.draft?.[key]
-  if (own) return toLocalInput(own)
-  return toLocalInput(store.config?.effective[key] ?? null)
+  return toDateTimeLocal(own ?? store.config?.effective[key])
 }
 function setDeadline(key: DeadlineKey, value: string) {
   if (!store.draft) return

@@ -31,9 +31,43 @@
               class="w-full"
             />
             <small class="text-color-secondary">Standard-Endzeit für neue Dienste</small>
-            <small class="text-color-secondary">Standard-Endzeit für neue Dienste</small>
+        </div>
+        <div class="col-12">
+          <div class="flex align-items-start gap-3">
+            <ToggleSwitch
+              inputId="push_show_title"
+              v-model="formData.push_show_title"
+              :disabled="!canEdit"
+              aria-describedby="push_show_title_help"
+            />
+            <div>
+              <label for="push_show_title" class="block mb-1">Titel in Push-Mitteilungen zeigen</label>
+              <small id="push_show_title_help" class="text-color-secondary">
+                Die Mitteilung erscheint auch auf dem Sperrbildschirm. Ohne Titel nennt sie nur Datum und Uhrzeit.
+                Namen stehen nie darin.
+              </small>
+            </div>
           </div>
         </div>
+        <div class="col-12">
+          <div class="flex align-items-start gap-3">
+            <ToggleSwitch
+              inputId="calendar_feed"
+              v-model="formData.calendar_feed"
+              :disabled="!canEdit"
+              aria-describedby="calendar_feed_help"
+            />
+            <div>
+              <label for="calendar_feed" class="block mb-1">Kalender-Abo erlauben</label>
+              <small id="calendar_feed_help" class="text-color-secondary">
+                Betreuende können ihre eigenen Dienste über eine geheime Adresse in einer Kalender-App abonnieren.
+                Die Adresse funktioniert ohne Anmeldung; Namen und Absagegründe stehen nie darin.
+                Ausschalten sperrt sofort alle bestehenden Abos.
+              </small>
+            </div>
+          </div>
+        </div>
+      </div>
 
       <div class="flex justify-content-end gap-2 mt-4">
         <Button
@@ -63,6 +97,7 @@ import { ref, reactive, computed, watch } from 'vue'
 import Button from 'primevue/button'
 import Message from 'primevue/message'
 import Calendar from 'primevue/calendar'
+import ToggleSwitch from 'primevue/toggleswitch'
 import SettingsCategoryCard from '../atoms/SettingsCategoryCard.vue'
 import type { ServiceSettings } from '@/types/settings'
 
@@ -84,9 +119,13 @@ const emit = defineEmits<Emits>()
 const formData = reactive<{
   service_start_time: Date | null
   service_end_time: Date | null
+  push_show_title: boolean
+  calendar_feed: boolean
 }>({
   service_start_time: null,
-  service_end_time: null
+  service_end_time: null,
+  push_show_title: true,
+  calendar_feed: false
 })
 
 const originalData = ref<ServiceSettings | null>(null)
@@ -118,6 +157,8 @@ watch(() => props.settings, (newSettings) => {
   if (newSettings) {
     formData.service_start_time = parseTime(newSettings.service_start_time)
     formData.service_end_time = parseTime(newSettings.service_end_time)
+    formData.push_show_title = newSettings.push_show_title
+    formData.calendar_feed = newSettings.calendar_feed
     originalData.value = { ...newSettings }
   }
 }, { immediate: true })
@@ -128,7 +169,9 @@ const hasChanges = computed(() => {
   const currentEnd = formatTime(formData.service_end_time)
   return (
     currentStart !== originalData.value.service_start_time ||
-    currentEnd !== originalData.value.service_end_time
+    currentEnd !== originalData.value.service_end_time ||
+    formData.push_show_title !== originalData.value.push_show_title ||
+    formData.calendar_feed !== originalData.value.calendar_feed
   )
 })
 
@@ -151,6 +194,12 @@ function handleSubmit() {
   if (currentEnd !== originalData.value?.service_end_time) {
     changes.service_end_time = currentEnd
   }
+  if (formData.push_show_title !== originalData.value?.push_show_title) {
+    changes.push_show_title = formData.push_show_title
+  }
+  if (formData.calendar_feed !== originalData.value?.calendar_feed) {
+    changes.calendar_feed = formData.calendar_feed
+  }
   
   if (Object.keys(changes).length > 0) {
     emit('save', changes)
@@ -162,6 +211,8 @@ function handleCancel() {
   if (originalData.value) {
     formData.service_start_time = parseTime(originalData.value.service_start_time)
     formData.service_end_time = parseTime(originalData.value.service_end_time)
+    formData.push_show_title = originalData.value.push_show_title
+    formData.calendar_feed = originalData.value.calendar_feed
   }
   errorMessage.value = ''
 }

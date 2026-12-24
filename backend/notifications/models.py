@@ -60,6 +60,10 @@ class InboxItem(models.Model):
     object_type = models.CharField(max_length=40, blank=True, default="")
     object_id = models.PositiveBigIntegerField(null=True, blank=True)
     title = models.CharField(max_length=200)
+    # Titles may contain names; push shows this text instead, or a general one if it is empty (NOTIF-03).
+    push_text = models.CharField(max_length=300, blank=True, default="")
+    # A reminder is worthless after this moment; it limits the storage time at the push provider.
+    push_expires_at = models.DateTimeField(null=True, blank=True)
     link = models.CharField(max_length=300, blank=True, default="")
     permission = models.CharField(max_length=100, blank=True, default="")
     count = models.PositiveIntegerField(default=1)
@@ -126,3 +130,37 @@ class EmailDelivery(models.Model):
     send_after = models.DateTimeField(default=timezone.now, db_index=True)
     attempts = models.PositiveSmallIntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True)
+
+
+class ReminderDispatch(models.Model):
+    """A reminder that was sent (NOTIF-04): one row per person, series and due time.
+
+    The unique constraints keep two workers from sending the same reminder. ``due_at`` is part of
+    them, so a service that was moved reminds again. ``member`` is set for portal accounts, which
+    may act for several children.
+    """
+
+    class Series(models.TextChoices):
+        OPEN = "open", "Rückmeldung offen"
+        START = "start", "Vor dem Dienst"
+
+    session = models.ForeignKey("training.TrainingSession", on_delete=models.CASCADE, related_name="+")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    member = models.ForeignKey("members.Member", null=True, blank=True, on_delete=models.CASCADE, related_name="+")
+    series = models.CharField(max_length=5, choices=Series.choices)
+    due_at = models.DateTimeField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["session", "user", "series", "due_at"],
+                condition=models.Q(member__isnull=True),
+                name="reminder_once_per_staff",
+            ),
+            models.UniqueConstraint(
+                fields=["session", "user", "member", "series", "due_at"],
+                condition=models.Q(member__isnull=False),
+                name="reminder_once_per_member",
+            ),
+        ]

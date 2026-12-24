@@ -5,6 +5,7 @@
 
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
+import { useAuthStore } from '@/stores/auth'
 import { settingsApi } from '@/api/settings'
 import { oidcApi } from '@/api/oidc'
 import type {
@@ -47,11 +48,21 @@ export const useSettingsStore = defineStore('settings', () => {
 
   const hasPermissions = computed(() => permissions.value !== null)
   
-  const canViewAnySettings = computed(() => {
+  const hasSettingsRight = computed(() => {
     if (!permissions.value) return false
     return permissions.value.can_view_all || 
       Object.values(permissions.value.categories).some(cat => cat.can_view)
   })
+
+  /** Planners set answers, reminders and circles of their department without any settings right (#57). */
+  const canOpenServiceSection = computed(() =>
+    canViewCategory.value('service') || useAuthStore().hasPerm('training.can_manage_training')
+  )
+
+  /** Whether the settings page has at least one section for this account. */
+  const canViewAnySettings = computed(() =>
+    hasSettingsRight.value || (permissions.value !== null && canOpenServiceSection.value)
+  )
 
   const canChangeAnySettings = computed(() => {
     if (!permissions.value) return false
@@ -105,12 +116,12 @@ export const useSettingsStore = defineStore('settings', () => {
       })
     }
     
-    if (canViewCategory.value('service')) {
+    if (canOpenServiceSection.value) {
       tabs.push({
         id: 'service',
         title: 'Dienste',
         icon: 'pi pi-calendar',
-        description: 'Standard-Dienstzeiten und -einstellungen'
+        description: 'Standardzeiten, Rückmeldungen und Erinnerungen'
       })
     }
     
@@ -161,7 +172,7 @@ export const useSettingsStore = defineStore('settings', () => {
       { id: 'privacy' as const, title: 'Datenschutz', icon: 'pi pi-lock', description: 'Impressum, Datenschutzerklärung und Fristen' },
       { id: 'catalog' as const, title: 'Einstellungsübersicht', icon: 'pi pi-list', description: 'Herkunft, Regeln und Speicherorte' },
     ]) {
-      if (canViewCategory.value(tab.id) || (tab.id === 'catalog' && canViewAnySettings.value)) tabs.push(tab)
+      if (canViewCategory.value(tab.id) || (tab.id === 'catalog' && hasSettingsRight.value)) tabs.push(tab)
     }
     // Host status written by jfctl; read-only and reserved for system administration.
     if (permissions.value.can_view_all) {
@@ -491,6 +502,7 @@ export const useSettingsStore = defineStore('settings', () => {
     
     // Computed
     hasPermissions,
+    hasSettingsRight,
     canViewAnySettings,
     canChangeAnySettings,
     canViewCategory,

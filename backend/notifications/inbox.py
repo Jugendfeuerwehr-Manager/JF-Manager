@@ -60,12 +60,22 @@ def staff_with_permission(permission, department_id):
     return User.objects.filter(pk__in=ids)
 
 
+def _sees_session(user, session_id):
+    from training.models import TrainingSession
+    from training.visibility import can_see
+
+    session = TrainingSession.objects.filter(pk=session_id, restricted=True).first()
+    return session is None or can_see(user, session)
+
+
 def may_see(user, item):
     """Re-check at read time; withdrawn rights hide team entries (4.9.2)."""
     if not user.is_active:
         return False
+    if item.object_type == "training.trainingsession" and not _sees_session(user, item.object_id):
+        return False  # hidden service (issue #57)
     if not item.permission:
-        return True  # personal notices (portal) carry no team right
+        return True  # personal notices carry no team right
     if user.is_superuser:
         return True
     from portal.invitations import departments_with_permission
@@ -90,8 +100,15 @@ def notify(
     link="",
     recipients=None,
     group_key=None,
+    push_text="",
+    push_expires_at=None,
+    counted=True,
 ):
-    """Create or bundle an inbox entry; returns the item or None without recipients."""
+    """Create or bundle an inbox entry; returns the item or None without recipients.
+
+    ``push_text`` must not contain names (see ``push_text.py``). With ``counted=False`` a bundled
+    entry is replaced by the newest notice instead of showing how many there were.
+    """
     department_id = getattr(department, "pk", department)
     if recipients is None:
         recipients = staff_with_permission(permission, department_id) if permission else User.objects.none()
@@ -102,23 +119,29 @@ def notify(
     if obj is not None:
         object_type, object_id = f"{obj._meta.app_label}.{obj._meta.model_name}", obj.pk
     now = timezone.now()
+    latest = {
+        "kind": kind,
+        "title": title[:200],
+        "link": link,
+        "push_text": push_text[:300],
+        "push_expires_at": push_expires_at,
+    }
+    step = 1 if counted else 0
     item = None
     if group_key and item_type == InboxItem.ItemType.NOTICE:
         item = InboxItem.objects.select_for_update().filter(group_key=group_key).first()
     if item is not None:
-        InboxItem.objects.filter(pk=item.pk).update(count=F("count") + 1, title=title, updated_at=now)
+        InboxItem.objects.filter(pk=item.pk).update(count=F("count") + step, updated_at=now, **latest)
         item.refresh_from_db()
         InboxRecipient.objects.filter(item=item).update(read_at=None, hidden_at=None)
     else:
         values = dict(
-            kind=kind,
             category=category,
             item_type=item_type,
             department_id=department_id,
             object_type=object_type,
             object_id=object_id,
-            title=title[:200],
-            link=link,
+            **latest,
             permission=permission,
             group_key=group_key if item_type == InboxItem.ItemType.NOTICE else None,
             task_state=InboxItem.TaskState.OPEN if item_type == InboxItem.ItemType.TASK else "",
@@ -129,7 +152,7 @@ def notify(
                 item = InboxItem.objects.create(**values)
         except IntegrityError:  # a parallel event created the bundle first
             item = InboxItem.objects.select_for_update().get(group_key=group_key)
-            InboxItem.objects.filter(pk=item.pk).update(count=F("count") + 1, title=title, updated_at=now)
+            InboxItem.objects.filter(pk=item.pk).update(count=F("count") + step, updated_at=now, **latest)
             item.refresh_from_db()
     existing = set(InboxRecipient.objects.filter(item=item).values_list("user_id", flat=True))
     InboxRecipient.objects.bulk_create([InboxRecipient(item=item, user_id=uid) for uid in user_ids - existing])

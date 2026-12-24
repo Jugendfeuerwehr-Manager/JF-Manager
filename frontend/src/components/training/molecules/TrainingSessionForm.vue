@@ -43,6 +43,8 @@
         />
       </div>
 
+      <NewServiceAudience v-if="!initialData?.id && !draftOnly && newDepartment" v-model="audience" :department="newDepartment" uid="training-audience" />
+
       <Divider />
 
       <!-- Recurrence -->
@@ -90,7 +92,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, onMounted } from 'vue'
+import { computed, ref, watch, onMounted } from 'vue'
 import InputText from 'primevue/inputtext'
 import Textarea from 'primevue/textarea'
 import Select from 'primevue/select'
@@ -99,6 +101,8 @@ import Checkbox from 'primevue/checkbox'
 import Button from 'primevue/button'
 import Divider from 'primevue/divider'
 import DatePicker from 'primevue/datepicker'
+import NewServiceAudience from '@/components/participation/NewServiceAudience.vue'
+import { audienceInput, emptyAudience } from '@/types/staffAudience'
 import { useDepartmentsStore } from '@/stores/departments'
 import { useTrainingStore } from '@/stores/training'
 import type { TrainingSessionDetail, TrainingSessionCreate, RecurrenceRule } from '@/types/training'
@@ -138,6 +142,9 @@ const error = ref('')
 const groups = ref<{ id: number; name: string }[]>([])
 
 const hasRecurrence = ref(false)
+// Only while creating; later the "Teilnahme" of the service changes it (issue #57).
+const audience = ref(emptyAudience())
+const newDepartment = computed(() => props.initialData?.department ?? useDepartmentsStore().activeDepartmentId)
 
 const form = ref<SessionFormData>({
   title: '',
@@ -262,7 +269,7 @@ async function submit() {
       await trainingStore.updateSession(props.initialData.id, payload)
       emit('success', props.initialData.id)
     } else {
-      const session = await trainingStore.createSession(payload)
+      const session = await trainingStore.createSession({ ...payload, ...audienceInput(audience.value) })
       if (session) emit('success', session.id)
     }
   } catch (e: unknown) {

@@ -4,6 +4,7 @@ from django.db import transaction
 from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
+from participation.audience import configure_new_session
 from training.api.permissions import can_manage_training_department
 from training.models import TrainingSession
 from training.workflow import linked_service, sync_linked_service
@@ -47,6 +48,14 @@ def create_service_with_training_session(user, data):
         location=data.get("place") or "",
         department=data["department"],
         created_by=user,
+        restricted=data.get("restricted", False),
+    )
+    # Before the commit announces the service: a hidden one must never be offered to everybody.
+    configure_new_session(
+        session,
+        circle_ids=data.get("staff_circles") or (),
+        user_ids=data.get("staff_users") or (),
+        staff_request=data.get("staff_request"),
     )
     sync_linked_service(session)
     service = linked_service(session)

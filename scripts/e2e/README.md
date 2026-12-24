@@ -14,6 +14,8 @@
 
 `groups.cjs` ist die Browserabnahme für mehrere Gruppen pro Mitglied (#76): Board (Ziehen, Shift, ✕, Tastaturmenü, Rücknahme bei Serverfehler), Mitgliederformular, Abteilung mit einer Gruppe, Abteilungsgrenze, Betreuer ohne Gruppenrecht, Einstellung mit Konfliktdialog und 390 px. Es legt die Handbuchbilder in `JF_E2E_SHOTS` ab (Standard: `$TMPDIR/jf-e2e-groups`) und braucht für jeden Lauf eine frische Demo. Ergebnis: `docs/planning/groups-browser-acceptance.md`. Aufruf wie unten, nur mit `node scripts/e2e/groups.cjs`.
 
+`duties.cjs` ist die Browserabnahme für Rückmeldungen der Betreuenden, Erinnerungen, verborgene Dienste und das Kalender-Abo (#57). Bilder landen in `JF_E2E_SHOTS` (Standard: `$TMPDIR/jf-e2e-duties`), bei Fehlern auch ein Bild jeder offenen Seite. `JF_E2E_STOP=1` beendet den Lauf beim ersten Fehler. Braucht ebenfalls für jeden Lauf eine frische Demo. Ergebnis: `docs/planning/duties-browser-acceptance.md`.
+
 Das Skript läuft **nur gegen die isolierte Demo** aus `backend/demo.py` (prüft Demo-Verzeichnis, Einstellungen und `localhost`). Es legt bei jedem Lauf eigene Datensätze an; wiederholte Läufe sind möglich. Einladungsmails bleiben im Speicher der Demo, daher erzeugt das Skript den Link der offenen Einladung über `manage.py shell`; die Einladung selbst läuft über die echte API.
 
 ## Ausführen

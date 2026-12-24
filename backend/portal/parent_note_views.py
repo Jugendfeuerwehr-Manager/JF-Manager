@@ -33,6 +33,8 @@ class PortalParentNoteSerializer(serializers.Serializer):
 
 def _entry(event):
     service = event.service
+    if service is not None and service.restricted:
+        service = None  # hidden services never reach the portal (issue #57)
     author = event.created_by.first_name if event.created_by else ""
     published = event.published_at or event.created_at
     return {

@@ -81,6 +81,9 @@
           <NotificationPreferences />
           <Divider />
 
+          <CalendarSubscriptions />
+          <Divider />
+
           <!-- Email Signature -->
           <div class="profile-section">
             <h3>
@@ -187,6 +190,7 @@ import { userApi } from '@/api/user'
 import DeviceSettings from '@/components/DeviceSettings.vue'
 import NotificationPreferences from '@/components/notifications/NotificationPreferences.vue'
 import MfaSettings from '@/components/MfaSettings.vue'
+import CalendarSubscriptions from '@/components/CalendarSubscriptions.vue'
 import SessionDevices from '@/components/security/SessionDevices.vue'
 import { useRoute } from 'vue-router'
 

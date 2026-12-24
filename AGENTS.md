@@ -26,7 +26,8 @@ JF-Manager verwaltet Jugendfeuerwehren und vergleichbare Organisationen (Vereine
 ### 2. Anmeldung: nur Cookie-Sitzungen
 
 - Sitzung + CSRF (`users.session_auth.SessionAuthentication`), MFA und Passkeys. **Kein JWT, keine Token-Anmeldung, keine API-Keys** – auch nicht „nur für einen Test“ oder ein Skript.
-- Einzige Ausnahme: das SCIM-Token des Identity Providers, gültig nur unter `/api/v1/scim/v2/` und nur in den Grenzen von `docs/architecture/adr-scim-machine-access.md`. Weitere Maschinenzugänge brauchen eine eigene ADR.
+- **Ausnahme 1: das Kalender-Abo** (`participation/calendar_feed.py`). Kalender-Apps können sich nicht anmelden, deshalb ist dort die Adresse das Geheimnis. Sie liefert genau eine Datei mit den eigenen Diensten, nur lesend, ohne Namen und Gründe, und ist keine Anmeldung für andere Endpunkte. Gespeichert wird nur der Hash, die Adresse ist einzeln widerrufbar und für die Organisation abschaltbar (Standard: aus). Die Ausnahme wird nicht erweitert und nicht als Muster für weitere Adressen genutzt.
+- **Ausnahme 2: das SCIM-Token** des Identity Providers, gültig nur unter `/api/v1/scim/v2/` und nur in den Grenzen von `docs/architecture/adr-scim-machine-access.md`. Weitere Ausnahmen gibt es nicht; weitere Maschinenzugänge brauchen eine eigene ADR.
 
 ### 3. Backend-Schichten
 

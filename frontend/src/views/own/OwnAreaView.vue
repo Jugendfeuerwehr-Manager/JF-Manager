@@ -2,8 +2,8 @@
   <AppPage class="own-area">
     <OverviewHeader :title="title" eyebrow="Mein Bereich" :subtitle="subtitle" />
 
-    <nav class="tabs" aria-label="Mein Bereich">
-      <router-link v-if="auth.linkedPerson.member" to="/ich/dienste" class="tab" active-class="tab--active">
+    <nav v-if="auth.linkedPerson.member || auth.linkedPerson.children" class="tabs" aria-label="Mein Bereich">
+      <router-link to="/ich/dienste" class="tab" active-class="tab--active">
         <i class="pi pi-calendar" aria-hidden="true"></i>Meine Dienste
       </router-link>
       <router-link v-if="auth.linkedPerson.member" to="/ich/daten" class="tab" active-class="tab--active">
@@ -14,7 +14,11 @@
       </router-link>
     </nav>
 
-    <StateView v-if="portal.loading && !portal.me" kind="loading" />
+    <!-- Issue #57: every staff account may be asked, with or without an own member record. -->
+    <DutyList v-if="section === 'dienste' && (!withPortal || duties.duties.length)" />
+
+    <template v-if="!withPortal" />
+    <StateView v-else-if="portal.loading && !portal.me" kind="loading" />
     <StateView v-else-if="portal.error" kind="error" :message="portal.error" @retry="portal.fetchMe()" />
     <StateView
       v-else-if="!person"
@@ -40,7 +44,7 @@
         </section>
       </template>
       <template v-else>
-        <h2 class="section-title">{{ section === 'kinder' ? `Dienste von ${person.first_name}` : 'Meine nächsten Dienste' }}</h2>
+        <h2 class="section-title">{{ section === 'kinder' ? `Dienste von ${person.first_name}` : duties.duties.length ? 'Als Mitglied' : 'Meine nächsten Dienste' }}</h2>
         <PortalSessionList grouped />
         <template v-if="section === 'kinder'">
           <h2 class="section-title">Daten von {{ person.first_name }}</h2>
@@ -59,9 +63,11 @@ import Message from 'primevue/message'
 import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 import StateView from '@/components/common/StateView.vue'
 import PortalSessionList from '@/components/portal/PortalSessionList.vue'
+import DutyList from '@/components/duties/DutyList.vue'
 import OwnDataPanel from '@/components/own/OwnDataPanel.vue'
 import { useAccountLinksStore } from '@/stores/accountLinks'
 import { useAuthStore } from '@/stores/auth'
+import { useDutiesStore } from '@/stores/duties'
 import { usePortalStore } from '@/stores/portal'
 
 const props = defineProps<{ section: 'dienste' | 'daten' | 'kinder' }>()
@@ -69,6 +75,10 @@ const props = defineProps<{ section: 'dienste' | 'daten' | 'kinder' }>()
 const auth = useAuthStore()
 const portal = usePortalStore()
 const links = useAccountLinksStore()
+const duties = useDutiesStore()
+
+/** Accounts without an own member record only see what they are asked for as staff. */
+const withPortal = computed(() => props.section !== 'dienste' || auth.linkedPerson.member)
 
 const self = computed(() => portal.me?.people.find(p => p.relation === 'self') ?? null)
 const children = computed(() => portal.me?.people.filter(p => p.relation === 'child') ?? [])
@@ -78,7 +88,9 @@ const person = computed(() => (props.section === 'kinder'
 
 const title = computed(() => ({ dienste: 'Meine Dienste', daten: 'Meine Daten', kinder: 'Meine Kinder' })[props.section])
 const subtitle = computed(() => ({
-  dienste: 'An- und Abmelden für geplante Dienste – mit denselben Fristen wie im Portal.',
+  dienste: auth.linkedPerson.member
+    ? 'An- und Abmelden für geplante Dienste – mit denselben Fristen wie im Portal.'
+    : 'Dienste, für die deine Zu- oder Absage gefragt ist.',
   daten: 'Dein Mitgliedsdatensatz. Nachweise pflegt eine andere Person.',
   kinder: 'Dienste und freigegebene Daten deiner Kinder.',
 })[props.section])
@@ -95,6 +107,8 @@ function choosePerson() {
 }
 
 watch(() => props.section, async () => {
+  if (!withPortal.value) return
+  if (props.section === 'dienste' && !duties.loaded) void duties.fetchDuties()
   if (!portal.me) await portal.fetchMe()
   choosePerson()
 }, { immediate: true })

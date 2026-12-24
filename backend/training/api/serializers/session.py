@@ -1,5 +1,6 @@
 """Serializers for TrainingSession."""
 
+from django.db import transaction
 from rest_framework import serializers
 
 from members.models import Group
@@ -39,6 +40,7 @@ class TrainingSessionListSerializer(serializers.ModelSerializer):
             "original_date",
             "recurrence_rule",
             "department",
+            "restricted",
             "linked_service_id",
             "linked_service_start",
             "requires_service_confirmation",
@@ -77,6 +79,15 @@ class TrainingSessionDetailSerializer(serializers.ModelSerializer):
         write_only=True,
         required=False,
     )
+    # Who is asked, and whether others may know the service: only when creating it, because a published
+    # service is announced at once. Later changes go through the participation configuration (issue #57).
+    staff_circles = serializers.ListField(
+        child=serializers.IntegerField(min_value=1), max_length=50, write_only=True, required=False
+    )
+    staff_users = serializers.ListField(
+        child=serializers.IntegerField(min_value=1), max_length=200, write_only=True, required=False
+    )
+    staff_request = serializers.BooleanField(write_only=True, required=False, allow_null=True)
     blocks = TrainingBlockSerializer(many=True, read_only=True)
     created_by_name = serializers.CharField(source="created_by.get_full_name", read_only=True, default=None)
     linked_service_id = serializers.SerializerMethodField()
@@ -106,6 +117,10 @@ class TrainingSessionDetailSerializer(serializers.ModelSerializer):
             "original_date",
             "recurrence_rule",
             "department",
+            "restricted",
+            "staff_circles",
+            "staff_users",
+            "staff_request",
             "publish_justification",
             "publish_warnings",
             "linked_service_id",
@@ -139,6 +154,7 @@ class TrainingSessionDetailSerializer(serializers.ModelSerializer):
         attrs = super().validate(attrs)
         confirmed = attrs.pop("confirm_service_change", False)
         validate_workflow(self.instance, attrs, confirmed)
+        self._validate_audience(attrs)
         if "recurrence_rule" in attrs:
             from training.series import validate_recurrence_rule
 
@@ -195,13 +211,31 @@ class TrainingSessionDetailSerializer(serializers.ModelSerializer):
             )
         return attrs
 
+    def _validate_audience(self, attrs):
+        if self.instance is None:
+            return
+        changed = "restricted" in attrs and attrs["restricted"] != self.instance.restricted
+        if changed or any(name in attrs for name in ("staff_circles", "staff_users", "staff_request")):
+            raise serializers.ValidationError(
+                {"restricted": "Personenkreis und Sichtbarkeit werden in der Teilnahme des Dienstes geändert."}
+            )
+
+    @transaction.atomic
     def create(self, validated_data):
+        from participation.audience import configure_new_session
+
         groups = validated_data.pop("groups", [])
+        audience = {
+            "circle_ids": validated_data.pop("staff_circles", []),
+            "user_ids": validated_data.pop("staff_users", []),
+            "staff_request": validated_data.pop("staff_request", None),
+        }
         request = self.context.get("request")
         if request and request.user.is_authenticated:
             validated_data["created_by"] = request.user
         session = super().create(validated_data)
         session.groups.set(groups)
+        configure_new_session(session, **audience)
         return session
 
     def update(self, instance, validated_data):

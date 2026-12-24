@@ -16,6 +16,7 @@ from drf_spectacular.views import (
 
 from jf_manager_backend.dashboard_api import DashboardSummaryView
 from members.attachment_links import attachment_preview, deny_direct_attachments
+from participation.calendar_views import CalendarFeedView
 from privacy.api.viewsets import PublicLegalPageView, SubjectAccessView
 from users.device_views import DeviceListView, DeviceRevokeOthersView, DeviceRevokeView
 from users.mfa_views import (
@@ -66,6 +67,8 @@ api_patterns = [
     path("api/v1/portal/", include("portal.urls")),
     path("api/v1/my/", include("portal.self_urls")),
     path("api/v1/participation/", include("participation.urls")),
+    # Read by calendar apps without login; the only address of this kind (CAL-01, AGENTS.md rule 2).
+    path("api/v1/calendar/<str:token>.ics", CalendarFeedView.as_view(), name="calendar-feed"),
     path("api/v1/dashboard/summary/", DashboardSummaryView.as_view(), name="dashboard-summary"),
     path("api/v1/", include(api.urls)),
     # Browser session endpoints

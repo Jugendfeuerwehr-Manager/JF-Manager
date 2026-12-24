@@ -17,6 +17,12 @@ def can_manage_training_department(user, department_id):
 
 
 def filter_training_queryset(request, queryset, prefix=""):
+    from training.visibility import visible_sessions
+
+    return visible_sessions(request.user, _filter_by_rights(request, queryset, prefix), prefix)
+
+
+def _filter_by_rights(request, queryset, prefix):
     user = request.user
     department_field = f"{prefix}department_id"
     status_field = f"{prefix}status"

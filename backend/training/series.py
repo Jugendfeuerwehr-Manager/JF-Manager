@@ -296,6 +296,9 @@ def propagation_preview(source, root, children, data, user):
             )
         elif target.department_id != source.department_id:
             row.update(action="conflict", reason="Andere Abteilung; bleibt unverändert.")
+        elif target.restricted != source.restricted:
+            # Copying the title or plan would reveal a hidden service to everybody.
+            row.update(action="conflict", reason="Andere Sichtbarkeit; bleibt unverändert.")
         elif target.status in (TrainingSession.Status.COMPLETED, TrainingSession.Status.CANCELLED):
             row.update(action="history", reason="Abgeschlossen oder abgesagt; bleibt unverändert.")
         elif started(target.date, target.start_time) or service_is_documented(linked_service(target)):

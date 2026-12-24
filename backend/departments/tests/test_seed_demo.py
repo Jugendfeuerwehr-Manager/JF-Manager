@@ -54,6 +54,16 @@ class SeedDemoTests(TestCase):
         self.assertEqual(lager.filter(state="assigned").count(), 4)
         self.assertEqual(lager.filter(state="applied").count(), 4)
 
+    def test_staff_answers_and_a_service_for_selected_people(self):
+        from participation.models import ParticipationDefaults, StaffResponse
+
+        self.assertTrue(ParticipationDefaults.objects.get(department__code="mitte").staff_request)
+        self.assertFalse(ParticipationDefaults.objects.exclude(department__code="mitte").exists())
+        self.assertEqual(StaffResponse.objects.filter(state="yes").count(), 2)
+        meeting = TrainingSession.objects.get(restricted=True)
+        self.assertTrue(meeting.servicebook_entry.restricted)
+        self.assertEqual([c.name for c in meeting.participation.staff_circles.all()], ["Führung"])
+
     def test_accounts_use_the_given_password_and_privileged_ones_have_an_authenticator(self):
         users = get_user_model().objects.filter(email__endswith="@demo.example.invalid")
         self.assertEqual(users.count(), 12)

@@ -23,7 +23,8 @@ self.addEventListener('push', (event) => {
   event.waitUntil(self.registration.showNotification(data.title || 'JF-Manager', {
     body: data.body || 'Es gibt Neuigkeiten im JF-Manager.',
     icon: '/icons/icon-192.png', badge: '/icons/icon-192.png',
-    tag: data.tag || 'jf-update', data: { url: data.url || '/' },
+    // The same tag replaces an older notice; renotify still rings, otherwise a second reminder stays silent.
+    tag: data.tag || 'jf-update', renotify: true, data: { url: data.url || '/' },
   }))
 })
 self.addEventListener('notificationclick', (event) => {

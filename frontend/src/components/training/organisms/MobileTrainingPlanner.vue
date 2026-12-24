@@ -4,7 +4,7 @@
     <!-- ── Session header ──────────────────────────────────────────── -->
     <div class="mobile-header">
       <div class="header-main">
-        <div v-if="session"><TrainingStatusBadge :status="session.status" /> · Version {{ session.revision }}</div>
+        <div v-if="session"><TrainingStatusBadge :status="session.status" /> <RestrictedBadge v-if="session.restricted" /> · Version {{ session.revision }}</div>
         <h1 class="session-title">{{ session?.title ?? 'Trainingsplanung' }}</h1>
         <div v-if="session" class="session-meta">
           <span class="meta-item">
@@ -151,6 +151,7 @@ import { ref, computed, watch, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import TrainingStatusBadge from '../atoms/TrainingStatusBadge.vue'
+import RestrictedBadge from '@/components/common/RestrictedBadge.vue'
 import MobileBlockDetailSheet from '@/components/training/molecules/MobileBlockDetailSheet.vue'
 import { useTrainingPlannerStore } from '@/stores/trainingPlanner'
 import { useParticipationStore } from '@/stores/participation'

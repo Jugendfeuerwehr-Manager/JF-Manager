@@ -222,8 +222,13 @@ def session_to_template_participation(session, template):
     row = SessionParticipation.objects.filter(session=session).first()
     if row is None:
         return None
+    from .audience import staff_snapshot
+
     return TemplateParticipation.objects.create(
-        template=template, body=snapshot(row), staffing_template=row.template_source
+        template=template,
+        body=snapshot(row),
+        staffing_template=row.template_source,
+        staff=staff_snapshot(session, row),
     )
 
 
@@ -235,4 +240,7 @@ def template_participation_to_session(template, session):
     if row is None or not row.body:
         return None
     participation, _ = apply_to_session(session, row.body, template=row.staffing_template)
+    from .audience import apply_staff_snapshot
+
+    apply_staff_snapshot(session, participation, row.staff)
     return participation

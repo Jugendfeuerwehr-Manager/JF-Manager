@@ -9,7 +9,7 @@ Die Einstellungsnavigation zeigt nur Kategorien, für die du Rechte hast. Änder
 | Bezeichnungen | Modulnamen für Mitglieder, Dienstbuch und Ausbildungsplanung | Ändert Navigationstexte, keine Daten oder Rechte |
 | Anmeldeseite | Überschrift, Einleitung, Kopf-/Fußzeile und Formularhinweis | Öffentlich sichtbarer reiner Text; leere Felder ausblenden |
 | Mitglieder | Gruppen (eine oder mehrere pro Mitglied), Mitgliedstatus (Stufen und ihre Kategorie für die Jahresmeldung), Zusatzfelder, Eintragstypen | Kategorie einer Stufe bestimmt die Jahresmeldung; benutzte Zusatzfelder lassen sich nur deaktivieren; „Nur eine Gruppe“ lässt sich erst speichern, wenn niemand mehr in mehreren Gruppen ist |
-| Dienste | Standardzeiten und Dienstkonfiguration | Neue Termine prüfen; Beginn muss vor Ende liegen |
+| Dienste | Standardzeiten, Rückmeldung der Betreuenden, Erinnerungen, Personenkreise, Titel in Push, Kalender-Abo | Beginn muss vor Ende liegen; Rückmeldung, Erinnerungen und Kalender-Abo sind zunächst aus |
 | Übungsstandards | Standardbeginn/-ende und Bausteindauer | Gilt für neue Übungen/Bausteine; Dauer 1–480 Minuten |
 | Bestellungen | Bestellkonfiguration und Fachverwaltungen | Zulässige Statusübergänge und Benachrichtigungen gemeinsam prüfen |
 | E-Mail / E-Mail-Vorlagen | SMTP und Nachrichtenlayouts/-texte | Speichern vor Verbindungstest; Testversand ausdrücklich bestätigen |
@@ -24,6 +24,22 @@ Die Einstellungsnavigation zeigt nur Kategorien, für die du Rechte hast. Änder
 ## Fachstammdaten
 
 Der Einrichtungsassistent verlinkt Gruppen, Anwesenheitsstatus, Ereignisarten, Qualifikations- und Aufgabentypen, Übungsvorlagen, Inventar und Bestellartikel/-abläufe. Diese Bereiche benötigen die jeweilige Fachrolle. Prüfe vor Änderungen, ob vorhandene Daten oder zugewiesene Rollen betroffen sind.
+
+### Rückmeldung, Erinnerungen und Personenkreise
+
+Unter **Dienste** legst du fest, wie Dienste nach Zu- oder Absagen fragen. Die Werte gelten für die Organisation; jede Abteilung kann **Eigene Werte für diese Abteilung** einschalten. Einzelne Dienste dürfen davon abweichen.
+
+![Karte „Teilnahme und Erinnerungen“ mit Frist, Zeitpunkten und Nachtruhe](../images/settings-duties.png)
+
+- **Betreuende um Zu- oder Absage bitten:** Beim Einschalten werden auch bereits veröffentlichte Dienste zur Rückmeldung angeboten.
+- **Absagen brauchen einen Grund:** gilt, wenn Betreuende selbst absagen. Tragen Planende eine Absage ein, bleibt der Grund freiwillig.
+- **Erinnerungen:** bis zu sechs Zeitpunkte je Reihe, höchstens 14 Tage vorher. „Ohne Rückmeldung“ zählt bis zur Rückmeldefrist, „Zugesagt“ bis zum Beginn. Täglich erinnerst du mit den Zeitpunkten 3, 2 und 1 Tag.
+- **Nachtruhe:** Fällt eine Erinnerung hinein, kommt sie am Abend davor.
+- **Personenkreise:** Der Standardkreis umfasst alle, die in der Abteilung Anwesenheiten erfassen dürfen. Weitere Kreise wie „Führung“ stellst du aus Rollen und einzelnen Personen zusammen. Ein Kreis gibt niemandem Rechte.
+
+Werte einer Abteilung ändert, wer dort Übungen planen darf. Den Standard der Organisation ändern nur Konten, die das für alle Abteilungen dürfen.
+
+**Kalender-Abo erlauben** schaltet persönliche Kalenderadressen frei. Wer eine solche Adresse kennt, sieht die Diensttermine dieser Person ohne Anmeldung. Kläre vorher mit den Datenschutzverantwortlichen, ob ihr das zulasst. Ausschalten sperrt alle Adressen sofort. Steht vor dem JF-Manager ein eigener Reverse Proxy, muss er den Pfad `/api/v1/calendar/` in seinen Protokollen maskieren.
 
 ### Gruppen: eine oder mehrere pro Mitglied
 

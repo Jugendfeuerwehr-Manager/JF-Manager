@@ -9,6 +9,7 @@ from rest_framework.views import APIView
 from portal.permissions import StaffAccountRequired
 from training.api.permissions import can_manage_training_department
 from training.models import TrainingSession
+from training.visibility import visible_sessions
 
 from .eligibility import evaluate_members, neutral_audience_notice
 from .rules import Names, summarize, validate_rule
@@ -72,7 +73,7 @@ class EligibilityPreviewView(RuleView):
         session_id = data.get("session")
         if isinstance(session_id, bool) or not isinstance(session_id, int):
             return Response({"errors": {"session": "Dienst ist erforderlich"}}, status=status.HTTP_400_BAD_REQUEST)
-        session = TrainingSession.objects.filter(pk=session_id).first()
+        session = visible_sessions(request.user, TrainingSession.objects.filter(pk=session_id)).first()
         if session is None:
             raise NotFound("Dienst nicht gefunden.")
         if not can_manage_training_department(request.user, session.department_id):

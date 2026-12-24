@@ -12,12 +12,15 @@ def remember_service(sender, instance, raw=False, **kwargs):
     fields = ("start", "end", "place", "topic", "description", "events", "department_id")
     old = sender.objects.filter(pk=instance.pk).values(*fields).first() if instance.pk else None
     instance._push_changed = old is None or any(old[field] != getattr(instance, field) for field in fields)
+    # New, moved or in another place: staff asked for the service get their own notice (issue #57).
+    instance._push_told = old is None or any(old[name] != getattr(instance, name) for name in ("start", "end", "place"))
 
 
 @receiver(post_save, sender="servicebook.Service")
 def service_changed(sender, instance, raw=False, **kwargs):
     if not raw and getattr(instance, "_push_changed", False):
-        transaction.on_commit(lambda pk=instance.pk: enqueue_event("services", pk))
+        told = getattr(instance, "_push_told", False)
+        transaction.on_commit(lambda pk=instance.pk: enqueue_event("services", pk, asked_are_told=told))
 
 
 @receiver(post_save, sender="orders.Order")

@@ -91,6 +91,29 @@ class ServiceEndTime(StringPreference):
     required = False
 
 
+@global_preferences_registry.register
+class PushShowTitle(BooleanPreference):
+    section = service
+    name = "push_show_title"
+    verbose_name = "Titel in Push-Mitteilungen zeigen"
+    help_text = "Aus: Push-Mitteilungen auf dem Sperrbildschirm nennen nur Datum und Uhrzeit eines Dienstes."
+    default = True
+    required = False
+
+
+@global_preferences_registry.register
+class CalendarFeed(BooleanPreference):
+    section = service
+    name = "calendar_feed"
+    verbose_name = "Kalender-Abos erlauben"
+    help_text = (
+        "Verwaltende können ihre eigenen Dienste über eine geheime Adresse in einer Kalender-App abonnieren. "
+        "Aus: Alle Adressen liefern sofort nichts mehr."
+    )
+    default = False
+    required = False
+
+
 # Email settings
 @global_preferences_registry.register
 class EmailHost(StringPreference):

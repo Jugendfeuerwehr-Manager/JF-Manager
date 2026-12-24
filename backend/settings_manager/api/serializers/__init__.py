@@ -94,6 +94,12 @@ class ServiceSettingsSerializer(serializers.Serializer):
 
     service_start_time = serializers.TimeField(required=False, help_text="Default start time for new services")
     service_end_time = serializers.TimeField(required=False, help_text="Default end time for new services")
+    push_show_title = serializers.BooleanField(
+        required=False, help_text="Aus: Push-Mitteilungen nennen nur Datum und Uhrzeit eines Dienstes."
+    )
+    calendar_feed = serializers.BooleanField(
+        required=False, help_text="Aus: Kalender-Abos sind gesperrt, vorhandene Adressen liefern nichts."
+    )
 
     def validate(self, data):
         """Validate that start time is before end time"""

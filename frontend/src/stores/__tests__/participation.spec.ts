@@ -15,8 +15,9 @@ const config = (over: Partial<ParticipationConfig> = {}): ParticipationConfig =>
   session: 7, revision: 3, mode: 'opt_in', portal_visible: true, public_note: '',
   registration_opens_at: null, registration_closes_at: null, cancellation_closes_at: null,
   max_participants: 10, min_participants: null, waitlist_mode: 'auto', eligibility: {},
-  effective: { start: '2030-01-01T18:00:00Z', registration_opens_at: null, registration_closes_at: '2029-12-30T18:00:00Z', cancellation_closes_at: '2030-01-01T16:00:00Z' },
-  defaults: { mode: 'opt_out', registration_offset_h: 48, cancellation_offset_h: 2, waitlist_mode: 'auto' },
+  effective: { start: '2030-01-01T18:00:00Z', registration_opens_at: null, registration_closes_at: '2029-12-30T18:00:00Z', cancellation_closes_at: '2030-01-01T16:00:00Z', staff_request: false, staff_response_closes_at: '2029-12-30T18:00:00Z', reminders: { open: [], start: [] } },
+  defaults: { mode: 'opt_out', registration_offset_h: 48, cancellation_offset_h: 2, waitlist_mode: 'auto', urgent_notice_h: 24, staff_request: false, staff_response_offset_h: 48, decline_reason_required: false, reminders_open: [], reminders_start: [], quiet_from: '21:00', quiet_until: '08:00' },
+  restricted: false, staff_request: null, staff_circles: [], staff_users: [], staff_response_closes_at: null, staff_requested_at: null, reminders: null,
   eligibility_summary: null, audience_notice: null, extra_places: null, slots: [], capacity: 10, staffing: null, ...over,
 })
 const rule = (age: number): Rule => ({ v: 1, match: 'all', rules: [{ kind: 'age', op: 'min', min: age }] })

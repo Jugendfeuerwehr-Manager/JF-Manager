@@ -1,4 +1,5 @@
 import apiClient from './index'
+import type { ParticipationDefaultValues } from '@/types/staffAudience'
 
 export type ParticipationMode = 'opt_out' | 'opt_in' | 'assignment'
 export type WaitlistMode = 'auto' | 'manual'
@@ -52,6 +53,8 @@ export interface Staffing {
   slots: StaffingRow[]
 }
 
+export interface ReminderSeries { open: number[], start: number[] }
+
 export interface ParticipationConfig {
   session: number
   revision: number
@@ -72,8 +75,21 @@ export interface ParticipationConfig {
     registration_opens_at: string | null
     registration_closes_at: string
     cancellation_closes_at: string
+    staff_request: boolean
+    staff_response_closes_at: string
+    reminders: ReminderSeries
   }
-  defaults: { mode: ParticipationMode, registration_offset_h: number, cancellation_offset_h: number, waitlist_mode: WaitlistMode }
+  defaults: ParticipationDefaultValues
+  /** Hidden from everybody but selected staff and planners (issue #57). */
+  restricted: boolean
+  /** null = as set for the department. */
+  staff_request: boolean | null
+  staff_circles: number[]
+  staff_users: number[]
+  staff_response_closes_at: string | null
+  staff_requested_at: string | null
+  /** null = as set for the department; hours before the deadline (`open`) and the start (`start`). */
+  reminders: ReminderSeries | null
   eligibility_summary: string | null
   audience_notice: string | null
   extra_places: number | null
@@ -86,7 +102,8 @@ export interface ParticipationConfig {
 
 export type ConfigUpdate = Partial<Pick<ParticipationConfig,
   'mode' | 'portal_visible' | 'public_note' | 'registration_opens_at' | 'registration_closes_at'
-  | 'cancellation_closes_at' | 'max_participants' | 'min_participants' | 'waitlist_mode'>>
+  | 'cancellation_closes_at' | 'max_participants' | 'min_participants' | 'waitlist_mode'
+  | 'restricted' | 'staff_request' | 'staff_circles' | 'staff_users' | 'staff_response_closes_at' | 'reminders'>>
   & { eligibility?: Rule | Record<string, never> | null, revision: number, extra_places?: number | null, slots?: SlotInput[] }
 
 export interface RegistrationDetail {
@@ -112,6 +129,8 @@ export interface RegistrationRow {
   waitlist_position: number | null
   eligibility: { ok: boolean, reasons: string[] }
   registration: RegistrationDetail | null
+  /** Answers as staff through the linked account, so not expected as a participant (issue #57). */
+  asked_as_staff?: boolean
 }
 
 export interface RegistrationCounts extends Record<string, number | null> {
