@@ -9,6 +9,11 @@ export function parseDecimal(value: unknown): number | null {
   return Number.isFinite(number) ? number : null
 }
 
+/** Points that must be filled in for "passed"; free text never blocks (same rule as the server). */
+export function requiredPoints(checklist: ChecklistPoint[]): ChecklistPoint[] {
+  return checklist.filter((point) => point.kind === 'numeric' || point.kind === 'boolean')
+}
+
 /**
  * Live check of one measured value against its template, same rule as the server:
  * numbers within min/max, yes/no must be "yes"; null = not judged (empty or free text).

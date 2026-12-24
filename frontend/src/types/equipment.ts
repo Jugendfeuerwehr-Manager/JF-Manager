@@ -412,7 +412,10 @@ export interface WorkOrder {
   title: string
   notes: string
   inspection_code: string
+  /** Termin der Werkstatt, frei wählbar */
   planned_for: string | null
+  /** Frist der Prüfung; nur bei Prüfaufträgen */
+  due_date: string | null
   position: number
   created_at: string
   moved_at: string

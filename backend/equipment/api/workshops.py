@@ -106,6 +106,7 @@ class OrderSerializer(serializers.ModelSerializer):
             "notes",
             "inspection_code",
             "planned_for",
+            "due_date",
             "position",
             "created_at",
             "moved_at",
@@ -249,15 +250,18 @@ class WorkOrderViewSet(
             raise PermissionDenied("Keine Berechtigung für dieses Stück.")
         station = values.get("station")
         workshop = station.workshop if station else values.get("workshop")
-        order = service.open_order(
-            asset,
-            workshop,
-            source=values["source"],
-            title=values["title"],
-            station=station,
-            user=request.user,
-            notes=values["notes"],
-        )
+        try:
+            order = service.open_order(
+                asset,
+                workshop,
+                source=values["source"],
+                title=values["title"],
+                station=station,
+                user=request.user,
+                notes=values["notes"],
+            )
+        except service.ReleaseError as exc:
+            raise ValidationError({"station": str(exc)}) from exc
         if order is None:
             raise ValidationError({"detail": "Für dieses Stück ist keine Werkstatt zuständig."})
         if values.get("planned_for"):
@@ -272,7 +276,7 @@ class WorkOrderViewSet(
         if "station" in request.data:
             station = get_object_or_404(WorkshopStation, pk=request.data["station"])
             try:
-                service.move(order, station, request.data.get("position"))
+                service.move(order, station, request.data.get("position"), request.user)
             except ValueError as exc:
                 raise ValidationError({"station": str(exc)}) from exc
         changed = []

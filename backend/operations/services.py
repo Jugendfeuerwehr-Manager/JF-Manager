@@ -3,11 +3,12 @@
 from django.db import transaction
 from django.utils import timezone
 
+from equipment.inspections import AFTER_USE_CODE
 from equipment.models import Asset, AssetInspection, InspectionType
 from equipment.services import recompute
 from operations.models import Operation, OperationPerson
 
-CHECK_CODE = "EINSATZ"
+CHECK_CODE = AFTER_USE_CODE
 CHECK_TITLE = "Nach Einsatz prüfen"
 
 

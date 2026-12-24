@@ -491,7 +491,11 @@ class WorkOrder(models.Model):
     title = models.CharField(max_length=120, blank=True, default="", verbose_name="Anlass")
     notes = models.TextField(blank=True, default="", verbose_name="Bemerkung")
     inspection_code = models.CharField(max_length=20, blank=True, default="", verbose_name="Prüfart")
+    # Termin der Werkstatt, frei wählbar; die Frist der Prüfung steht getrennt in ``due_date``
     planned_for = models.DateField(null=True, blank=True, db_index=True, verbose_name="Geplant für")
+    due_date = models.DateField(null=True, blank=True, verbose_name="Frist")
+    # Letzte bestandene Prüfung dieser Prüfart beim Anlegen: Erst eine neuere erledigt den Auftrag
+    last_passed_on = models.DateField(null=True, blank=True, verbose_name="Zuletzt bestanden")
     position = models.PositiveIntegerField(default=0, verbose_name="Position")
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
