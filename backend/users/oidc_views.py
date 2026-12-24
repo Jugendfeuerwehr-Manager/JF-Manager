@@ -19,7 +19,8 @@ Flow:
 If the provider supplies the second factor and its evidence is too weak for the
 account, step 3 sends the browser back to the provider exactly once with the
 required level. ``login/?confirm=1`` asks a signed-in SSO account for a fresh
-confirmation; it never changes who is signed in.
+confirmation; it never changes who is signed in. With ``popup=1`` it ends on a
+page that reports to the main window and closes itself.
 """
 
 import logging
@@ -109,7 +110,7 @@ class OIDCPublicConfigView(APIView):
 
 class OIDCLoginView(APIView):
     """
-    GET /api/v1/auth/oidc/login/?next=/dashboard[&confirm=1]
+    GET /api/v1/auth/oidc/login/?next=/dashboard[&confirm=1[&popup=1]]
 
     Builds the authorization URL with fresh state, nonce and PKCE challenge.
     The secrets stay in this browser's session; a new login replaces any
@@ -146,6 +147,7 @@ class OIDCLoginView(APIView):
                 next_path=safe_next(request.GET.get("next")),
                 requirement=assurance.confirmation_requirement(user) if confirm else None,
                 confirm_user=user if confirm else None,
+                popup=confirm and request.GET.get("popup") == "1",
             )
         except (requests.RequestException, ValueError, oidc_tokens.OIDCProviderError) as exc:
             logger.error("OIDC: provider configuration unusable: %s", exc)
@@ -178,25 +180,26 @@ class OIDCCallbackView(View):
 
     def get(self, request):
         flow = oidc_flow.consume(request.session, request.GET.get("state"))
+        popup = bool(flow and flow.get("popup"))
 
         if "error" in request.GET:
             logger.warning("OIDC: IdP returned error %r", request.GET.get("error", "")[:64])
-            return self._redirect_error("provider_error")
+            return self._redirect_error("provider_error", popup=popup)
 
         code = request.GET.get("code")
         if not code or not request.GET.get("state"):
-            return self._redirect_error("invalid_response")
+            return self._redirect_error("invalid_response", popup=popup)
         if flow is None:
             logger.warning("OIDC callback: unknown, foreign, expired or reused state")
             return self._redirect_error("expired")
 
         config = _get_oidc_config()
         if not config.enabled:
-            return self._redirect_error("disabled")
+            return self._redirect_error("disabled", popup=popup)
 
         claims, error = self._redeem(request, config, flow, code)
         if error:
-            return self._redirect_error(error)
+            return self._redirect_error(error, popup=popup)
         result = assurance.from_claims(
             claims, config, started_at=flow["started_at"], requested_fresh=bool(flow.get("fresh"))
         )
@@ -231,17 +234,18 @@ class OIDCCallbackView(View):
     def _confirm(self, request, flow, claims, result):
         """Step-up: only the time stamps of the running session change."""
         user = request.user
+        popup = bool(flow.get("popup"))
         if not user.is_authenticated or user.pk != flow["confirm_user"]:
-            return self._redirect_error("expired")
+            return self._redirect_error("expired", popup=popup)
         bound = (user.oidc_issuer, user.oidc_subject)
         if not all(bound) or (str(claims.get("iss", "")).rstrip("/"), claims.get("sub")) != bound:
             logger.warning("OIDC: confirmation of user id %s with another provider account", user.pk)
-            return self._redirect_error("account_mismatch")
+            return self._redirect_error("account_mismatch", popup=popup)
         if not result.satisfies(assurance.confirmation_requirement(user)):
             logger.warning("OIDC: confirmation of user id %s lacks fresh evidence", user.pk)
-            return self._redirect_error("assurance_insufficient")
+            return self._redirect_error("assurance_insufficient", popup=popup)
         assurance.write_session(request, user, result, sid=claims.get("sid"))
-        return self._redirect(result="ok", confirmed="1", next=flow["next"])
+        return self._redirect(popup=popup, result="ok", confirmed="1", next=flow["next"])
 
     def _login(self, request, config, flow, claims, result):
         try:
@@ -286,17 +290,18 @@ class OIDCCallbackView(View):
         return response
 
     @staticmethod
-    def _redirect(**params) -> HttpResponse:
+    def _redirect(*, popup=False, **params) -> HttpResponse:
         frontend_url = getattr(settings, "FRONTEND_URL", "http://localhost:5173").rstrip("/")
         response = HttpResponse(status=302)
-        response["Location"] = f"{frontend_url}/auth/oidc/callback?{urlencode(params)}"
+        page = "step-up/done" if popup else "callback"
+        response["Location"] = f"{frontend_url}/auth/oidc/{page}?{urlencode(params)}"
         response["Cache-Control"] = "no-store"
         return response
 
     @classmethod
-    def _redirect_error(cls, error_code: str) -> HttpResponse:
+    def _redirect_error(cls, error_code: str, *, popup=False) -> HttpResponse:
         assert error_code in ERROR_MESSAGES
-        return cls._redirect(error=error_code)
+        return cls._redirect(popup=popup, error=error_code)
 
 
 # ---------------------------------------------------------------------------

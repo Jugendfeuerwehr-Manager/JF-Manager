@@ -17,6 +17,13 @@ const router = createRouter({
       component: () => import('@/views/OIDCCallbackView.vue'),
       meta: { requiresAuth: false }
     },
+    {
+      // Last page of the confirmation popup; reports to the main window.
+      path: '/auth/oidc/step-up/done',
+      name: 'oidc-step-up-done',
+      component: () => import('@/views/OidcStepUpDoneView.vue'),
+      meta: { requiresAuth: false }
+    },
     // Imprint and privacy notice: public, also without login (DSGVO / TMG).
     {
       path: '/impressum',

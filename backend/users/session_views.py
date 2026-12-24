@@ -20,6 +20,7 @@ from rest_framework.views import APIView
 from users import passkeys
 from users.auth_security import LoginThrottle
 from users.mfa import (
+    REAUTH_KEY,
     has_mfa,
     has_passkeys,
     has_totp,
@@ -88,6 +89,9 @@ def session_status(request):
     if authenticated:
         # The frontend routes portal accounts (parents, members) to their own area.
         data["account_kind"] = user.account_kind
+        # Changes only with a new confirmation. The main window compares it instead
+        # of trusting the message of the provider popup.
+        data["step_up_confirmed_at"] = request.session.get(REAUTH_KEY)
         if not user.is_portal_account:
             # PORTAL-04: a pending link stops at the confirmation step; a confirmed one opens "Mein Bereich".
             from portal.people import staff_link_status

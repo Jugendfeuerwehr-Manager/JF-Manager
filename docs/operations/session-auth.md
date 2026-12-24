@@ -149,7 +149,7 @@ Jedes Zurücksetzen wird im Logger `security.mfa` mit Konto-ID, ausführender Ko
 
 ### Bestätigung beim Anmeldedienst
 
-SSO-Konten ohne eigenen zweiten Faktor bestätigen sensible Aktionen beim Anmeldedienst. JF-Manager verlangt dabei mit `max_age=10` eine neue Anmeldung und prüft `auth_time` im ID-Token. Eine stille Wiederanmeldung aus einer bestehenden SSO-Sitzung zählt nicht mehr als Bestätigung. Danach wiederholt die Person die Aktion; nicht gespeicherte Eingaben gehen durch den Seitenwechsel verloren.
+SSO-Konten ohne eigenen zweiten Faktor bestätigen sensible Aktionen beim Anmeldedienst. JF-Manager verlangt dabei mit `max_age=10` eine neue Anmeldung und prüft `auth_time` im ID-Token. Eine stille Wiederanmeldung aus einer bestehenden SSO-Sitzung zählt nicht mehr als Bestätigung. Das läuft in einem Popup; danach führt JF-Manager die Aktion von selbst aus. Blockiert der Browser das Popup oder läuft JF-Manager als installierte App auf iOS, folgt ein Seitenwechsel: Nicht gespeicherte Eingaben gehen verloren, und die Person wiederholt die Aktion. Beim Anmeldedienst ist dafür keine weitere Redirect-URI nötig.
 
 Meldet der Anmeldedienst gar kein `auth_time`, kann JF-Manager das nicht prüfen. Dann zählt die SSO-Anmeldung wie bisher als Bestätigung, solange JF-Manager den zweiten Faktor selbst prüft.
 

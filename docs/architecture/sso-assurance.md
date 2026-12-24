@@ -4,7 +4,7 @@ Stand: 22.12.2026, Grundlage `main` nach v3.11.0. Bezug: Issue #77. Umsetzungspl
 
 Dieses Dokument beschreibt, wie JF-Manager die zweite Anmeldestufe und das Step-up an einen externen Identity Provider (IdP) wie Keycloak oder authentik abgeben kann, ohne die Entscheidung über Rechte aus der Hand zu geben. Abschnitt 2 beschreibt den Stand vor Issue #77, ab Abschnitt 3 folgt der Zielzustand.
 
-**Gebaut ist Phase 1:** Vertrauensstufen, Delegation bei der Anmeldung, Bestätigung beim IdP als voller Seitenwechsel, einstellbare Zeiten. **Noch nicht gebaut** sind das Popup (5.2), Back-Channel-Logout und `sso_session_max_age_seconds` (5.3), der Einrichtungsassistent und SCIM.
+**Gebaut sind Phase 1 und 2:** Vertrauensstufen, Delegation bei der Anmeldung, Bestätigung beim IdP im Popup, einstellbare Zeiten. **Noch nicht gebaut** sind Back-Channel-Logout und `sso_session_max_age_seconds` (5.3), der Einrichtungsassistent und SCIM.
 
 ## 1. Leitsätze
 
@@ -184,9 +184,9 @@ Scheitert auch der zweite Request, endet die Anmeldung mit einem klaren Fehlerco
 
 ### 5.2 Delegiertes Step-up
 
-**Stand Phase 1:** Die Bestätigung läuft als voller Seitenwechsel über `GET /auth/oidc/login/?confirm=1` und den vorhandenen Callback. Danach wiederholt die Person die Aktion. Die Prüfungen sind dieselben wie unten: gleiches Konto (`iss` + `sub`), neues `auth_time`, bei MFA-Pflicht Stufe 2. Angemeldete Person, Session-Key und Rollen bleiben unverändert. Das Popup mit eigenen Adressen folgt in Phase 2.
+Die SPA wiederholt eine abgelehnte Anfrage automatisch, sobald der Dialog bestätigt ist (`api/index.ts`, `_stepUpRetried`). Ein voller Redirect würde den Zustand der SPA verwerfen. Deshalb läuft das delegierte Step-up in einem Popup, sofern Browser und IdP das zulassen. Sonst folgt ein voller Redirect, und die Person wiederholt die Aktion danach selbst.
 
-Heute wiederholt die SPA die abgelehnte Anfrage automatisch, sobald der Dialog bestätigt ist (`api/index.ts`, `_stepUpRetried`). Ein voller Redirect würde den Zustand der SPA verwerfen. Deshalb läuft das delegierte Step-up in einem Popup (Entscheidung vom 22.12.2026), sofern Browser und IdP das zulassen. Sonst folgt ein voller Redirect, und die Person wiederholt die Aktion danach selbst.
+Beide Wege nutzen `GET /auth/oidc/login/?confirm=1` und den vorhandenen Callback, das Popup mit `popup=1`. Ein eigener Callback hätte bei jedem IdP eine zweite Redirect-URI verlangt. Der Merker steht im Flow der Sitzung und bestimmt nur, auf welcher Seite der Callback endet. Angemeldete Person, Session-Key und Rollen bleiben unverändert.
 
 ```mermaid
 sequenceDiagram
@@ -196,14 +196,16 @@ sequenceDiagram
     participant J as JF-Manager
     participant I as IdP
     S->>J: PATCH /api/v1/admin/users/12/
-    J-->>S: 403 reauthentication_required, method=provider
-    S->>P: window.open(/auth/oidc/step-up/start/)
-    P->>J: GET step-up/start (Sitzungscookie)
-    J->>J: eigener Flow-Schlüssel: state, nonce, PKCE,<br/>started_at, erwartetes sub
-    J-->>P: 302 Authorize (acr=Stufe 2, max_age=10, login_hint, per PAR)
+    J-->>S: 403 reauthentication_required
+    S->>P: window.open (leer, direkt im Klick)
+    S->>J: GET /auth/session/ → letzte Bestätigung
+    S->>J: GET /auth/oidc/login/?confirm=1&popup=1
+    J->>J: Flow in der Sitzung: state, nonce, PKCE,<br/>started_at, Konto, popup
+    J-->>S: authorization_url (Stufe 2, max_age=10, per PAR)
+    S->>P: Weiterleitung zum IdP
     P->>I: Authorize
     I->>I: erneute Faktorprüfung
-    I-->>P: 302 /auth/oidc/step-up/callback
+    I-->>P: 302 /auth/oidc/callback
     P->>J: Callback
     J->>I: Token-Endpunkt
     I-->>J: id_token
@@ -211,8 +213,8 @@ sequenceDiagram
     J->>J: REAUTH_KEY = jetzt (kein neuer Login, kein Key-Wechsel)
     J-->>P: 302 → /auth/oidc/step-up/done (SPA-Seite)
     P-->>S: BroadcastChannel „fertig“, Popup schließt
-    S->>J: GET /auth/session/ → bestätigt bis …?
-    J-->>S: ja
+    S->>J: GET /auth/session/
+    J-->>S: step_up_confirmed_at ist neuer als vorher
     S->>J: PATCH wiederholen
     J-->>S: 200
 ```
@@ -221,8 +223,8 @@ Sicherheitsdetails:
 
 - Der Step-up-Callback ändert die angemeldete Person nie. Liefert der IdP ein anderes `sub` (etwa weil im Popup ein anderes Konto gewählt wurde), wird abgebrochen und nichts gesetzt.
 - **Das Hauptfenster vertraut nicht der Nachricht, sondern dem Server.** Die Nachricht ist nur ein Anstoß. Danach fragt die SPA den Sitzungsstatus ab. Eine gefälschte Nachricht bewirkt nichts.
-- **Popup und IdP:** Keycloak und authentik lassen das Popup zu (gemessen in Chrome; Firefox, Safari und PWA stehen aus). Setzt ein anderer IdP `Cross-Origin-Opener-Policy`, verliert das Popup seine Verbindung zum Hauptfenster; `window.opener` und `postMessage` fallen dann aus. `BroadcastChannel` hängt nicht daran, weil Hauptfenster und Abschlussseite dieselbe Origin haben. Kommt keine Nachricht an, prüft die SPA zusätzlich beim Zurückkehren ins Fenster den Sitzungsstatus.
-- **Rückfall auf den vollen Redirect:** wenn `window.open` nichts liefert, wenn die Person im Dialog „Im selben Fenster fortfahren“ wählt (nach 15 s angeboten), und immer in der installierten PWA auf iOS, falls der Test dort Probleme zeigt. Das Popup öffnet nur nach einem Klick im Dialog, sonst blockiert es der Browser.
+- **Popup und COOP:** JF-Manager setzt selbst `Cross-Origin-Opener-Policy: same-origin`. Sobald das Popup zum IdP wechselt, trennt der Browser es vom Hauptfenster: `window.opener` und `postMessage` fallen aus, und `popup.closed` meldet fälschlich „geschlossen“. Die SPA wertet das Fenster deshalb nicht aus. `BroadcastChannel` hängt nicht daran, weil Hauptfenster und Abschlussseite dieselbe Origin haben. Geht die Nachricht verloren, prüft die SPA beim Zurückkehren ins Fenster den Sitzungsstatus. Gemessen in Chrome; Firefox, Safari und PWA stehen aus.
+- **Rückfall auf den vollen Redirect:** wenn `window.open` nichts liefert oder die Bestätigung scheitert, nach 15 s als Angebot „Im selben Fenster fortfahren“, und immer in der installierten App auf iOS, weil neue Fenster dort im getrennten Safari landen können. Das Popup öffnet nur nach einem Klick im Dialog, sonst blockiert es der Browser.
 - Angefordert wird mit `max_age=10`, bei Keycloak per PAR (Begründung in 4.3). Die harte Prüfung ist `auth_time` zusammen mit Stufe 2.
 
 ### 5.3 Back-Channel-Logout und Sitzungsende

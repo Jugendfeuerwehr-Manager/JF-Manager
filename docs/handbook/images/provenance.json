@@ -59,7 +59,7 @@
   "sso": {
     "captured_on": "2026-12-24",
     "source": "dev/sso (local Keycloak 26.8.4 and authentik 2026.11.1, fictitious accounts)",
-    "source_commit": "70917c50184d450fc935b1b199bce169c4ce57cc",
+    "source_commit": "a0b2cf7cf74dc3f731df4c3d968f69848a7a2c93",
     "script": "dev/sso/scripts/handbook-shots.cjs",
     "accounts": [
       "verwaltung, akadmin, kc.admin, ak.admin (public development accounts)"

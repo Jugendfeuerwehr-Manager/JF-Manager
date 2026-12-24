@@ -61,7 +61,7 @@ make sso-handbook  # SSO nach Handbuch einrichten, Bilder aufnehmen (etwa 3 min)
 | `JF_SSO_SHOTS=<ordner>` | `make sso-test` legt dort Bildschirmfotos ab, `make sso-handbook` statt in `docs/handbook/images/` |
 | `PROBE_BIND=0.0.0.0` | unter Linux nötig, damit Caddy das Messskript auf dem Host erreicht |
 
-`make sso-test` prüft je IdP beide Einstellungen (JF-Manager oder der IdP prüft den zweiten Faktor), danach die Wiederholung nach Ablauf der Frist, zwei Bestätigungen hintereinander und eine manipulierte Anfrage. Es setzt dafür die OIDC-Einstellungen und Testkonten in `jf.localhost` jedes Mal zurück.
+`make sso-test` prüft je IdP beide Einstellungen (JF-Manager oder der IdP prüft den zweiten Faktor), danach die Wiederholung nach Ablauf der Frist, eine Bestätigung im Popup und eine mit Seitenwechsel und eine manipulierte Anfrage. Es setzt dafür die OIDC-Einstellungen und Testkonten in `jf.localhost` jedes Mal zurück.
 
 `make sso-handbook` klickt die [Anleitung im Handbuch](../../docs/handbook/administrators/sso.md) in den echten Oberflächen durch (Keycloak-Realm `feuerwehr`, authentik-Anwendung `jugendfeuerwehr`) und meldet sich damit in JF-Manager an. Bricht es ab, passt die Anleitung nicht mehr zur Version.
 

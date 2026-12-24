@@ -61,22 +61,43 @@ async function login(context, provider, user) {
   return { page, asked, outcome }
 }
 
-/** Dialog bestätigen und den Weg über den IdP gehen; liefert, wonach dort gefragt wurde. */
+/** Abfangen statt mitlesen: Nach der Weiterleitung kennt Chrome den Inhalt nicht mehr. */
+async function interceptUrl(page, rewrite) {
+  const seen = { url: '' }
+  await page.route('**/api/v1/auth/oidc/login/**', async route => {
+    const response = await route.fetch()
+    seen.url = (await response.json()).authorization_url || ''
+    await route.fulfill({ response, json: { authorization_url: rewrite ? rewrite(seen.url) : seen.url } })
+  }, { times: 1 })
+  return seen
+}
+
+/** Im Popup bestätigen; die Anwendung wiederholt die Aktion danach selbst. */
 async function confirm(page, user, rewrite) {
   const button = page.getByRole('button', { name: 'Beim Anmeldedienst bestätigen' })
   await button.waitFor({ timeout: 15000 })
-  // Abfangen statt mitlesen: nach der Weiterleitung kennt Chrome den Inhalt nicht mehr.
-  let url = ''
-  await page.route('**/api/v1/auth/oidc/login/**', async route => {
-    const response = await route.fetch()
-    url = (await response.json()).authorization_url || ''
-    await route.fulfill({ response, json: { authorization_url: rewrite ? rewrite(url) : url } })
-  }, { times: 1 })
-  await button.click()
+  const seen = await interceptUrl(page, rewrite)
+  const [popup] = await Promise.all([page.context().waitForEvent('page', { timeout: 15000 }), button.click()])
+  const messages = page.getByRole('dialog').getByRole('alert')
+  const asked = await answerPrompts(popup, user, inApp)
+  await Promise.race([
+    button.waitFor({ state: 'hidden', timeout: 15000 }).then(() => page.getByRole('dialog').waitFor({ state: 'hidden', timeout: 15000 })),
+    messages.waitFor({ timeout: 15000 }),
+  ])
+  const error = (await messages.count()) ? (await messages.innerText()).trim() : null
+  for (let i = 0; i < 30 && !popup.isClosed(); i++) await page.waitForTimeout(100)
+  return { asked, url: seen.url, error, closed: popup.isClosed(), popup }
+}
+
+/** Der Browser blockiert das Popup: Bestätigung mit Seitenwechsel. */
+async function confirmByRedirect(page, user) {
+  await page.evaluate(() => { window.open = () => null })
+  await page.getByRole('button', { name: 'Beim Anmeldedienst bestätigen' }).click()
+  await page.getByRole('button', { name: 'Im selben Fenster fortfahren' }).click()
   await page.waitForURL(target => target.origin !== APP || target.pathname === '/auth/oidc/callback')
   const asked = await answerPrompts(page, user, inApp)
   await page.waitForURL(target => target.origin === APP && (target.pathname !== '/auth/oidc/callback' || target.searchParams.has('error')))
-  return { asked, url, error: new URL(page.url()).searchParams.get('error') }
+  return { asked, error: new URL(page.url()).searchParams.get('error') }
 }
 
 // [Konto, Faktor beim IdP gefragt?, Ergebnis]
@@ -114,15 +135,15 @@ async function repeatFactor(provider, context, page, user) {
   await page.goto(`${APP}/members`)
   await page.getByText('Zweiten Faktor bestätigen').waitFor({ timeout: 15000 })
   await shot(page, `${provider}-wiederholung`)
-  const { asked, error } = await confirm(page, user)
+  const { asked, error, closed } = await confirm(page, user)
   const status = await page.evaluate(async () => (await fetch('/api/v1/members/')).status)
-  report(`${provider} ${user} Faktor nach Ablauf wiederholt`, asked.includes('code') && !error && status === 200 && new URL(page.url()).pathname === '/members',
+  report(`${provider} ${user} Faktor nach Ablauf wiederholt`, asked.includes('code') && !error && closed && status === 200 && new URL(page.url()).pathname === '/members',
     `gefragt: ${asked.join('+') || 'nichts'}, Daten ${status}, Seite ${new URL(page.url()).pathname}`)
 }
 
-/** Sensible Einstellung ändern: Bestätigung beim IdP, danach die Aktion wiederholen. */
+/** Sensible Einstellung ändern: einmal im Popup, einmal mit blockiertem Popup. */
 async function stepUp(provider, context, page, user) {
-  for (const [round, days] of [[1, 10], [2, 12]]) {
+  for (const [way, days] of [['Popup', 10], ['Seitenwechsel', 12]]) {
     await age(context, '_reauthenticated_at', 3600)
     await outlastMaxAge(page)
     await page.goto(`${APP}/settings/security`)
@@ -133,14 +154,24 @@ async function stepUp(provider, context, page, user) {
     await page.locator('#config-mfa_reverify_seconds').waitFor({ timeout: 15000 })
     await save()
     await page.getByText('Aktion bestätigen').waitFor({ timeout: 15000 })
-    if (round === 1) await shot(page, `${provider}-bestaetigung`)
-    const { asked, url, error } = await confirm(page, user)
-    await page.locator('#config-mfa_reverify_seconds').waitFor({ timeout: 15000 })
-    if (round === 1) await shot(page, `${provider}-bestaetigt`)
-    await save()
+    let result
+    if (way === 'Popup') {
+      await shot(page, `${provider}-bestaetigung`)
+      result = await confirm(page, user)
+      if (provider === 'keycloak') report('keycloak Vorgaben stehen nicht in der URL (PAR)', /request_uri=/.test(result.url) && !/max_age|claims|nonce/.test(result.url))
+      report(`${provider} Popup schließt sich`, result.closed)
+    } else {
+      result = await confirmByRedirect(page, user)
+      await page.locator('#config-mfa_reverify_seconds').waitFor({ timeout: 15000 })
+      await save()
+    }
+    // Im Popup-Fall ohne weiteren Klick: Die Anwendung hat die Anfrage selbst wiederholt.
     await page.getByText('Einstellungen gespeichert.').waitFor({ timeout: 15000 })
-    report(`${provider} ${user} Bestätigung ${round}`, asked.includes('code') && !error, `gefragt: ${asked.join('+') || 'nichts'}`)
-    if (provider === 'keycloak' && round === 1) report('keycloak Vorgaben stehen nicht in der URL (PAR)', /request_uri=/.test(url) && !/max_age|claims|nonce/.test(url))
+    await page.reload()
+    await page.locator('#config-mfa_reverify_seconds').waitFor({ timeout: 15000 })
+    const saved = await page.locator('#config-mfa_reverify_seconds').inputValue()
+    report(`${provider} ${user} Bestätigung per ${way}`, result.asked.includes('code') && !result.error && saved === String(days),
+      `gefragt: ${result.asked.join('+') || 'nichts'}, gespeichert: ${saved}`)
   }
 }
 
@@ -155,7 +186,7 @@ async function tampered(provider, context, page, user) {
   const { asked, error } = await confirm(page, user, url => { const target = new URL(url); target.searchParams.delete('max_age'); return target.href })
   await shot(page, `${provider}-manipuliert`)
   const status = await session(page)
-  report(`${provider} ${user} max_age entfernt`, error === 'assurance_insufficient' && status.authenticated, `Ergebnis ${error}, gefragt: ${asked.join('+') || 'nichts'}`)
+  report(`${provider} ${user} max_age entfernt`, /nötigen zweiten Faktor nicht bestätigt/.test(error) && status.authenticated, `Ergebnis ${error}, gefragt: ${asked.join('+') || 'nichts'}`)
 }
 
 async function withContext(browser, name, work) {
