@@ -178,6 +178,7 @@ class Command(BaseCommand):
         self.seed_staff_responses()
         self.seed_services()
         self.seed_communication()
+        self.seed_document_templates()
 
     def seed_organisation(self):
         from departments.models import Department
@@ -1108,6 +1109,27 @@ class Command(BaseCommand):
             message.total_recipients = message.successful_sends = len(self.members[code])
             message.save(update_fields=["total_recipients", "successful_sends"])
         MemberList.objects.create(name="Kreiszeltlager Delegierte", organization_wide=True, color="#0ea5e9")
+
+    def seed_document_templates(self):
+        """A certificate for everyone and a letter for Mitte (issue #71)."""
+        from django.core.files.base import ContentFile
+
+        from documents.models import DocumentTemplate
+        from documents.services.samples import SAMPLES, build_sample
+
+        for kind, code, name, description in (
+            ("slides", None, "Urkunde Ausbildung", "Querformat mit Profilbild"),
+            ("letter", "mitte", "Elternbrief Qualifikationen", "Brief mit Tabelle"),
+        ):
+            filename = SAMPLES[kind].filename
+            DocumentTemplate.objects.create(
+                name=name,
+                description=description,
+                department=self.departments[code] if code else None,
+                file=ContentFile(build_sample(kind), name=filename),
+                original_filename=filename,
+                created_by=self.accounts["jugendwart"],
+            )
 
     def report(self, password):
         from members.models import Member

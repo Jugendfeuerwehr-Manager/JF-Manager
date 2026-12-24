@@ -39,6 +39,16 @@ class SeedDemoTests(TestCase):
         self.assertFalse(Stock.objects.filter(quantity__lt=0).exists())
         self.assertTrue(Qualification.objects.filter(date_expires__lt=self.today()).exists())
 
+    def test_document_templates_can_be_used(self):
+        from documents.models import DocumentTemplate
+        from documents.services.checking import check_template
+
+        templates = DocumentTemplate.objects.all()
+        self.assertEqual({template.department and template.department.code for template in templates}, {None, "mitte"})
+        for template in templates:
+            with template.file.open("rb") as stream:
+                check_template(stream.read(), ())
+
     def today(self):
         from django.utils import timezone
 
