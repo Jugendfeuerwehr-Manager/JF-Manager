@@ -1,0 +1,167 @@
+# Nur Entwicklung: echte Identity Provider für die SSO-Arbeit (dev/sso/README.md).
+# Alle Passwörter, Schlüssel und OTP-Geheimnisse hier sind öffentlich und nur für
+# *.localhost gedacht. Erreichbar ist nur 127.0.0.1:443.
+name: jf-sso
+
+x-authentik: &authentik
+  image: ghcr.io/goauthentik/server:2026.11.1@sha256:14657b22a2a406c7f33bf4884c6bef5ae69ac328fd9e8df183adccd9b28f1c9d
+  environment:
+    AUTHENTIK_SECRET_KEY: nur-dev-nur-dev-nur-dev-nur-dev-nur-dev-nur-dev-50
+    # Pflicht seit 2026.11, sonst startet der Server nicht.
+    AUTHENTIK_WEB__BASE_URL: https://authentik.localhost
+    AUTHENTIK_POSTGRESQL__HOST: authentik-db
+    AUTHENTIK_POSTGRESQL__NAME: authentik
+    AUTHENTIK_POSTGRESQL__USER: authentik
+    AUTHENTIK_POSTGRESQL__PASSWORD: nur-dev
+    AUTHENTIK_BOOTSTRAP_PASSWORD: nur-dev-admin
+    AUTHENTIK_BOOTSTRAP_TOKEN: nur-dev-api-token
+    AUTHENTIK_BOOTSTRAP_EMAIL: akadmin@example.org
+    AUTHENTIK_DISABLE_UPDATE_CHECK: "true"
+    AUTHENTIK_ERROR_REPORTING__ENABLED: "false"
+    AUTHENTIK_DISABLE_STARTUP_ANALYTICS: "true"
+    AUTHENTIK_AVATARS: initials
+    # Back-Channel-Logout (und später SCIM) geht über TLS an Caddy.
+    REQUESTS_CA_BUNDLE: /ca/root.crt
+    SSL_CERT_FILE: /ca/root.crt
+  shm_size: 512mb
+  volumes:
+    - ./.ca/root.crt:/ca/root.crt:ro
+    - ./authentik/blueprints:/blueprints/custom:ro
+  networks: [sso]
+
+services:
+  caddy:
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    ports:
+      - "127.0.0.1:443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./.ca:/ca:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      sso:
+        # Dieselben Namen wie im Browser: Der Issuer muss überall gleich lauten.
+        aliases: [keycloak.localhost, authentik.localhost, jf.localhost, probe.localhost]
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.4@sha256:2fb894a2f22d48cecaf538fa7c552e6cbd8958dbd4f39f5c2718fbdf37778b17
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: nur-dev-admin
+      KC_HOSTNAME: https://keycloak.localhost
+      KC_PROXY_HEADERS: xforwarded
+      KC_TRUSTSTORE_PATHS: /ca/root.crt
+      JAVA_OPTS_KC_HEAP: -Xms128m -Xmx512m
+    volumes:
+      - ./keycloak:/opt/keycloak/data/import:ro
+      - ./.ca/root.crt:/ca/root.crt:ro
+    networks: [sso]
+
+  authentik-db:
+    image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+    environment:
+      POSTGRES_DB: authentik
+      POSTGRES_USER: authentik
+      POSTGRES_PASSWORD: nur-dev
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U authentik"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - authentik-db:/var/lib/postgresql/data
+    networks: [sso]
+
+  authentik-server:
+    <<: *authentik
+    command: server
+    depends_on:
+      authentik-db:
+        condition: service_healthy
+
+  authentik-worker:
+    <<: *authentik
+    command: worker
+    depends_on:
+      authentik-db:
+        condition: service_healthy
+
+  # --- JF-Manager aus dem Arbeitsstand: scripts/up.sh --app
+  jf-db:
+    profiles: [app]
+    image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+    environment:
+      POSTGRES_DB: jf_manager
+      POSTGRES_USER: jf_manager
+      POSTGRES_PASSWORD: nur-dev
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jf_manager"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - jf-db:/var/lib/postgresql/data
+    networks: [sso]
+
+  jf-redis:
+    profiles: [app]
+    image: redis:7-alpine
+    networks: [sso]
+
+  jf-backend:
+    profiles: [app]
+    image: jf-sso-backend:dev
+    build:
+      context: ../../backend
+      target: production
+    # Schlüssel erzeugt scripts/up.sh; sie stehen nicht im Repository.
+    env_file: [.ca/jf.env]
+    environment:
+      DATABASE_URL: postgres://jf_manager:nur-dev@jf-db/jf_manager
+      REDIS_URL: redis://jf-redis:6379
+      FRONTEND_URL: https://jf.localhost
+      ALLOWED_HOSTS: jf.localhost
+      CSRF_TRUSTED_ORIGINS: https://jf.localhost
+      # Wie in Produktion: Secure-Cookies und keine Entwicklungsausnahmen.
+      DEBUG: "False"
+      REQUESTS_CA_BUNDLE: /ca/root.crt
+    volumes:
+      - ../../backend:/app:ro
+      - ./.ca/root.crt:/ca/root.crt:ro
+      - jf-static:/static
+      - jf-uploads:/uploads
+    depends_on:
+      jf-db:
+        condition: service_healthy
+      jf-redis:
+        condition: service_started
+    networks:
+      sso:
+        aliases: [backend]
+
+  jf-frontend:
+    profiles: [app]
+    # scripts/up.sh baut nach frontend/dist auf dem Host: Im Container reicht der
+    # Speicher von Docker Desktop oft nicht. nginx und CSP wie im Produktionsimage.
+    image: nginx:1.27-alpine
+    volumes:
+      - ../../frontend/dist:/usr/share/nginx/html:ro
+      - ../../frontend/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ../../frontend/conf.d:/etc/nginx/conf.d:ro
+      - ../../frontend/snippets:/etc/nginx/snippets:ro
+      - ../../frontend/trusted-proxies.conf:/etc/nginx/trusted-proxies.conf:ro
+      - ../../frontend/csp-mode.conf:/etc/nginx/csp-mode.conf:ro
+      - jf-static:/static:ro
+    depends_on: [jf-backend]
+    networks: [sso]
+
+volumes:
+  authentik-db:
+  jf-db:
+  jf-static:
+  jf-uploads:
+
+networks:
+  sso:

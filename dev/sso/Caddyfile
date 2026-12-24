@@ -1,0 +1,33 @@
+# Nur Entwicklung. TLS mit eigener, lokal erzeugter CA (scripts/up.sh).
+{
+	admin off
+	pki {
+		ca local {
+			name "JF-Manager dev/sso"
+			root {
+				cert /ca/root.crt
+				key /ca/root.key
+			}
+		}
+	}
+	local_certs
+	skip_install_trust
+}
+
+keycloak.localhost {
+	reverse_proxy keycloak:8080
+}
+
+authentik.localhost {
+	reverse_proxy authentik-server:9000
+}
+
+# JF-Manager aus dem Arbeitsstand (Compose-Profil "app").
+jf.localhost {
+	reverse_proxy jf-frontend:8080
+}
+
+# claims-probe.cjs lauscht auf dem Host und spielt die Anwendung.
+probe.localhost {
+	reverse_proxy host.docker.internal:8499
+}
