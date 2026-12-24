@@ -131,7 +131,8 @@
 
 <script setup lang="ts">
 import ScopeBadge from '@/components/inventory/atoms/ScopeBadge.vue'
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import Card from 'primevue/card'
 import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
@@ -210,6 +211,21 @@ function openEditDialog(item: Item) {
   selectedItem.value = item
   showItemDialog.value = true
 }
+
+// ``?item=<id>`` opens one article, e.g. from the global search. Dropped once used.
+const route = useRoute()
+const router = useRouter()
+watch(
+  () => [route.query.item, inventoryStore.items] as const,
+  ([requested]) => {
+    const item = requested ? inventoryStore.items.find((entry) => entry.id === Number(requested)) : undefined
+    if (!item) return
+    openEditDialog(item)
+    const { item: _item, ...query } = route.query
+    void router.replace({ query })
+  },
+  { immediate: true },
+)
 
 function confirmDelete(item: Item) {
   confirm.require({

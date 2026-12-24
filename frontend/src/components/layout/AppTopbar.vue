@@ -8,6 +8,12 @@
         </router-link>
       </template>
 
+      <template #center>
+        <button type="button" class="topbar-search" aria-haspopup="dialog" :aria-keyshortcuts="shortcut.keys" @click="search.open()">
+          <i class="pi pi-search" aria-hidden="true"></i><span class="topbar-search-text">Alles durchsuchen</span><kbd aria-hidden="true">{{ shortcut.label }}</kbd>
+        </button>
+      </template>
+
       <template #end>
         <div class="topbar-end">
           <!-- Department switcher -->
@@ -73,6 +79,7 @@
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { useSearchStore } from '@/stores/search'
 import { useAppSettings } from '@/composables/useAppSettings'
 import BrandMark from '@/components/common/BrandMark.vue'
 import { useTheme } from '@/composables/useTheme'
@@ -88,6 +95,8 @@ const router = useRouter()
 const authStore = useAuthStore()
 const { websiteTitle } = useAppSettings()
 const { themeMode, setMode } = useTheme()
+const search = useSearchStore()
+const shortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? { label: '⌘ K', keys: 'Meta+K' } : { label: 'Strg K', keys: 'Control+K' }
 const userMenu = ref()
 
 const userInitials = computed(() => {
@@ -173,6 +182,57 @@ const toggleUserMenu = (event: Event) => {
 .brand-mark {
   border-radius: var(--jf-radius-md);
   box-shadow: var(--jf-shadow-sm);
+}
+
+.topbar-menubar :deep(.p-toolbar-center) {
+  flex: 1;
+  min-width: 0;
+  padding: 0 var(--jf-space-2);
+}
+
+.topbar-search {
+  display: flex;
+  align-items: center;
+  gap: var(--jf-space-1);
+  width: 100%;
+  max-width: 480px;
+  min-width: 0;
+  min-height: var(--jf-touch-target);
+  padding: 0 var(--jf-space-1-5);
+  border: 1px solid var(--p-form-field-border-color);
+  border-radius: var(--jf-radius-md);
+  background: var(--p-form-field-background);
+  color: var(--jf-color-text-muted);
+  font: inherit;
+  font-size: var(--jf-text-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.topbar-search:hover {
+  border-color: var(--p-form-field-hover-border-color);
+}
+
+.topbar-search:focus-visible {
+  outline: var(--jf-focus-ring);
+  outline-offset: 2px;
+}
+
+.topbar-search-text {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topbar-search kbd {
+  padding: 2px 6px;
+  border: 1px solid var(--jf-color-border);
+  border-radius: var(--jf-radius-sm);
+  background: var(--jf-color-card);
+  font: inherit;
+  font-size: var(--jf-text-xs);
+  white-space: nowrap;
 }
 
 .topbar-end {
