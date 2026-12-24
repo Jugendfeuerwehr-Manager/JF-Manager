@@ -72,4 +72,5 @@ Als Liste oder Tabelle gibt es Eltern, ausgeliehenes Material, Qualifikationen u
 - **Word:** Platzhalter funktionieren auch in Kopf- und Fußzeilen. Seitenzahlen beginnen je Mitglied bei 1. Für „Seite 1 von 2“ nimmst du das Feld `SectionPages` statt `NumPages`. Fuß- und Endnoten sind nicht möglich.
 - **PowerPoint:** Die ganze Vorlage wird je Mitglied wiederholt, auch bei mehreren Folien. Platzhalter gehören direkt auf die Folie, nicht in den Folienmaster. Diagramme und SmartArt fügst du als Bild ein, Links auf andere Folien sind nicht möglich. Notizen werden nicht übernommen.
 - Dateien mit Makros werden abgelehnt.
+- `{{ geburtsdatum }}` setzt das Recht **Geburtsdatum** voraus. Ohne dieses Recht nimmst du `{{ alter }}`.
 - Gesundheitsangaben gibt es bewusst nicht als Platzhalter.

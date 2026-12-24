@@ -1,6 +1,7 @@
 from django import forms
 from django.contrib import admin
 
+from .field_access import BIRTHDAY_RIGHT
 from .models import Attachment, Event, EventType, Group, GroupPolicy, Member, Parent, Status
 
 # No import/export here: bulk exports of personal data run through the API,
@@ -26,6 +27,22 @@ class MemberAdmin(admin.ModelAdmin):
 
     def get_queryset(self, request):
         return super().get_queryset(request).prefetch_related("groups")
+
+    def get_list_display(self, request):
+        columns = super().get_list_display(request)
+        if request.user.has_perm(BIRTHDAY_RIGHT):
+            return columns
+        return ["get_age" if column == "birthday" else column for column in columns]
+
+    def get_exclude(self, request, obj=None):
+        exclude = list(super().get_exclude(request, obj) or [])
+        return exclude if request.user.has_perm(BIRTHDAY_RIGHT) else [*exclude, "birthday"]
+
+    def lookup_allowed(self, lookup, value, request):
+        # Filters in the address (?birthday__gte=…) would reveal the date step by step.
+        if lookup.split("__")[0] == "birthday" and not request.user.has_perm(BIRTHDAY_RIGHT):
+            return False
+        return super().lookup_allowed(lookup, value, request)
 
     @admin.display(description="Gruppen")
     def group_names(self, obj):

@@ -80,6 +80,16 @@ describe('MemberDetailView', () => {
     expect(wrapper.get('.quick-action--primary').text()).toContain('Katrin anrufen')
   })
 
+  it('shows the age alone when the birthday is not sent', async () => {
+    const { birthday: _hidden, ...withoutBirthday } = member
+    membersApi.get.mockResolvedValue({ data: withoutBirthday })
+    const wrapper = render()
+    await flushPromises()
+    const meta = wrapper.get('.profile-head__meta').text()
+    expect(meta).toContain('12 Jahre')
+    expect(meta).not.toContain('geb.')
+  })
+
   it('keeps notes hidden until requested', async () => {
     const wrapper = render()
     await flushPromises()

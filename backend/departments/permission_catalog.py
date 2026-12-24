@@ -20,7 +20,7 @@ AREAS = (
 
 # app_label.model -> (area, label, what the object is)
 OBJECTS = {
-    "members.member": ("members", "Mitglieder", "Stammdaten: Name, Geburtsdatum, Eintritt, Status, Gruppe"),
+    "members.member": ("members", "Mitglieder", "Stammdaten: Name, Alter, Eintritt, Status, Gruppe"),
     "members.parent": ("members", "Eltern", "Elternkontakte und ihre Verknüpfung zu Kindern"),
     "members.group": ("members", "Gruppen", "Gruppen innerhalb einer Abteilung"),
     "members.status": ("members", "Mitgliedsstatus", "Auswahlwerte für den Status eines Mitglieds"),
@@ -152,8 +152,8 @@ ACTIONS = {
 TEXTS = {
     "members.view_member": (
         "Ansehen",
-        "Mitgliederliste und Detailseite öffnen: Name, Geburtsdatum, Eintritt, Status, Gruppe, Lehrgänge.",
-        "Kontakt-, Gesundheits- und vertrauliche Angaben sehen – dafür gibt es eigene Rechte.",
+        "Mitgliederliste und Detailseite öffnen: Name, Alter, Eintritt, Status, Gruppe, Lehrgänge.",
+        "Geburtsdatum, Kontakt-, Gesundheits- und vertrauliche Angaben sehen – dafür gibt es eigene Rechte.",
     ),
     "members.add_member": (
         "Anlegen",
@@ -169,6 +169,12 @@ TEXTS = {
         "Löschen",
         "Mitglieder endgültig löschen, solange noch kein Verlauf an ihnen hängt.",
         "Mitglieder mit Verlauf löschen – dafür ist „Anonymisieren“ da.",
+    ),
+    "members.view_member_birthday": (
+        "Geburtsdatum",
+        "Das genaue Geburtsdatum von Mitgliedern sehen und in Exporten und Dokumenten nutzen. "
+        "Ohne dieses Recht ist nur das Alter in Jahren zu sehen.",
+        "Das Geburtsdatum ändern – dafür braucht es zusätzlich „Mitglieder · Ändern“.",
     ),
     "members.view_member_contact": (
         "Kontaktdaten",
@@ -373,6 +379,7 @@ TEXTS = {
 
 SENSITIVE = frozenset(
     {
+        "members.view_member_birthday",
         "members.view_member_contact",
         "members.view_member_sensitive",
         "members.view_member_health",
@@ -400,6 +407,7 @@ SENSITIVE = frozenset(
 )
 
 NEEDS = {
+    "members.view_member_birthday": ("members.view_member",),
     "members.view_member_contact": ("members.view_member",),
     "members.view_member_sensitive": ("members.view_member",),
     "members.view_member_health": ("members.view_member",),

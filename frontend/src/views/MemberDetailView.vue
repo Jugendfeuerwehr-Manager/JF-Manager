@@ -19,7 +19,7 @@
             <StatusBadge v-if="expiringQualification" class="profile-head__mobile-only" severity="warning" :label="`${expiringQualification.type_name} läuft ab`" />
           </div>
           <ul class="profile-head__meta">
-            <li v-if="member.birthday"><i class="pi pi-calendar" aria-hidden="true"></i><span>{{ member.age }} Jahre<span class="profile-head__extra"> · geb. {{ formatDate(member.birthday) }}</span></span></li>
+            <li v-if="member.birthday || member.age"><i class="pi pi-calendar" aria-hidden="true"></i><span>{{ member.age }} Jahre<span v-if="member.birthday" class="profile-head__extra"> · geb. {{ formatDate(member.birthday) }}</span></span></li>
             <li v-if="member.groups?.length"><i class="pi pi-users" aria-hidden="true"></i>{{ groupNames(member.groups) }}</li>
             <li v-if="member.joined" class="profile-head__extra"><i class="pi pi-sign-in" aria-hidden="true"></i>Mitglied seit {{ formatDate(member.joined) }}</li>
             <li v-if="member.left_at"><i class="pi pi-sign-out" aria-hidden="true"></i>Ausgetreten am {{ formatDate(member.left_at) }}<template v-if="member.anonymize_due"> · Anonymisierung am {{ formatDate(member.anonymize_due) }}</template></li>

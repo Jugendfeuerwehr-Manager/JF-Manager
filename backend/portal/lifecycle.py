@@ -15,6 +15,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
+from members.field_access import BIRTHDAY_RIGHT, has_member_right
 from members.models import Member, Parent
 from users.models import CustomUser as User
 from users.models import UserSession
@@ -179,6 +180,11 @@ def extend(parent, member, until, reason, actor):
         raise LifecycleError("not_a_child", "Das Mitglied ist diesem Elternteil nicht zugeordnet.", 404)
     if member.birthday is None:
         raise LifecycleError("no_birthday", "Ohne Geburtsdatum ist keine Verlängerung nötig.")
+    if not has_member_right(actor, member, BIRTHDAY_RIGHT):
+        # The latest possible end follows from the 18th birthday; the check would reveal it.
+        raise LifecycleError(
+            "birthday_right", "Zum Verlängern ist das Recht auf das Geburtsdatum des Mitglieds nötig.", 403
+        )
     reason = (reason or "").strip()
     if not reason:
         raise LifecycleError("reason_missing", "Bitte eine Begründung angeben.")
@@ -217,6 +223,22 @@ def child_access(parent, today=None):
                 "ends_soon": last_day is not None and today <= last_day < today + timedelta(days=WARNING_DAYS),
             }
         )
+    return rows
+
+
+def hide_birthday_ends(rows, user):
+    """Blank access ends that equal the 18th birthday for callers without the birthday right.
+
+    ``ended`` and ``ends_soon`` stay, so the row still says what to do.
+    """
+    members = Member.objects.prefetch_related("departments").in_bulk({row["member"] for row in rows})
+    cache = {}
+    for row in rows:
+        visible = has_member_right(user, members[row["member"]], BIRTHDAY_RIGHT, cache)
+        row["birthday_hidden"] = not visible
+        row["end_hidden"] = not visible and row["access_ends_on"] is not None and row["extended_until"] is None
+        if row["end_hidden"]:
+            row["access_ends_on"] = None
     return rows
 
 

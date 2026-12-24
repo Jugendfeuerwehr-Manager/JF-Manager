@@ -6,9 +6,11 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ### Hinweise zum Update
 
-Datenbankmigrationen in `participation`, `training`, `servicebook`, `notifications`, `orders`, `settings_manager`, `users`, `membership` und `documents`. Neue Python-Abhängigkeiten `icalendar`, `docxtpl` und `python-pptx`. Als root vorher eine Sicherung anlegen.
+Datenbankmigrationen in `participation`, `training`, `servicebook`, `notifications`, `orders`, `settings_manager`, `users`, `members`, `membership` und `documents`. Neue Python-Abhängigkeiten `icalendar`, `docxtpl` und `python-pptx`. Als root vorher eine Sicherung anlegen.
 
-**Rollenvorlagen** Jugendwart und Abteilungsjugendwart steigen auf Version 13: Bestehende Gruppen erhalten die Rechte für Dokumentvorlagen erst nach **Auf Standard zurücksetzen** und **Speichern** in den Rollenvorlagen.
+**Geburtsdatum nur noch mit eigenem Recht:** Nach dem Update sehen es nur die Standardrollen Jugendwart, Abteilungsjugendwart und Jugendleiter; sie erhalten das neue Recht automatisch. Alle anderen sehen das Alter. Habt ihr eigene Rollen, kopierte Vorlagen oder Einzelrechte für die Jugendleitung, ergänzt dort **Mitglieder → Geburtsdatum**.
+
+**Rollenvorlagen** Jugendwart und Abteilungsjugendwart steigen auf Version 14: Bestehende Gruppen erhalten die Rechte für Dokumentvorlagen erst nach **Auf Standard zurücksetzen** und **Speichern** in den Rollenvorlagen.
 
 **Rückmeldungen, Erinnerungen und Kalender-Abo sind zunächst aus.** Nach dem Update fragt kein Dienst nach Rückmeldungen und niemand bekommt Erinnerungen, bis eine Abteilung oder die Organisation das unter Einstellungen → Dienste einschaltet. Ab sofort aktiv sind nur die aussagekräftigeren Push-Texte.
 
@@ -55,12 +57,14 @@ jfctl admin check-memberships --fix
 
 ### Verbessert
 
+- **Datenschutz beim Geburtsdatum:** Das neue Recht **Geburtsdatum** entscheidet, wer das genaue Datum sieht. Ohne das Recht liefert der Server nur das Alter, auch in Exporten, Dokumenten, Filtern, Sortierung und Portalverwaltung. Beim Anlegen lässt sich das Datum weiterhin eintragen.
 - **Push-Mitteilungen mit Inhalt (#57):** Mitteilungen nennen Titel, Datum und Beginn des Dienstes und öffnen ihn direkt. Namen stehen nie darin. Wer keine Titel auf dem Sperrbildschirm möchte, schaltet sie unter Einstellungen → Dienste für die Organisation ab.
 - **Datenschutz:** Kurztexte und der Grund „Krankheit“ werden auch bei Betreuenden 90 Tage nach dem Dienst gelöscht. Die Datenauskunft enthält eigene Zu- und Absagen, Anwesenheiten, Personenkreise und Kalender-Abos (ohne Adresse).
 - **Sicherheit:** `axios` auf 1.23.0 angehoben (Meldung GHSA-6746-99mh-37fc).
 
 ### Behoben
 
+- **Listenexport:** Spalten mit Kontaktdaten, Bemerkungen, Ausweisnummer und Schwimmfähigkeit bleiben leer, wenn das Recht dafür fehlt. Bisher galt das nur im Mitgliederexport.
 - `jfctl config set` lehnte `MFA_REQUIRED_FOR_MEMBER_DATA` und die Zeiten für Verwaltungskonten ab, obwohl die Anleitung sie nennt.
 - **Jahresmeldung und Mitgliedschaftsverlauf (#80):** Ein Austritt zählt nur noch in der Abteilung, in der das Mitglied zuletzt war, und nur einmal. Bisher meldete eine frühere Abteilung denselben Austritt noch einmal ohne Grund.
 - Aktive Mitglieder erscheinen nicht mehr als abgegangen, wenn ihre Abteilung entfernt und wieder eingetragen wurde.

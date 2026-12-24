@@ -19,6 +19,10 @@ Das Mitgliederprofil bündelt **Qualifikationen**, **Sonderaufgaben**, **Einträ
 
 Felder, die eure Organisation zusätzlich braucht (z. B. Schule oder T-Shirt-Größe), stehen beim Bearbeiten unter **Zusatzangaben**. Welche Zusatzfelder es gibt, legt die Administration unter **Einstellungen › Mitglieder › Zusatzfelder** fest.
 
+### Geburtsdatum und Alter
+
+Das genaue Geburtsdatum sehen nur Personen mit dem Recht **Geburtsdatum**, im Standard Jugendwarte und Jugendleiter. Alle anderen sehen überall nur das Alter. Beim Anlegen eines Mitglieds kannst du das Datum trotzdem eintragen. Später steht im Formular das Alter mit einem Schloss, und das Datum bleibt beim Speichern unverändert. Weitere Personen bekommen das Recht über ihre [Rolle](../administrators/roles.md) oder als Einzelrecht.
+
 ### Mitgliedschaft und Verlauf
 
 Der Reiter **Mitgliedschaft** zeigt Zugänge, Stufenwechsel und Abgänge mit Datum, Abteilung und wer sie eingetragen hat. Aus diesem Verlauf entsteht die [Jahresmeldung](admissions.md#jahresmeldung). Fehlt bei einem Abgang der Grund, kannst du ihn hier nachtragen oder den Abgang als Übertritt in die Einsatzabteilung zählen lassen. Mit **Falschen Eintrag entfernen** löschst du einen Zu- oder Abgang, der nie stattgefunden hat. Der Zugang zum Eintrittsdatum und der Abgang zum Austrittsdatum bleiben geschützt; sie änderst du unter **Bearbeiten** bzw. mit **Austritt zurücknehmen**.

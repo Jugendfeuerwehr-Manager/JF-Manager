@@ -16,6 +16,7 @@ class Member(models.Model):
         permissions = [
             ("export_member", "Kann Mitglieder exportieren"),
             ("anonymize_member", "Kann Mitglieder anonymisieren"),
+            ("view_member_birthday", "Kann das Geburtsdatum von Mitgliedern sehen"),
             ("view_member_contact", "Kann Adresse und Kontaktdaten von Mitgliedern sehen"),
             ("view_member_sensitive", "Kann Bemerkungen, Ausweisnummer und Schwimmfähigkeit sehen"),
             ("view_member_health", "Kann Gesundheitsangaben von Mitgliedern sehen"),
