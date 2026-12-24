@@ -7,6 +7,7 @@ keys once, so a key rotation at the provider does not lock anybody out.
 
 import hashlib
 import logging
+import time
 from urllib.parse import urlparse, urlunparse
 
 import jwt as pyjwt
@@ -18,6 +19,11 @@ logger = logging.getLogger("users.oidc_views")
 # Asymmetric signatures only; never trust the algorithm named in the token.
 ALLOWED_ID_TOKEN_ALGORITHMS = ("RS256", "RS384", "RS512", "PS256", "PS384", "PS512", "ES256", "ES384", "ES512")
 PROVIDER_CACHE_SECONDS = 600
+LOGOUT_EVENT = "http://schemas.openid.net/event/backchannel-logout"
+# How old (seconds) a logout token may be, in both directions.
+LOGOUT_TOKEN_MAX_AGE = 300
+# Anybody can post logout tokens; unknown key ids must not flood the provider.
+KEY_RELOAD_PAUSE = 10
 
 
 class OIDCProviderError(Exception):
@@ -100,32 +106,67 @@ def _find_key(jwks: dict, kid, alg: str):
     return None
 
 
-def verify_id_token(id_token: str, discovery: dict, config, nonce: str) -> dict:
-    """Check signature, issuer, audience, lifetime and nonce; return the claims."""
-    header = pyjwt.get_unverified_header(id_token)
+def _may_reload_keys(config) -> bool:
+    return cache.add(_cache_key("jwks_reload", config.issuer_url), 1, KEY_RELOAD_PAUSE)
+
+
+def _verified_claims(token: str, discovery: dict, config, *, require, leeway=0, public=False) -> dict:
+    """Check signature, audience, issuer and lifetime of a token of the provider.
+
+    ``public`` marks tokens that arrive without a login flow of this browser.
+    """
+    header = pyjwt.get_unverified_header(token)
     kid = header.get("kid")
     alg = header.get("alg")
     if alg not in ALLOWED_ID_TOKEN_ALGORITHMS:
         raise ValueError(f"Nicht zugelassener Signaturalgorithmus {alg!r}.")
 
     key = _find_key(_load_jwks(discovery, config), kid, alg)
-    if key is None:
+    if key is None and (not public or _may_reload_keys(config)):
         key = _find_key(_load_jwks(discovery, config, reload=True), kid, alg)
     if key is None:
         raise ValueError(f"Kein passender JWK-Schlüssel für kid={kid!r} gefunden.")
 
     claims = pyjwt.decode(
-        id_token,
+        token,
         key=key,
         algorithms=[alg],
         audience=config.client_id,
-        options={"require": ["exp", "iat", "iss", "aud", "sub"]},
+        leeway=leeway,
+        options={"require": require},
     )
     # Lenient about a trailing slash only.
     if claims.get("iss", "").rstrip("/") != config.issuer_url.rstrip("/"):
         raise ValueError("Issuer stimmt nicht überein.")
+    return claims
+
+
+def verify_id_token(id_token: str, discovery: dict, config, nonce: str) -> dict:
+    """Check signature, issuer, audience, lifetime and nonce; return the claims."""
+    claims = _verified_claims(id_token, discovery, config, require=["exp", "iat", "iss", "aud", "sub"])
     if claims.get("nonce") != nonce:
         raise ValueError("Nonce stimmt nicht überein.")
+    return claims
+
+
+def verify_logout_token(token: str, discovery: dict, config) -> dict:
+    """Check a logout token (OIDC Back-Channel Logout 1.0, 2.6); return the claims."""
+    claims = _verified_claims(
+        token, discovery, config, require=["iat", "iss", "aud", "jti", "events"], leeway=60, public=True
+    )
+    if abs(time.time() - int(claims["iat"])) > LOGOUT_TOKEN_MAX_AGE:
+        raise ValueError("Logout-Token ist zu alt.")
+    events = claims["events"]
+    if not isinstance(events, dict) or not isinstance(events.get(LOGOUT_EVENT), dict):
+        raise ValueError("Kein Logout-Ereignis.")
+    # Keeps an id_token from being used as a logout token.
+    if "nonce" in claims:
+        raise ValueError("Logout-Token enthält eine Nonce.")
+    if not isinstance(claims["jti"], str) or not claims["jti"]:
+        raise ValueError("Logout-Token ohne Kennung.")
+    named = [claims[name] for name in ("sid", "sub") if name in claims]
+    if not named or not all(isinstance(value, str) and value for value in named):
+        raise ValueError("Logout-Token nennt weder Sitzung noch Konto.")
     return claims
 
 

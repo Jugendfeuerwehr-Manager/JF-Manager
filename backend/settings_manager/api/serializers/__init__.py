@@ -274,6 +274,7 @@ class OIDCSettingsSerializer(serializers.Serializer):
     client_secret = serializers.CharField(required=False, allow_blank=True, write_only=True)
     has_client_secret = serializers.BooleanField(required=False, read_only=True)
     callback_url = serializers.CharField(required=False, read_only=True)
+    backchannel_logout_url = serializers.CharField(required=False, read_only=True)
     scope = serializers.CharField(required=False, allow_blank=True, max_length=255)
     groups_claim = serializers.CharField(required=False, allow_blank=True, max_length=100)
     staff_group = serializers.CharField(required=False, allow_blank=True, max_length=255)

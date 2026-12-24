@@ -82,6 +82,12 @@ def start(
     return endpoint + separator + urlencode(params)
 
 
+def confirmation_deadline(session_data) -> int | None:
+    """Until when the confirmation started in this session can still succeed."""
+    flow = session_data.get(FLOW_KEY) or {}
+    return flow["started_at"] + STATE_TIMEOUT if flow.get("confirm_user") else None
+
+
 def consume(session, state) -> dict | None:
     """Return the flow for ``state`` once; None if unknown, foreign, expired or reused."""
     flow = session.pop(FLOW_KEY, None)

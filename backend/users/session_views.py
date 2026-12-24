@@ -30,6 +30,7 @@ from users.mfa import (
 )
 from users.mfa_policy import is_mfa_verified, mfa_state
 from users.services import assurance
+from users.services.oidc_logout import provider_session_ended
 from users.session_auth import SessionAuthentication
 from users.session_policy import PRIVILEGED_KEY, isoformat, lifetimes, session_deadlines
 
@@ -117,6 +118,7 @@ def begin_login(request, user, *, provider_result=None, sid=""):
             "backend": user.backend,
             "started_at": int(time.time()),
             "attempts": 0,
+            "sid": str(sid or ""),
         }
         return
     # login() rotates the session key and the CSRF token.
@@ -225,7 +227,12 @@ class SessionMFAView(SessionCsrfMixin, APIView):
                 session[PENDING_KEY] = pending
             return Response({"detail": "Der Code ist ungültig."}, status=status.HTTP_400_BAD_REQUEST)
         session.pop(PENDING_KEY, None)
+        sid = pending.get("sid")
+        if provider_session_ended(user.oidc_issuer, sid):
+            return _expired_login()
         login(request._request, user, backend=pending["backend"])
+        if sid:
+            assurance.bind_provider_session(request._request, sid)
         mark_mfa_verified(request._request)
         mark_reauthenticated(request._request)
         return Response(session_status(request._request))

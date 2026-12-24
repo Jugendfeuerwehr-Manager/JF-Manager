@@ -34,6 +34,7 @@ from users.mfa_views import (
 )
 
 # OIDC auth views
+from users.oidc_logout_views import OIDCBackchannelLogoutView
 from users.oidc_views import (
     OIDCCallbackView,
     OIDCLoginView,
@@ -109,6 +110,7 @@ api_patterns = [
     path("api/v1/auth/oidc/public-config/", OIDCPublicConfigView.as_view(), name="oidc-public-config"),
     path("api/v1/auth/oidc/login/", OIDCLoginView.as_view(), name="oidc-login"),
     path("api/v1/auth/oidc/callback/", OIDCCallbackView.as_view(), name="oidc-callback"),
+    path("api/v1/auth/oidc/backchannel-logout/", OIDCBackchannelLogoutView.as_view(), name="oidc-backchannel-logout"),
     # User info
     path("api/v1/userinfo/", AppSettingsView.as_view(), name="userinfo"),
     # App settings

@@ -36,6 +36,11 @@ def touch_device(session_key):
         UserSession.objects.filter(session_id=session_key).update(last_seen_at=timezone.now())
 
 
+def device_ended(session_key):
+    """True if the identity provider ended this session and no confirmation replaced it in time."""
+    return UserSession.objects.filter(session_id=session_key, ends_at__lte=timezone.now()).exists()
+
+
 def active_devices(user):
     return UserSession.objects.filter(user=user, session__expire_date__gt=timezone.now()).select_related("session")
 

@@ -304,6 +304,8 @@ PRIVILEGED_SESSION_MAX_AGE_SECONDS = _bounded_seconds("PRIVILEGED_SESSION_MAX_AG
 MFA_REVERIFY_SECONDS = _bounded_seconds("MFA_REVERIFY_SECONDS", 30 * 86400, 86400, 30 * 86400)
 # How long a confirmation (step-up) counts for sensitive actions.
 STEP_UP_MAX_AGE_SECONDS = _bounded_seconds("STEP_UP_MAX_AGE_SECONDS", 300, 60, 900)
+# SSO accounts return to the identity provider after this time at the latest.
+SSO_SESSION_MAX_AGE_SECONDS = _bounded_seconds("SSO_SESSION_MAX_AGE_SECONDS", 30 * 86400, 3600, 30 * 86400)
 SESSION_COOKIE_AGE = SESSION_MAX_AGE_SECONDS
 # DSGVO Art. 32: accounts that can read member data (minors) need a second factor.
 MFA_REQUIRED_FOR_MEMBER_DATA = os.environ.get("MFA_REQUIRED_FOR_MEMBER_DATA", "true").lower() not in (
@@ -333,6 +335,7 @@ CONFIGURATION_ENV_OVERRIDES = frozenset(
         "PRIVILEGED_SESSION_MAX_AGE_SECONDS",
         "MFA_REVERIFY_SECONDS",
         "STEP_UP_MAX_AGE_SECONDS",
+        "SSO_SESSION_MAX_AGE_SECONDS",
     )
     if name in os.environ
 )

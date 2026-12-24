@@ -127,6 +127,12 @@ def write_session(request, user, result: Assurance, *, sid=""):
         mfa.mark_reauthenticated(request)
     elif result.confirmed_at is not None and not login_requirement(user).second_factor:
         session[mfa.REAUTH_KEY] = result.confirmed_at
-    UserSession.objects.filter(session_id=session.session_key).update(
-        assurance_level=result.level, oidc_sid=str(sid or "")[:255]
+    UserSession.objects.filter(session_id=session.session_key).update(assurance_level=result.level)
+    bind_provider_session(request, sid)
+
+
+def bind_provider_session(request, sid):
+    """Remember the provider's session id, so its logout ends this session too."""
+    UserSession.objects.filter(session_id=request.session.session_key).update(
+        oidc_sid=str(sid or "")[:255], ends_at=None
     )

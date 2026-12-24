@@ -54,6 +54,8 @@
       </Panel>
     </div>
 
+    <OidcAddresses :callback-url="redirectUri" :logout-url="logoutUri" />
+
     <form @submit.prevent="handleSubmit">
       <SettingsCheckbox
         v-model="formData.enabled"
@@ -376,6 +378,7 @@ import Tag from 'primevue/tag'
 import { useConfirm } from 'primevue/useconfirm'
 import SettingsCategoryCard from '../atoms/SettingsCategoryCard.vue'
 import SettingsTextField from '../atoms/SettingsTextField.vue'
+import OidcAddresses from './OidcAddresses.vue'
 import OidcMfaFields from './OidcMfaFields.vue'
 import SettingsCheckbox from '../atoms/SettingsCheckbox.vue'
 import { oidcApi } from '@/api/oidc'
@@ -404,6 +407,9 @@ const confirm = useConfirm()
 // container/reverse-proxy setups where frontend and backend have different origins.
 const redirectUri = computed(
   () => props.settings?.callback_url ?? `${window.location.origin}/api/v1/auth/oidc/callback/`,
+)
+const logoutUri = computed(
+  () => props.settings?.backchannel_logout_url ?? `${window.location.origin}/api/v1/auth/oidc/backchannel-logout/`,
 )
 
 const helpExpanded = ref(false)
@@ -471,6 +477,7 @@ async function handleSubmit() {
   }
   delete payload.has_client_secret
   delete payload.callback_url
+  delete payload.backchannel_logout_url
   delete payload.mfa_delegation_allowed
   emit('save', payload)
 }
