@@ -4,6 +4,28 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+## [3.12.2] – 2026-12-25
+
+Behebt zwei Fehler der globalen Suche. Das Update wird allen empfohlen, die 3.12.0 oder 3.12.1 einsetzen.
+
+### Hinweise zum Update
+
+Keine Datenbankmigration, keine Änderung an Rollenvorlagen. Als root:
+
+```bash
+jfctl backup create
+jfctl update --version 3.12.2
+jfctl doctor
+```
+
+- Bereits geöffnete Browserfenster nach dem Update einmal neu laden.
+- Wer von einer Version vor 3.12.0 aktualisiert, beachtet zusätzlich die Hinweise zu 3.12.0.
+
+### Behoben
+
+- **Suche, falscher Datensatz auf der Seite:** Wer auf der Seite eines Mitglieds, eines Elternteils oder einer Bestellung über die Suche einen anderen Eintrag derselben Art öffnete, sah weiter den vorherigen. Jetzt lädt die Seite den gewählten Eintrag.
+- **Suche, Treffer aus anderen Abteilungen:** Ein Treffer aus einer anderen Abteilung führte je nach Ausgangsseite zurück in die Liste statt zum Eintrag. Die Abteilung wechselt jetzt erst zusammen mit der Seite.
+
 ## [3.12.1] – 2026-12-25
 
 ### Hinweise zum Update

@@ -88,7 +88,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { isNavigationFailure, NavigationFailureType, useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
 import Message from 'primevue/message'
@@ -102,7 +102,7 @@ import { useMobile } from '@/composables/useMobile'
 import { useScannerKeys } from '@/composables/useScannerKeys'
 import { useDepartmentsStore } from '@/stores/departments'
 import { useSearchStore } from '@/stores/search'
-import type { SearchEntry, SearchResult } from '@/types/search'
+import type { SearchDepartment, SearchEntry, SearchResult } from '@/types/search'
 
 const PREVIEW_PAUSE_MS = 120
 const MAX_CODE_LENGTH = 100
@@ -165,13 +165,23 @@ function clear() {
   input.value?.focus()
 }
 
+/**
+ * Switches together with the page. Any earlier, the page being left would reload in the
+ * new department and could navigate elsewhere instead of to the record.
+ */
+function switchOnArrival(department: SearchDepartment) {
+  const stop = router.afterEach((_to, _from, failure) => {
+    stop()
+    if (failure && !isNavigationFailure(failure, NavigationFailureType.duplicated)) return
+    departments.setActiveDepartment(department.id)
+    toast.add({ severity: 'info', summary: 'Abteilung gewechselt', detail: `Du arbeitest jetzt in „${department.name}“.`, life: 6000 })
+  })
+}
+
 function openRecord(result: SearchResult, to: string) {
   store.remember(result)
   store.close()
-  if (result.open_in) {
-    departments.setActiveDepartment(result.open_in.id)
-    toast.add({ severity: 'info', summary: 'Abteilung gewechselt', detail: `Du arbeitest jetzt in „${result.open_in.name}“.`, life: 6000 })
-  }
+  if (result.open_in) switchOnArrival(result.open_in)
   void router.push(to)
 }
 

@@ -10,8 +10,14 @@ import type { SearchResponse, SearchResult } from '@/types/search'
 const api = vi.hoisted(() => ({ search: vi.fn(), preview: vi.fn(), recent: vi.fn(), byCode: vi.fn() }))
 vi.mock('@/api/search', () => ({ searchApi: api }))
 vi.mock('@/api', () => ({ default: {}, onSessionProblem: vi.fn() }))
-const { push, toast, route } = vi.hoisted(() => ({ push: vi.fn(), toast: { add: vi.fn() }, route: { path: '/members', query: {} as Record<string, string> } }))
-vi.mock('vue-router', () => ({ useRouter: () => ({ push }), useRoute: () => route }))
+const { push, afterEachHooks, toast, route } = vi.hoisted(() => ({ push: vi.fn(), afterEachHooks: new Set<(to?: unknown, from?: unknown, failure?: unknown) => void>(), toast: { add: vi.fn() }, route: { path: '/members', query: {} as Record<string, string> } }))
+vi.mock('vue-router', () => ({
+  useRouter: () => ({ push, afterEach: (hook: () => void) => { afterEachHooks.add(hook); return () => afterEachHooks.delete(hook) } }),
+  useRoute: () => route,
+  isNavigationFailure: (failure: { type: number }, type: number) => failure.type === type,
+  NavigationFailureType: { aborted: 4, duplicated: 16 },
+}))
+const arrive = (failure?: { type: number }) => [...afterEachHooks].forEach(hook => hook({}, {}, failure))
 const camera = vi.hoisted(() => ({ read: (code: string) => { void code } }))
 vi.mock('@/composables/useBarcodeScanner', async () => {
   const { ref } = await import('vue')
@@ -75,6 +81,7 @@ describe('global search', () => {
     sessionStorage.clear()
     localStorage.clear()
     vi.clearAllMocks()
+    afterEachHooks.clear()
     Object.assign(route, { path: '/members', query: {} })
     api.recent.mockResolvedValue({ data: { kinds, results: [] } })
     api.preview.mockResolvedValue({ data: { ...member(1, 'Lena Krüger'), label: 'Mitglieder', facts: [], actions: [] } })
@@ -113,10 +120,25 @@ describe('global search', () => {
     expect(dialogText()).toContain('Nichts gefunden in „Jugend Nord“.')
     expect(dialogText()).toContain('In anderen Abteilungen')
     await press('Enter')
-    expect(useDepartmentsStore().activeDepartmentId).toBe(2)
     expect(push).toHaveBeenCalledWith('/members/2')
+    // The page being left must not reload in the other department.
+    expect(useDepartmentsStore().activeDepartmentId).toBe(1)
+    arrive()
+    expect(useDepartmentsStore().activeDepartmentId).toBe(2)
     expect(toast.add).toHaveBeenCalledWith(expect.objectContaining({ summary: 'Abteilung gewechselt' }))
     expect(useSearchStore().visible).toBe(false)
+  })
+
+  it('stays in the department if the page is not left', async () => {
+    api.search.mockResolvedValue(answer([], [member(2, 'Jonas Krüger', south)]))
+    await openSearch()
+    await type('jonas')
+    await wait()
+    await press('Enter')
+    arrive({ type: 4 })
+    arrive()
+    expect(useDepartmentsStore().activeDepartmentId).toBe(1)
+    expect(toast.add).not.toHaveBeenCalled()
   })
 
   it('keeps the department for hits of the current one', async () => {
@@ -206,6 +228,7 @@ describe('global search', () => {
       await scanWithCamera('JF-2041')
       expect(api.byCode).toHaveBeenCalledWith('JF-2041', 1)
       expect(push).toHaveBeenCalledWith(jacket.to)
+      arrive()
       expect(toast.add).toHaveBeenCalledWith(expect.objectContaining({ summary: 'Abteilung gewechselt' }))
       expect(useSearchStore().visible).toBe(false)
     })
