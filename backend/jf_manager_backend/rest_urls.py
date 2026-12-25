@@ -44,6 +44,7 @@ from qualifications.api.viewsets import (
     SpecialTaskTypeViewSet,
     SpecialTaskViewSet,
 )
+from search.api.viewsets import SearchViewSet
 from servicebook.api.viewsets import AttendanceReportViewSet, AttendanceViewSet, ServiceViewSet
 from settings_manager.api import (
     EmailLayoutTemplateViewSet,
@@ -73,6 +74,9 @@ api.register(r"users", UserViewSet)
 api.register(r"admin/users", AdminUserViewSet, basename="admin-users")
 api.register(r"admin/groups", AuthGroupViewSet, basename="admin-groups")
 api.register(r"admin/permissions", PermissionViewSet, basename="admin-permissions")
+
+# Global search over all data types (docs/architecture/global-search.md)
+api.register(r"search", SearchViewSet, basename="search")
 
 # Department management
 api.register(r"departments", DepartmentViewSet, basename="departments")

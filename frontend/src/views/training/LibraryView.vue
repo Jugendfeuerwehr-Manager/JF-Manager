@@ -284,12 +284,13 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 onMounted(() => {
-  window.addEventListener('keydown', onKeydown)
+  // Capture: this page's own search goes before the global search with the same shortcut.
+  window.addEventListener('keydown', onKeydown, true)
   void Promise.all([libraryStore.fetchCategories(), libraryStore.fetchTags()])
   reload()
 })
 onBeforeUnmount(() => {
-  window.removeEventListener('keydown', onKeydown)
+  window.removeEventListener('keydown', onKeydown, true)
   if (timer) clearTimeout(timer)
 })
 </script>

@@ -257,6 +257,7 @@ import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
 import Button from 'primevue/button'
 import Message from 'primevue/message'
+import { useRoute, useRouter } from 'vue-router'
 import { useToast } from 'primevue/usetoast'
 import { useInventoryStore } from '@/stores/inventory'
 import { getApiErrorMessage } from '@/utils/apiError'
@@ -385,6 +386,21 @@ watch(selectedMember, () => {
   }
   lastResult.value = null
 })
+
+// ``?member=<id>`` and ``?item=<id>`` prefill the form, e.g. from the global search. Dropped once used.
+const route = useRoute()
+const router = useRouter()
+watch(
+  () => [route.query.member, route.query.item],
+  ([member, item]) => {
+    if (!member && !item) return
+    if (Number(member)) selectedMember.value = Number(member)
+    if (Number(item)) lines.value = [createLine(Number(item))]
+    const { member: _member, item: _item, ...query } = route.query
+    void router.replace({ query })
+  },
+  { immediate: true },
+)
 
 const canSubmit = computed(() => {
   if (!selectedMember.value || lines.value.length === 0) return false

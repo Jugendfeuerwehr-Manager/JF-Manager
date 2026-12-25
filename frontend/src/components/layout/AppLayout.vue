@@ -24,7 +24,7 @@
       <router-link to="/eingang" class="bottom-inbox" :aria-current="route.path.startsWith('/eingang') ? 'page' : undefined" :aria-label="inbox.counts.total ? `Eingang, ${inbox.counts.total} offen` : 'Eingang'"><i class="pi pi-inbox" aria-hidden="true"></i><span>Eingang</span><b v-if="inbox.counts.total > 0" class="bottom-badge" aria-hidden="true">{{ inbox.counts.total }}</b></router-link>
       <router-link v-if="authStore.canAccessModule('view_member')" to="/members" :aria-current="route.path.startsWith('/members') ? 'page' : undefined"><i class="pi pi-users" aria-hidden="true"></i><span>Mitglieder</span></router-link>
       <router-link v-if="authStore.canAccessModule('view_service')" to="/servicebook" :aria-current="route.path.startsWith('/servicebook') ? 'page' : undefined"><i class="pi pi-book" aria-hidden="true"></i><span>Dienstbuch</span></router-link>
-      <button type="button" aria-controls="module-drawer" :aria-expanded="navigationVisible" @click="navigationVisible = true"><i class="pi pi-th-large" aria-hidden="true"></i><span>Alle Module</span></button>
+      <button type="button" aria-haspopup="dialog" @click="openSearchByTap"><i class="pi pi-search" aria-hidden="true"></i><span>Suche</span></button>
     </nav>
 
     <Drawer id="module-drawer" v-model:visible="navigationVisible" position="left" class="module-drawer">
@@ -37,6 +37,7 @@
     </Drawer>
     <Menu ref="userMenu" :model="userMenuItems" popup />
     <ConfirmDialog group="session-timeout" />
+    <GlobalSearch />
   </div>
 </template>
 <script setup lang="ts">
@@ -58,6 +59,9 @@ import ConfirmDialog from 'primevue/confirmdialog'
 import { useSessionTimeout } from '@/composables/useSessionTimeout'
 import DepartmentSwitcher from '@/components/departments/atoms/DepartmentSwitcher.vue'
 import { useDutiesStore } from '@/stores/duties'
+import GlobalSearch from '@/components/search/organisms/GlobalSearch.vue'
+import { useSearchStore } from '@/stores/search'
+import { holdKeyboard } from '@/utils/keepKeyboard'
 import { useWorkspaceNavigation } from '@/composables/useWorkspaceNavigation'
 const router = useRouter()
 const route = useRoute()
@@ -65,6 +69,7 @@ const authStore = useAuthStore()
 const departmentsStore = useDepartmentsStore()
 const inbox = useInboxStore()
 const duties = useDutiesStore()
+const search = useSearchStore()
 useSessionTimeout()
 const { navHidden } = useWorkspaceNavigation()
 /** Only workspace routes honour the hidden navigation, so it never goes missing elsewhere. */
@@ -87,10 +92,18 @@ function cycleTheme() {
 }
 function toggleUserMenu(event: Event) { userMenu.value.toggle(event) }
 function handleLogout() { navigationVisible.value = false; void authStore.logout() }
+function openSearchByTap() { holdKeyboard(); search.open() }
+/** Ctrl/Cmd + K everywhere, except on top of an open dialog (its input would be lost). */
+function onSearchShortcut(event: KeyboardEvent) {
+  if (event.defaultPrevented || event.altKey || event.shiftKey || !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k') return
+  event.preventDefault()
+  if (search.visible) search.close()
+  else if (!document.querySelector('[role="dialog"][aria-modal="true"], [role="alertdialog"]')) search.open()
+}
 function handleResize() { isMobile.value = window.innerWidth < 1024; if (!isMobile.value) navigationVisible.value = false }
 watch(() => route.path, () => { navigationVisible.value = false })
-onMounted(() => { window.addEventListener('resize', handleResize); inbox.startPolling(); if (!authStore.mfaSetupRequired) void duties.fetchDuties() })
-onUnmounted(() => { window.removeEventListener('resize', handleResize); inbox.stopPolling() })
+onMounted(() => { window.addEventListener('resize', handleResize); window.addEventListener('keydown', onSearchShortcut); inbox.startPolling(); if (!authStore.mfaSetupRequired) void duties.fetchDuties() })
+onUnmounted(() => { window.removeEventListener('resize', handleResize); window.removeEventListener('keydown', onSearchShortcut); search.close(); inbox.stopPolling() })
 </script>
 <style scoped>
 .layout-wrapper { --topbar-height: 64px; --sidebar-width: 248px; --mobile-bar-height: 56px; min-height: 100dvh; background: var(--jf-color-ground); }
