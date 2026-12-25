@@ -191,6 +191,10 @@ POST   /api/v1/settings/ldap/test-connection/
 POST   /api/v1/settings/ldap/browse/
 POST   /api/v1/settings/oidc/test-discovery/
 
+GET    /api/v1/auth/oidc/setup-status/          # Notzugang vorhanden? Nur mit OIDC-Einstellungsrecht
+POST   /api/v1/auth/oidc/test-login/start/      # Probeanmeldung, zusätzlich Step-up; legt kein Konto an
+POST   /api/v1/auth/oidc/test-login/report/     # Ergebnis, einmal abrufbar
+
 GET    /api/v1/ldap-department-mappings/
 POST   /api/v1/ldap-department-mappings/
 DELETE /api/v1/ldap-department-mappings/{id}/

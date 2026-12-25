@@ -57,13 +57,13 @@
     "scope": "Certificates and form letters (#71): selection, dialogs, templates, placeholders; examples rendered with LibreOffice."
   },
   "sso": {
-    "captured_on": "2026-12-24",
+    "captured_on": "2026-12-25",
     "source": "dev/sso (local Keycloak 26.8.4 and authentik 2026.11.1, fictitious accounts)",
     "source_commit": "e12ec9437e3a556c10bf649a82e2b857d363448c",
     "script": "dev/sso/scripts/handbook-shots.cjs",
     "accounts": [
       "verwaltung, akadmin, kc.admin, ak.admin (public development accounts)"
     ],
-    "scope": "SSO guide: Keycloak and authentik admin UI, OIDC settings, login page, confirmation dialog."
+    "scope": "SSO guide: Keycloak and authentik admin UI, setup wizard, login page, confirmation dialog."
   }
 }

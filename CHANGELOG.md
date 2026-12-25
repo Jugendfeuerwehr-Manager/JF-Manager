@@ -46,6 +46,7 @@ jfctl admin check-memberships --fix
 - `OIDC_SUPERUSER_FROM_CLAIM=false` verhindert, dass die Admin-Gruppe des Anmeldedienstes Superuser erzeugt. Der Standard bleibt vorerst `true`.
 - **Bestätigung beim Anmeldedienst im eigenen Fenster (#77):** SSO-Konten bestätigen sensible Aktionen in einem Popup. Eingaben bleiben erhalten, und die Aktion läuft danach von selbst weiter. Blockiert der Browser das Fenster, geht es weiterhin mit Seitenwechsel.
 - **Abmelden beim Anmeldedienst wirkt in JF-Manager (#77):** Meldet Keycloak oder authentik eine beendete Sitzung, endet sie auch in JF-Manager. Bei authentik genügt dafür das Deaktivieren des Kontos, bei Keycloak müssen zusätzlich dessen Sitzungen abgemeldet werden.
+- **SSO-Einrichtung mit Assistent (#77):** Unter Einstellungen → OIDC / SSO führt JF-Manager in sieben Schritten durch die Einrichtung, mit Anleitung für den gewählten Anmeldedienst und Werten zum Kopieren. Er prüft die Verbindung und zeigt in einer Probeanmeldung, was ankommt, ohne ein Konto anzulegen. Den zweiten Faktor übernimmt der Anmeldedienst erst nach zwei bestandenen Prüfungen.
 - Das Handbuch führt mit Bildern durch die SSO-Einrichtung mit Keycloak und authentik.
 - „Angemeldete Geräte“ zeigt, ob eine Sitzung mit zweitem Faktor bestätigt ist.
 - **Wechsel in die Einsatzabteilung:** Wechselt ein Mitglied aus der Jugend nur noch in eine Abteilung der Art „Einsatzabteilung“, zählt das in der Jahresmeldung als „Abgang in die Einsatzabteilung“ und braucht keinen Grund.
@@ -61,6 +62,7 @@ jfctl admin check-memberships --fix
 
 ### Behoben
 
+- **OIDC-Einstellungen ließen sich nicht speichern:** Seit 3.0.1 lehnte der Server das Formular unter Einstellungen → OIDC / SSO ab.
 - `jfctl config set` lehnte `MFA_REQUIRED_FOR_MEMBER_DATA` und die Zeiten für Verwaltungskonten ab, obwohl die Anleitung sie nennt.
 - **Jahresmeldung und Mitgliedschaftsverlauf (#80):** Ein Austritt zählt nur noch in der Abteilung, in der das Mitglied zuletzt war, und nur einmal. Bisher meldete eine frühere Abteilung denselben Austritt noch einmal ohne Grund.
 - Aktive Mitglieder erscheinen nicht mehr als abgegangen, wenn ihre Abteilung entfernt und wieder eingetragen wurde.
@@ -75,7 +77,7 @@ jfctl admin check-memberships --fix
 
 - Neue Endpunkte für anonym, fehlendes Recht, fremde Abteilung, Portalkonto und berechtigt. Ein Konto mit Leserecht ruft jeden lesenden Endpunkt auf und findet verborgene Dienste nirgends. Erinnerungen mit fester Uhr (Nachtruhe, Zeitumstellung, Verschiebung, Ausfall, zwei Worker). Kalenderdatei wieder eingelesen, Widerruf, Ablauf, Drosselung und maskierte Protokolle geprüft.
 - Browser: Rückmeldung, Erinnerung, verborgener Dienst und Kalender-Abo in Desktop- und Handyansicht (`scripts/e2e/duties.cjs`, Ergebnis in `docs/planning/duties-browser-acceptance.md`).
-- Anmeldung, Bestätigung, Wiederholung und Manipulation im Browser gegen echte Keycloak- und authentik-Server (`make sso-test`).
+- Anmeldung, Bestätigung, Wiederholung, Manipulation und der Einrichtungsassistent im Browser gegen echte Keycloak- und authentik-Server (`make sso-test`).
 - Austritt vor, mit und nach einem Abteilungswechsel, Rückkehr, Wechsel in die Einsatzabteilung, Altdaten und Prüflauf; Entfernen von Einträgen für anonym, fehlendes Recht, fremde Abteilung und berechtigt.
 - Neue Backend-Tests für Rechte, Prüfung und Zusammenführung der Vorlagen, ein Komponententest für den Dialog und die Browserabnahme `scripts/e2e/documents.cjs`.
 

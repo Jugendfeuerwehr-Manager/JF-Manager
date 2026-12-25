@@ -21,11 +21,11 @@ Eine lokal zusätzlich zugewiesene Rolle bleibt unabhängig vom Verzeichnis best
 
 **[Schritt für Schritt mit Bildern: Keycloak und authentik einrichten](sso.md)**
 
-Für andere Anbieter gilt derselbe Ablauf:
+Der Assistent unter **Einstellungen → OIDC / SSO → Einrichtung starten** führt auch durch andere Dienste. Die Schritte für Nextcloud sind noch nicht an einem echten Server erprobt. Der Ablauf ist überall gleich:
 
 1. Beim Anbieter einen vertraulichen Client anlegen. Die Callback-Adresse ist `https://EURE-DOMAIN/api/v1/auth/oidc/callback/`. Der Anbieter muss PKCE mit S256 unterstützen; Authorization- und Token-Endpunkt liegen über HTTPS auf dem Host der Issuer-URL.
-2. Unter **Einstellungen → OIDC / SSO** Issuer, Clientangaben und Anzeigenamen eintragen; Discovery testen.
-3. Gruppen-Claim und Rollenmapping konfigurieren. Die tatsächliche Herkunft später auf der Rollenseite prüfen.
+2. Im Assistenten Issuer und Clientangaben eintragen, den Dienst prüfen und eine Probeanmeldung machen. Sie legt kein Konto an.
+3. Gruppen zu Abteilungen und Rollen zuordnen. Die tatsächliche Herkunft später auf der Rollenseite prüfen.
 4. Entscheiden, [wer den zweiten Faktor prüft](sso.md#zweiter-faktor). Ohne weitere Einstellung macht das JF-Manager.
 5. [Anmeldung, sensible Aktion und Entzug prüfen](sso.md#pruefen), bevor ihr die bisherige Anmeldung einschränkt.
 
