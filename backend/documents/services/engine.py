@@ -1,4 +1,4 @@
-"""Jinja and docxtpl, limited to what document templates need.
+"""Jinja and docform, limited to what document templates need.
 
 Templates come from users, so Jinja runs sandboxed and escaped, and ``checking`` accepts only a
 small part of the language before anything is rendered.
@@ -8,7 +8,7 @@ import io
 import re
 
 from docx.opc.constants import RELATIONSHIP_TYPE as RT
-from docxtpl import DocxTemplate
+from docform import DocxTemplate
 from jinja2.sandbox import ImmutableSandboxedEnvironment
 
 from .photos import PICTURE_NEEDED, has_unusable_mark, mark_photos
@@ -49,7 +49,7 @@ class WordTemplate(DocxTemplate):
     def patch_xml(self, src_xml):
         if src_xml not in self._patched:
             patched = super().patch_xml(src_xml)
-            # German Word turns "Text" into „Text“; docxtpl only knows the closing quote.
+            # German Word turns "Text" into „Text“; docform only knows the closing quote.
             self._patched[src_xml] = mark_photos(TAG.sub(lambda match: match.group(0).replace("„", '"'), patched))
         return self._patched[src_xml]
 

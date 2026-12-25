@@ -13,7 +13,7 @@ from .photos import Photo
 from .placeholders import EXTRA, FIELDS, FIELDS_BY_KEY, LISTS_BY_KEY, PHOTO
 
 EXPORT_RIGHTS = ("members.view_member", "members.export_member")
-# XML 1.0 allows no other control characters; tabs and form feeds would become markup in docxtpl.
+# XML 1.0 allows no other control characters; tabs and form feeds would become markup in docform.
 CONTROL = re.compile(r"[\x00-\x09\x0b-\x1f\x7f\ufffe\uffff]")
 
 
