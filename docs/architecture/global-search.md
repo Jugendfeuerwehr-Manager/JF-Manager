@@ -17,6 +17,7 @@ Die Aufrufe lesen nur. Sie nutzen trotzdem POST, damit Namen nicht in Adressen, 
 | --- | --- |
 | `POST /api/v1/search/` | Treffer in Gruppen und Treffer in anderen Abteilungen |
 | `POST /api/v1/search/preview/` | Angaben und Aktionen zu einem Datensatz, sonst 404 |
+| `POST /api/v1/search/code/` | sichtbare Datensätze mit genau diesem Code |
 | `POST /api/v1/search/recent/` | aktuelle Titel zu gemerkten Datensätzen |
 
 ## Abteilungen
@@ -24,6 +25,13 @@ Die Aufrufe lesen nur. Sie nutzen trotzdem POST, damit Namen nicht in Adressen, 
 Gesucht wird in der aktiven Abteilung. Treffer aus anderen Abteilungen stehen getrennt unter „In anderen Abteilungen“, sofern das Recht für das Modul dort gilt. Fehlt es, gibt es keinen Hinweis, auch nicht über „Weitere vorhanden“.
 
 `open_in` nennt die Abteilung, in die das Frontend vor dem Öffnen wechselt. Ohne den Wechsel würde die Detailseite mit 404 antworten, weil sie die aktive Abteilung mitschickt. Der Wechsel wird mit einer Meldung angezeigt. Namen von Abteilungen ohne Leserecht nennt die Suche nicht.
+
+## Codes scannen
+
+Kamera und Handscanner nutzen denselben Aufruf. Er vergleicht nur Felder mit `code=True` und nur ganze Codes, mit denselben Rechten wie die Suche. Genau ein Datensatz öffnet sich sofort. Bei keinem oder mehreren zeigt das Suchfenster den Code als Suchtext.
+
+- **Kamera:** `SearchScanner.vue` nutzt `useBarcodeScanner`, wie die Inventur. Das Bild verlässt das Gerät nicht.
+- **Handscanner:** `useScannerKeys` erkennt Zeichenfolgen mit höchstens 60 ms Abstand, die mit Enter oder Tab enden. In Eingabefeldern, bei offenen Dialogen und in der Inventur bleibt er aus. Auf Seiten mit Formularen (`INPUT_PAGES` in `GlobalSearch.vue`) erscheint der Treffer im Suchfenster, damit keine Eingaben verloren gehen. Neue Formularseiten dort ergänzen.
 
 ## Reihenfolge
 
@@ -89,5 +97,7 @@ Regeln für Suchanbieter:
 - Je Konto sind 240 Anfragen pro Minute möglich, ein Suchtext hat höchstens 100 Zeichen.
 
 ## Grenzen
+
+QR-Codes von Lagerorten (`jf-lagerort:…`) kennt nur die Inventur.
 
 Ein eigener Suchdienst lohnt sich erst, wenn eine Installation trotz Index dauerhaft über 300 ms braucht oder der Inhalt von PDF-Dateien durchsucht werden soll. Die Suchanbieter blieben dann bestehen.

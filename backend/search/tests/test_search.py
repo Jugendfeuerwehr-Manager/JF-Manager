@@ -210,6 +210,41 @@ class DepartmentTests(SearchTestCase):
             self.assertEqual(client.get(url).status_code, 200)
 
 
+class CodeTests(SearchTestCase):
+    def scan(self, user, code, **body):
+        return self.call(user, "code/", code=code, **body)["results"]
+
+    def test_only_the_whole_code_counts(self):
+        self.assertEqual([r["title"] for r in self.scan(self.admin, " 40012345 ")], ["Funkgerät"])
+        self.assertEqual([r["title"] for r in self.scan(self.admin, "ej-152")], ["Einsatzjacke"])
+        for code in ("4001234", "Funkgerät", "krüger", "%", "unbekannt"):
+            self.assertEqual(self.scan(self.admin, code), [], code)
+
+    def test_every_record_with_the_code_current_department_first(self):
+        Item.objects.create(name="Axt", category=self.radio.category, department=self.south, identifier1="K-1")
+        user = self.staff(self.north, self.south, rights=("view_item",))
+        found = self.scan(user, "K-1", department=self.north.pk)
+        self.assertEqual([r["title"] for r in found], ["Krümmer", "Axt"])
+        self.assertIsNone(found[0]["open_in"])
+        self.assertEqual(found[1]["open_in"], {"id": self.south.pk, "name": "Jugend Süd"})
+
+    def test_nothing_from_foreign_departments_or_without_the_right(self):
+        self.assertEqual(self.scan(self.staff(self.west, rights=("view_item",), name="west"), "K-1"), [])
+        self.assertEqual(self.scan(self.staff(self.north, name="members"), "K-1"), [])
+        self.call(self.staff(self.north, name="north"), "code/", status=403, code="K-1", department=self.west.pk)
+
+    def test_card_number_needs_its_field_right(self):
+        self.lena.identityCardNumber = "A-77"
+        self.lena.save()
+        self.assertEqual(self.scan(self.staff(self.north), "A-77"), [])
+        allowed = self.staff(self.north, rights=("view_member", "view_member_sensitive"), name="leader")
+        self.assertEqual([r["title"] for r in self.scan(allowed, "A-77")], ["Lena Krüger"])
+
+    def test_invalid_code(self):
+        for body in ({}, {"code": " "}, {"code": "1" * 101}):
+            self.call(self.admin, "code/", status=400, **body)
+
+
 class PreviewTests(SearchTestCase):
     def preview(self, user, record, kind="member"):
         return self.call(user, "preview/", kind=kind, id=record.pk)

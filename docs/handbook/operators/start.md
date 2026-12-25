@@ -31,6 +31,8 @@ Die Suche findet Mitglieder, Eltern und Inventar, dazu Seiten und Aktionen wie �
 - Gesucht wird in deiner aktuellen Abteilung. Passendes aus anderen Abteilungen, die du sehen darfst, steht darunter unter **In anderen Abteilungen**. Öffnest du so einen Treffer, wechselt JF-Manager in diese Abteilung und sagt dir das.
 - Neben der Liste (am Smartphone über **⋯**) siehst du eine Vorschau und die wichtigsten Aktionen, zum Beispiel **Anrufen** oder **Material ausgeben**.
 
+**Code scannen:** Das Codesymbol im Suchfeld öffnet die Kamera. Halte Barcode oder QR-Code ins Bild. Gehört der Code zu genau einem Eintrag, öffnet er sich sofort, sonst siehst du die Treffer zur Auswahl. Am Computer funktioniert auch ein Handscanner, der jeden Code mit Enter abschließt: Scanne auf einer beliebigen Seite, ohne vorher die Suche zu öffnen. Während du ein Formular ausfüllst, zeigt JF-Manager den Treffer nur an und verlässt die Seite nicht. In der Inventur zählt der Scanner wie bisher.
+
 Die Suche zeigt nur, was du auch in den einzelnen Bereichen sehen darfst.
 
 ### Abteilungen und Berechtigungen

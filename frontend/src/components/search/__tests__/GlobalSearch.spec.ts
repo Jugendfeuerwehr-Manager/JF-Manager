@@ -7,11 +7,22 @@ import { useDepartmentsStore } from '@/stores/departments'
 import { useSearchStore } from '@/stores/search'
 import type { SearchResponse, SearchResult } from '@/types/search'
 
-const api = vi.hoisted(() => ({ search: vi.fn(), preview: vi.fn(), recent: vi.fn() }))
+const api = vi.hoisted(() => ({ search: vi.fn(), preview: vi.fn(), recent: vi.fn(), byCode: vi.fn() }))
 vi.mock('@/api/search', () => ({ searchApi: api }))
 vi.mock('@/api', () => ({ default: {}, onSessionProblem: vi.fn() }))
-const { push, toast, route } = vi.hoisted(() => ({ push: vi.fn(), toast: { add: vi.fn() }, route: { path: '/members' } }))
+const { push, toast, route } = vi.hoisted(() => ({ push: vi.fn(), toast: { add: vi.fn() }, route: { path: '/members', query: {} as Record<string, string> } }))
 vi.mock('vue-router', () => ({ useRouter: () => ({ push }), useRoute: () => route }))
+const camera = vi.hoisted(() => ({ read: (code: string) => { void code } }))
+vi.mock('@/composables/useBarcodeScanner', async () => {
+  const { ref } = await import('vue')
+  return {
+    hasCamera: () => true,
+    useBarcodeScanner: (_video: unknown, onCode: (code: string) => void) => {
+      camera.read = onCode
+      return { supported: ref(true), active: ref(true), error: ref(null), start: vi.fn(), stop: vi.fn() }
+    },
+  }
+})
 vi.mock('primevue/usetoast', () => ({ useToast: () => toast }))
 vi.mock('@/stores/auth', () => ({ useAuthStore: () => ({ hasPerm: (name: string) => name !== 'orders.add_order', linkedPerson: null }) }))
 vi.mock('@/stores/duties', () => ({ useDutiesStore: () => ({ duties: [] }) }))
@@ -64,6 +75,7 @@ describe('global search', () => {
     sessionStorage.clear()
     localStorage.clear()
     vi.clearAllMocks()
+    Object.assign(route, { path: '/members', query: {} })
     api.recent.mockResolvedValue({ data: { kinds, results: [] } })
     api.preview.mockResolvedValue({ data: { ...member(1, 'Lena Krüger'), label: 'Mitglieder', facts: [], actions: [] } })
     const departments = useDepartmentsStore()
@@ -165,5 +177,97 @@ describe('global search', () => {
     await flushPromises()
     expect(api.preview).toHaveBeenCalledOnce()
     expect(dialogText()).toContain('Zurück zu den Treffern')
+  })
+
+  describe('scanning', () => {
+    const jacket = { ...member(9, 'Einsatzjacke'), kind: 'item', module: 'inventory', to: '/inventory?tab=items&item=9', exact_code: true }
+
+    function scanByHand(code: string) {
+      for (const key of [...code, 'Enter']) {
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+      }
+      return flushPromises()
+    }
+    async function mountClosed() {
+      wrapper = mount(GlobalSearch, { global: { plugins: [PrimeVue], stubs: { transition: false } }, attachTo: document.body })
+      await flushPromises()
+    }
+    async function scanWithCamera(code: string) {
+      await openSearch()
+      document.querySelector<HTMLButtonElement>('[aria-label="Code mit der Kamera scannen"]')!.click()
+      await flushPromises()
+      expect(dialogText()).toContain('Code scannen')
+      camera.read(code)
+      await flushPromises()
+    }
+
+    it('opens the only record with the code', async () => {
+      api.byCode.mockResolvedValue({ data: { results: [{ ...jacket, open_in: south }] } })
+      await scanWithCamera('JF-2041')
+      expect(api.byCode).toHaveBeenCalledWith('JF-2041', 1)
+      expect(push).toHaveBeenCalledWith(jacket.to)
+      expect(toast.add).toHaveBeenCalledWith(expect.objectContaining({ summary: 'Abteilung gewechselt' }))
+      expect(useSearchStore().visible).toBe(false)
+    })
+
+    it('shows an unknown code in the window', async () => {
+      api.byCode.mockResolvedValue({ data: { results: [] } })
+      api.search.mockResolvedValue(answer([]))
+      await scanWithCamera('99999')
+      await wait()
+      expect(push).not.toHaveBeenCalled()
+      expect(field().value).toBe('99999')
+      expect(dialogText()).toContain('Kein Eintrag, den du sehen darfst, hat den Code „99999“.')
+    })
+
+    it('ignores the answer once the window is closed', async () => {
+      let resolve = (value: unknown) => { void value }
+      api.byCode.mockReturnValue(new Promise(done => { resolve = done }))
+      await scanWithCamera('JF-2041')
+      useSearchStore().close()
+      await flushPromises()
+      resolve({ data: { results: [jacket] } })
+      await flushPromises()
+      expect(push).not.toHaveBeenCalled()
+      expect(useSearchStore().visible).toBe(false)
+    })
+
+    it('opens a hand scan from any page without the window', async () => {
+      api.byCode.mockResolvedValue({ data: { results: [jacket] } })
+      await mountClosed()
+      await scanByHand('JF-2041')
+      expect(push).toHaveBeenCalledWith(jacket.to)
+      expect(useSearchStore().visible).toBe(false)
+    })
+
+    it('lets the user choose between several records', async () => {
+      const twin = { ...jacket, id: 10, title: 'Einsatzhose', to: '/inventory?tab=items&item=10' }
+      api.byCode.mockResolvedValue({ data: { results: [jacket, twin] } })
+      api.search.mockResolvedValue(answer([jacket, twin]))
+      await mountClosed()
+      await scanByHand('JF-2041')
+      await wait()
+      expect(push).not.toHaveBeenCalled()
+      expect(field().value).toBe('JF-2041')
+      expect(dialogText()).toContain('Einsatzhose')
+    })
+
+    it.each([['/members/1/edit', {}], ['/inventory', { tab: 'lending' }]])('does not leave a page with input: %s', async (path, query) => {
+      Object.assign(route, { path, query })
+      api.byCode.mockResolvedValue({ data: { results: [jacket] } })
+      api.search.mockResolvedValue(answer([jacket]))
+      await mountClosed()
+      await scanByHand('JF-2041')
+      await wait()
+      expect(push).not.toHaveBeenCalled()
+      expect(dialogText()).toContain('Einsatzjacke')
+    })
+
+    it('leaves stocktaking its own scanner', async () => {
+      route.path = '/inventur/3/zaehlplatz'
+      await mountClosed()
+      await scanByHand('JF-2041')
+      expect(api.byCode).not.toHaveBeenCalled()
+    })
   })
 })

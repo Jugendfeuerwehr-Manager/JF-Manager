@@ -92,6 +92,9 @@ class SearchRightsTests(TestCase):
                     for result in found:
                         self.assertEqual((result["kind"], result["id"]), (kind, record.pk), label)
                         hits += 1
+                if word not in shown:
+                    scanned = self.post(client, "code/", code=word, department=None).json()
+                    self.assertEqual(scanned["results"], [], f"code {user.username}: {kind}.{field}")
             preview = self.post(client, "preview/", kind=kind, id=record.pk)
             self.assertEqual(preview.status_code == 200, detail.status_code == 200, f"{user.username}: {kind}")
             if preview.status_code != 200:
@@ -107,8 +110,8 @@ class SearchRightsTests(TestCase):
     def test_anonymous_and_portal_accounts(self):
         portal = get_user_model().objects.create_user("portal", account_kind="portal")
         for client in (APIClient(), self.client_for(portal)):
-            for path in ("", "preview/", "recent/"):
-                self.assertIn(self.post(client, path, query="zq").status_code, (401, 403))
+            for path in ("", "preview/", "recent/", "code/"):
+                self.assertIn(self.post(client, path, query="zq", code="zq").status_code, (401, 403))
 
     def test_without_any_right(self):
         user = get_user_model().objects.create_user("nobody")

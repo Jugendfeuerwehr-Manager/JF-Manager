@@ -91,9 +91,9 @@ export function useGlobalSearch() {
   watch(text, () => searchSoon(TYPING_PAUSE_MS))
   watch(kind, () => searchSoon(0))
 
-  function restart() {
+  function restart(startQuery = '') {
     clearTimeout(timer)
-    query.value = ''
+    query.value = startQuery
     kind.value = ''
     selectedKey.value = null
   }

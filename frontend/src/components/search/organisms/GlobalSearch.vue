@@ -15,6 +15,8 @@
       <SearchPreviewPanel :result="mobilePreview" :preview="store.previewOf(mobilePreview)" @open="to => openRecord(mobilePreview!, to)" />
     </div>
 
+    <SearchScanner v-else-if="scanning" :searching="lookingUp" @code="onCameraCode" @cancel="stopScanning" />
+
     <template v-else>
       <div class="search-bar">
         <i class="pi pi-search" aria-hidden="true"></i>
@@ -29,7 +31,7 @@
           autocorrect="off"
           spellcheck="false"
           maxlength="100"
-          placeholder="Name, Artikel, Nummer …"
+          :placeholder="isMobile ? 'Suchen …' : 'Name, Artikel, Nummer …'"
           aria-label="Alles durchsuchen"
           aria-autocomplete="list"
           aria-controls="global-search-results"
@@ -38,6 +40,7 @@
           @keydown="onKeydown"
         />
         <Button v-if="query" icon="pi pi-times" text rounded severity="secondary" aria-label="Eingabe leeren" @click="clear" />
+        <Button v-if="cameraAvailable" icon="pi pi-qrcode" text rounded severity="secondary" aria-label="Code mit der Kamera scannen" title="Code scannen" @click="scanning = true" />
         <Button v-if="isMobile" label="Schließen" text severity="secondary" @click="store.close()" />
       </div>
 
@@ -85,23 +88,32 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
 import Message from 'primevue/message'
 import { useToast } from 'primevue/usetoast'
 import SearchPreviewPanel from '@/components/search/molecules/SearchPreviewPanel.vue'
+import SearchScanner from '@/components/search/molecules/SearchScanner.vue'
 import SearchRow from '@/components/search/molecules/SearchRow.vue'
+import { hasCamera } from '@/composables/useBarcodeScanner'
 import { useGlobalSearch } from '@/composables/useGlobalSearch'
 import { useMobile } from '@/composables/useMobile'
+import { useScannerKeys } from '@/composables/useScannerKeys'
 import { useDepartmentsStore } from '@/stores/departments'
 import { useSearchStore } from '@/stores/search'
 import type { SearchEntry, SearchResult } from '@/types/search'
 
 const PREVIEW_PAUSE_MS = 120
+const MAX_CODE_LENGTH = 100
+/** Pages with input that would be lost: a scan shows the hit but does not leave the page. */
+const INPUT_PAGES = /\/(create|new|edit|compose|lending|attendance|plan|settings|formulare|antraege)(\/|$)/
+/** Stocktaking counts what is scanned. */
+const OWN_SCANNER = /^\/inventur(\/|$)/
 
 const store = useSearchStore()
 const departments = useDepartmentsStore()
+const route = useRoute()
 const router = useRouter()
 const toast = useToast()
 const { isMobile } = useMobile(1024)
@@ -112,6 +124,10 @@ const list = ref<HTMLElement | null>(null)
 const mobilePreview = ref<SearchResult | null>(null)
 /** Enter was pressed before the answer arrived: open the first hit as soon as it is there. */
 const openWhenReady = ref(false)
+const cameraAvailable = hasCamera()
+const scanning = ref(false)
+const lookingUp = ref(false)
+const scannedCode = ref('')
 
 const visible = computed({
   get: () => store.visible,
@@ -128,6 +144,7 @@ const optionId = (entry: SearchEntry) => `search-option-${entry.key.replace(/[^\
 
 const nothingHere = computed(() => {
   if (!text.value || waiting.value || store.error || store.response?.groups.length) return ''
+  if (text.value === scannedCode.value && !sections.value.length) return `Kein Eintrag, den du sehen darfst, hat den Code „${text.value}“.`
   if (store.response?.other_departments.results.length) return `Nichts gefunden in „${scopeName.value}“.`
   return sections.value.length
     ? ''
@@ -167,6 +184,44 @@ function openEntry(entry: SearchEntry) {
   void router.push(entry.shortcut.to)
 }
 
+let lookup = 0
+/** One hit opens at once; none or several are shown in the window. */
+async function openCode(input: string, fromWindow: boolean) {
+  const code = input.trim().slice(0, MAX_CODE_LENGTH)
+  if (!code) return
+  const current = ++lookup
+  lookingUp.value = true
+  const results = await store.findByCode(code)
+  if (current !== lookup) return
+  lookingUp.value = false
+  // Closed, or opened by hand, in the meantime.
+  if (store.visible !== fromWindow) return
+  scanning.value = false
+  const only = results?.length === 1 ? results[0] : undefined
+  const mayLeave = fromWindow || !(INPUT_PAGES.test(route.path) || route.query.tab === 'lending')
+  if (only && mayLeave) {
+    openRecord(only, only.to)
+    return
+  }
+  scannedCode.value = code
+  if (fromWindow) query.value = code
+  else store.open(code)
+}
+const onCameraCode = (code: string) => void openCode(code, true)
+
+async function stopScanning() {
+  lookup++
+  lookingUp.value = false
+  scanning.value = false
+  await nextTick()
+  input.value?.focus()
+}
+
+useScannerKeys(
+  code => void openCode(code, false),
+  () => !store.visible && !OWN_SCANNER.test(route.path) && !document.querySelector('[role="dialog"][aria-modal="true"], [role="alertdialog"]'),
+)
+
 function showMobilePreview(result: SearchResult) {
   mobilePreview.value = result
   void store.fetchPreview(result)
@@ -190,6 +245,9 @@ watch(text, () => { openWhenReady.value = false })
 watch(waiting, (value) => {
   if (value || !openWhenReady.value) return
   openWhenReady.value = false
+  // A hand scanner types into the field: a code on several records needs a choice.
+  const sameCode = sections.value.flatMap(section => section.entries).filter(entry => entry.type === 'record' && entry.result.exact_code)
+  if (sameCode.length > 1) return
   if (selected.value) openEntry(selected.value)
 })
 watch(selectedKey, async (key) => {
@@ -204,11 +262,13 @@ watch(selectedRecord, (result) => {
   if (!result || isMobile.value || !store.visible) return
   previewTimer = setTimeout(() => void store.fetchPreview(result), PREVIEW_PAUSE_MS)
 })
-watch(() => store.visible, () => {
+watch(() => store.visible, (isVisible) => {
   clearTimeout(previewTimer)
   mobilePreview.value = null
   openWhenReady.value = false
-  restart()
+  scanning.value = false
+  if (!isVisible) scannedCode.value = ''
+  restart(store.startQuery)
 })
 onBeforeUnmount(() => clearTimeout(previewTimer))
 </script>
