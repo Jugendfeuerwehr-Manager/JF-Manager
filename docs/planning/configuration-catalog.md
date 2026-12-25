@@ -107,7 +107,7 @@ API: `/api/v1/settings/oidc/`. Speicher: OIDCConfig (Singleton). Fachrecht: `vie
 | `admin_group` | CharField; allow_blank=True, max_length=255 | lesen/schreiben |
 | `require_group_mapping` | BooleanField; typabhängige Validierung | lesen/schreiben |
 | `hide_local_login` | BooleanField; typabhängige Validierung | lesen/schreiben |
-| `mfa_mode` | `local`, `provider_amr`, `provider_acr`; Abgabe nur mit `OIDC_ALLOW_MFA_DELEGATION` | lesen/schreiben |
+| `mfa_mode` | `local`, `provider_amr`, `provider_acr`; Abgabe nur mit `OIDC_ALLOW_MFA_DELEGATION` und zwei bestandenen Prüfungen im Assistenten | lesen/schreiben |
 | `step_up_acr` | CharField; bei `provider_acr` als `aal2` zugeordnet | lesen/schreiben |
 | `acr_mappings` | Liste aus `acr_value` und `level` (`aal1`/`aal2`), höchstens 20, keine doppelten Werte | lesen/schreiben |
 | `mfa_delegation_allowed` | BooleanField; Freischaltung am Host | nur lesen (Status) |

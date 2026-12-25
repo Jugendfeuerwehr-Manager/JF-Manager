@@ -20,12 +20,18 @@ In den Bildern stehen Testadressen. Ersetzt sie durch eure eigenen:
 | `feuerwehr` | Name eures Keycloak-Realms |
 | `jugendfeuerwehr` | Slug eurer authentik-Anwendung |
 
-Beim Anmeldedienst tragt ihr zwei Adressen ein. JF-Manager zeigt sie unter **Einstellungen → OIDC / SSO** zum Kopieren an; der Schrägstrich am Ende gehört dazu:
+### Der Assistent in JF-Manager
+
+Unter **Einstellungen → OIDC / SSO → Einrichtung starten** führt JF-Manager in sieben Schritten durch die Einrichtung. Er zeigt für euren Anmeldedienst, was dort einzutragen ist, prüft die Verbindung und lässt euch eine Anmeldung ausprobieren. Bis zum letzten Schritt ändert sich für eure Leute nichts.
+
+![Assistent, Auswahl des Anmeldedienstes](../images/sso-jf-keycloak-auswahl.png)
+
+Wählt im ersten Schritt euren Anmeldedienst. Im zweiten stehen die Angaben, die ihr dort braucht, mit Knöpfen zum Kopieren. Lasst dieses Fenster offen und richtet nebenher den Anmeldedienst ein. Diese Seite zeigt die Stellen im Bild.
+
+Zwei Adressen kommen dabei vor; der Schrägstrich am Ende gehört dazu:
 
 - **Rücksprungadresse** `https://EURE-DOMAIN/api/v1/auth/oidc/callback/`: für die Anmeldung nötig.
 - **Abmeldeadresse** `https://EURE-DOMAIN/api/v1/auth/oidc/backchannel-logout/`: Endet eine Sitzung beim Anmeldedienst, meldet er das JF-Manager, und die Person ist auch dort abgemeldet. Der Anmeldedienst muss JF-Manager dafür über HTTPS erreichen.
-
-![JF-Manager, Rücksprung- und Abmeldeadresse mit Knöpfen zum Kopieren](../images/sso-jf-adressen.png)
 
 <a id="zweiter-faktor"></a>
 
@@ -196,53 +202,71 @@ Auch dieser Wert gilt für alle Anwendungen mit demselben Anmelde-Flow. Wählt i
 
 ## JF-Manager einrichten
 
-### 1. Verbindung eintragen
+Weiter geht es im Assistenten mit Schritt 3. Ihr könnt ihn jederzeit verlassen und später fortsetzen; Gespeichertes bleibt erhalten.
 
-**Einstellungen → OIDC / SSO** öffnen und ausfüllen:
+### 1. Verbindung prüfen
 
 | Feld | Keycloak | authentik |
 | --- | --- | --- |
-| **Provider Name** | `Keycloak` oder der Name, den eure Leute kennen | `authentik` oder der Name, den eure Leute kennen |
 | **Issuer URL** | `https://EUER-KEYCLOAK/realms/EUER-REALM` | `https://EUER-AUTHENTIK/application/o/EUER-SLUG/` |
 | **Client ID** | `jf-manager` | aus dem Provider kopiert |
 | **Client Secret** | aus dem Reiter **Credentials** | **Client Geheimnis** aus dem Provider |
-| **Scopes** | `openid email profile` | `openid email profile` |
-| **Groups Claim** | `groups` | `groups` |
+| **Name auf dem Anmeldeknopf** | Name, den eure Leute kennen | Name, den eure Leute kennen |
 
-**Testen** muss „Discovery erfolgreich“ melden. Der Test prüft nur die Adresse, nicht Client ID und Secret.
+Tragt zuerst die Issuer URL ein und klickt auf **Dienst prüfen**. JF-Manager zeigt, was der Anmeldedienst kann. „Nicht vorhanden“ ist kein Fehler: Darunter steht, wofür es gebraucht würde. Danach die übrigen Felder ausfüllen und **Prüfen und speichern**.
 
-![JF-Manager, OIDC-Einstellungen für Keycloak nach erfolgreichem Test](../images/sso-jf-keycloak.png)
+![Assistent, Verbindung zu Keycloak nach der Prüfung](../images/sso-jf-keycloak.png)
 
-*Einstellungen für Keycloak.*
+*Keycloak.*
 
-![JF-Manager, OIDC-Einstellungen für authentik nach erfolgreichem Test](../images/sso-jf-authentik.png)
+![Assistent, Verbindung zu authentik nach der Prüfung](../images/sso-jf-authentik.png)
 
-*Einstellungen für authentik.*
+*authentik meldet keine Stufen und kein PAR. Beides ist hier nicht nötig.*
 
-Mitglieder der **Admin-Gruppe** werden in JF-Manager Superuser und dürfen alles. Lasst das Feld leer, wenn ihr das nicht über den Anmeldedienst steuern wollt.
+### 2. Anmeldung ausprobieren
 
-### 2. Zweiten Faktor umstellen (nur für den zweiten Faktor)
+Erst jetzt zeigt sich, ob Client ID und Secret stimmen. Meldet euch im neuen Fenster mit einem Konto des Anmeldedienstes an, am besten mit einem aus euren JF-Gruppen. JF-Manager legt dabei **kein Konto an und vergibt keine Rollen**. Ihr bleibt mit eurem eigenen Konto angemeldet.
 
-Die Auswahl ist erst nach der [Freischaltung auf dem Server](#zweiter-faktor) möglich.
+![Assistent, Ergebnis der Probeanmeldung mit der gelieferten Gruppe](../images/sso-jf-keycloak-probe.png)
 
-**Keycloak:** „Anmeldedienst mit Stufen (acr)“ wählen. Die Werte `aal1` und `aal2` sind vorbelegt und passen zur Anleitung oben.
-
-![JF-Manager, zweiter Faktor über Stufen mit aal1 und aal2](../images/sso-jf-keycloak-faktor.png)
-
-**authentik:** „Anmeldedienst mit Verfahren (amr)“ wählen. Mehr ist nicht einzustellen.
-
-![JF-Manager, zweiter Faktor über Verfahren](../images/sso-jf-authentik-faktor.png)
+Das Ergebnis zeigt, was bei einer echten Anmeldung passieren würde und welche Gruppen ankommen. Unter **Was der Anmeldedienst geschickt hat** stehen die Einzelheiten. JF-Manager speichert sie nicht dauerhaft.
 
 ### 3. Gruppen zuordnen
 
-Unter **Gruppen-Mapping** legt ihr fest, welche Gruppe des Anmeldedienstes welche Abteilung und Rollen bekommt. Die Schreibweise muss genau übereinstimmen, auch bei Groß- und Kleinschreibung.
+Hier legt ihr fest, welche Gruppe des Anmeldedienstes welche Abteilung und Rollen bekommt. Gruppen aus der Probeanmeldung lassen sich mit **Zuordnen** übernehmen. Tragt ihr sie von Hand ein, muss die Schreibweise genau stimmen, auch bei Groß- und Kleinschreibung.
 
-![JF-Manager, Zuordnung von drei Gruppen zu Abteilungen und Rollen](../images/sso-jf-gruppen.png)
+![Assistent, Zuordnung von drei Gruppen zu Abteilungen und Rollen](../images/sso-jf-keycloak-gruppen.png)
 
-- **Aufheben bei Nichtübereinstimmung** entzieht die Rolle bei der nächsten Anmeldung, wenn die Person nicht mehr in der Gruppe ist.
-- **Gruppen-Mapping voraussetzen** lässt nur Personen hinein, für die mindestens eine Zuordnung passt. Ohne diese Einstellung kann sich jedes Konto des Anmeldedienstes anmelden, hat dann aber keine Rolle.
+- **Entzug beim Verlassen** nimmt die Rolle bei der nächsten Anmeldung zurück, wenn die Person nicht mehr in der Gruppe ist.
+- Vergibt eine Rolle Verwaltungsrechte, warnt JF-Manager: Wer beim Anmeldedienst diese Gruppe pflegt, vergibt damit auch die Rechte.
 
 Von Hand vergebene Rollen bleiben unabhängig davon bestehen. Woher eine Rolle stammt, zeigt [Rollen zuweisen und prüfen](roles.md).
+
+Zwei weitere Einstellungen stehen außerhalb des Assistenten unter **Einstellungen → OIDC / SSO**:
+
+- **Gruppen-Mapping voraussetzen** lässt nur Personen hinein, für die mindestens eine Zuordnung passt. Ohne diese Einstellung kann sich jedes Konto des Anmeldedienstes anmelden, hat dann aber keine Rolle.
+- Mitglieder der **Admin-Gruppe** werden in JF-Manager Superuser und dürfen alles. Lasst das Feld leer, wenn ihr das nicht über den Anmeldedienst steuern wollt.
+
+### 4. Zweiten Faktor festlegen
+
+Soll JF-Manager den zweiten Faktor selbst prüfen, geht es einfach **weiter**. Die andere Auswahl ist erst nach der [Freischaltung auf dem Server](#zweiter-faktor) möglich:
+
+- **Keycloak:** „Anmeldedienst mit Stufen (acr)“. Die Werte `aal1` und `aal2` sind vorbelegt und passen zur Anleitung oben.
+- **authentik:** „Anmeldedienst mit Verfahren (amr)“. Mehr ist nicht einzustellen.
+
+Bevor sich das speichern lässt, verlangt JF-Manager **zwei Prüfungen** nacheinander mit demselben Konto. Es muss beim Anmeldedienst einen zweiten Faktor haben. Zwischen den Prüfungen liegt eine kurze Pause.
+
+![Assistent, beide Prüfungen des zweiten Faktors bestanden, Frage nach der Codeabfrage](../images/sso-jf-authentik-faktor-geprueft.png)
+
+Danach fragt der Assistent, ob ihr **beide Male** einen Code eingeben musstet. Antwortet ehrlich: JF-Manager kann das nicht sehen. Hat sich der Anmeldedienst den Code gemerkt, genügt jemandem ein fremder, noch angemeldeter Browser. Bei „Nein“ steht dort, welcher Wert zu ändern ist.
+
+Ändert ihr später die Issuer URL, die Client ID oder die Stufen, sind die beiden Prüfungen erneut nötig.
+
+### 5. Einschalten
+
+Der letzte Schritt fasst zusammen, ob alles geprüft ist und ob ein lokales Administrationskonto als Notzugang bereitsteht. **SSO einschalten** zeigt den neuen Knopf auf der Anmeldeseite.
+
+![Assistent, Zusammenfassung vor dem Einschalten](../images/sso-jf-keycloak-aktivieren.png)
 
 <a id="pruefen"></a>
 
@@ -262,7 +286,7 @@ Meldet euch in einem privaten Browserfenster an und bleibt im ersten Fenster ang
 
 Wie lange eine Bestätigung gilt und wann der zweite Faktor erneut nötig ist, stellt ihr unter **Einstellungen → Sicherheit → Sitzungen** ein.
 
-Erst wenn alles klappt, solltet ihr **Lokalen Login ausblenden** aktivieren.
+Erst wenn alles klappt, solltet ihr im letzten Schritt des Assistenten **Lokalen Login ausblenden** aktivieren.
 
 <a id="fehler"></a>
 
@@ -271,9 +295,11 @@ Erst wenn alles klappt, solltet ihr **Lokalen Login ausblenden** aktivieren.
 | Meldung oder Verhalten | Ursache und Abhilfe |
 | --- | --- |
 | Der Anmeldedienst meldet eine ungültige Redirect-URI | Rücksprungadresse genau vergleichen: `https`, Domain, Schrägstrich am Ende. |
-| Der Identity Provider bzw. OIDC Provider ist „nicht erreichbar“ | Meldet auch **Testen** einen Fehler, stimmt die Issuer URL nicht oder der Server von JF-Manager erreicht den Anmeldedienst nicht. Klappt der Test, Client ID und Client Secret erneut kopieren: Auch ein falsches Secret führt zu dieser Meldung. |
+| Der Identity Provider bzw. OIDC Provider ist „nicht erreichbar“ | Im Assistenten **Dienst prüfen** und danach die Probeanmeldung wiederholen. Sie zeigt, ob die Issuer URL, die Verbindung oder das Client Secret das Problem ist. |
 | „Für dieses Konto ist keine Anmeldung möglich.“ | Entweder fehlt eine bestätigte E-Mail-Adresse (authentik: eigene Zuordnung, Keycloak: **Email verified** am Konto), oder es gibt in JF-Manager schon ein Konto mit dieser Adresse. Bestehende Konten verknüpft JF-Manager aus Sicherheitsgründen nicht automatisch. Auch **Gruppen-Mapping voraussetzen** ohne passende Gruppe führt hierher. |
 | „Der Anmeldedienst hat den nötigen zweiten Faktor nicht bestätigt.“ | Die Person hat dort keinen zweiten Faktor. In authentik außerdem die Validierungsschwelle prüfen, in Keycloak den Browser Flow des Clients und die beiden Stufen. |
+| Bei der Probeanmeldung zeigt der Anmeldedienst einen Fehler und das Fenster bleibt offen | Rücksprungadresse und Client ID vergleichen. |
+| Der zweite Faktor lässt sich nicht auf den Anmeldedienst umstellen | Beide Prüfungen im Assistenten mit demselben Konto durchführen und innerhalb von 30 Minuten speichern. |
 | Bei der Bestätigung öffnet sich kein Fenster | Der Browser blockiert Popups. Für die Adresse von JF-Manager erlauben oder **Im selben Fenster fortfahren** wählen; dann gehen nicht gespeicherte Eingaben verloren und die Aktion muss wiederholt werden. |
 | Anmeldung klappt, aber Rollen fehlen | **Groups Claim** und Gruppennamen vergleichen. In Keycloak muss **Full group path** aus sein. |
 | Nach der Abmeldung beim Anmeldedienst bleibt JF-Manager offen | Abmeldeadresse vergleichen. In Keycloak muss **Front channel logout** aus sein, in authentik die Methode **Back-channel** gewählt. Der Anmeldedienst muss JF-Manager erreichen und dessen Zertifikat vertrauen. |

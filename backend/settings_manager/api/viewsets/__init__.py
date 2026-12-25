@@ -511,9 +511,12 @@ class SettingsViewSet(viewsets.ViewSet):
             if category == "oidc":
                 merged["acr_mappings"] = list(config.acr_mappings.values("acr_value", "level"))
                 context["stored_mode"] = self._stored_oidc_mode()
+            stored = dict(merged)
             merged.update(request.data)
             serializer = serializer_class(data=merged, context=context)
             serializer.is_valid(raise_exception=True)
+            if category == "oidc":
+                self._require_factor_proof(request, stored, serializer.validated_data)
             for name in set(request.data) - {"acr_mappings"}:
                 setattr(config, name, serializer.validated_data[name])
             try:
@@ -526,6 +529,24 @@ class SettingsViewSet(viewsets.ViewSet):
                 self._save_oidc_assurance(request, config, serializer.validated_data, context["stored_mode"])
             result = self._get_ldap_settings() if category == "ldap" else self._get_oidc_settings(request)
         return Response(serializer_class(result).data)
+
+    @staticmethod
+    def _require_factor_proof(request, stored, data):
+        """Whatever the provider's second factor depends on must have been tested first."""
+        from users.services import oidc_trial
+
+        if data["mfa_mode"] == OIDCConfig.MFAMode.LOCAL:
+            return
+        wanted = oidc_trial.fingerprint(data)
+        if wanted == oidc_trial.fingerprint(stored) or oidc_trial.factor_proven(request.session, wanted):
+            return
+        raise drf_serializers.ValidationError(
+            {
+                "mfa_mode": "Der Anmeldedienst muss den zweiten Faktor mit genau diesen Einstellungen zuerst zweimal "
+                "nachweisen. Bitte im Einrichtungsassistenten prüfen. Ändert sich die Verbindung (Issuer URL oder "
+                "Client ID), vorher den zweiten Faktor wieder auf JF-Manager stellen."
+            }
+        )
 
     @staticmethod
     def _stored_oidc_mode():
@@ -576,7 +597,7 @@ class SettingsViewSet(viewsets.ViewSet):
                 elif category == "ldap":
                     category_settings = self._get_ldap_settings()
                 elif category == "oidc":
-                    category_settings = self._get_oidc_settings()
+                    category_settings = self._get_oidc_settings(request)
                 else:
                     category_settings = self._get_category_settings(category, tolerate_email_secret_error=True)
                 if category_settings is not None:

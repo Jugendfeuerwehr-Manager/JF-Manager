@@ -267,6 +267,11 @@ export const useSettingsStore = defineStore('settings', () => {
       loading.value = true
       error.value = null
       
+      // OIDC has its own client; the general helper does not know this category.
+      if (category === 'oidc') {
+        oidc.value = (await oidcApi.getSettings()).data
+        return oidc.value
+      }
       const response = await settingsApi.getByCategory(category)
       
       // Update the appropriate ref
@@ -289,11 +294,6 @@ export const useSettingsStore = defineStore('settings', () => {
         case 'ldap':
           ldap.value = response.data as LdapSettings
           break
-        case 'oidc': {
-          const resp = await oidcApi.getSettings()
-          oidc.value = resp.data
-          return resp.data
-        }
       }
       
       return response.data
@@ -315,6 +315,10 @@ export const useSettingsStore = defineStore('settings', () => {
       loading.value = true
       error.value = null
       
+      if (category === 'oidc') {
+        oidc.value = (await oidcApi.updateSettings(data as Partial<OIDCSettings>)).data
+        return oidc.value
+      }
       const response = await settingsApi.updateByCategory(category, data)
       
       // Update the appropriate ref
@@ -337,11 +341,6 @@ export const useSettingsStore = defineStore('settings', () => {
         case 'ldap':
           ldap.value = response.data as LdapSettings
           break
-        case 'oidc': {
-          const resp = await oidcApi.updateSettings(data as Partial<OIDCSettings>)
-          oidc.value = resp.data
-          return resp.data
-        }
       }
       
       return response.data

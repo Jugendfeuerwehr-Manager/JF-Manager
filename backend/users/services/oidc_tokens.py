@@ -71,9 +71,9 @@ def fetch_discovery_document(issuer_url: str) -> dict:
     return response.json()
 
 
-def discovery_document(issuer_url: str) -> dict:
+def discovery_document(issuer_url: str, *, reload: bool = False) -> dict:
     key = _cache_key("discovery", issuer_url)
-    document = cache.get(key)
+    document = None if reload else cache.get(key)
     if document is None:
         document = fetch_discovery_document(issuer_url)
         cache.set(key, document, PROVIDER_CACHE_SECONDS)

@@ -4,7 +4,7 @@ Stand: 22.12.2026, Grundlage `main` nach v3.11.0. Bezug: Issue #77. Umsetzungspl
 
 Dieses Dokument beschreibt, wie JF-Manager die zweite Anmeldestufe und das Step-up an einen externen Identity Provider (IdP) wie Keycloak oder authentik abgeben kann, ohne die Entscheidung über Rechte aus der Hand zu geben. Abschnitt 2 beschreibt den Stand vor Issue #77, ab Abschnitt 3 folgt der Zielzustand.
 
-**Gebaut sind Phase 1 bis 3:** Vertrauensstufen, Delegation bei der Anmeldung, Bestätigung beim IdP im Popup, einstellbare Zeiten, Back-Channel-Logout und Höchstdauer für SSO-Sitzungen. **Noch nicht gebaut** sind der Einrichtungsassistent und SCIM.
+**Gebaut sind Phase 1 bis 4:** Vertrauensstufen, Delegation bei der Anmeldung, Bestätigung beim IdP im Popup, einstellbare Zeiten, Back-Channel-Logout, Höchstdauer für SSO-Sitzungen und der Einrichtungsassistent mit Probeanmeldung. **Noch nicht gebaut** ist SCIM; es ist seit dem 25.12.2026 zurückgestellt.
 
 ## 1. Leitsätze
 

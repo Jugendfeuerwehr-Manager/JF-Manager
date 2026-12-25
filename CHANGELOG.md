@@ -4,20 +4,41 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+### Neu
+
+- **Codes scannen in der Suche:** Kamera im Suchfenster oder Handscanner auf jeder Seite. Gehört der Code zu genau einem Eintrag, öffnet er sich sofort.
+
+### Behoben
+
+- Inventar am Handy: Die Reiter **Artikel** und **Ausgabe** ragten rechts über den Bildschirm hinaus.
+
+## [3.12.0] – 2026-12-25
+
+Globale Suche, eine anpassbare Mitgliedertabelle, Rückmeldungen der Betreuenden mit Erinnerungen und Kalender-Abo, Urkunden und Serienbriefe aus eigenen Vorlagen sowie eine geführte SSO-Einrichtung.
+
 ### Hinweise zum Update
 
-Datenbankmigrationen in `participation`, `training`, `servicebook`, `notifications`, `orders`, `settings_manager`, `users`, `members`, `membership` und `documents`. Neue Python-Abhängigkeiten `icalendar`, `docxtpl` und `python-pptx`. Als root vorher eine Sicherung anlegen.
+Datenbankmigrationen in `participation`, `training`, `servicebook`, `notifications`, `orders`, `settings_manager`, `users`, `members`, `membership` und `documents`. Neue Python-Abhängigkeiten `icalendar`, `docxtpl` und `python-pptx`. Als root:
 
-**Geburtsdatum nur noch mit eigenem Recht:** Nach dem Update sehen es nur die Standardrollen Jugendwart, Abteilungsjugendwart und Jugendleiter; sie erhalten das neue Recht automatisch. Alle anderen sehen das Alter. Habt ihr eigene Rollen, kopierte Vorlagen oder Einzelrechte für die Jugendleitung, ergänzt dort **Mitglieder → Geburtsdatum**.
+```bash
+jfctl backup create
+jfctl update --version 3.12.0
+jfctl doctor
+```
 
-**Rollenvorlagen** Jugendwart und Abteilungsjugendwart steigen auf Version 15: Bestehende Gruppen erhalten die Rechte für Dokumentvorlagen erst nach **Auf Standard zurücksetzen** und **Speichern** in den Rollenvorlagen.
+**Für alle**
 
-**Globale Suche:** Das Update legt in der Datenbank die mitgelieferte PostgreSQL-Erweiterung `pg_trgm` und Suchindizes an. Ein neuer Dienst ist nicht nötig. Darf der Datenbankbenutzer bei einer selbst betriebenen Datenbank keine Erweiterung anlegen, läuft das Update trotzdem durch; die Suche findet dann keine Tippfehler.
-
-**Rückmeldungen, Erinnerungen und Kalender-Abo sind zunächst aus.** Nach dem Update fragt kein Dienst nach Rückmeldungen und niemand bekommt Erinnerungen, bis eine Abteilung oder die Organisation das unter Einstellungen → Dienste einschaltet. Ab sofort aktiv sind nur die aussagekräftigeren Push-Texte.
-
+- **Geburtsdatum nur noch mit eigenem Recht:** Nach dem Update sehen es nur die Standardrollen Jugendwart, Abteilungsjugendwart und Jugendleiter; sie erhalten das neue Recht automatisch. Alle anderen sehen das Alter. Habt ihr eigene Rollen, kopierte Vorlagen oder Einzelrechte für die Jugendleitung, ergänzt dort **Mitglieder → Geburtsdatum**.
+- **Rollenvorlagen** Jugendwart und Abteilungsjugendwart steigen auf Version 15: Bestehende Gruppen erhalten die Rechte für Dokumentvorlagen erst nach **Auf Standard zurücksetzen** und **Speichern** in den Rollenvorlagen.
+- **Rückmeldungen, Erinnerungen und Kalender-Abo sind zunächst aus.** Nach dem Update fragt kein Dienst nach Rückmeldungen und niemand bekommt Erinnerungen, bis eine Abteilung oder die Organisation das unter Einstellungen → Dienste einschaltet. Ab sofort aktiv sind nur die aussagekräftigeren Push-Texte.
 - **Erinnerungen** verschickt der vorhandene Push-Dienst, auch die per E-Mail. Er muss dafür laufen; ein neuer Zeitplan ist nicht nötig.
 - **Kalender-Abo mit eigenem Reverse Proxy:** Die Adresse enthält ein Geheimnis. Der mitgelieferte Webserver maskiert sie im Protokoll; ein vorgelagerter Proxy muss den Pfad `/api/v1/calendar/` selbst maskieren. Siehe `docs/operations/session-auth.md`.
+- **Globale Suche:** Das Update legt in der Datenbank die mitgelieferte PostgreSQL-Erweiterung `pg_trgm` und Suchindizes an. Ein neuer Dienst ist nicht nötig. Darf der Datenbankbenutzer bei einer selbst betriebenen Datenbank keine Erweiterung anlegen, läuft das Update trotzdem durch; die Suche findet dann keine Tippfehler.
+- **Zweiter Faktor nach 30 Tagen:** Wer mit zweitem Faktor angemeldet ist, bestätigt ihn spätestens nach 30 Tagen erneut, ohne abgemeldet zu werden. Einstellbar von 1 bis 30 Tagen.
+- Wer von einer Version vor 3.9.0 aktualisiert, beachtet zusätzlich die Hinweise zu 3.9.0 (und ggf. 3.8.0, 3.7.0, 3.6.0 und 3.5.1).
+
+**Nur mit SSO**
+
 - **Nur bei SSO mit „MFA des Providers anerkennen“:** Diese Einstellung muss jetzt zusätzlich auf dem Server freigeschaltet werden. Ohne Freischaltung brauchen betroffene SSO-Konten nach dem Update einen eigenen zweiten Faktor in JF-Manager. Direkt nach dem Update als root:
 
   ```bash
@@ -26,23 +47,23 @@ Datenbankmigrationen in `participation`, `training`, `servicebook`, `notificatio
   ```
 
   Der Anmeldedienst muss außerdem `auth_time` im ID-Token liefern, und Verwaltungskonten geben dort bei jeder Anmeldung den zweiten Faktor neu ein. Voraussetzungen je Anmeldedienst: `docs/operations/session-auth.md`.
-- **Zweiter Faktor nach 30 Tagen:** Wer mit zweitem Faktor angemeldet ist, bestätigt ihn spätestens nach 30 Tagen erneut, ohne abgemeldet zu werden. Einstellbar von 1 bis 30 Tagen.
 - **SSO-Konten nach 30 Tagen neu anmelden:** Sie gehen spätestens dann wieder zum Anmeldedienst, auch in laufenden Sitzungen. Einstellbar von 1 Stunde bis 30 Tagen.
 - **SSO: Abmeldeadresse eintragen (empfohlen).** Damit eine Abmeldung beim Anmeldedienst auch JF-Manager erreicht, dort die Adresse aus **Einstellungen → OIDC / SSO** eintragen. Bei authentik vorher die Sessionsdauer prüfen: Ab Werk endet dort jede Sitzung nach einem Tag, und dann auch die in JF-Manager. Anleitung im Handbuch unter „Single Sign-On mit Keycloak oder authentik“.
 - **SSO-Konten ohne eigenen zweiten Faktor** bestätigen sensible Aktionen jetzt mit einer echten neuen Anmeldung beim Anmeldedienst. Eine stille Wiederanmeldung reicht nicht mehr.
+
+**Nur mit Mitgliedschaftsverlauf und Jahresmeldung**
+
 - Habt ihr eine Einsatzabteilung als eigene Abteilung, stellt für sie einmalig unter **Mitglieder → Jahresmeldung → Organisation** die Art **Einsatzabteilung** ein.
 - Danach falsche Zu- und Abgänge aus früheren Abteilungswechseln prüfen. Der erste Befehl zeigt sie nur an, der zweite korrigiert sie:
 
-```bash
-jfctl backup create
-jfctl admin check-memberships
-jfctl admin check-memberships --fix
-```
+  ```bash
+  jfctl admin check-memberships
+  jfctl admin check-memberships --fix
+  ```
 
 ### Neu
 
 - **Globale Suche:** Mit **Strg K**, über das Feld in der Kopfzeile oder am Handy unten über **Suche** findet ihr Mitglieder, Eltern, Inventar, Seiten und Aktionen. Treffer der aktuellen Seite stehen oben, Treffer aus anderen Abteilungen getrennt darunter, sofern das Recht dort gilt. Vorschau und Aktionen richten sich nach den Rechten. Am Handy ersetzt **Suche** den Punkt **Alle Module**; alle Module öffnet das Menü oben links.
-- **Codes scannen in der Suche:** Kamera im Suchfenster oder Handscanner auf jeder Seite. Gehört der Code zu genau einem Eintrag, öffnet er sich sofort.
 - **Rückmeldung der Betreuenden (#57):** Betreuende sagen unter „Meine Dienste“ zu oder ab, auf Wunsch mit Pflichtgrund. Planende sehen Zusagen, Absagen und offene Antworten bei den Meldungen, tragen mündliche Antworten nach und übernehmen Absagen bei der Anwesenheit als entschuldigt. Gefragt werden Personenkreise wie „Führung“ oder einzelne Personen.
 - **Automatische Erinnerungen (#57):** Zeitpunkte je Organisation, Abteilung oder Dienst, getrennt für Personen ohne Rückmeldung und für alle, die kommen. Mit Nachtruhe und je Person abschaltbar. Auch Eltern und Mitglieder werden erinnert.
 - **Dienste nur für ausgewählte Personen (#57):** Solche Dienste sind für andere weder im Kalender noch im Dienstbuch, in Auswertungen oder Mitteilungen zu finden. Planende der Abteilung sehen sie.
@@ -52,13 +73,13 @@ jfctl admin check-memberships --fix
 - `OIDC_SUPERUSER_FROM_CLAIM=false` verhindert, dass die Admin-Gruppe des Anmeldedienstes Superuser erzeugt. Der Standard bleibt vorerst `true`.
 - **Bestätigung beim Anmeldedienst im eigenen Fenster (#77):** SSO-Konten bestätigen sensible Aktionen in einem Popup. Eingaben bleiben erhalten, und die Aktion läuft danach von selbst weiter. Blockiert der Browser das Fenster, geht es weiterhin mit Seitenwechsel.
 - **Abmelden beim Anmeldedienst wirkt in JF-Manager (#77):** Meldet Keycloak oder authentik eine beendete Sitzung, endet sie auch in JF-Manager. Bei authentik genügt dafür das Deaktivieren des Kontos, bei Keycloak müssen zusätzlich dessen Sitzungen abgemeldet werden.
+- **SSO-Einrichtung mit Assistent (#77):** Unter Einstellungen → OIDC / SSO führt JF-Manager in sieben Schritten durch die Einrichtung, mit Anleitung für den gewählten Anmeldedienst und Werten zum Kopieren. Er prüft die Verbindung und zeigt in einer Probeanmeldung, was ankommt, ohne ein Konto anzulegen. Den zweiten Faktor übernimmt der Anmeldedienst erst nach zwei bestandenen Prüfungen.
 - Das Handbuch führt mit Bildern durch die SSO-Einrichtung mit Keycloak und authentik.
 - „Angemeldete Geräte“ zeigt, ob eine Sitzung mit zweitem Faktor bestätigt ist.
 - **Wechsel in die Einsatzabteilung:** Wechselt ein Mitglied aus der Jugend nur noch in eine Abteilung der Art „Einsatzabteilung“, zählt das in der Jahresmeldung als „Abgang in die Einsatzabteilung“ und braucht keinen Grund.
 - **Falsche Zu- und Abgänge entfernen:** Der Reiter **Mitgliedschaft** hat dafür eine Aktion mit Rückfrage. Bei einem Abgang ohne Grund lässt sich dort auch „Übertritt in die Einsatzabteilung“ wählen.
 - Die Jahresmeldung weist auf Mitglieder mit Status „Ausgetreten“ oder „Übergetreten“ ohne Austrittsdatum hin und kennzeichnet Wechsel in eine andere Abteilung.
 - **Urkunden und Serienbriefe aus Word- und PowerPoint-Vorlagen (#71):** In der Mitgliederliste lassen sich Mitglieder ankreuzen; **Dokument erstellen** füllt eine DOCX- oder PPTX-Vorlage für die Auswahl oder alle Treffer und liefert eine gemeinsame Datei im selben Format. Vorlagen gelten für eine Abteilung oder die ganze Organisation, nutzen Platzhalter wie `{{ vorname }}` samt Zusatzfeldern und können Eltern, ausgeliehenes Material, Qualifikationen und Sonderaufgaben als Liste oder Tabelle ausgeben. Das Profilbild erscheint, wo ein Bild mit dem Alternativtext `{{ foto }}` steht. Beispiele für Brief und Urkunde, eine Demo mit allen Möglichkeiten und eine Übersicht der Platzhalter liegen bei. Es gelten die Rechte und das Protokoll des Mitgliederexports. Das Handbuch hat dazu eine eigene Seite mit Bildern. Die Demodaten enthalten eine Urkunde für alle und einen Elternbrief.
-
 - **Mitgliedertabelle nach Maß (#70):** Spalten lassen sich einblenden, ausblenden und per Ziehen sortieren, auch auf dem Telefon. Zur Wahl stehen unter anderem Alter, Kontaktdaten, Eltern, Zusatzfelder und einzelne Qualifikationen. Jede eingeblendete Spalte bringt ihren Filter mit, etwa Alter von bis. Qualifikationen lassen sich gemeinsam filtern: mehrere auswählen, mindestens eine oder alle, und dazu gültig, fehlt oder abgelaufen, abgelaufen oder „läuft in den nächsten … Tagen ab“.
 - **Eigene Ansichten (#70):** Spalten, Filter und Sortierung lassen sich unter einem Namen speichern. „Standard“, „Übungsplanung“ und „Kontakte“ sind fertige Vorlagen. Suchtexte werden nie gespeichert.
 - **Ansichten für die Abteilung freigeben (#70):** Jugendwarte und Abteilungsjugendwarte geben Ansichten für alle in ihrer Abteilung frei. Das neue Recht **Ansichten und Handykarten** erhalten diese beiden Standardrollen beim Update automatisch; eigene Rollen ergänzt ihr bei Bedarf unter **Mitglieder**.
@@ -75,7 +96,7 @@ jfctl admin check-memberships --fix
 
 ### Behoben
 
-- Inventar am Handy: Die Reiter **Artikel** und **Ausgabe** ragten rechts über den Bildschirm hinaus.
+- **OIDC-Einstellungen ließen sich nicht speichern:** Seit 3.0.1 lehnte der Server das Formular unter Einstellungen → OIDC / SSO ab.
 - **Mitgliedersuche:** Die Suche fand auch Treffer in E-Mail-Adresse und Ausweisnummer, wenn das Recht für diese Angaben fehlte. Jetzt sucht sie dort nur bei Mitgliedern, deren Angaben man sehen darf.
 - **Statusfilter:** Der Filter blieb für Rollen ohne das Recht „Mitgliedsstatus“ leer, darunter Jugendwart. Wer Mitglieder sieht, kann jetzt nach ihrem Status filtern.
 - **Schwimmfähigkeit:** Der Filter der Schnittstelle verrät die Angabe nicht mehr ohne das passende Recht.
@@ -94,7 +115,7 @@ jfctl admin check-memberships --fix
 
 - Neue Endpunkte für anonym, fehlendes Recht, fremde Abteilung, Portalkonto und berechtigt. Ein Konto mit Leserecht ruft jeden lesenden Endpunkt auf und findet verborgene Dienste nirgends. Erinnerungen mit fester Uhr (Nachtruhe, Zeitumstellung, Verschiebung, Ausfall, zwei Worker). Kalenderdatei wieder eingelesen, Widerruf, Ablauf, Drosselung und maskierte Protokolle geprüft.
 - Browser: Rückmeldung, Erinnerung, verborgener Dienst und Kalender-Abo in Desktop- und Handyansicht (`scripts/e2e/duties.cjs`, Ergebnis in `docs/planning/duties-browser-acceptance.md`).
-- Anmeldung, Bestätigung, Wiederholung und Manipulation im Browser gegen echte Keycloak- und authentik-Server (`make sso-test`).
+- Anmeldung, Bestätigung, Wiederholung, Manipulation und der Einrichtungsassistent im Browser gegen echte Keycloak- und authentik-Server (`make sso-test`).
 - Austritt vor, mit und nach einem Abteilungswechsel, Rückkehr, Wechsel in die Einsatzabteilung, Altdaten und Prüflauf; Entfernen von Einträgen für anonym, fehlendes Recht, fremde Abteilung und berechtigt.
 - Neue Backend-Tests für Rechte, Prüfung und Zusammenführung der Vorlagen, ein Komponententest für den Dialog und die Browserabnahme `scripts/e2e/documents.cjs`.
 

@@ -106,9 +106,21 @@ def reads_member_data(user):
     app, codename = MEMBER_DATA_PERMISSION
     if user.has_perm(f"{app}.{codename}"):
         return True
-    return Permission.objects.filter(
-        group__in=_role_groups(user), content_type__app_label=app, codename=codename
-    ).exists()
+    return roles_read_member_data(_role_groups(user))
+
+
+def roles_read_member_data(groups):
+    """At least one of these roles (a Group queryset) shows member data."""
+    app, codename = MEMBER_DATA_PERMISSION
+    return Permission.objects.filter(group__in=groups, content_type__app_label=app, codename=codename).exists()
+
+
+def roles_grant_privileges(groups):
+    """At least one of these roles (a Group queryset) makes an account privileged."""
+    scoped = Permission.objects.filter(group__in=groups).values_list("content_type__app_label", "codename")
+    if PRIVILEGED_PERMISSIONS & {f"{app}.{codename}" for app, codename in scoped}:
+        return True
+    return groups.filter(role_template__key__in=DELEGATING_ROLE_KEYS).exists()
 
 
 def mfa_required(user):
@@ -126,13 +138,9 @@ def privileged_account(user):
         return True
     if PRIVILEGED_PERMISSIONS & user.get_all_permissions():
         return True
-    role_groups = _role_groups(user)
-    scoped = Permission.objects.filter(group__in=role_groups).values_list("content_type__app_label", "codename")
-    if PRIVILEGED_PERMISSIONS & {f"{app}.{codename}" for app, codename in scoped}:
+    if roles_grant_privileges(_role_groups(user)):
         return True
-    keys = set(user.groups.filter(role_template__isnull=False).values_list("role_template__key", flat=True))
-    keys |= set(role_groups.filter(role_template__isnull=False).values_list("role_template__key", flat=True))
-    return bool(DELEGATING_ROLE_KEYS & keys)
+    return user.groups.filter(role_template__key__in=DELEGATING_ROLE_KEYS).exists()
 
 
 def delegates_mfa(user):

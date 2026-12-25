@@ -24,6 +24,14 @@ const router = createRouter({
       component: () => import('@/views/OidcStepUpDoneView.vue'),
       meta: { requiresAuth: false }
     },
+    {
+      // Last page of a trial login from the SSO setup assistant.
+      path: '/auth/oidc/test/done',
+      name: 'oidc-trial-done',
+      component: () => import('@/views/OidcStepUpDoneView.vue'),
+      props: { trial: true },
+      meta: { requiresAuth: false }
+    },
     // Imprint and privacy notice: public, also without login (DSGVO / TMG).
     {
       path: '/impressum',
@@ -555,6 +563,13 @@ const router = createRouter({
               name: 'settings-oidc',
               component: () =>
                 import('@/components/settings/organisms/sections/OidcSection.vue'),
+            },
+            {
+              path: 'oidc/setup',
+              name: 'settings-oidc-setup',
+              component: () =>
+                import('@/components/settings/sso/organisms/SsoSetupWizard.vue'),
+              meta: { settingsSection: 'oidc' },
             },
           ],
         },

@@ -5,12 +5,15 @@
  */
 import apiClient from './index'
 import type {
+  FactorSettings,
   OIDCDiscoveryResult,
   OIDCGroupMapping,
   OIDCGroupMappingCreate,
   OIDCLoginResponse,
   OIDCPublicConfig,
   OIDCSettings,
+  OIDCSetupStatus,
+  TrialReportResponse,
 } from '@/types/oidc'
 
 export const oidcApi = {
@@ -53,6 +56,24 @@ export const oidcApi = {
     return apiClient.post<OIDCDiscoveryResult>('/settings/oidc/test-discovery/', {
       issuer_url: issuerUrl,
     })
+  },
+
+  // -------------------------------------------------------------------------
+  // Setup assistant
+  // -------------------------------------------------------------------------
+
+  /** Trial login with the stored connection; with `factor` it also tests these settings. */
+  startTrial(factor?: FactorSettings) {
+    return apiClient.post<OIDCLoginResponse>('/auth/oidc/test-login/start/', factor ?? {})
+  },
+
+  /** The report of the last trial login; the server deletes it on reading. */
+  takeTrialReport() {
+    return apiClient.post<TrialReportResponse>('/auth/oidc/test-login/report/')
+  },
+
+  setupStatus() {
+    return apiClient.get<OIDCSetupStatus>('/auth/oidc/setup-status/')
   },
 
   // -------------------------------------------------------------------------
