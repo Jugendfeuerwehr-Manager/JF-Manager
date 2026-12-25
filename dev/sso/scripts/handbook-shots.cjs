@@ -12,7 +12,8 @@ const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
 const { ROOT, launchChrome, request } = require('./lib.cjs')
-const { APP, age, confirm, login, outlastMaxAge, seed } = require('./jf-login.cjs')
+const { APP, age, confirm, login, outlastMaxAge } = require('./jf-login.cjs')
+const { prepare, runWizard, signIn } = require('./jf-wizard.cjs')
 
 const logout = require('./jf-logout.cjs')
 
@@ -343,31 +344,31 @@ async function authentik(browser) {
 
 // --------------------------------------------------------------- JF-Manager
 
-/** Mit der eben eingerichteten Verbindung anmelden, bestätigen und die Einstellungen zeigen. */
+const WIZARD_SHOTS = new Set([
+  'jf-keycloak-auswahl', 'jf-keycloak', 'jf-authentik', 'jf-keycloak-probe', 'jf-keycloak-gruppen',
+  'jf-authentik-faktor-geprueft', 'jf-keycloak-aktivieren',
+])
+
+/** Die Verbindung mit dem Assistenten eintragen, dann echt anmelden, bestätigen und abmelden. */
 async function jfManager(browser, provider, connection) {
-  seed(provider, 'provider', { JF_SSO_ISSUER: connection.issuer, JF_SSO_CLIENT_ID: connection.clientId, JF_SSO_CLIENT_SECRET: connection.secret })
+  prepare(provider)
+  const office = await browser.newContext({ locale: 'de-DE', viewport: { width: 1280, height: 1000 } })
+  const setup = await signIn(office)
+  await runWizard(setup, provider, connection, {
+    mistakes: false,
+    shot: async (target, name) => {
+      if (!WIZARD_SHOTS.has(name)) return
+      await target.addStyleTag({ content: '.app-topbar, header { position: static !important; }' })
+      await shot(target, name, [], target.locator('.page-section').first())
+    },
+  })
+  await office.close()
+
   const user = provider === 'keycloak' ? 'kc.admin' : 'ak.admin'
   const context = await browser.newContext({ locale: 'de-DE', viewport: { width: 1280, height: 1000 } })
   const { page, asked, outcome } = await login(context, provider, user)
   if (outcome !== 'angemeldet' || !asked.includes('code')) throw new Error(`${provider}: ${outcome}, gefragt: ${asked.join('+')}`)
   console.log(`${provider}: ${user} angemeldet, gefragt: ${asked.join('+')}`)
-
-  await page.goto(`${APP}/settings/oidc`)
-  const issuer = page.locator('#oidc_issuer_url')
-  await issuer.waitFor()
-  if (provider === 'keycloak') await shot(page, 'jf-adressen', [], page.locator('.oidc-addresses'))
-  await page.getByRole('button', { name: 'Testen' }).click()
-  await page.getByText('Discovery erfolgreich').waitFor()
-  await issuer.evaluate(element => element.scrollIntoView({ block: 'center' }))
-  await shot(page, `jf-${provider}`)
-  const factor = page.locator('fieldset.mfa-fields')
-  await factor.scrollIntoViewIfNeeded()
-  await shot(page, `jf-${provider}-faktor`, [], factor)
-  if (provider === 'keycloak') {
-    const mapping = page.getByText('Gruppen-Mapping', { exact: true }).last()
-    await mapping.evaluate(element => element.scrollIntoView({ block: 'start' }))
-    await shot(page, 'jf-gruppen')
-  }
 
   await age(context, '_reauthenticated_at', 3600)
   await outlastMaxAge(page)
