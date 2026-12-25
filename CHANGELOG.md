@@ -4,6 +4,11 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+### Behoben
+
+- **Suche, falscher Datensatz auf der Seite:** Wer auf der Seite eines Mitglieds, eines Elternteils oder einer Bestellung über die Suche einen anderen Eintrag derselben Art öffnete, sah weiter den vorherigen. Jetzt lädt die Seite den gewählten Eintrag.
+- **Suche, Treffer aus anderen Abteilungen:** Ein Treffer aus einer anderen Abteilung führte je nach Ausgangsseite zurück in die Liste statt zum Eintrag. Die Abteilung wechselt jetzt erst zusammen mit der Seite.
+
 ## [3.12.1] – 2026-12-25
 
 ### Hinweise zum Update

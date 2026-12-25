@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
+import { nextTick, reactive } from 'vue'
 import AppLayout from '../AppLayout.vue'
 import { useWorkspaceNavigation } from '@/composables/useWorkspaceNavigation'
 
@@ -18,8 +19,8 @@ vi.mock('@/stores/departments', () => ({ useDepartmentsStore: () => ({ activeDep
 vi.mock('@/composables/useAppSettings', () => ({ useAppSettings: () => ({ websiteTitle: 'JF-Manager' }) }))
 vi.mock('@/composables/useTheme', () => ({ useTheme: () => ({ themeMode: { value: 'light' }, setMode: vi.fn() }) }))
 vi.mock('@/composables/useSessionTimeout', () => ({ useSessionTimeout: sessionTimeout }))
-const route = vi.hoisted(() => ({ path: '/members', meta: {} as Record<string, unknown> }))
-vi.mock('vue-router', () => ({ useRoute: () => route, useRouter: () => ({ push: vi.fn() }) }))
+const route = vi.hoisted(() => ({ path: '/members', params: {} as Record<string, string>, meta: {} as Record<string, unknown> }))
+vi.mock('vue-router', () => ({ useRoute: () => reactive(route), useRouter: () => ({ push: vi.fn() }) }))
 
 const stubs = {
   StaffNotificationBell: { template: '<button class="bell-stub" />' },
@@ -44,6 +45,7 @@ describe('App layout shell', () => {
     vi.clearAllMocks()
     route.path = '/members'
     route.meta = {}
+    route.params = {}
     useWorkspaceNavigation().setNavHidden(false)
   })
 
@@ -69,6 +71,19 @@ describe('App layout shell', () => {
     expect(sessionTimeout).toHaveBeenCalledOnce()
     expect(wrapper.find('.confirm-stub[data-group="session-timeout"]').exists()).toBe(true)
     expect(wrapper.get('.skip-link').attributes('href')).toBe('#main-content')
+  })
+
+  it('builds a detail page anew for another record, so it never shows the previous one', async () => {
+    reactive(route).params = { id: '1' }
+    const wrapper = renderAt(1440)
+    const page = () => wrapper.get('.layout-content > div').element
+    const first = page()
+    reactive(route).meta = { wide: true }
+    await nextTick()
+    expect(page()).toBe(first)
+    reactive(route).params = { id: '2' }
+    await nextTick()
+    expect(page()).not.toBe(first)
   })
 
   it('lets workspace views hide the desktop navigation but never other pages', () => {

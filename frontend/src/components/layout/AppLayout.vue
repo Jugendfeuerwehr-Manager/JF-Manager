@@ -15,7 +15,7 @@
     <aside v-if="!isMobile && !workspaceNavHidden" class="desktop-sidebar"><ModuleNavigation /></aside>
     <main id="main-content" tabindex="-1" class="layout-main">
       <div class="layout-content" :class="{ 'layout-content--full-width': route.meta.fullWidth, 'layout-content--wide': route.meta.wide }">
-        <router-view :key="departmentsStore.activeDepartmentId ?? 'all'" />
+        <router-view :key="pageKey" />
       </div>
     </main>
 
@@ -70,6 +70,8 @@ const departmentsStore = useDepartmentsStore()
 const inbox = useInboxStore()
 const duties = useDutiesStore()
 const search = useSearchStore()
+/** Another department or record gets a fresh page: detail pages read the id once, when they are created. */
+const pageKey = computed(() => `${departmentsStore.activeDepartmentId ?? 'all'}:${route.params.id ?? ''}`)
 useSessionTimeout()
 const { navHidden } = useWorkspaceNavigation()
 /** Only workspace routes honour the hidden navigation, so it never goes missing elsewhere. */
