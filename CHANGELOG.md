@@ -4,14 +4,6 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
-### Neu
-
-- **Codes scannen in der Suche:** Kamera im Suchfenster oder Handscanner auf jeder Seite. Gehört der Code zu genau einem Eintrag, öffnet er sich sofort.
-
-### Behoben
-
-- Inventar am Handy: Die Reiter **Artikel** und **Ausgabe** ragten rechts über den Bildschirm hinaus.
-
 ## [3.12.1] – 2026-12-25
 
 ### Hinweise zum Update
@@ -27,9 +19,14 @@ jfctl doctor
 - Bestehende Kalender-Abos bleiben gültig. Google ruft Abos nur in größeren Abständen neu ab; Titel und Ort können deshalb erst nach einigen Stunden erscheinen.
 - Wer von einer Version vor 3.12.0 aktualisiert, beachtet zusätzlich die Hinweise zu 3.12.0.
 
+### Neu
+
+- **Codes scannen in der Suche:** Kamera im Suchfenster oder Handscanner auf jeder Seite. Gehört der Code zu genau einem Eintrag, öffnet er sich sofort.
+
 ### Behoben
 
 - **Kalender-Abo in Google Kalender (#95):** Die Termine sind nicht mehr als privat gekennzeichnet. Google zeigte deshalb nur „Beschäftigt“ statt Titel und Ort. Wer den abonnierten Kalender in Google mit anderen teilt, zeigt ihnen je nach Freigabe nun auch Titel und Ort.
+- Inventar am Handy: Die Reiter **Artikel** und **Ausgabe** ragten rechts über den Bildschirm hinaus.
 
 ## [3.12.0] – 2026-12-25
 
