@@ -12,6 +12,8 @@ Datenbankmigrationen in `participation`, `training`, `servicebook`, `notificatio
 
 **Rollenvorlagen** Jugendwart und Abteilungsjugendwart steigen auf Version 15: Bestehende Gruppen erhalten die Rechte für Dokumentvorlagen erst nach **Auf Standard zurücksetzen** und **Speichern** in den Rollenvorlagen.
 
+**Globale Suche:** Das Update legt in der Datenbank die mitgelieferte PostgreSQL-Erweiterung `pg_trgm` und Suchindizes an. Ein neuer Dienst ist nicht nötig. Darf der Datenbankbenutzer bei einer selbst betriebenen Datenbank keine Erweiterung anlegen, läuft das Update trotzdem durch; die Suche findet dann keine Tippfehler.
+
 **Rückmeldungen, Erinnerungen und Kalender-Abo sind zunächst aus.** Nach dem Update fragt kein Dienst nach Rückmeldungen und niemand bekommt Erinnerungen, bis eine Abteilung oder die Organisation das unter Einstellungen → Dienste einschaltet. Ab sofort aktiv sind nur die aussagekräftigeren Push-Texte.
 
 - **Erinnerungen** verschickt der vorhandene Push-Dienst, auch die per E-Mail. Er muss dafür laufen; ein neuer Zeitplan ist nicht nötig.
@@ -39,6 +41,7 @@ jfctl admin check-memberships --fix
 
 ### Neu
 
+- **Globale Suche:** Mit **Strg K**, über das Feld in der Kopfzeile oder am Handy unten über **Suche** findet ihr Mitglieder, Eltern, Inventar, Seiten und Aktionen. Treffer der aktuellen Seite stehen oben, Treffer aus anderen Abteilungen getrennt darunter, sofern das Recht dort gilt. Vorschau und Aktionen richten sich nach den Rechten. Am Handy ersetzt **Suche** den Punkt **Alle Module**; alle Module öffnet das Menü oben links.
 - **Rückmeldung der Betreuenden (#57):** Betreuende sagen unter „Meine Dienste“ zu oder ab, auf Wunsch mit Pflichtgrund. Planende sehen Zusagen, Absagen und offene Antworten bei den Meldungen, tragen mündliche Antworten nach und übernehmen Absagen bei der Anwesenheit als entschuldigt. Gefragt werden Personenkreise wie „Führung“ oder einzelne Personen.
 - **Automatische Erinnerungen (#57):** Zeitpunkte je Organisation, Abteilung oder Dienst, getrennt für Personen ohne Rückmeldung und für alle, die kommen. Mit Nachtruhe und je Person abschaltbar. Auch Eltern und Mitglieder werden erinnert.
 - **Dienste nur für ausgewählte Personen (#57):** Solche Dienste sind für andere weder im Kalender noch im Dienstbuch, in Auswertungen oder Mitteilungen zu finden. Planende der Abteilung sehen sie.

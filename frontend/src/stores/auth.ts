@@ -10,6 +10,7 @@ import { getPasskeyAssertion, passkeyErrorMessage } from '@/utils/webauthn'
 import { hardNavigate } from '@/utils/navigation'
 import { disableDevicePush } from '@/utils/pwa'
 import { useDepartmentsStore } from '@/stores/departments'
+import { forgetRecentRecords } from '@/utils/recentRecords'
 
 // Credentials from the former JWT login; removed on every start.
 const LEGACY_STORAGE_KEYS = ['accessToken', 'refreshToken']
@@ -223,6 +224,7 @@ export const useAuthStore = defineStore('auth', () => {
     user.value = null
     useDepartmentsStore().clearDepartments()
     sessionStorage.removeItem('oidc_return_url')
+    forgetRecentRecords()
   }
 
   /** Ends the server session, then reloads so no store keeps previous data. */

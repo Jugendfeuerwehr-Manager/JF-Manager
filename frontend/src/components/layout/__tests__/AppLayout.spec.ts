@@ -11,6 +11,8 @@ const { inbox } = vi.hoisted(() => ({ inbox: { counts: { total: 0 }, startPollin
 vi.mock('@/stores/inbox', () => ({ useInboxStore: () => inbox }))
 const { duties } = vi.hoisted(() => ({ duties: { fetchDuties: vi.fn() } }))
 vi.mock('@/stores/duties', () => ({ useDutiesStore: () => duties }))
+const { search } = vi.hoisted(() => ({ search: { visible: false, open: vi.fn(), close: vi.fn() } }))
+vi.mock('@/stores/search', () => ({ useSearchStore: () => search }))
 vi.mock('@/stores/auth', () => ({ useAuthStore: () => auth }))
 vi.mock('@/stores/departments', () => ({ useDepartmentsStore: () => ({ activeDepartmentId: 1, departments: [{ id: 1 }] }) }))
 vi.mock('@/composables/useAppSettings', () => ({ useAppSettings: () => ({ websiteTitle: 'JF-Manager' }) }))
@@ -21,6 +23,7 @@ vi.mock('vue-router', () => ({ useRoute: () => route, useRouter: () => ({ push: 
 
 const stubs = {
   StaffNotificationBell: { template: '<button class="bell-stub" />' },
+  GlobalSearch: { template: '<div />' },
   AppTopbar: { template: '<div class="topbar-stub" />' },
   ModuleNavigation: { template: '<nav class="module-nav-stub" />' },
   DepartmentSwitcher: { props: { compact: Boolean }, template: '<div class="dept-stub" :data-compact="compact" />' },
@@ -94,5 +97,28 @@ describe('App layout shell', () => {
     const classes = renderAt(1920).get('.layout-content').classes()
     expect(classes).toContain('layout-content--wide')
     expect(classes).not.toContain('layout-content--full-width')
+  })
+
+  it('opens the search from the bottom bar; all modules stay in the menu', async () => {
+    const wrapper = renderAt(390)
+    expect(wrapper.get('.mobile-bottom-nav').text()).not.toContain('Alle Module')
+    expect(wrapper.find('button[aria-label="Alle Module öffnen"]').exists()).toBe(true)
+    await wrapper.get('.mobile-bottom-nav button').trigger('click')
+    expect(search.open).toHaveBeenCalledOnce()
+  })
+
+  it('opens the search with Ctrl or Cmd + K, but not over an open dialog', () => {
+    const wrapper = renderAt(1440)
+    const press = (init: KeyboardEventInit) => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', cancelable: true, ...init }))
+    press({})
+    expect(search.open).not.toHaveBeenCalled()
+    press({ ctrlKey: true })
+    press({ metaKey: true })
+    expect(search.open).toHaveBeenCalledTimes(2)
+    document.body.insertAdjacentHTML('beforeend', '<div role="dialog" aria-modal="true"></div>')
+    press({ ctrlKey: true })
+    expect(search.open).toHaveBeenCalledTimes(2)
+    document.querySelector('[role="dialog"]')?.remove()
+    wrapper.unmount()
   })
 })
