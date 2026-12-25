@@ -5,6 +5,7 @@ import Checkbox from 'primevue/checkbox'
 import Message from 'primevue/message'
 import api from '@/api'
 import { useAuthStore } from '@/stores/auth'
+import { getApiErrorMessage } from '@/utils/apiError'
 import { disableDevicePush, getWorker, installApp, installPrompt, pwaSupported, standalone } from '@/utils/pwa'
 
 const auth = useAuthStore()
@@ -27,7 +28,7 @@ async function run(action: () => Promise<void>) {
   failed.value = false
   try { await action() } catch (error) {
     failed.value = true
-    feedback.value = error instanceof Error ? error.message : 'Die Aktion konnte nicht abgeschlossen werden.'
+    feedback.value = getApiErrorMessage(error, 'Die Aktion konnte nicht abgeschlossen werden.')
   } finally { busy.value = false }
 }
 async function save() {

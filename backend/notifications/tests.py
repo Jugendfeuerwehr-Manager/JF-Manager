@@ -53,11 +53,26 @@ class PushTests(TestCase):
         self.assertTrue(PushSubscription.objects.filter(pk=subscription.pk).exists())
         self.assertFalse(self.client.get("/api/v1/push/subscription/", {"endpoint": self.endpoint}).data["subscribed"])
 
+    def test_accepts_known_push_services(self):
+        for endpoint in (
+            "https://fcm.googleapis.com/fcm/send/device",
+            "https://jmt17.google.com/fcm/send/device",
+            "https://updates.push.services.mozilla.com/wpush/v2/device",
+            "https://web.push.apple.com/device",
+            "https://wns2-par02p.notify.windows.com/w/?token=device",
+        ):
+            with self.subTest(endpoint=endpoint):
+                self.payload["endpoint"] = endpoint
+                response = self.client.post("/api/v1/push/subscription/", self.payload, format="json")
+                self.assertEqual(response.status_code, 201, response.data)
+
     def test_rejects_ssrf_and_bad_keys(self):
         for endpoint in (
             "http://fcm.googleapis.com/a",
             "https://127.0.0.1/a",
             "https://fcm.googleapis.com.attacker.test/a",
+            "https://google.com/a",
+            "https://jmt17.google.com.attacker.test/a",
             "https://fcm.googleapis.com:8443/a",
             "https://user@fcm.googleapis.com/a",
         ):

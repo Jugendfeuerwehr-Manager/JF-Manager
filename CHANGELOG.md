@@ -4,6 +4,11 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+### Behoben
+
+- **Push auf Android aktivieren:** Chrome verwendet auf manchen Geräten eine weitere Push-Adresse von Google (`jmt17.google.com`). Der Server lehnte sie mit „Request failed with status code 400“ ab; jetzt wird sie akzeptiert (#101).
+- **Fehlermeldungen bei Push:** Schlägt das Aktivieren im Profil oder im Portal fehl, steht dort jetzt der Grund, zum Beispiel „Maximal zehn Geräte pro Konto.“
+
 ## [3.13.0] – 2026-12-25
 
 Die Suche findet jetzt Einträge aus allen Bereichen und auch Namen, die nur ähnlich klingen.
