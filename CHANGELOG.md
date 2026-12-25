@@ -4,20 +4,33 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+## [3.12.0] – 2026-12-25
+
+Globale Suche, eine anpassbare Mitgliedertabelle, Rückmeldungen der Betreuenden mit Erinnerungen und Kalender-Abo, Urkunden und Serienbriefe aus eigenen Vorlagen sowie eine geführte SSO-Einrichtung.
+
 ### Hinweise zum Update
 
-Datenbankmigrationen in `participation`, `training`, `servicebook`, `notifications`, `orders`, `settings_manager`, `users`, `members`, `membership` und `documents`. Neue Python-Abhängigkeiten `icalendar`, `docxtpl` und `python-pptx`. Als root vorher eine Sicherung anlegen.
+Datenbankmigrationen in `participation`, `training`, `servicebook`, `notifications`, `orders`, `settings_manager`, `users`, `members`, `membership` und `documents`. Neue Python-Abhängigkeiten `icalendar`, `docxtpl` und `python-pptx`. Als root:
 
-**Geburtsdatum nur noch mit eigenem Recht:** Nach dem Update sehen es nur die Standardrollen Jugendwart, Abteilungsjugendwart und Jugendleiter; sie erhalten das neue Recht automatisch. Alle anderen sehen das Alter. Habt ihr eigene Rollen, kopierte Vorlagen oder Einzelrechte für die Jugendleitung, ergänzt dort **Mitglieder → Geburtsdatum**.
+```bash
+jfctl backup create
+jfctl update --version 3.12.0
+jfctl doctor
+```
 
-**Rollenvorlagen** Jugendwart und Abteilungsjugendwart steigen auf Version 15: Bestehende Gruppen erhalten die Rechte für Dokumentvorlagen erst nach **Auf Standard zurücksetzen** und **Speichern** in den Rollenvorlagen.
+**Für alle**
 
-**Globale Suche:** Das Update legt in der Datenbank die mitgelieferte PostgreSQL-Erweiterung `pg_trgm` und Suchindizes an. Ein neuer Dienst ist nicht nötig. Darf der Datenbankbenutzer bei einer selbst betriebenen Datenbank keine Erweiterung anlegen, läuft das Update trotzdem durch; die Suche findet dann keine Tippfehler.
-
-**Rückmeldungen, Erinnerungen und Kalender-Abo sind zunächst aus.** Nach dem Update fragt kein Dienst nach Rückmeldungen und niemand bekommt Erinnerungen, bis eine Abteilung oder die Organisation das unter Einstellungen → Dienste einschaltet. Ab sofort aktiv sind nur die aussagekräftigeren Push-Texte.
-
+- **Geburtsdatum nur noch mit eigenem Recht:** Nach dem Update sehen es nur die Standardrollen Jugendwart, Abteilungsjugendwart und Jugendleiter; sie erhalten das neue Recht automatisch. Alle anderen sehen das Alter. Habt ihr eigene Rollen, kopierte Vorlagen oder Einzelrechte für die Jugendleitung, ergänzt dort **Mitglieder → Geburtsdatum**.
+- **Rollenvorlagen** Jugendwart und Abteilungsjugendwart steigen auf Version 15: Bestehende Gruppen erhalten die Rechte für Dokumentvorlagen erst nach **Auf Standard zurücksetzen** und **Speichern** in den Rollenvorlagen.
+- **Rückmeldungen, Erinnerungen und Kalender-Abo sind zunächst aus.** Nach dem Update fragt kein Dienst nach Rückmeldungen und niemand bekommt Erinnerungen, bis eine Abteilung oder die Organisation das unter Einstellungen → Dienste einschaltet. Ab sofort aktiv sind nur die aussagekräftigeren Push-Texte.
 - **Erinnerungen** verschickt der vorhandene Push-Dienst, auch die per E-Mail. Er muss dafür laufen; ein neuer Zeitplan ist nicht nötig.
 - **Kalender-Abo mit eigenem Reverse Proxy:** Die Adresse enthält ein Geheimnis. Der mitgelieferte Webserver maskiert sie im Protokoll; ein vorgelagerter Proxy muss den Pfad `/api/v1/calendar/` selbst maskieren. Siehe `docs/operations/session-auth.md`.
+- **Globale Suche:** Das Update legt in der Datenbank die mitgelieferte PostgreSQL-Erweiterung `pg_trgm` und Suchindizes an. Ein neuer Dienst ist nicht nötig. Darf der Datenbankbenutzer bei einer selbst betriebenen Datenbank keine Erweiterung anlegen, läuft das Update trotzdem durch; die Suche findet dann keine Tippfehler.
+- **Zweiter Faktor nach 30 Tagen:** Wer mit zweitem Faktor angemeldet ist, bestätigt ihn spätestens nach 30 Tagen erneut, ohne abgemeldet zu werden. Einstellbar von 1 bis 30 Tagen.
+- Wer von einer Version vor 3.9.0 aktualisiert, beachtet zusätzlich die Hinweise zu 3.9.0 (und ggf. 3.8.0, 3.7.0, 3.6.0 und 3.5.1).
+
+**Nur mit SSO**
+
 - **Nur bei SSO mit „MFA des Providers anerkennen“:** Diese Einstellung muss jetzt zusätzlich auf dem Server freigeschaltet werden. Ohne Freischaltung brauchen betroffene SSO-Konten nach dem Update einen eigenen zweiten Faktor in JF-Manager. Direkt nach dem Update als root:
 
   ```bash
@@ -26,18 +39,19 @@ Datenbankmigrationen in `participation`, `training`, `servicebook`, `notificatio
   ```
 
   Der Anmeldedienst muss außerdem `auth_time` im ID-Token liefern, und Verwaltungskonten geben dort bei jeder Anmeldung den zweiten Faktor neu ein. Voraussetzungen je Anmeldedienst: `docs/operations/session-auth.md`.
-- **Zweiter Faktor nach 30 Tagen:** Wer mit zweitem Faktor angemeldet ist, bestätigt ihn spätestens nach 30 Tagen erneut, ohne abgemeldet zu werden. Einstellbar von 1 bis 30 Tagen.
 - **SSO-Konten nach 30 Tagen neu anmelden:** Sie gehen spätestens dann wieder zum Anmeldedienst, auch in laufenden Sitzungen. Einstellbar von 1 Stunde bis 30 Tagen.
 - **SSO: Abmeldeadresse eintragen (empfohlen).** Damit eine Abmeldung beim Anmeldedienst auch JF-Manager erreicht, dort die Adresse aus **Einstellungen → OIDC / SSO** eintragen. Bei authentik vorher die Sessionsdauer prüfen: Ab Werk endet dort jede Sitzung nach einem Tag, und dann auch die in JF-Manager. Anleitung im Handbuch unter „Single Sign-On mit Keycloak oder authentik“.
 - **SSO-Konten ohne eigenen zweiten Faktor** bestätigen sensible Aktionen jetzt mit einer echten neuen Anmeldung beim Anmeldedienst. Eine stille Wiederanmeldung reicht nicht mehr.
+
+**Nur mit Mitgliedschaftsverlauf und Jahresmeldung**
+
 - Habt ihr eine Einsatzabteilung als eigene Abteilung, stellt für sie einmalig unter **Mitglieder → Jahresmeldung → Organisation** die Art **Einsatzabteilung** ein.
 - Danach falsche Zu- und Abgänge aus früheren Abteilungswechseln prüfen. Der erste Befehl zeigt sie nur an, der zweite korrigiert sie:
 
-```bash
-jfctl backup create
-jfctl admin check-memberships
-jfctl admin check-memberships --fix
-```
+  ```bash
+  jfctl admin check-memberships
+  jfctl admin check-memberships --fix
+  ```
 
 ### Neu
 
@@ -58,7 +72,6 @@ jfctl admin check-memberships --fix
 - **Falsche Zu- und Abgänge entfernen:** Der Reiter **Mitgliedschaft** hat dafür eine Aktion mit Rückfrage. Bei einem Abgang ohne Grund lässt sich dort auch „Übertritt in die Einsatzabteilung“ wählen.
 - Die Jahresmeldung weist auf Mitglieder mit Status „Ausgetreten“ oder „Übergetreten“ ohne Austrittsdatum hin und kennzeichnet Wechsel in eine andere Abteilung.
 - **Urkunden und Serienbriefe aus Word- und PowerPoint-Vorlagen (#71):** In der Mitgliederliste lassen sich Mitglieder ankreuzen; **Dokument erstellen** füllt eine DOCX- oder PPTX-Vorlage für die Auswahl oder alle Treffer und liefert eine gemeinsame Datei im selben Format. Vorlagen gelten für eine Abteilung oder die ganze Organisation, nutzen Platzhalter wie `{{ vorname }}` samt Zusatzfeldern und können Eltern, ausgeliehenes Material, Qualifikationen und Sonderaufgaben als Liste oder Tabelle ausgeben. Das Profilbild erscheint, wo ein Bild mit dem Alternativtext `{{ foto }}` steht. Beispiele für Brief und Urkunde, eine Demo mit allen Möglichkeiten und eine Übersicht der Platzhalter liegen bei. Es gelten die Rechte und das Protokoll des Mitgliederexports. Das Handbuch hat dazu eine eigene Seite mit Bildern. Die Demodaten enthalten eine Urkunde für alle und einen Elternbrief.
-
 - **Mitgliedertabelle nach Maß (#70):** Spalten lassen sich einblenden, ausblenden und per Ziehen sortieren, auch auf dem Telefon. Zur Wahl stehen unter anderem Alter, Kontaktdaten, Eltern, Zusatzfelder und einzelne Qualifikationen. Jede eingeblendete Spalte bringt ihren Filter mit, etwa Alter von bis. Qualifikationen lassen sich gemeinsam filtern: mehrere auswählen, mindestens eine oder alle, und dazu gültig, fehlt oder abgelaufen, abgelaufen oder „läuft in den nächsten … Tagen ab“.
 - **Eigene Ansichten (#70):** Spalten, Filter und Sortierung lassen sich unter einem Namen speichern. „Standard“, „Übungsplanung“ und „Kontakte“ sind fertige Vorlagen. Suchtexte werden nie gespeichert.
 - **Ansichten für die Abteilung freigeben (#70):** Jugendwarte und Abteilungsjugendwarte geben Ansichten für alle in ihrer Abteilung frei. Das neue Recht **Ansichten und Handykarten** erhalten diese beiden Standardrollen beim Update automatisch; eigene Rollen ergänzt ihr bei Bedarf unter **Mitglieder**.
