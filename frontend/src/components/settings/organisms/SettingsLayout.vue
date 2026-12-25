@@ -71,6 +71,8 @@ const hasLoadedOnce = ref(false)
 
 /** Route names are 'settings-general', 'settings-email', …; the index has no section. */
 const activeSection = computed(() => {
+  // Pages below a section name it themselves.
+  if (typeof route.meta.settingsSection === 'string') return route.meta.settingsSection
   const name = route.name as string | undefined
   if (!name || name === 'settings-index') return ''
   return name.replace('settings-', '')
