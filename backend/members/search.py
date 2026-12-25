@@ -1,9 +1,17 @@
-"""Search providers for members and parents."""
+"""Search providers for members, parents, groups, lists and attachments."""
 
+from django.contrib.contenttypes.models import ContentType
+from django.contrib.contenttypes.prefetch import GenericPrefetch
+from django.db.models import Q
+
+from members.api.viewsets.attachment_viewsets import AttachmentViewSet
+from members.api.viewsets.list_viewsets import MemberListViewSet
 from members.api.viewsets.member_viewsets import MemberViewSet
 from members.api.viewsets.parent_viewsets import ParentViewSet
+from members.api.viewsets.status_group_viewsets import GroupViewSet
 from members.field_access import hidden_fields
-from search.providers import SearchField, SearchProvider, action, register
+from search.formats import day, excerpt, joined
+from search.providers import SearchField, SearchProvider, action, get_provider, register
 
 CONTACT = "members.view_member_contact"
 SENSITIVE = "members.view_member_sensitive"
@@ -33,8 +41,8 @@ class MemberSearch(SearchProvider):
     department_path = "departments"
     # Birthday, notes and health data are left out on purpose.
     fields = (
-        SearchField("lastname", title=True),
-        SearchField("name", title=True),
+        SearchField("lastname", title=True, person=True),
+        SearchField("name", title=True, person=True),
         SearchField("email", right=CONTACT),
         SearchField("phone", right=CONTACT, phone=True),
         SearchField("mobile", right=CONTACT, phone=True),
@@ -100,8 +108,8 @@ class ParentSearch(SearchProvider):
     # Contact data is part of the parent list. Children are not searched here:
     # a child in another department would show through the hit.
     fields = (
-        SearchField("lastname", title=True),
-        SearchField("name", title=True),
+        SearchField("lastname", title=True, person=True),
+        SearchField("name", title=True, person=True),
         SearchField("email"),
         SearchField("email2"),
         SearchField("phone", phone=True),
@@ -140,3 +148,146 @@ class ParentSearch(SearchProvider):
 
     def actions(self, parent, access):
         return _contact_actions(parent.mobile or parent.phone, parent.email or parent.email2)
+
+
+@register
+class GroupSearch(SearchProvider):
+    kind = "group"
+    module = "groups"
+    label = "Gruppen"
+    icon = "pi pi-sitemap"
+    viewset = GroupViewSet
+    fields = (SearchField("name", title=True),)
+
+    def target(self, group):
+        return f"/groups?group={group.pk}"
+
+    def facts(self, group, access):
+        if not access.has_right_somewhere("members.view_member"):
+            return []
+        members = access.visible(get_provider(MemberSearch.kind), None).filter(groups=group)
+        return [("Mitglieder", str(members.values("pk").distinct().count()))]
+
+
+@register
+class MemberListSearch(SearchProvider):
+    kind = "member_list"
+    module = "lists"
+    label = "Listen"
+    icon = "pi pi-list-check"
+    viewset = MemberListViewSet
+    fields = (SearchField("name", title=True), SearchField("description"))
+
+    def subtitle(self, member_list, access):
+        return excerpt(member_list.description)
+
+    def target(self, member_list):
+        return f"/lists/{member_list.pk}"
+
+    def facts(self, member_list, access):
+        return [
+            ("Einträge", str(member_list.member_count)),
+            ("Abgehakt", str(member_list.checked_count)),
+            ("Angelegt am", day(member_list.created_at)),
+        ]
+
+
+@register
+class AttachmentSearch(SearchProvider):
+    """Files; rights, departments and page are those of the record they are attached to."""
+
+    kind = "attachment"
+    module = "attachments"
+    label = "Anhänge"
+    icon = "pi pi-paperclip"
+    rank = 1
+    viewset = AttachmentViewSet
+    # The description is free text about the person and is left out on purpose.
+    fields = (SearchField("name", title=True),)
+    #: Owner model -> search kind that describes it. Exercise blocks are shown as their exercise;
+    #: files of exercise templates are missing because templates have no page of their own.
+    OWNERS = {
+        "members.member": "member",
+        "members.memberlist": "member_list",
+        "qualifications.qualification": "qualification",
+        "qualifications.specialtask": "special_task",
+        "training.trainingblock": "training_session",
+        "training.libraryblock": "library_block",
+    }
+
+    def _owners(self):
+        from django.apps import apps
+
+        return [(apps.get_model(label), get_provider(kind)) for label, kind in self.OWNERS.items()]
+
+    def _owner(self, attachment):
+        """The owner's provider and the record that provider describes."""
+        owner = attachment.content_object
+        provider = get_provider(self.OWNERS[owner._meta.label_lower])
+        return provider, owner.session if owner._meta.model_name == "trainingblock" else owner
+
+    def available(self, access):
+        return any(provider.available(access) for _, provider in self._owners())
+
+    def right_for(self, attachment):
+        provider, record = self._owner(attachment)
+        return provider.right_for(record)
+
+    def narrow(self, queryset, access):
+        condition = Q(pk__in=[])
+        for model, provider in self._owners():
+            if not provider.available(access):
+                continue
+            owned = Q(content_type=ContentType.objects.get_for_model(model))
+            if provider.model is model:
+                owned &= Q(object_id__in=provider.narrow(model._default_manager.all(), access).values("pk"))
+            condition |= owned
+        return queryset.filter(condition)
+
+    def ordering(self):
+        return ["-uploaded_at"]
+
+    def with_related(self, queryset):
+        owners = [
+            model._default_manager.select_related("session")
+            if model._meta.model_name == "trainingblock"
+            else provider.with_related(model._default_manager.all())
+            for model, provider in self._owners()
+        ]
+        return queryset.prefetch_related(GenericPrefetch("content_object", owners))
+
+    def department_ids(self, attachment):
+        provider, record = self._owner(attachment)
+        return provider.department_ids(record)
+
+    def _owner_name(self, attachment, access):
+        provider, record = self._owner(attachment)
+        if hasattr(record, "get_person_name"):
+            return joined(provider.title(record), record.get_person_name())
+        return provider.title(record)
+
+    def subtitle(self, attachment, access):
+        provider, _ = self._owner(attachment)
+        return f"{provider.label}: {self._owner_name(attachment, access)}"
+
+    def target(self, attachment):
+        provider, record = self._owner(attachment)
+        target = provider.target(record)
+        return f"{target}?tab=attachments" if provider.kind == MemberSearch.kind else target
+
+    def facts(self, attachment, access):
+        provider, _ = self._owner(attachment)
+        size = attachment.get_file_size_human() if attachment.file_size else ""
+        return [
+            ("Gehört zu", f"{provider.label}: {self._owner_name(attachment, access)}"),
+            ("Hochgeladen am", day(attachment.uploaded_at)),
+            ("Größe", size),
+        ]
+
+    def actions(self, attachment, access):
+        if not attachment.file:
+            return []
+        # The same download as on the owner's page; it checks the rights again.
+        return [
+            action("download", "Herunterladen", "pi pi-download", href=f"/api/v1/attachments/{attachment.pk}/download/")
+        ]

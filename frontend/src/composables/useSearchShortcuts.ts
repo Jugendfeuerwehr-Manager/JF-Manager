@@ -5,6 +5,7 @@ import type { SearchShortcut } from '@/types/search'
 
 /** Which module of the search a page belongs to; its hits come first. */
 const MODULE_PATHS: [string, string][] = [
+  ['/members/document-templates', 'documents'],
   ['/members', 'members'],
   ['/parents', 'parents'],
   ['/inventory', 'inventory'],
@@ -12,6 +13,10 @@ const MODULE_PATHS: [string, string][] = [
   ['/orders', 'orders'],
   ['/servicebook', 'servicebook'],
   ['/training', 'training'],
+  ['/groups', 'groups'],
+  ['/lists', 'lists'],
+  ['/qualifications', 'qualifications'],
+  ['/aufnahme', 'admissions'],
 ]
 
 export function moduleOfPath(path: string): string {

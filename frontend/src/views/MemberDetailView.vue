@@ -292,7 +292,7 @@ import AppPage from '@/components/layout/AppPage.vue'
 import PageBackLink from '@/components/layout/PageBackLink.vue'
 import { telHref } from '@/utils/contactHref'
 import ContactLink from '@/components/common/ContactLink.vue'
-import { ref, computed, onMounted, reactive } from 'vue'
+import { ref, computed, onMounted, reactive, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
@@ -370,6 +370,7 @@ const loadingParents = ref(false)
 const menu = ref()
 // "?tab=events" opens a tab directly, e.g. from the feedback sheet of a service (issue #58).
 const activeTab = ref(typeof route.query.tab === 'string' ? route.query.tab : 'overview')
+watch(() => route.query.tab, (tab) => { if (typeof tab === 'string') activeTab.value = tab })
 const notesVisible = ref(false)
 
 const attendances = ref<Attendance[]>([])

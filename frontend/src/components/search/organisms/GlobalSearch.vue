@@ -297,6 +297,8 @@ onBeforeUnmount(() => clearTimeout(previewTimer))
 .search-bar :deep(.p-button) { min-width: var(--jf-touch-target); min-height: var(--jf-touch-target); }
 .search-scope { display: flex; align-items: center; justify-content: space-between; flex: none; flex-wrap: wrap; gap: var(--jf-space-1) var(--jf-space-2); padding: var(--jf-space-1) var(--jf-space-2); border-bottom: 1px solid var(--jf-color-border); }
 .kind-chips { display: flex; gap: var(--jf-space-1); overflow-x: auto; scrollbar-width: none; }
+/* Many areas: a mouse cannot swipe the row, so it wraps on large screens. */
+@media (min-width: 1024px) { .kind-chips { flex-wrap: wrap; } }
 .kind-chips button { flex: none; min-height: 36px; padding: 0 var(--jf-space-1-5); border: 1px solid var(--jf-color-border); border-radius: 999px; background: var(--jf-color-card); color: var(--jf-color-text); font: inherit; font-size: var(--jf-text-sm); font-weight: var(--jf-weight-semibold); cursor: pointer; }
 .kind-chips button[aria-pressed="true"] { border-color: var(--jf-color-text); background: var(--jf-color-text); color: var(--jf-color-card); }
 .kind-chips button:focus-visible { outline: var(--jf-focus-ring); outline-offset: -2px; }

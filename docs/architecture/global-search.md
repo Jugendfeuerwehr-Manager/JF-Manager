@@ -37,15 +37,31 @@ Kamera und Handscanner nutzen denselben Aufruf. Er vergleicht nur Felder mit `co
 
 1. Genau passender Code (Inventarnummer, Barcode, Artikelnummer, Ausweisnummer)
 2. Modul der aktuellen Seite
-3. Wortanfang im Titel, dann Teilwort im Titel, dann andere Felder
+3. Wortanfang im Titel, dann Teilwort im Titel, dann andere Felder, zuletzt ähnlich klingende Namen
 
 `search/text.py` vergleicht Suchtext und Daten in gleicher Schreibweise: klein, ä = ae, ö = oe, ü = ue, ß = ss. Das Frontend nutzt dieselben Regeln für die Markierung (`frontend/src/utils/searchText.ts`). Ein oder zwei Zeichen treffen nur Wortanfänge.
 
-Tippfehler werden erst berücksichtigt, wenn sonst nichts passt, und nur in Titelfeldern. Das braucht die PostgreSQL-Erweiterung `pg_trgm`.
+Bei gleich guten Treffern gilt `ordering()` des Suchanbieters. Dienste und Ausbildungen zeigen den nächsten Termin zuerst (`nearest_first`), Bestellungen und Qualifikationen die neuesten.
+
+### Ähnlich klingende Namen
+
+„Meier“ findet auch Maier, Mayer und Mayr. `sound` (`search/text.py`) ersetzt dafür in Suchwort und Namen verwechselbare Schreibweisen: ei/ai/ey/ay, th/t, d/t, ph/v/f, c/ch/k, Dehnungs-h, Doppelbuchstaben und einige mehr. `Sounding` ist dieselbe Regel in SQL, die Liste `_SOUNDS` gilt für beide.
+
+- Das gilt nur für Felder mit `person=True` und Wörter ab vier Buchstaben.
+- Verglichen wird ab dem Wortanfang.
+- Diese Treffer stehen hinter denen in der eingegebenen Schreibweise.
+- Rechte und Abteilungen wirken wie bei jedem anderen Vergleich. Es gibt keine gespeicherte Lautschrift, nur einen weiteren Index.
+- Unter SQLite übernimmt eine Python-Funktion den SQL-Ausdruck, weil er dort zu tief verschachtelt ist.
+
+Wer `_SOUNDS` ändert, muss die Indizes `search_…_sound` löschen. Das nächste `migrate` legt sie neu an. Mit einem alten Index bleiben die Treffer richtig, die Suche wird nur langsamer.
+
+### Tippfehler
+
+Tippfehler werden erst berücksichtigt, wenn sonst nichts passt, und nur in Titelfeldern. Verglichen wird die Ähnlichkeit der Buchstabengruppen, dazu jede Vertauschung zweier Nachbarbuchstaben („Fishcer“). Das braucht die PostgreSQL-Erweiterung `pg_trgm`. `test_list_of_real_typing_errors` enthält eine Liste typischer Vertipper; neue Beispiele aus der Praxis dort ergänzen.
 
 ## Index
 
-`search/indexes.py` legt nach jedem `migrate` die Erweiterung `pg_trgm` und je Suchfeld einen Trigramm-Index an. Die Liste ergibt sich aus den Suchanbietern, deshalb braucht ein neues Feld keine Migration. Darf der Datenbankbenutzer die Erweiterung nicht anlegen, steht eine Warnung im Protokoll. Die Suche arbeitet dann mit Teilwörtern und ohne Tippfehlertoleranz weiter, ebenso unter SQLite.
+`search/indexes.py` legt nach jedem `migrate` die Erweiterung `pg_trgm` und je Suchfeld einen Trigramm-Index an, für Personennamen einen zweiten für den Klang. Die Liste ergibt sich aus den Suchanbietern, deshalb braucht ein neues Feld keine Migration. Darf der Datenbankbenutzer die Erweiterung nicht anlegen, steht eine Warnung im Protokoll. Die Suche arbeitet dann mit Teilwörtern und ohne Tippfehlertoleranz weiter, ebenso unter SQLite.
 
 `jfctl`-Sicherungen enthalten Erweiterung und Indizes.
 
@@ -63,10 +79,12 @@ Tippfehler werden erst berücksichtigt, wenn sonst nichts passt, und nur in Tite
        viewset = OrderViewSet              # Modulrecht und sichtbare Datensätze
        department_path = "department"      # Weg vom Datensatz zur Abteilung
        fields = (
-           SearchField("member__lastname", title=True),
-           SearchField("notes", right="orders.change_order"),
+           SearchField("member__lastname", person=True),  # findet auch ähnlich klingende Namen
+           SearchField("notes"),
+           SearchField("items__item__name", many=True),
        )
 
+       def ordering(self): ...                     # Reihenfolge gleich guter Treffer
        def with_related(self, queryset): ...       # verknüpfte Daten in einem Zug laden
        def title(self, order): ...
        def subtitle(self, order, access): ...
@@ -81,13 +99,37 @@ Tippfehler werden erst berücksichtigt, wenn sonst nichts passt, und nur in Tite
 Regeln für Suchanbieter:
 
 - Braucht ein Feld in der Detailansicht ein eigenes Recht, bekommt es dasselbe `right`. Titelfelder dürfen keines brauchen.
-- Verknüpfte Datensätze mit eigenen Rechten nicht durchsuchen und nur nennen, wenn sie sichtbar sind (`access.visible_ids`). Beispiel: Kinder eines Elternteils aus einer anderen Abteilung.
+- Verknüpfte Datensätze mit eigenen Rechten nicht durchsuchen und nur nennen, wenn sie sichtbar sind (`access.visible_ids`). Beispiel: Kinder eines Elternteils aus einer anderen Abteilung. Ausnahme: Die Detailansicht nennt sie jedem, der den Datensatz sieht, etwa das Mitglied einer Bestellung. Solche Felder bekommen kein `title=True`, damit das Mitglied selbst zuerst kommt.
+- Freitexte, in denen Angaben zur Gesundheit oder zu Vorfällen stehen können, nicht durchsuchen: besondere Vorkommnisse, Notizen zu Personen, Antworten in Aufnahmeanträgen, Beschreibungen von Anhängen.
 - Gesundheitsangaben, verschlüsselte Texte und das Geburtsdatum gehören weder in die Suche noch in die Vorschau. Die Vorschau zeigt das Alter.
 - Aktionen führen auf vorhandene Seiten oder Dialoge. Die Suche selbst ändert nichts.
+
+Sonderfälle, die ein Suchanbieter überschreiben kann:
+
+| Methode | Wofür | Beispiel |
+| --- | --- | --- |
+| `available(access)` | Datentyp ohne eigenes Leserecht | Anhänge: sobald ein Bereich mit Anhängen sichtbar ist |
+| `right_for(record)` | Leserecht hängt vom Datensatz ab | Anhänge: Recht des Datensatzes, an dem sie hängen |
+| `narrow(queryset, access)` | sichtbare Datensätze, die sich aus der Suche nicht öffnen lassen | Qualifikationen des eigenen Kontos ohne Organisationsblick |
+| `view_right`, `model` | ViewSet ohne Modellrecht oder ohne `queryset` | Bibliothek: sichtbar mit dem Recht für das Modul Ausbildung |
+
+Hat ein Datentyp keine eigene Seite je Eintrag, führt das Ziel auf die Liste mit der ID im Parameter (`/groups?group=5`). `useLinkedEntry` scrollt dorthin und markiert den Eintrag.
+
+Anhänge an Übungsvorlagen fehlen, weil Vorlagen keine eigene Seite haben.
 
 ## Rechtetest
 
 `search/tests/test_rights.py` sucht nach jedem Wort aus jedem Textfeld, für jede Rollenvorlage sowie ohne Recht, mit reinem Organisationsblick und mit gemischten Rollen in zwei Abteilungen. Ein Treffer ist nur erlaubt, wenn die normale Detailansicht dieses Wort derselben Person zeigt. Rollenvorlagen mit gleichen Rechten auf durchsuchbare Daten laufen einmal.
+
+## Demodaten
+
+`seed_demo` legt zu jedem Datentyp der Suche mindestens einen Eintrag an, `test_every_kind_of_the_search_has_something_to_find` prüft das. Zum Ausprobieren:
+
+| Suche | Zeigt |
+| --- | --- |
+| „Meier“ | ähnlich klingende Namen (Aufnahmeanträge von Lukas Meier und Emma Maier) |
+| „MITTE-HELM-01“ oder der Barcode des Helms | direkter Treffer über einen Code |
+| „Zeltlager“ | Treffer aus mehreren Bereichen |
 
 ## Datenschutz im Browser
 

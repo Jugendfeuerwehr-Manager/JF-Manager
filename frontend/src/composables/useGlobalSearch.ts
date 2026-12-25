@@ -28,7 +28,13 @@ export function useGlobalSearch() {
   const waiting = computed(() =>
     !!text.value && !store.error && (store.loading || store.answeredQuery !== text.value))
 
-  const kindLabel = (name: string, label: string) => (name === 'member' ? configuration.member_label : label)
+  /** Organisations may rename these modules. */
+  const ownLabels = computed<Record<string, string>>(() => ({
+    member: configuration.member_label,
+    service: configuration.service_label,
+    training_session: configuration.training_label,
+  }))
+  const kindLabel = (name: string, label: string) => ownLabels.value[name] || label
   const currentFirst = <T extends { module: string }>(list: T[]) =>
     [...list.filter(entry => entry.module === module.value), ...list.filter(entry => entry.module !== module.value)]
   const kinds = computed<SearchKind[]>(() =>

@@ -10,7 +10,7 @@ import logging
 from django.db import DatabaseError, connections, transaction
 
 from search.providers import providers
-from search.text import folded, folded_phone
+from search.text import Folded, FoldedPhone, Sounding
 
 logger = logging.getLogger(__name__)
 
@@ -44,16 +44,20 @@ def index_statements(using):
         for field in provider.fields:
             model, column = _owner(provider.model, field.path)
             queryset = model._default_manager.using(using).order_by()
-            expression = (folded_phone if field.phone else folded)(column)
-            compiler = queryset.query.get_compiler(using)
-            sql, params = compiler.compile(expression.resolve_expression(queryset.query))
             table = model._meta.db_table
-            name = f"search_{table}_{column}"[:63].lower()
-            statements[name] = (
-                f"CREATE INDEX IF NOT EXISTS {connection.ops.quote_name(name)} "
-                f"ON {connection.ops.quote_name(table)} USING gin (({sql}) gin_trgm_ops)",
-                params,
-            )
+            name = f"search_{table}_{column}"
+            expressions = {name: (FoldedPhone if field.phone else Folded)(column)}
+            if field.person:
+                expressions[f"{name}_sound"] = Sounding(column)
+            for index, expression in expressions.items():
+                compiler = queryset.query.get_compiler(using)
+                sql, params = compiler.compile(expression.resolve_expression(queryset.query))
+                index = index[:63].lower()
+                statements[index] = (
+                    f"CREATE INDEX IF NOT EXISTS {connection.ops.quote_name(index)} "
+                    f"ON {connection.ops.quote_name(table)} USING gin (({sql}) gin_trgm_ops)",
+                    params,
+                )
     return statements
 
 

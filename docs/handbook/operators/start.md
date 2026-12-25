@@ -24,9 +24,12 @@ Am Computer stehen die Module in einer dauerhaften Seitenleiste. Auf dem Smartph
 
 ### Alles durchsuchen
 
-Die Suche findet Mitglieder, Eltern und Inventar, dazu Seiten und Aktionen wie „Mitglied anlegen“. Du öffnest sie über das Feld oben, mit **Strg K** (Mac: **⌘ K**) oder am Smartphone unten mit **Suche**. In der Bibliothek springt das Tastenkürzel wie bisher in deren eigene Suche.
+Die Suche findet Mitglieder, Eltern, Gruppen, Listen, Dienste, Ausbildungen, Bibliotheksblöcke, Inventar, Bestellungen, Qualifikationen, Sonderaufgaben, Aufnahmeanträge, Dokumentvorlagen und Anhänge, dazu Seiten und Aktionen wie „Mitglied anlegen“. Du öffnest sie über das Feld oben, mit **Strg K** (Mac: **⌘ K**) oder am Smartphone unten mit **Suche**. In der Bibliothek springt das Tastenkürzel wie bisher in deren eigene Suche.
 
 - Du kannst nach Namen, Artikeln, Inventarnummern und Barcodes suchen, mit dem passenden Recht auch nach Telefonnummer und E-Mail-Adresse. „Krueger“ findet auch „Krüger“, und kleine Tippfehler sind erlaubt.
+- Du weißt nicht, wie sich ein Name schreibt? „Meier“ findet auch Maier, Mayer und Mayr, „Stefan“ auch Stephan. Was genau deiner Eingabe entspricht, steht oben. Das klappt ab vier Buchstaben.
+- Bei Diensten und Ausbildungen steht der nächste Termin oben, danach folgen die vergangenen. Anhänge findest du über ihren Namen; der Inhalt der Dateien wird nicht durchsucht.
+- „Besondere Vorkommnisse“, Notizen bei Mitgliedern und Qualifikationen sowie Antworten in Aufnahmeanträgen durchsucht JF-Manager aus Datenschutzgründen nicht.
 - Treffer aus dem Bereich, in dem du gerade bist, stehen oben.
 - Gesucht wird in deiner aktuellen Abteilung. Passendes aus anderen Abteilungen, die du sehen darfst, steht darunter unter **In anderen Abteilungen**. Öffnest du so einen Treffer, wechselt JF-Manager in diese Abteilung und sagt dir das.
 - Neben der Liste (am Smartphone über **⋯**) siehst du eine Vorschau und die wichtigsten Aktionen, zum Beispiel **Anrufen** oder **Material ausgeben**.

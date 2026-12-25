@@ -41,5 +41,5 @@ h3 { margin: 0; font-size: var(--jf-text-lg); line-height: var(--jf-leading-tigh
 .preview-actions :deep(.p-button-label) { flex: 1; text-align: left; }
 dl { display: flex; flex-direction: column; gap: var(--jf-space-1-5); margin: 0; }
 dt { color: var(--jf-color-text-muted); font-size: var(--jf-text-xs); }
-dd { margin: 0; overflow-wrap: anywhere; }
+dd { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
 </style>
