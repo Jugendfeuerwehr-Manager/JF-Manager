@@ -201,9 +201,12 @@ class LDAPConnectionTestSerializer(serializers.Serializer):
 
 
 class AuthGroupMiniSerializer(serializers.ModelSerializer):
+    # The group name is technical ("role:…"); people know the role template.
+    role_name = serializers.CharField(source="role_template.name", default=None, read_only=True)
+
     class Meta:
         model = AuthGroup
-        fields = ["id", "name"]
+        fields = ["id", "name", "role_name"]
 
 
 class RoleMappingValidation:
@@ -290,11 +293,7 @@ class OIDCSettingsSerializer(serializers.Serializer):
         modes = OIDCConfig.MFAMode
         mode = attrs.get("mfa_mode", modes.LOCAL)
         # Unrelated changes stay possible after the operator withdrew the delegation.
-        if (
-            mode != modes.LOCAL
-            and mode != self.context.get("stored_mode")
-            and not settings.OIDC_ALLOW_MFA_DELEGATION
-        ):
+        if mode != modes.LOCAL and mode != self.context.get("stored_mode") and not settings.OIDC_ALLOW_MFA_DELEGATION:
             raise serializers.ValidationError(
                 {
                     "mfa_mode": "Die Abgabe des zweiten Faktors ist auf dem Server nicht freigeschaltet. "
@@ -323,6 +322,8 @@ class OIDCDiscoveryResultSerializer(serializers.Serializer):
     jwks_uri = serializers.CharField(required=False, allow_blank=True)
     scopes_supported = serializers.ListField(child=serializers.CharField(), required=False)
     claims_supported = serializers.ListField(child=serializers.CharField(), required=False)
+    acr_values_supported = serializers.ListField(child=serializers.CharField(), required=False)
+    checks = serializers.ListField(child=serializers.DictField(), required=False)
 
 
 class OIDCGroupMappingSerializer(RoleMappingValidation, serializers.ModelSerializer):
@@ -337,6 +338,7 @@ class OIDCGroupMappingSerializer(RoleMappingValidation, serializers.ModelSeriali
         write_only=True,
         required=False,
     )
+    privileged = serializers.SerializerMethodField(help_text="At least one role makes the account privileged.")
 
     class Meta:
         model = OIDCGroupMapping
@@ -348,8 +350,14 @@ class OIDCGroupMappingSerializer(RoleMappingValidation, serializers.ModelSeriali
             "auth_groups",
             "auth_group_ids",
             "revoke_on_mismatch",
+            "privileged",
         ]
         read_only_fields = ["id", "department_name", "auth_groups"]
+
+    def get_privileged(self, mapping) -> bool:
+        from users.mfa_policy import roles_grant_privileges
+
+        return roles_grant_privileges(mapping.auth_groups.all())
 
     def create(self, validated_data):
         auth_groups = validated_data.pop("auth_groups", [])

@@ -75,7 +75,7 @@ def _claimed_level(claims, config):
         acr = claims.get("acr")
         if not isinstance(acr, str) or not acr:
             return AAL1
-        return AAL2 if config.acr_mappings.filter(acr_value=acr, level=AAL2).exists() else AAL1
+        return AAL2 if config.acr_level(acr) == AAL2 else AAL1
     if config.effective_mfa_mode == config.MFAMode.PROVIDER_AMR:
         methods = claims.get("amr") or []
         if isinstance(methods, str):
