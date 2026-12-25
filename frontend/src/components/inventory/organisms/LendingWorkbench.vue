@@ -578,7 +578,7 @@ async function submit() {
 
 @media (max-width: 960px) {
   .workbench-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
