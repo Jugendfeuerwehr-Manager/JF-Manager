@@ -4,6 +4,10 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+### Behoben
+
+- **Kalender-Abo in Google Kalender (#95):** Die Termine sind nicht mehr als privat gekennzeichnet. Google zeigte deshalb nur „Beschäftigt“ statt Titel und Ort. Wer den abonnierten Kalender in Google mit anderen teilt, zeigt ihnen je nach Freigabe nun auch Titel und Ort.
+
 ## [3.12.0] – 2026-12-25
 
 Globale Suche, eine anpassbare Mitgliedertabelle, Rückmeldungen der Betreuenden mit Erinnerungen und Kalender-Abo, Urkunden und Serienbriefe aus eigenen Vorlagen sowie eine geführte SSO-Einrichtung.

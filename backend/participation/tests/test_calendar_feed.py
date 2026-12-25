@@ -323,6 +323,12 @@ class ContentTests(FeedCase):
         self.assertEqual((str(event["summary"]), str(event["transp"])), ("(-) Dienstabend", "TRANSPARENT"))
         self.assertTrue(str(event["url"]).endswith(f"/ich/dienste/{self.session.pk}"))
 
+    def test_events_are_not_marked_private(self):
+        """Google hides title and place of private events in subscribed calendars (#95)."""
+        event = self.event()
+        self.assertNotIn("class", event)
+        self.assertEqual((str(event["summary"]), str(event["location"])), ("(?) Dienstabend", "Gerätehaus"))
+
     def test_no_names_and_no_reasons(self):
         set_staff_response(
             self.session.pk, self.anna.pk, "no", actor=self.anna, reason_category="krankheit", reason_note="Grippe"
