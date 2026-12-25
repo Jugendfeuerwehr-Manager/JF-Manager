@@ -132,7 +132,19 @@ Dateien: `users/oidc_logout_views.py` (neu), `users/services/oidc_tokens.py`, `u
 
 Tests: gefälschte Signatur, falsches `aud`, `nonce` vorhanden, fehlendes `events`, Replay, `sid` unbekannt (200, nichts gelöscht), `sub`-Logout löscht nur OIDC-Sitzungen dieses Kontos, nicht lokale Sitzungen anderer Konten. Integration: Abmeldung bei beiden, Deaktivierung in authentik und „alle Sitzungen abmelden“ in Keycloak beenden die JF-Sitzung (authentik bis 45 s, weil der Versand über den Worker läuft).
 
-### Phase 4: Einrichtungsassistent in der Oberfläche
+### Phase 4: Einrichtungsassistent in der Oberfläche (umgesetzt am 25.12.2026)
+
+Abweichungen vom ursprünglichen Plan unten:
+
+- **Sieben statt acht Schritte:** Issuer und Zugangsdaten stehen zusammen in „Verbindung“.
+- **Microsoft Entra ID ist keine eigene Auswahl.** Der Dienst liefert kein `email_verified`, und wir können ihn nicht testen. Er läuft unter „Anderer Dienst“. Die Nextcloud-Anleitung ist als ungeprüft gekennzeichnet.
+- Der Bericht der Probeanmeldung liegt im Cache (höchstens fünf Minuten, einmal lesbar), die Sitzung hält nur eine zufällige Kennung.
+- Der Nachweis für `provider_*` gilt für Assistent und API gleichermaßen. Er verlangt zwei getrennte Bestätigungen desselben Kontos mit genau den Einstellungen, die gespeichert werden. Eine Probeanmeldung von eben zählt nicht mit.
+- Der zweite Faktor lässt sich nur noch im Assistenten umstellen; das Formular zeigt den Stand.
+- Statt neuer `sso.ts` wurden `types/oidc.ts` und `api/oidc.ts` erweitert.
+- Offen: die Warnung zu `OIDC_SUPERUSER_FROM_CLAIM` in `jfctl doctor`. Der Assistent warnt bereits.
+
+`make sso-test` prüft den Assistenten gegen beide IdPs (`jf-wizard.cjs`, S13), `make sso-handbook` richtet JF-Manager damit ein.
 
 Ziel: Wer SSO einrichtet, wird Schritt für Schritt durch die Konfiguration **beim IdP** und in JF-Manager geführt. Fehlerhafte Einstellungen fallen vor dem Aktivieren auf und nicht erst bei der ersten echten Anmeldung.
 
@@ -165,9 +177,9 @@ Schritte:
 
 Tests: Vitest für Store und Wizard-Logik (Schrittfreigabe, gesperrte Felder bei Umgebungs-Sperre); Backend-Matrix für `test-login` (anonym, ohne Recht, Abteilungsrolle, berechtigt ohne Step-up → 403 `reauthentication_required`, berechtigt mit Step-up); Nachweis, dass `test-login` weder `CustomUser` noch `UserDepartmentRole` anlegt; Browser-E2E des Assistenten gegen Keycloak und authentik aus Phase 0, mit Screenshots fürs Handbuch (`docs/handbook/administrators/integrations.md`).
 
-### Phase 5: SCIM
+### Phase 5: SCIM (zurückgestellt am 25.12.2026)
 
-Beschlossen, Umfang siehe [scim-preplanning.md](scim-preplanning.md), Grenzen siehe [ADR](../architecture/adr-scim-machine-access.md). Beginnt nach Phase 3, weil das Deaktivieren die Zuordnung von Sitzungen zu IdP-Konten nutzt.
+Grundsätzlich beschlossen, aber vorerst nicht begonnen. Umfang siehe [scim-preplanning.md](scim-preplanning.md), Grenzen siehe [ADR](../architecture/adr-scim-machine-access.md). Beginnt nach Phase 3, weil das Deaktivieren die Zuordnung von Sitzungen zu IdP-Konten nutzt.
 
 1. **Erprobung:** authentik-SCIM-Provider gegen einen kleinen Mitschnitt-Endpunkt in `dev/sso/`, um die offenen Fragen aus der Vorplanung zu klären (`externalId` = `sub`, PATCH oder PUT, Verhalten bei 409).
 2. **Konten:** Maschinenzugang, `jfctl`-Befehle, Discovery-Endpunkte, `Users`, Test über alle Routen.

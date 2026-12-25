@@ -150,6 +150,10 @@ Jedes Zurücksetzen wird im Logger `security.mfa` mit Konto-ID, ausführender Ko
 - Fehlermeldungen in der Oberfläche enthalten keine Personendaten mehr. Details stehen im Serverprotokoll (nur Benutzer-ID und Fehlertyp).
 - Discovery-Dokument und Signaturschlüssel werden zehn Minuten zwischengespeichert. Einen unbekannten Schlüssel lädt JF-Manager sofort nach.
 
+### Probeanmeldung
+
+Der Einrichtungsassistent kann eine Anmeldung ausprobieren, auch solange SSO ausgeschaltet ist. Dafür braucht es das Recht, die OIDC-Einstellungen zu ändern, und eine frische Bestätigung. Die Probeanmeldung nutzt dieselbe Redirect-URI, legt aber kein Konto an, meldet niemanden an und ändert keine Rollen. Der Bericht mit den gelieferten Angaben liegt höchstens fünf Minuten im Cache und ist nur einmal und nur aus derselben Sitzung abrufbar. Der Logger `security.oidc` schreibt `oidc_trial_login` mit Konto-ID der einrichtenden Person und Ergebnis, nie die gelieferten Angaben.
+
 ### Bestätigung beim Anmeldedienst
 
 SSO-Konten ohne eigenen zweiten Faktor bestätigen sensible Aktionen beim Anmeldedienst. JF-Manager verlangt dabei mit `max_age=10` eine neue Anmeldung und prüft `auth_time` im ID-Token. Eine stille Wiederanmeldung aus einer bestehenden SSO-Sitzung zählt nicht mehr als Bestätigung. Das läuft in einem Popup; danach führt JF-Manager die Aktion von selbst aus. Blockiert der Browser das Popup oder läuft JF-Manager als installierte App auf iOS, folgt ein Seitenwechsel: Nicht gespeicherte Eingaben gehen verloren, und die Person wiederholt die Aktion. Beim Anmeldedienst ist dafür keine weitere Redirect-URI nötig.
@@ -182,7 +186,7 @@ sudo jfctl config set OIDC_ALLOW_MFA_DELEGATION true
 sudo jfctl restart
 ```
 
-Danach steht unter **Einstellungen → OIDC / SSO → Zweiter Faktor für SSO-Konten** zur Wahl:
+Danach steht im Einrichtungsassistenten (**Einstellungen → OIDC / SSO → Einrichtung starten**) im Schritt **Zweiter Faktor** zur Wahl:
 
 | Einstellung | Nachweis | geprüft mit |
 | --- | --- | --- |
@@ -191,6 +195,7 @@ Danach steht unter **Einstellungen → OIDC / SSO → Zweiter Faktor für SSO-Ko
 
 - Welche Konten einen zweiten Faktor brauchen, entscheidet weiterhin JF-Manager anhand der Rollen. Reicht der Nachweis nicht, schickt JF-Manager einmal zurück zum Anmeldedienst; danach endet die Anmeldung mit einer Fehlermeldung.
 - Verwaltungskonten müssen den zweiten Faktor bei jeder Anmeldung neu eingeben, auch wenn der Anmeldedienst ihn sich gemerkt hat.
+- JF-Manager speichert die Umstellung erst nach zwei getrennten, frischen Bestätigungen desselben Kontos mit genau diesen Einstellungen. Der Nachweis gilt 30 Minuten. Bei aktiver Abgabe gilt das auch für Änderungen an Issuer, Client-ID und Stufen. Zurück auf „JF-Manager prüft“ geht jederzeit.
 - Der Anmeldedienst muss `auth_time` liefern. Fehlt es, gilt die Anmeldung als ein Faktor.
 - Eigene Faktoren von SSO-Konten bleiben gespeichert, werden aber nicht abgefragt. Neue lassen sich nicht einrichten.
 - Wird die Freischaltung zurückgenommen, brauchen SSO-Konten wieder einen eigenen zweiten Faktor in JF-Manager, auch in laufenden Sitzungen. Das wirkt innerhalb einer Minute nach dem Neustart.

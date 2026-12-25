@@ -221,5 +221,5 @@ async function main() {
   await browser.close()
   result()
 }
-module.exports = { APP, age, confirm, login, outlastMaxAge, report, result, seed, session }
+module.exports = { APP, age, confirm, django, login, outlastMaxAge, report, result, seed, session }
 if (require.main === module) main().catch(error => { console.error(error); process.exit(1) })

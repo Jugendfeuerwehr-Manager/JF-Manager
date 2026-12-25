@@ -14,7 +14,7 @@ describe('OidcAddresses', () => {
     await wrapper.findAll('button')[1]!.trigger('click')
     await flushPromises()
     expect(writeText).toHaveBeenCalledWith(props.logoutUrl)
-    expect(wrapper.get('[role=status]').text()).toContain('kopiert')
+    expect(wrapper.findAll('[role=status]')[1]!.text()).toContain('kopiert')
   })
 
   it('explains what to do if the browser refuses to copy', async () => {
@@ -22,6 +22,6 @@ describe('OidcAddresses', () => {
     const wrapper = mount(OidcAddresses, { props })
     await wrapper.findAll('button')[0]!.trigger('click')
     await flushPromises()
-    expect(wrapper.get('[role=status]').text()).toContain('von Hand')
+    expect(wrapper.findAll('[role=status]')[0]!.text()).toContain('von Hand')
   })
 })

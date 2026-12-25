@@ -16,6 +16,8 @@ from users.services.assurance import FRESH_MAX_AGE, Requirement
 # How long (seconds) a started login may take at the provider.
 STATE_TIMEOUT = 300
 FLOW_KEY = "_oidc_flow"
+# Trial logins of the setup assistant never share a key with real logins.
+TRIAL_FLOW_KEY = "_oidc_trial_flow"
 CALLBACK_PATH = "/api/v1/auth/oidc/callback/"
 
 
@@ -37,13 +39,14 @@ def _requirement_params(config, requirement: Requirement) -> dict:
 
 
 def start(
-    request, config, *, next_path, requirement=None, escalated=False, confirm_user=None, popup=False
+    request, config, *, next_path, requirement=None, escalated=False, confirm_user=None, popup=False, trial=None
 ) -> str:
     """Store a new flow in the session and return the authorization URL.
 
     ``request`` is the Django request. ``escalated`` marks the single automatic
     retry of a login; ``confirm_user`` binds the flow to the signed-in account and
     ``popup`` lets such a confirmation end on the page that closes its window.
+    ``trial`` holds the data of a trial login; it cannot sign anybody in.
     Requirements travel server-to-server (PAR) if the provider supports it, so
     they cannot be removed from the URL in the browser.
     """
@@ -61,6 +64,7 @@ def start(
         "escalated": escalated,
         "confirm_user": confirm_user.pk if confirm_user else None,
         "popup": popup,
+        "trial": trial,
     }
     params = {
         "response_type": "code",
@@ -77,21 +81,32 @@ def start(
     if use_par or discovery.get("require_pushed_authorization_requests") is True:
         request_uri = oidc_tokens.push_authorization_request(discovery, config, params)
         params = {"client_id": config.client_id, "request_uri": request_uri}
-    request.session[FLOW_KEY] = flow
+    request.session[TRIAL_FLOW_KEY if trial else FLOW_KEY] = flow
     separator = "&" if "?" in endpoint else "?"
     return endpoint + separator + urlencode(params)
 
 
 def confirmation_deadline(session_data) -> int | None:
-    """Until when the confirmation started in this session can still succeed."""
-    flow = session_data.get(FLOW_KEY) or {}
-    return flow["started_at"] + STATE_TIMEOUT if flow.get("confirm_user") else None
+    """Until when a confirmation or trial login of this session can still succeed."""
+    flows = [session_data.get(key) or {} for key in (FLOW_KEY, TRIAL_FLOW_KEY)]
+    return max(
+        (flow["started_at"] + STATE_TIMEOUT for flow in flows if flow.get("confirm_user") or flow.get("trial")),
+        default=None,
+    )
 
 
-def consume(session, state) -> dict | None:
+def _matches(flow, state) -> bool:
+    return bool(flow and state) and hmac.compare_digest(str(flow.get("state", "")).encode(), state.encode())
+
+
+def is_trial(session, state) -> bool:
+    return _matches(session.get(TRIAL_FLOW_KEY), state)
+
+
+def consume(session, state, *, key=FLOW_KEY) -> dict | None:
     """Return the flow for ``state`` once; None if unknown, foreign, expired or reused."""
-    flow = session.pop(FLOW_KEY, None)
-    if not flow or not state or not hmac.compare_digest(str(flow.get("state", "")), state):
+    flow = session.pop(key, None)
+    if not _matches(flow, state):
         return None
     if time.time() - flow.get("started_at", 0) > STATE_TIMEOUT:
         return None
