@@ -31,16 +31,46 @@
       </template>
     </OverviewHeader>
 
-    <MembersFilters
+    <!-- Inert until the saved settings are in place; they would overwrite an earlier choice. -->
+    <MembersToolbar
+      v-if="!isMobileSearchMode"
+      :inert="!ready"
+      :search="search"
       :filters="filters"
-      :statuses="membersStore.statuses || []"
-      :groups="membersStore.groups || []"
-      :mobile-search-mode="isMobileSearchMode"
-      @update:filters="Object.assign(filters, $event)"
-      @filter-change="onFilterChange"
+      :columns="filterColumns"
+      :sort-columns="sortColumns"
+      :sort-field="lazyParams.sortField"
+      :sort-order="lazyParams.sortOrder"
+      :total="membersStore.pagination.count"
+      :loading="membersStore.loading"
+      @update:search="setSearch"
+      @update:filters="setFilters"
+      @sort="setSort"
+      @reset="resetFilters"
+      @columns="showColumns = true"
+      @show-columns="addColumns"
       @search-focus="onSearchFocus"
       @search-esc="closeMobileSearch"
-    />
+    >
+      <template #view>
+        <MembersViewMenu
+          :views="views"
+          :current="currentView"
+          :changed="viewChanged"
+          :saving="viewsStore.saving"
+          :error="viewsStore.error"
+          :can-share="canShareViews"
+          :scope-name="viewScope"
+          @select="selectView"
+          @share="shareView"
+          @create="createView"
+          @rename="renameView"
+          @overwrite="overwriteView"
+          @remove="confirmRemoveView"
+          @clear-error="viewsStore.clearError"
+        />
+      </template>
+    </MembersToolbar>
 
     <MembersStatsPanel
       :stats="stats"
@@ -54,15 +84,19 @@
       <Button label="Auswahl aufheben" size="small" text @click="selection = []" />
     </div>
 
+    <StateView v-if="membersStore.error && !membersStore.loading && !isMobileSearchMode" kind="error" :message="membersStore.error" @retry="loadData" />
     <MembersList
-      v-if="!isMobileSearchMode"
+      v-else-if="!isMobileSearchMode"
       :members="membersStore.members"
       :loading="membersStore.loading"
       :first="lazyParams.first"
       :rows="lazyParams.rows"
       :total-records="membersStore.pagination.count"
       :departments="departmentsStore.departments"
-      :show-departments="departmentsStore.isAllDepartments && departmentsStore.departments.length > 1"
+      :columns="visibleColumns"
+      :card-columns="cardColumns"
+      :sort-field="lazyParams.sortField"
+      :sort-order="lazyParams.sortOrder"
       :selectable="canCreateDocuments"
       v-model:selection="selection"
       @page="onPage"
@@ -70,18 +104,42 @@
       @view="(m) => router.push(`/members/${m.id}`)"
       @edit="(m) => router.push(`/members/${m.id}/edit`)"
       @delete="confirmDelete"
+      @reorder="setColumns"
+    >
+      <template #empty>
+        <StateView
+          kind="empty"
+          title="Keine Mitglieder gefunden"
+          :message="narrowed ? 'Zu Suche und Filtern passt niemand.' : 'Lege das erste Mitglied an.'"
+        >
+          <Button v-if="narrowed" label="Suche und Filter zurücksetzen" icon="pi pi-filter-slash" severity="secondary" outlined @click="resetFilters" />
+        </StateView>
+      </template>
+    </MembersList>
+
+    <MembersColumnsDrawer
+      v-model:visible="showColumns"
+      :columns="availableColumns"
+      :shown="visibleColumns"
+      @change="setColumns"
+      @reset="setColumns(defaultColumns(availableColumns))"
+      :can-edit-cards="cardFieldsStore.canEdit"
+      @edit-cards="editCards"
     />
+
+    <Dialog v-model:visible="showCardFields" modal :draggable="false" header="Handykarten einstellen" :style="{ width: 'min(34rem, 94vw)' }">
+      <MemberCardFieldsForm />
+    </Dialog>
 
     <MembersSearchOverlay
       v-if="isMobileSearchMode"
-      :search="filters.search"
+      :search="search"
       :members="membersStore.members"
       :loading="membersStore.loading"
       :departments="departmentsStore.departments"
       @close="closeMobileSearch"
       @select="(m) => { closeMobileSearch(); router.push(`/members/${m.id}`) }"
-      @update:search="filters.search = $event"
-      @search-change="onFilterChange"
+      @update:search="setSearch"
     />
 
     <router-link v-if="isMobile && !isMobileSearchMode" to="/members/create" class="create-fab">
@@ -91,6 +149,9 @@
     <MemberExportDialog
       v-model="showExportDialog"
       :exporting="membersStore.loading"
+      :extra-column-groups="exportColumnGroups"
+      :view-columns="exportViewColumns"
+      :match-count="membersStore.pagination.count"
       @export="handleExportExcel"
     />
 
@@ -125,18 +186,28 @@ import { useRouter } from 'vue-router'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
 import Button from 'primevue/button'
+import Dialog from 'primevue/dialog'
 import { useMembersStore } from '@/stores/members'
 import { useDepartmentsStore } from '@/stores/departments'
 import { membersApi, parentsApi } from '@/api/members'
 import type { Member } from '@/types/members'
 import type { Parent } from '@/types/parents'
 import type { MemberDeletionStrategy } from '@/types/inventory'
-import { useMembersTableState } from '@/composables/useMembersTableState'
+import { defaultColumns, useMembersTableState } from '@/composables/useMembersTableState'
+import { useMemberColumns } from '@/composables/useMemberColumns'
+import { useMemberCard } from '@/composables/useMemberCard'
+import { useMemberCardFieldsStore } from '@/stores/memberCardFields'
+import { useMemberViewsStore } from '@/stores/memberViews'
+import type { ExportScope } from '@/components/members/molecules/MemberExportDialog.vue'
 import { useMembersMobileSearch } from '@/composables/useMembersMobileSearch'
 import { useMembersStats } from '@/composables/useMembersStats'
 import { useMobile } from '@/composables/useMobile'
 import OverviewHeader from '@/components/layout/OverviewHeader.vue'
-import MembersFilters from '@/components/members/molecules/MembersFilters.vue'
+import StateView from '@/components/common/StateView.vue'
+import MembersToolbar from '@/components/members/organisms/MembersToolbar.vue'
+import MembersViewMenu from '@/components/members/molecules/MembersViewMenu.vue'
+import MemberCardFieldsForm from '@/components/members/molecules/MemberCardFieldsForm.vue'
+import MembersColumnsDrawer from '@/components/members/molecules/MembersColumnsDrawer.vue'
 import MembersStatsPanel from '@/components/members/molecules/MembersStatsPanel.vue'
 import MembersSearchOverlay from '@/components/members/molecules/MembersSearchOverlay.vue'
 import MembersList from '@/components/members/organisms/MembersList.vue'
@@ -157,10 +228,24 @@ const deletionLoading = ref(false)
 const deletionConflict = ref({ memberName: '', transactionCount: 0 })
 let pendingDeleteMember: Member | null = null
 
-const { filters, lazyParams, listParams, loadData, restoreSaved, onPage, onSort, onFilterChange } = useMembersTableState()
+const viewsStore = useMemberViewsStore()
+const showColumns = ref(false)
+const ready = ref(false)
+const cardFieldsStore = useMemberCardFieldsStore()
+const showCardFields = ref(false)
+const { isMobile } = useMobile()
+const { availableColumns, views, canShareViews, viewScope, loadColumns, exportColumnGroups, exportKeys } = useMemberColumns()
+const {
+  search, filters, visibleColumns, filterColumns, sortColumns, lazyParams, currentView, viewChanged, activeView,
+  snapshot, applyView, restore, persist, listParams, loadData, onPage, onSort, setSort, setSearch, setFilters, resetFilters, setColumns, addColumns,
+} = useMembersTableState(() => availableColumns.value, () => views.value, () => (isMobile.value ? cardColumns.value : []))
+const { cardColumns, loadCardFields } = useMemberCard(() => availableColumns.value, () => visibleColumns.value)
+// The cards may need fields the table did not ask for: turned phone, changed setting.
+watch(() => isMobile.value && cardColumns.value.map((column) => column.include ?? '').join(), (now) => { if (now && ready.value) void loadData() })
+const narrowed = computed(() => search.value.trim() !== '' || Object.keys(filters.value).length > 0)
+const exportViewColumns = computed(() => ['name', 'lastname', ...visibleColumns.value.flatMap(exportKeys)])
 const { isMobileSearchMode, onSearchFocus, closeMobileSearch } = useMembersMobileSearch()
 const { stats, statsLoading, statsExpanded, toggleStats, loadStats } = useMembersStats()
-const { isMobile } = useMobile()
 
 const showDocumentDialog = ref(false)
 const selection = ref<Member[]>([])
@@ -187,15 +272,83 @@ const subtitle = computed(() => {
   const count = membersStore.pagination.count
   const department = departmentsStore.activeDepartment
   const scope = department ? ` in ${department.code}` : ''
-  return membersStore.loading && !count ? 'Mitglieder werden geladen …' : `${count} ${count === 1 ? 'Mitglied' : 'Mitglieder'}${scope}`
+  return !ready.value || (membersStore.loading && !count) ? 'Mitglieder werden geladen …' : `${count} ${count === 1 ? 'Mitglied' : 'Mitglieder'}${scope}`
 })
 
 onMounted(async () => {
   // Counts only, so the collapsed header already shows the current member count (#66).
   void loadStats()
-  await Promise.all([membersStore.fetchStatuses(), membersStore.fetchGroups(), restoreSaved()])
-  loadData()
+  // Columns depend on groups, qualification types and additional fields, the saved choice on the columns.
+  await Promise.all([loadColumns(), loadCardFields()])
+  await restore()
+  ready.value = true
+  void loadData()
 })
+
+function editCards() {
+  showColumns.value = false
+  showCardFields.value = true
+}
+
+function selectView(key: string) {
+  if (applyView(key)) return
+  toast.add({
+    severity: 'warn',
+    summary: 'Ansicht nur teilweise übernommen',
+    detail: 'Mindestens ein Filter gilt für dich nicht: Dir fehlt das Recht, oder die Auswahl gibt es nicht mehr.',
+    life: 8000,
+  })
+}
+
+async function shareView(shared: boolean) {
+  const saved = await viewsStore.update(Number(activeView.value), { shared })
+  if (!saved) {
+    toast.add({ severity: 'error', summary: 'Fehler', detail: viewsStore.error ?? 'Freigabe konnte nicht geändert werden', life: 5000 })
+    return
+  }
+  const detail = shared ? `Alle in ${viewScope.value} sehen jetzt „${saved.name}“` : `„${saved.name}“ siehst nur noch du`
+  toast.add({ severity: 'success', summary: shared ? 'Ansicht freigegeben' : 'Freigabe beendet', detail, life: 3000 })
+}
+
+async function createView(name: string, shared: boolean, done: () => void) {
+  const saved = await viewsStore.create(departmentsStore.activeDepartmentId, name, snapshot(), shared)
+  if (!saved) return
+  activeView.value = String(saved.id)
+  persist()
+  done()
+  toast.add({ severity: 'success', summary: 'Ansicht gespeichert', detail: `„${saved.name}“ ${shared ? `sehen jetzt alle in ${viewScope.value}` : 'steht jetzt unter „Meine Ansichten“'}`, life: 3000 })
+}
+
+async function renameView(name: string, done: () => void) {
+  if (await viewsStore.update(Number(activeView.value), { name })) done()
+}
+
+async function overwriteView(done: () => void) {
+  const saved = await viewsStore.update(Number(activeView.value), { data: snapshot() })
+  if (saved) done()
+  toast.add(
+    saved
+      ? { severity: 'success', summary: 'Ansicht aktualisiert', detail: `„${saved.name}“ enthält jetzt die gezeigten Spalten und Filter`, life: 3000 }
+      : { severity: 'error', summary: 'Fehler', detail: viewsStore.error ?? 'Ansicht konnte nicht gespeichert werden', life: 5000 },
+  )
+}
+
+function confirmRemoveView() {
+  const view = currentView.value
+  if (!view || view.builtIn) return
+  confirm.require({
+    message: `Möchtest du die Ansicht „${view.name}“ ${view.shared ? `für alle in ${viewScope.value} ` : ''}löschen? Mitglieder bleiben unverändert.`,
+    header: 'Ansicht löschen',
+    icon: 'pi pi-exclamation-triangle',
+    acceptLabel: 'Ja, löschen',
+    rejectLabel: 'Abbrechen',
+    acceptClass: 'p-button-danger',
+    accept: async () => {
+      if (await viewsStore.remove(Number(view.key))) applyView('standard')
+      else toast.add({ severity: 'error', summary: 'Fehler', detail: viewsStore.error ?? 'Ansicht konnte nicht gelöscht werden', life: 5000 })
+    },
+  })
+}
 
 const confirmDelete = (member: Member) => {
   const orphanedParents = (member.parents || []).filter(
@@ -275,9 +428,9 @@ function promptOrphanedParentsDeletion(orphanedParents: Parent[]) {
   })
 }
 
-const handleExportExcel = async (columns: string[]) => {
+const handleExportExcel = async (columns: string[], scope: ExportScope) => {
   try {
-    await membersStore.exportExcel(columns)
+    await membersStore.exportExcel(columns, scope === 'matches' ? listParams() : undefined)
     showExportDialog.value = false
     toast.add({
       severity: 'success',

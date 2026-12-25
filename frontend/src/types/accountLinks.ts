@@ -5,7 +5,8 @@ export type AccountLinkRecordKind = 'member' | 'parent'
 export interface AccountLinkMember {
   id: number
   name: string
-  birth_year: number | null
+  /** Only for the linked person, to recognise the own record. */
+  birth_year?: number | null
   departments: string[]
   groups: string[]
 }

@@ -27,6 +27,7 @@
 
 ## Was die Anwendung dazu bereitstellt
 
+- Das Geburtsdatum sehen nur Rollen mit eigenem Recht (Standard: Jugendwarte und Jugendleiter); alle anderen sehen das Alter.
 - Rechtstexte als versionierte Seiten, öffentlich unter `/impressum` und `/datenschutz`.
 - Einwilligungsnachweise je Person mit Version, Herkunft und Widerruf.
 - Feldrechte und Abteilungstrennung; Gesundheitsangaben verschlüsselt, nur auf Abruf mit erneuter Bestätigung und protokolliert.

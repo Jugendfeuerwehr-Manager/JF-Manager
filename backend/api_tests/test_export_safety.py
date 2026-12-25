@@ -32,8 +32,9 @@ class ExportBoundaryTests(APITestCase):
         self.a = Department.objects.create(name="A", code="export-a")
         self.b = Department.objects.create(name="B", code="export-b")
         self.read = Group.objects.create(name="Export read only")
-        # The ZIP column is contact data (field right since DSGVO need-to-know).
-        self.read.permissions.add(*Permission.objects.filter(codename__in=["view_member", "view_member_contact"]))
+        # ZIP and birthday need their own field rights (DSGVO need-to-know).
+        names = ["view_member", "view_member_contact", "view_member_birthday"]
+        self.read.permissions.add(*Permission.objects.filter(codename__in=names))
         self.export = Group.objects.create(name="Export allowed")
         self.export.permissions.add(
             Permission.objects.get(codename="export_member"),

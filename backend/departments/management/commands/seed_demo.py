@@ -178,6 +178,7 @@ class Command(BaseCommand):
         self.seed_staff_responses()
         self.seed_services()
         self.seed_communication()
+        self.seed_document_templates()
 
     def seed_organisation(self):
         from departments.models import Department
@@ -392,6 +393,26 @@ class Command(BaseCommand):
         parent_user = model.objects.get(username=f"eltern@{DEMO_DOMAIN}")
         submit(child, {"mobile": "0170 5550123", "city": child.city}, parent_user)
 
+    def seed_table_view(self, first_aid):
+        """Member table (issue #70): a shared view "who needs a first-aid course?" and card fields."""
+        from members.models import MemberCardFields
+        from users.models import SavedListView
+
+        column = f"qualification.{first_aid.pk}"
+        SavedListView.objects.create(
+            user=None,
+            view="members",
+            department=self.departments["mitte"],
+            name="Erste Hilfe fehlt",
+            data={
+                "columns": ["age", "group", column],
+                "filters": {"age.min": "13", column: "missing"},
+                "sortField": "age",
+                "sortOrder": -1,
+            },
+        )
+        MemberCardFields.objects.create(department=self.departments["nord"], fields=["age", column])
+
     def seed_qualifications(self):
         from qualifications.models import Qualification, QualificationType, SpecialTask, SpecialTaskType
 
@@ -453,6 +474,7 @@ class Command(BaseCommand):
                         date_acquired=expires - timedelta(days=730),
                         issued_by="Jugendrotkreuz Musterstadt",
                     )
+        self.seed_table_view(first_aid)
         tasks = {
             name: SpecialTaskType.objects.create(name=name, description=text)
             for name, text in (
@@ -1108,6 +1130,27 @@ class Command(BaseCommand):
             message.total_recipients = message.successful_sends = len(self.members[code])
             message.save(update_fields=["total_recipients", "successful_sends"])
         MemberList.objects.create(name="Kreiszeltlager Delegierte", organization_wide=True, color="#0ea5e9")
+
+    def seed_document_templates(self):
+        """A certificate for everyone and a letter for Mitte (issue #71)."""
+        from django.core.files.base import ContentFile
+
+        from documents.models import DocumentTemplate
+        from documents.services.samples import SAMPLES, build_sample
+
+        for kind, code, name, description in (
+            ("slides", None, "Urkunde Ausbildung", "Querformat mit Profilbild"),
+            ("letter", "mitte", "Elternbrief Qualifikationen", "Brief mit Tabelle"),
+        ):
+            filename = SAMPLES[kind].filename
+            DocumentTemplate.objects.create(
+                name=name,
+                description=description,
+                department=self.departments[code] if code else None,
+                file=ContentFile(build_sample(kind), name=filename),
+                original_filename=filename,
+                created_by=self.accounts["jugendwart"],
+            )
 
     def report(self, password):
         from members.models import Member

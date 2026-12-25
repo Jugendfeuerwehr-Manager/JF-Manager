@@ -6,9 +6,11 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ### Hinweise zum Update
 
-Datenbankmigrationen in `participation`, `training`, `servicebook`, `notifications`, `orders`, `settings_manager`, `users`, `membership` und `documents`. Neue Python-Abhängigkeiten `icalendar`, `docxtpl` und `python-pptx`. Als root vorher eine Sicherung anlegen.
+Datenbankmigrationen in `participation`, `training`, `servicebook`, `notifications`, `orders`, `settings_manager`, `users`, `members`, `membership` und `documents`. Neue Python-Abhängigkeiten `icalendar`, `docxtpl` und `python-pptx`. Als root vorher eine Sicherung anlegen.
 
-**Rollenvorlagen** Jugendwart und Abteilungsjugendwart steigen auf Version 13: Bestehende Gruppen erhalten die Rechte für Dokumentvorlagen erst nach **Auf Standard zurücksetzen** und **Speichern** in den Rollenvorlagen.
+**Geburtsdatum nur noch mit eigenem Recht:** Nach dem Update sehen es nur die Standardrollen Jugendwart, Abteilungsjugendwart und Jugendleiter; sie erhalten das neue Recht automatisch. Alle anderen sehen das Alter. Habt ihr eigene Rollen, kopierte Vorlagen oder Einzelrechte für die Jugendleitung, ergänzt dort **Mitglieder → Geburtsdatum**.
+
+**Rollenvorlagen** Jugendwart und Abteilungsjugendwart steigen auf Version 15: Bestehende Gruppen erhalten die Rechte für Dokumentvorlagen erst nach **Auf Standard zurücksetzen** und **Speichern** in den Rollenvorlagen.
 
 **Rückmeldungen, Erinnerungen und Kalender-Abo sind zunächst aus.** Nach dem Update fragt kein Dienst nach Rückmeldungen und niemand bekommt Erinnerungen, bis eine Abteilung oder die Organisation das unter Einstellungen → Dienste einschaltet. Ab sofort aktiv sind nur die aussagekräftigeren Push-Texte.
 
@@ -52,10 +54,18 @@ jfctl admin check-memberships --fix
 - **Wechsel in die Einsatzabteilung:** Wechselt ein Mitglied aus der Jugend nur noch in eine Abteilung der Art „Einsatzabteilung“, zählt das in der Jahresmeldung als „Abgang in die Einsatzabteilung“ und braucht keinen Grund.
 - **Falsche Zu- und Abgänge entfernen:** Der Reiter **Mitgliedschaft** hat dafür eine Aktion mit Rückfrage. Bei einem Abgang ohne Grund lässt sich dort auch „Übertritt in die Einsatzabteilung“ wählen.
 - Die Jahresmeldung weist auf Mitglieder mit Status „Ausgetreten“ oder „Übergetreten“ ohne Austrittsdatum hin und kennzeichnet Wechsel in eine andere Abteilung.
-- **Urkunden und Serienbriefe aus Word- und PowerPoint-Vorlagen (#71):** In der Mitgliederliste lassen sich Mitglieder ankreuzen; **Dokument erstellen** füllt eine DOCX- oder PPTX-Vorlage für die Auswahl oder alle Treffer und liefert eine gemeinsame Datei im selben Format. Vorlagen gelten für eine Abteilung oder die ganze Organisation, nutzen Platzhalter wie `{{ vorname }}` samt Zusatzfeldern und können Eltern, ausgeliehenes Material, Qualifikationen und Sonderaufgaben als Liste oder Tabelle ausgeben. Das Profilbild erscheint, wo ein Bild mit dem Alternativtext `{{ foto }}` steht. Beispiele für Brief und Urkunde, eine Demo mit allen Möglichkeiten und eine Übersicht der Platzhalter liegen bei. Es gelten die Rechte und das Protokoll des Mitgliederexports. Das Handbuch hat dazu eine eigene Seite mit Bildern.
+- **Urkunden und Serienbriefe aus Word- und PowerPoint-Vorlagen (#71):** In der Mitgliederliste lassen sich Mitglieder ankreuzen; **Dokument erstellen** füllt eine DOCX- oder PPTX-Vorlage für die Auswahl oder alle Treffer und liefert eine gemeinsame Datei im selben Format. Vorlagen gelten für eine Abteilung oder die ganze Organisation, nutzen Platzhalter wie `{{ vorname }}` samt Zusatzfeldern und können Eltern, ausgeliehenes Material, Qualifikationen und Sonderaufgaben als Liste oder Tabelle ausgeben. Das Profilbild erscheint, wo ein Bild mit dem Alternativtext `{{ foto }}` steht. Beispiele für Brief und Urkunde, eine Demo mit allen Möglichkeiten und eine Übersicht der Platzhalter liegen bei. Es gelten die Rechte und das Protokoll des Mitgliederexports. Das Handbuch hat dazu eine eigene Seite mit Bildern. Die Demodaten enthalten eine Urkunde für alle und einen Elternbrief.
+
+- **Mitgliedertabelle nach Maß (#70):** Spalten lassen sich einblenden, ausblenden und per Ziehen sortieren, auch auf dem Telefon. Zur Wahl stehen unter anderem Alter, Kontaktdaten, Eltern, Zusatzfelder und einzelne Qualifikationen. Jede eingeblendete Spalte bringt ihren Filter mit, etwa Alter von bis. Qualifikationen lassen sich gemeinsam filtern: mehrere auswählen, mindestens eine oder alle, und dazu gültig, fehlt oder abgelaufen, abgelaufen oder „läuft in den nächsten … Tagen ab“.
+- **Eigene Ansichten (#70):** Spalten, Filter und Sortierung lassen sich unter einem Namen speichern. „Standard“, „Übungsplanung“ und „Kontakte“ sind fertige Vorlagen. Suchtexte werden nie gespeichert.
+- **Ansichten für die Abteilung freigeben (#70):** Jugendwarte und Abteilungsjugendwarte geben Ansichten für alle in ihrer Abteilung frei. Das neue Recht **Ansichten und Handykarten** erhalten diese beiden Standardrollen beim Update automatisch; eigene Rollen ergänzt ihr bei Bedarf unter **Mitglieder**.
+- **Mitgliederliste am Telefon (#70):** Aktive Filter stehen als antippbare Leiste über der Liste, jeder Filter öffnet sich einzeln und zeigt sofort die Trefferzahl. Welche ein oder zwei Angaben unter dem Namen stehen, lässt sich für alle und je Abteilung festlegen.
 
 ### Verbessert
 
+- **Mitgliederliste (#70):** Sortieren nach Alter geht jetzt auch auf dem Telefon. Statt des Geburtstags steht im Standard das Alter; mit dem Recht **Geburtsdatum** lässt sich die Spalte einblenden.
+- **Mitgliederexport (#70):** Exportiert auf Wunsch nur die aktuellen Treffer, mit den Spalten der Ansicht. Bisher enthielt die Datei trotz Filter immer alle Mitglieder.
+- **Datenschutz beim Geburtsdatum:** Das neue Recht **Geburtsdatum** entscheidet, wer das genaue Datum sieht. Ohne das Recht liefert der Server nur das Alter, auch in Exporten, Dokumenten, Filtern, Sortierung und Portalverwaltung. Beim Anlegen lässt sich das Datum weiterhin eintragen.
 - **Push-Mitteilungen mit Inhalt (#57):** Mitteilungen nennen Titel, Datum und Beginn des Dienstes und öffnen ihn direkt. Namen stehen nie darin. Wer keine Titel auf dem Sperrbildschirm möchte, schaltet sie unter Einstellungen → Dienste für die Organisation ab.
 - **Datenschutz:** Kurztexte und der Grund „Krankheit“ werden auch bei Betreuenden 90 Tage nach dem Dienst gelöscht. Die Datenauskunft enthält eigene Zu- und Absagen, Anwesenheiten, Personenkreise und Kalender-Abos (ohne Adresse).
 - **Sicherheit:** `axios` auf 1.23.0 angehoben (Meldung GHSA-6746-99mh-37fc).
@@ -63,6 +73,10 @@ jfctl admin check-memberships --fix
 ### Behoben
 
 - **OIDC-Einstellungen ließen sich nicht speichern:** Seit 3.0.1 lehnte der Server das Formular unter Einstellungen → OIDC / SSO ab.
+- **Mitgliedersuche:** Die Suche fand auch Treffer in E-Mail-Adresse und Ausweisnummer, wenn das Recht für diese Angaben fehlte. Jetzt sucht sie dort nur bei Mitgliedern, deren Angaben man sehen darf.
+- **Statusfilter:** Der Filter blieb für Rollen ohne das Recht „Mitgliedsstatus“ leer, darunter Jugendwart. Wer Mitglieder sieht, kann jetzt nach ihrem Status filtern.
+- **Schwimmfähigkeit:** Der Filter der Schnittstelle verrät die Angabe nicht mehr ohne das passende Recht.
+- **Listenexport:** Spalten mit Kontaktdaten, Bemerkungen, Ausweisnummer und Schwimmfähigkeit bleiben leer, wenn das Recht dafür fehlt. Bisher galt das nur im Mitgliederexport.
 - `jfctl config set` lehnte `MFA_REQUIRED_FOR_MEMBER_DATA` und die Zeiten für Verwaltungskonten ab, obwohl die Anleitung sie nennt.
 - **Jahresmeldung und Mitgliedschaftsverlauf (#80):** Ein Austritt zählt nur noch in der Abteilung, in der das Mitglied zuletzt war, und nur einmal. Bisher meldete eine frühere Abteilung denselben Austritt noch einmal ohne Grund.
 - Aktive Mitglieder erscheinen nicht mehr als abgegangen, wenn ihre Abteilung entfernt und wieder eingetragen wurde.

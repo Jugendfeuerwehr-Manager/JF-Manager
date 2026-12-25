@@ -178,3 +178,8 @@ backend/dump.rdb
 # Generated documentation sources, static website and delivery ZIP
 /.docs-build/
 /.venv-docs/
+
+# Playwright
+/frontend/e2e/.run/
+/frontend/test-results/
+/frontend/playwright-report/

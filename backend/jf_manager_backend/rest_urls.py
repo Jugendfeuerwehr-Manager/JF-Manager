@@ -27,6 +27,7 @@ from members.api.viewsets import (
     EventViewSet,
     GroupPolicyViewSet,
     GroupViewSet,
+    MemberCardFieldsViewSet,
     MemberFieldDefinitionViewSet,
     MemberListViewSet,
     MemberViewSet,
@@ -62,11 +63,12 @@ from training.api.viewsets import (
     TrainingTemplateViewSet,
 )
 from users.api.viewsets.admin_viewsets import AdminUserViewSet, AuthGroupViewSet, PermissionViewSet
-from users.api.viewsets.list_preferences import ListPreferenceViewSet
+from users.api.viewsets.list_preferences import ListPreferenceViewSet, SavedListViewViewSet
 from users.api_views import UserViewSet
 
 api = routers.DefaultRouter()
 api.register(r"list-preferences", ListPreferenceViewSet, basename="list-preferences")
+api.register(r"saved-list-views", SavedListViewViewSet, basename="saved-list-views")
 api.register(r"users", UserViewSet)
 api.register(r"admin/users", AdminUserViewSet, basename="admin-users")
 api.register(r"admin/groups", AuthGroupViewSet, basename="admin-groups")
@@ -87,6 +89,7 @@ api.register(r"statuses", StatusViewSet)
 api.register(r"member-fields", MemberFieldDefinitionViewSet, basename="member-fields")
 api.register(r"groups", GroupViewSet)
 api.register(r"group-policies", GroupPolicyViewSet, basename="group-policies")
+api.register(r"member-card-fields", MemberCardFieldsViewSet, basename="member-card-fields")
 api.register(r"member-lists", MemberListViewSet)
 api.register(r"events", EventViewSet)
 api.register(r"event-types", EventTypeViewSet)

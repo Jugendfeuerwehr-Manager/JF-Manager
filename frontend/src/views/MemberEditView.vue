@@ -71,7 +71,14 @@
                 <p v-if="errors.lastname" id="lastname-error" class="field__error"><i class="pi pi-exclamation-circle" aria-hidden="true"></i>{{ errors.lastname }}</p>
               </div>
 
-              <div class="field">
+              <div v-if="birthdayHidden" class="field">
+                <span id="birthday-label" class="field__label">Alter</span>
+                <p class="locked-value" aria-labelledby="birthday-label">
+                  <i class="pi pi-lock" aria-hidden="true"></i>{{ memberAge ? `${memberAge} Jahre` : 'Nicht erfasst' }}
+                </p>
+                <p class="hint">Das Geburtsdatum sehen nur Personen mit eigenem Recht, z. B. Jugendwarte. Beim Speichern bleibt es unverändert.</p>
+              </div>
+              <div v-else class="field">
                 <label for="birthday">Geburtsdatum <span class="field__optional">(TT.MM.JJJJ)</span></label>
                 <Calendar
                   input-id="birthday"
@@ -607,6 +614,10 @@ const errors = reactive({
   left_at: ''
 })
 
+/** The server leaves the birthday out without the right for it; new members can still get one. */
+const birthdayHidden = ref(false)
+const memberAge = ref(0)
+
 // Raw text the user is currently typing into the date fields, used to validate on blur/submit
 const birthdayText = ref('')
 const joinedText = ref('')
@@ -758,6 +769,8 @@ onMounted(async () => {
         exit_kind: member.movement?.exit_kind ?? null,
         exit_reason: member.movement?.exit_reason ?? '',
       })
+      birthdayHidden.value = member.birthday === undefined
+      memberAge.value = member.age
       memberParents.value = member.parents ?? []
 
       // Groups the user does not see are sent back unchanged so saving never drops them (issue #76).

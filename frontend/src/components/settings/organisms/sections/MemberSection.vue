@@ -8,6 +8,14 @@
         @save="handleSave"
       />
       <GroupPolicyCard v-if="authStore.hasPerm('members.view_group')" />
+      <SettingsCategoryCard
+        v-if="cardFieldsStore.canEdit || !cardFieldsStore.overview"
+        title="Handykarten"
+        description="Welche ein oder zwei Angaben am Handy unter dem Namen stehen, für alle oder je Abteilung."
+        icon="pi pi-mobile"
+      >
+        <MemberCardFieldsForm />
+      </SettingsCategoryCard>
       <MemberSyncJobsCard :can-edit="settingsStore.canChangeCategory('member')" />
       <StatusesManager :can-edit="settingsStore.canChangeCategory('member')" />
       <MemberFieldsManager />
@@ -21,6 +29,9 @@ import { onMounted } from 'vue'
 import { useToast } from 'primevue/usetoast'
 import { useSettingsStore } from '@/stores/settings'
 import { useAuthStore } from '@/stores/auth'
+import { useMemberCardFieldsStore } from '@/stores/memberCardFields'
+import SettingsCategoryCard from '../../atoms/SettingsCategoryCard.vue'
+import MemberCardFieldsForm from '@/components/members/molecules/MemberCardFieldsForm.vue'
 import MemberSettingsForm from '../../molecules/MemberSettingsForm.vue'
 import GroupPolicyCard from '../../molecules/GroupPolicyCard.vue'
 import MemberSyncJobsCard from '../../molecules/MemberSyncJobsCard.vue'
@@ -31,6 +42,7 @@ import type { MemberSettings } from '@/types/settings'
 
 const settingsStore = useSettingsStore()
 const authStore = useAuthStore()
+const cardFieldsStore = useMemberCardFieldsStore()
 const toast = useToast()
 
 onMounted(async () => {

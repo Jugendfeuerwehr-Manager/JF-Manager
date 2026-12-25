@@ -28,7 +28,8 @@ export interface Member {
   name: string
   lastname: string
   full_name: string
-  birthday: string | null
+  /** Missing without the right `view_member_birthday`; the age is always sent. */
+  birthday?: string | null
   age: number
   email: string
   street: string
@@ -66,6 +67,8 @@ export interface Member {
   departments?: number[]
   /** Values of additional member fields, keyed by ``MemberFieldDefinition.key``. */
   extra_fields?: ExtraFieldValues
+  /** List with `include=qualifications`; null: the caller may not see them for this member. */
+  qualifications?: import('@/types/memberTable').MemberQualificationState[] | null
 }
 
 export type ExtraFieldValue = string | number | boolean
@@ -116,13 +119,6 @@ export interface MemberCreate {
 }
 
 // ─── Members list view contracts ────────────────────────────────────────────
-
-export interface MemberFilters {
-  search: string
-  status: number | null
-  group: number | null
-  gender: string
-}
 
 export interface MemberLazyParams {
   first: number

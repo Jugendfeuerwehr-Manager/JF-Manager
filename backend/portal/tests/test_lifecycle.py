@@ -32,7 +32,9 @@ class AdminTestBase(TestCase):
         cls.mitte = Department.objects.create(name="Mitte")
         cls.nord = Department.objects.create(name="Nord")
         cls.managers = Group.objects.create(name="Portalverwaltung")
-        cls.managers.permissions.add(Permission.objects.get(codename="invite_portal_account"))
+        cls.managers.permissions.add(
+            *Permission.objects.filter(codename__in=["invite_portal_account", "view_member_birthday"])
+        )
         cls.staff = cls.staff_in(cls.mitte, "leitung.mitte")
         cls.child = Member.objects.create(name="Mia", lastname="Beispiel", birthday=born_years_ago(12))
         cls.child.departments.add(cls.mitte)
@@ -183,6 +185,7 @@ class ParentAccessEndTests(AdminTestBase):
 
     def test_extension_limits(self):
         adult = Member.objects.create(name="Tom", lastname="Beispiel", birthday=born_years_ago(18))
+        adult.departments.add(self.mitte)
         self.parent.children.add(adult)
         stranger = Member.objects.create(name="Fremd", lastname="Kind", birthday=born_years_ago(18))
         stranger.departments.add(self.mitte)

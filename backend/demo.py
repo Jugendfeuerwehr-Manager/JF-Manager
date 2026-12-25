@@ -1,6 +1,6 @@
 """Create fictitious demo data in a NEW temporary database and serve locally.
 
-Usage: pipenv run python demo.py [--port 8011]
+Usage: pipenv run python demo.py [--port 8011] [--directory NEW_DIRECTORY]
 Never reads or writes the normal application database. No real emails or push.
 """
 
@@ -14,8 +14,12 @@ from pathlib import Path
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8011)
+    parser.add_argument("--directory", type=Path, help="Where to create the demo; must not exist yet.")
     args = parser.parse_args()
-    directory = Path(tempfile.mkdtemp(prefix="jf-manager-demo-"))
+    if args.directory:
+        # exist_ok stays False: an existing database is never touched.
+        args.directory.mkdir(mode=0o700, parents=True)
+    directory = args.directory or Path(tempfile.mkdtemp(prefix="jf-manager-demo-"))
     from cryptography.fernet import Fernet
 
     # Throwaway secrets: the demo never shares keys with the real database.
