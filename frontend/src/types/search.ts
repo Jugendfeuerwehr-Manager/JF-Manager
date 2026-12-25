@@ -47,6 +47,10 @@ export interface RecentResponse {
   results: SearchResult[]
 }
 
+export interface CodeResponse {
+  results: SearchResult[]
+}
+
 export interface SearchAction {
   key: string
   label: string

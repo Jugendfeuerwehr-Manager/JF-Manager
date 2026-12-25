@@ -40,13 +40,15 @@ async function wasmDetector(): Promise<BarcodeDetectorLike> {
   return new BarcodeDetector({ formats: FORMATS as never[] }) as unknown as BarcodeDetectorLike
 }
 
+export const hasCamera = () => typeof navigator !== 'undefined' && Boolean(navigator.mediaDevices?.getUserMedia)
+
 /**
  * Camera scanning: the browser's BarcodeDetector where it exists, otherwise the
  * bundled WebAssembly reader, so iPhones scan as well. Without a camera the
  * screen falls back to typing or a hardware scanner that types like a keyboard.
  */
 export function useBarcodeScanner(video: Ref<HTMLVideoElement | null>, onCode: (code: string) => void) {
-  const supported = ref(typeof navigator !== 'undefined' && Boolean(navigator.mediaDevices?.getUserMedia))
+  const supported = ref(hasCamera())
   const active = ref(false)
   const error = ref<string | null>(null)
   let stream: MediaStream | null = null
@@ -71,6 +73,8 @@ export function useBarcodeScanner(video: Ref<HTMLVideoElement | null>, onCode: (
       video.value.srcObject = stream
       await video.value.play()
       const reader = await loadDetector()
+      // Closed while the reader was still loading.
+      if (!stream) return
       active.value = true
       const tick = async () => {
         if (!active.value || !video.value) return

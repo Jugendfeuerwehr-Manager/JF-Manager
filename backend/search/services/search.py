@@ -105,6 +105,10 @@ class _Matcher:
             self._compare(*entry, lambda name: Q(**{name: self.code})) for entry in self.fields if entry[1].code
         )
 
+    def with_code(self, queryset):
+        score = Value(SCORE_CODE, output_field=IntegerField())
+        return queryset.alias(**self.aliases).filter(self.exact_code()).annotate(search_score=score)
+
     def matching(self, queryset):
         code = self.exact_code()
         return (
@@ -243,6 +247,21 @@ def search(access, query, *, module="", kind="", limit=5):
             "results": [result for _, result in others[:limit]],
         },
     }
+
+
+def by_code(access, code, limit=20):
+    """Visible records that carry exactly this code, those of the current department first."""
+    here_found, elsewhere_found = [], []
+    for provider in searchable_providers(access):
+        matcher = _Matcher(provider, access, code)
+        here, elsewhere = _scopes(provider, access)
+        hits = _fetch(provider, matcher.with_code(here), limit)
+        here_found += [result_data(provider, record, access, elsewhere=False) for record in hits.records]
+        if elsewhere is None:
+            continue
+        hits = _fetch(provider, matcher.with_code(elsewhere), limit)
+        elsewhere_found += [result_data(provider, record, access, elsewhere=True) for record in hits.records]
+    return (here_found + elsewhere_found)[:limit]
 
 
 def _find(provider, pk, access):

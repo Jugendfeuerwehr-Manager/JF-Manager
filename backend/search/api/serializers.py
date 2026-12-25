@@ -21,6 +21,16 @@ class SearchRequestSerializer(DepartmentContextSerializer):
         return query
 
 
+class CodeRequestSerializer(DepartmentContextSerializer):
+    code = serializers.CharField(max_length=MAX_QUERY_LENGTH)
+
+    def validate_code(self, value):
+        code = clean_query(value)
+        if not code:
+            raise serializers.ValidationError("Bitte einen Code eingeben.")
+        return code
+
+
 class ReferenceSerializer(serializers.Serializer):
     kind = serializers.CharField(max_length=40)
     id = serializers.IntegerField(min_value=1, max_value=2**63 - 1)

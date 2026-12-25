@@ -304,6 +304,11 @@ function onItemSaved() {
   background: var(--surface-card);
 }
 
+/* Keeps the visually hidden stock texts inside the scroll area; they widened the page on phones. */
+.clickable-rows :deep(.p-datatable-table-container) {
+  position: relative;
+}
+
 .clickable-rows :deep(tr) {
   cursor: pointer;
 }

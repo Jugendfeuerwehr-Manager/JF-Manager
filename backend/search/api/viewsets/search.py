@@ -7,7 +7,12 @@ from rest_framework.throttling import UserRateThrottle
 
 from search.access import SearchAccess
 from search.api.permissions import SearchPermission
-from search.api.serializers import PreviewRequestSerializer, RecentRequestSerializer, SearchRequestSerializer
+from search.api.serializers import (
+    CodeRequestSerializer,
+    PreviewRequestSerializer,
+    RecentRequestSerializer,
+    SearchRequestSerializer,
+)
 from search.providers import get_provider
 from search.services import search as service
 
@@ -57,6 +62,12 @@ class SearchViewSet(viewsets.ViewSet):
             # The same answer for unknown, missing and hidden records.
             raise NotFound("Der Eintrag wurde nicht gefunden.")
         return Response(found)
+
+    @extend_schema(summary="Records with a scanned code", request=CodeRequestSerializer, responses={200: dict})
+    @action(detail=False, methods=["post"])
+    def code(self, request):
+        data, access = self._input(request, CodeRequestSerializer)
+        return Response({"results": service.by_code(access, data["code"])})
 
     @extend_schema(summary="Recently opened records", request=RecentRequestSerializer, responses={200: dict})
     @action(detail=False, methods=["post"])

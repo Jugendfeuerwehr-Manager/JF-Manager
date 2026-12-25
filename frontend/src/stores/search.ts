@@ -11,6 +11,8 @@ const keyOf = (reference: SearchReference) => `${reference.kind}:${reference.id}
 
 export const useSearchStore = defineStore('search', () => {
   const visible = ref(false)
+  /** What the window searches for when it opens, e.g. a code from a hand scanner. */
+  const startQuery = ref('')
   const kinds = ref<SearchKind[]>([])
   const response = ref<SearchResponse | null>(null)
   /** The query `response` answers; hits of an older one stay visible while loading. */
@@ -23,8 +25,9 @@ export const useSearchStore = defineStore('search', () => {
   let running: AbortController | null = null
   let previewing: AbortController | null = null
 
-  function open() {
+  function open(query = '') {
     reset()
+    startQuery.value = query
     visible.value = true
     void fetchRecent()
   }
@@ -78,6 +81,15 @@ export const useSearchStore = defineStore('search', () => {
     }
   }
 
+  /** Records with exactly this code; null if the server could not be asked. */
+  async function findByCode(code: string): Promise<SearchResult[] | null> {
+    try {
+      return (await searchApi.byCode(code, useDepartmentsStore().activeDepartmentId)).data.results
+    } catch {
+      return null
+    }
+  }
+
   /** Also tells which kinds of records may be searched at all. */
   async function fetchRecent() {
     try {
@@ -108,7 +120,7 @@ export const useSearchStore = defineStore('search', () => {
   }
 
   return {
-    visible, kinds, response, answeredQuery, recent, loading, error,
-    open, close, search, clearResults, fetchPreview, previewOf, remember: rememberRecord,
+    visible, startQuery, kinds, response, answeredQuery, recent, loading, error,
+    open, close, search, clearResults, findByCode, fetchPreview, previewOf, remember: rememberRecord,
   }
 })
