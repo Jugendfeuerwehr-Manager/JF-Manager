@@ -6,10 +6,10 @@ from search.providers import SearchField, SearchProvider, action, register
 
 # Everybody who sees the record sees whose it is. Not title fields: the member comes first.
 PERSON_FIELDS = (
-    SearchField("member__lastname"),
-    SearchField("member__name"),
-    SearchField("user__last_name"),
-    SearchField("user__first_name"),
+    SearchField("member__lastname", person=True),
+    SearchField("member__name", person=True),
+    SearchField("user__last_name", person=True),
+    SearchField("user__first_name", person=True),
 )
 
 

@@ -4,13 +4,29 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+## [3.13.0] – 2026-12-25
+
+Die Suche findet jetzt Einträge aus allen Bereichen und auch Namen, die nur ähnlich klingen.
+
 ### Hinweise zum Update
 
-Keine Datenbankmigration. Das Update legt weitere Suchindizes an; das dauert in der Regel wenige Sekunden.
+Keine Datenbankmigration, keine Änderung an Rollenvorlagen. Das Update legt weitere Suchindizes an; das dauert in der Regel wenige Sekunden. Als root:
+
+```bash
+jfctl backup create
+jfctl update --version 3.13.0
+jfctl doctor
+```
+
+- Bereits geöffnete Browserfenster nach dem Update einmal neu laden.
+- Wer von einer Version vor 3.12.0 aktualisiert, beachtet zusätzlich die Hinweise zu 3.12.0.
 
 ### Neu
 
 - **Suche über alle Bereiche:** Zusätzlich zu Mitgliedern, Eltern und Inventar findet die Suche jetzt Dienste, Ausbildungen, Bibliotheksblöcke, Bestellungen, Gruppen, Listen, Qualifikationen, Sonderaufgaben, Aufnahmeanträge, Dokumentvorlagen und Anhänge, jeweils mit Vorschau und passenden Aktionen. Es gelten die Rechte der einzelnen Bereiche; versteckte Dienste und Entwürfe bleiben verborgen.
+- **Suche nach ähnlich klingenden Namen:** „Meier“ findet auch Maier, Mayer und Mayr, „Stefan“ auch Stephan. Die eingegebene Schreibweise steht oben.
+- **Suche bei Tippfehlern:** Auch vertauschte Buchstaben wie in „Fishcer“ werden erkannt.
+- **Demodaten:** Die Vorführdaten enthalten jetzt auch Inventarnummern, Barcodes, Aufnahmeanträge und Anhänge.
 
 ## [3.12.2] – 2026-12-25
 

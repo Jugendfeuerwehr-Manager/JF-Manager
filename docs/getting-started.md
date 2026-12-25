@@ -102,7 +102,8 @@ pipenv run python dev_env.py reset --confirm ja
 Die Demodaten (`manage.py seed_demo`) enthalten drei Abteilungen mit Gruppen, Mitgliedern und Eltern,
 zehn Konten mit Standardrollen, Dienstbuch mit Anwesenheit, Übungen in allen Status mit Stationen,
 Serie und Vorlage, Qualifikationen mit bald ablaufenden Nachweisen, Inventar mit Größen, Beständen und
-Ausgaben sowie Bestellungen in allen Status. Alle Daten sind erfunden (`example.invalid`); nichts wird
+Ausgaben, Inventarnummern und Barcodes, Bestellungen in allen Status sowie Aufnahmeanträge,
+Dokumentvorlagen und Anhänge. Alle Daten sind erfunden (`example.invalid`); nichts wird
 versendet.
 
 | Konto | Rolle |

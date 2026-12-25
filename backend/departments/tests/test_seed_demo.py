@@ -49,6 +49,23 @@ class SeedDemoTests(TestCase):
             with template.file.open("rb") as stream:
                 check_template(stream.read(), ())
 
+    def test_every_kind_of_the_search_has_something_to_find(self):
+        from django.test import RequestFactory
+
+        from search.access import SearchAccess
+        from search.providers import providers
+        from search.services.search import by_code, search
+
+        request = RequestFactory().post("/api/v1/search/")
+        request.user = get_user_model().objects.get(username="admin")
+        access = SearchAccess(request)
+        for provider in providers():
+            visible = provider.narrow(access.visible(provider, None), access)
+            self.assertTrue(visible.exists(), provider.kind)
+        found = search(access, "Meier")["groups"][0]["results"]
+        self.assertEqual([hit["title"] for hit in found], ["Lukas Meier", "Emma Maier"])
+        self.assertEqual([hit["title"] for hit in by_code(access, "MITTE-HELM-01")], ["Jugendfeuerwehrhelm"])
+
     def today(self):
         from django.utils import timezone
 

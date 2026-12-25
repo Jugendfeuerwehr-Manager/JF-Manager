@@ -41,8 +41,8 @@ class MemberSearch(SearchProvider):
     department_path = "departments"
     # Birthday, notes and health data are left out on purpose.
     fields = (
-        SearchField("lastname", title=True),
-        SearchField("name", title=True),
+        SearchField("lastname", title=True, person=True),
+        SearchField("name", title=True, person=True),
         SearchField("email", right=CONTACT),
         SearchField("phone", right=CONTACT, phone=True),
         SearchField("mobile", right=CONTACT, phone=True),
@@ -108,8 +108,8 @@ class ParentSearch(SearchProvider):
     # Contact data is part of the parent list. Children are not searched here:
     # a child in another department would show through the hit.
     fields = (
-        SearchField("lastname", title=True),
-        SearchField("name", title=True),
+        SearchField("lastname", title=True, person=True),
+        SearchField("name", title=True, person=True),
         SearchField("email"),
         SearchField("email2"),
         SearchField("phone", phone=True),

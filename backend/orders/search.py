@@ -14,8 +14,8 @@ class OrderSearch(SearchProvider):
     viewset = OrderViewSet
     # Everybody who sees an order sees whom it is for. Not a title field: the member comes first.
     fields = (
-        SearchField("member__lastname"),
-        SearchField("member__name"),
+        SearchField("member__lastname", person=True),
+        SearchField("member__name", person=True),
         SearchField("notes"),
         SearchField("items__item__name", many=True),
     )

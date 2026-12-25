@@ -12,7 +12,7 @@ from rest_framework.test import APIClient
 from departments.models import Department, UserDepartmentRole
 from inventory.models import Category, Item, ItemVariant
 from members.models import Member, Parent
-from search.text import fold, phone_token
+from search.text import fold, phone_token, sound
 
 on_postgres = skipUnless(connection.vendor == "postgresql", "pg_trgm needs PostgreSQL")
 
@@ -125,6 +125,57 @@ class MatchingTests(SearchTestCase):
             self.call(self.admin, status=400, **body)
         self.assertEqual(self.search("lena", kind="unknown"), [])
 
+    def test_names_that_sound_alike(self):
+        for name in ("Maier", "Mayr", "Meier"):
+            self.member("Kai", name, self.north)
+        self.member("Stephan", "Müller-Schmidt", self.north)
+        self.assertEqual(self.search("Meier"), ["Kai Meier", "Kai Maier", "Kai Mayr"])  # as entered first
+        self.assertEqual(set(self.search("meyer kai")), {"Kai Meier", "Kai Maier", "Kai Mayr"})
+        for query in ("Stefan", "Schmitt", "stefan schmid", "Mueller Schmitt"):
+            self.assertEqual(self.search(query), ["Stephan Müller-Schmidt"], query)
+
+    def test_sounding_alike_is_for_longer_names_of_persons_only(self):
+        self.member("Ute", "Maier", self.north)
+        Item.objects.create(name="Maier-Koffer", category=self.radio.category)
+        for query in ("mey", "eier", "meier1"):
+            self.assertEqual(self.search(query), [], query)
+        self.assertEqual(self.search("Meier"), ["Ute Maier"])
+
+    def test_names_that_sound_alike_respect_departments(self):
+        self.member("Ute", "Maier", self.south)
+        self.member("Uwe", "Maier", self.west)
+        data = self.call(self.staff(self.north, self.south), query="Meier", department=self.north.pk)
+        self.assertEqual((self.titles(data), self.other_titles(data)), ([], ["Ute Maier"]))
+
+    @on_postgres
+    def test_list_of_real_typing_errors(self):
+        category = self.radio.category
+        for name in ("Schneider", "Zimmermann", "Hartmann", "Wagner", "Fischer", "Becker", "Neumann"):
+            self.member("Kim", name, self.north)
+        for name in ("Leitkegel", "Jugendfeuerwehrhelm", "Erste-Hilfe-Rucksack", "Handschuhe", "Rettungsdecke"):
+            Item.objects.create(name=name, category=category)
+        for query, title in (
+            ("Schnieder", "Kim Schneider"),
+            ("Schneidr", "Kim Schneider"),
+            ("Zimermann", "Kim Zimmermann"),
+            ("Zimmerman", "Kim Zimmermann"),
+            ("Hartmnan", "Kim Hartmann"),
+            ("Wagnre", "Kim Wagner"),
+            ("Fishcer", "Kim Fischer"),
+            ("Beker", "Kim Becker"),
+            ("Neuman", "Kim Neumann"),
+            ("Lenna Krüger", "Lena Krüger"),
+            ("Leitkegl", "Leitkegel"),
+            ("Leitkgeel", "Leitkegel"),
+            ("Jugendfeuerwehrhlem", "Jugendfeuerwehrhelm"),
+            ("Rucksak", "Erste-Hilfe-Rucksack"),
+            ("Handschue", "Handschuhe"),
+            ("Retungsdecke", "Rettungsdecke"),
+            ("Funkgeret", "Funkgerät"),
+        ):
+            with self.subTest(query):
+                self.assertEqual(self.search(query)[:1], [title])
+
     @on_postgres
     def test_typing_errors(self):
         self.assertEqual(self.search("Einsatzjake"), ["Einsatzjacke"])
@@ -139,10 +190,27 @@ class MatchingTests(SearchTestCase):
             self.assertIn("search_members_member_lastname", names)
             self.assertIn("search_inventory_itemvariant_sku", names)
             cursor.execute("SET LOCAL enable_seqscan = off")
-        from search.text import Folded
+        from search.text import Folded, Sounding
 
         plan = Member.objects.alias(text=Folded("lastname")).filter(text__contains="krueger").explain()
         self.assertIn("search_members_member_lastname", plan)
+        plan = Member.objects.alias(text=Sounding("lastname")).filter(text__contains=" krueger").explain()
+        self.assertIn("search_members_member_lastname_sound", plan)
+
+    def test_sound(self):
+        for names in (
+            "Meier Maier Mayer Meyer Mayr",
+            "Schmidt Schmitt Schmid",
+            "Stefan Stephan",
+            "Christian Kristian",
+            "Hoffmann Hofmann",
+            "Rohde Rode Rhode",
+            "Philipp Filip",
+            "Häuser Heuser",
+            "Lucas Lukas",
+        ):
+            self.assertEqual(len({sound(fold(name)) for name in names.split()}), 1, names)
+        self.assertNotEqual(sound("becker"), sound("bäcker"))
 
     def test_fold(self):
         self.assertEqual(fold("Größe ÄÖÜ"), "groesse aeoeue")

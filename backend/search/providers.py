@@ -16,6 +16,7 @@ class SearchField:
     ``title``  part of the name: ranks higher, tolerates typing errors, matches from one letter.
     ``code``   number on a label: an exact match goes to the top.
     ``phone``  compared without spaces and separators.
+    ``person`` name of a person: also found by names that sound alike (Meier, Maier).
     ``many``   reached through a reverse or many-to-many relation.
     """
 
@@ -24,6 +25,7 @@ class SearchField:
     title: bool = False
     code: bool = False
     phone: bool = False
+    person: bool = False
     many: bool = False
 
 

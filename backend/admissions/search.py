@@ -13,7 +13,7 @@ class ApplicationSearch(SearchProvider):
     icon = "pi pi-inbox"
     viewset = ApplicationViewSet
     # The answers hold birthdays, contact and health data and are left out on purpose.
-    fields = (SearchField("applicant_name", title=True),)
+    fields = (SearchField("applicant_name", title=True, person=True),)
 
     def ordering(self):
         return ["-submitted_at"]

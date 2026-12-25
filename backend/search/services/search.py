@@ -12,13 +12,14 @@ from django.db.models.functions import Greatest, RowNumber
 
 from search.indexes import trigram_available
 from search.providers import providers
-from search.text import Folded, FoldedPhone, WordSimilarity, fold, phone_token, tokens
+from search.text import Folded, FoldedPhone, Sounding, WordSimilarity, fold, phone_token, sound, swaps, tokens
 
 SHORT_TOKEN = 2
+SOUND_MIN_LENGTH = 4
 TYPO_MIN_LENGTH = 4
 TYPO_THRESHOLD = 0.5
 
-SCORE_CODE, SCORE_WORD_START, SCORE_TITLE, SCORE_OTHER = 1000, 100, 60, 30
+SCORE_CODE, SCORE_WORD_START, SCORE_TITLE, SCORE_OTHER, SCORE_SOUND = 1000, 100, 60, 30, 10
 
 
 @dataclass
@@ -50,6 +51,9 @@ class _Matcher:
     @staticmethod
     def _expression(search_field):
         return (FoldedPhone if search_field.phone else Folded)(search_field.path)
+
+    def _sound_aliases(self):
+        return {f"{alias}_sound": Sounding(field.path) for alias, field, _ in self.fields if field.person}
 
     def _right_condition(self, search_field):
         """Records whose departments allow this field; None if there are none."""
@@ -94,6 +98,15 @@ class _Matcher:
                 conditions.append(self._compare(alias, search_field, right, self._contains(text)))
         return _any(conditions)
 
+    def _sounding(self, token):
+        """Names of persons with a word that starts like ``token`` sounds."""
+        spoken = sound(token)
+        if len(token) < SOUND_MIN_LENGTH or not token.isalpha() or len(spoken) <= SHORT_TOKEN:
+            return []
+        names = [(f"{alias}_sound", search_field, right) for alias, search_field, right in self.fields]
+        starts = self._contains(f" {spoken}")
+        return [self._compare(*entry, starts) for entry in names if entry[1].person]
+
     def _title(self, build):
         return _all(
             _any(self._compare(*entry, build(token)) for entry in self.fields if entry[1].title)
@@ -111,15 +124,21 @@ class _Matcher:
 
     def matching(self, queryset):
         code = self.exact_code()
+        spelled = [self._any_field(token) for token in self.tokens]
+        sounding = [self._sounding(token) for token in self.tokens]
+        found = _all(_any([same, *alike]) for same, alike in zip(spelled, sounding, strict=True))
+        # The default says "found by sound only"; without such names every hit is spelled like the query.
+        other = [When(_all(spelled), then=Value(SCORE_OTHER))] if any(sounding) else []
         return (
-            queryset.alias(**self.aliases)
-            .filter(_all(self._any_field(token) for token in self.tokens) | code)
+            queryset.alias(**self.aliases, **self._sound_aliases())
+            .filter(found | code)
             .annotate(
                 search_score=Case(
                     When(code, then=Value(SCORE_CODE)),
                     When(self._title(self._word_start), then=Value(SCORE_WORD_START)),
                     When(self._title(self._contains), then=Value(SCORE_TITLE)),
-                    default=Value(SCORE_OTHER),
+                    *other,
+                    default=Value(SCORE_SOUND if other else SCORE_OTHER),
                     output_field=IntegerField(),
                 )
             )
@@ -136,6 +155,8 @@ class _Matcher:
         for number, word in enumerate(words):
             similarity = [WordSimilarity(Value(word), F(alias)) for alias in titles]
             best = Greatest(*similarity) if len(similarity) > 1 else similarity[0]
+            swapped = _any(Q(**{f"{alias}__contains": other}) for alias in titles for other in swaps(word))
+            best = Case(When(swapped, then=Value(1.0)), default=best, output_field=FloatField())
             name = f"similarity_{number}"
             queryset = queryset.alias(**{name: best}).filter(**{f"{name}__gte": TYPO_THRESHOLD})
             total = total + F(name)
