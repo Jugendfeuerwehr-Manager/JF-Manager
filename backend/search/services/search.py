@@ -7,12 +7,12 @@ Hits, ranking and "more available" therefore say nothing about hidden data.
 from dataclasses import dataclass, field
 
 from django.db import connection
-from django.db.models import Case, F, FloatField, IntegerField, Q, Value, When
-from django.db.models.functions import Greatest
+from django.db.models import BooleanField, Case, F, FloatField, IntegerField, Q, Value, When, Window
+from django.db.models.functions import Greatest, RowNumber
 
 from search.indexes import trigram_available
 from search.providers import providers
-from search.text import WordSimilarity, fold, folded, folded_phone, phone_token, tokens
+from search.text import Folded, FoldedPhone, WordSimilarity, fold, phone_token, tokens
 
 SHORT_TOKEN = 2
 TYPO_MIN_LENGTH = 4
@@ -49,7 +49,7 @@ class _Matcher:
 
     @staticmethod
     def _expression(search_field):
-        return (folded_phone if search_field.phone else folded)(search_field.path)
+        return (FoldedPhone if search_field.phone else Folded)(search_field.path)
 
     def _right_condition(self, search_field):
         """Records whose departments allow this field; None if there are none."""
@@ -159,21 +159,34 @@ def _all(conditions):
     return result
 
 
-def _fetch(provider, queryset, limit):
-    order = ["-search_score", *(f.path for f in provider.fields if f.title and "__" not in f.path), "pk"]
-    records = list(provider.with_related(queryset).order_by(*order)[: limit + 1])
-    return Hits(records[:limit], len(records) > limit)
-
-
 def _scopes(provider, access):
-    """Visible records here, and those only visible in other departments."""
-    records = provider.model._default_manager.all()
-    here = access.visible(provider, access.department_id)
-    current = records.filter(pk__in=here.values("pk"))
+    """Visible records of all departments, each marked with ``search_here`` for the current one."""
+    records = provider.narrow(provider.model._default_manager.all(), access)
+    here = Q(pk__in=access.visible(provider, access.department_id).values("pk"))
     if not access.has_other_departments:
-        return current, None
-    everywhere = access.visible(provider, None)
-    return current, records.filter(pk__in=everywhere.values("pk")).exclude(pk__in=here.values("pk"))
+        return records.filter(here).annotate(search_here=Value(True))
+    everywhere = Q(pk__in=access.visible(provider, None).values("pk"))
+    marked = Case(When(here, then=Value(True)), default=Value(False), output_field=BooleanField())
+    return records.filter(here | everywhere).annotate(search_here=marked)
+
+
+def _fetch(provider, access, queryset, limit):
+    """The best hits here and elsewhere, each list with its own limit. Few hits need one query."""
+    if queryset is None:
+        return Hits(), Hits()
+    order = ["-search_score", *provider.ordering(), "pk"]
+    records = list(provider.with_related(queryset).order_by(*order)[: limit + 1])
+    if len(records) > limit and access.has_other_departments:
+        records = _best_of_both(provider, queryset, order, limit)
+    here = [record for record in records if record.search_here]
+    elsewhere = [record for record in records if not record.search_here]
+    return Hits(here[:limit], len(here) > limit), Hits(elsewhere[:limit], len(elsewhere) > limit)
+
+
+def _best_of_both(provider, queryset, order, limit):
+    place = Window(RowNumber(), partition_by=["search_here"], order_by=order)
+    best = queryset.annotate(search_place=place).filter(search_place__lte=limit + 1)
+    return provider.with_related(best).order_by("search_place")
 
 
 def _search_providers(selected, access, query, limit):
@@ -181,18 +194,16 @@ def _search_providers(selected, access, query, limit):
     matchers = [(_Matcher(provider, access, query), _scopes(provider, access)) for provider in selected]
 
     def run(build):
-        for matcher, scopes in matchers:
-            querysets = [None if scope is None else build(matcher, scope) for scope in scopes]
-            yield [Hits() if queryset is None else _fetch(matcher.provider, queryset, limit) for queryset in querysets]
+        return [_fetch(matcher.provider, access, build(matcher, records), limit) for matcher, records in matchers]
 
-    found = list(run(_Matcher.matching))
+    found = run(_Matcher.matching)
     if any(hits.records for pair in found for hits in pair) or not trigram_available(connection):
         return found
-    return list(run(_Matcher.similar))
+    return run(_Matcher.similar)
 
 
 def searchable_providers(access):
-    return [provider for provider in providers() if access.has_right_somewhere(provider.view_right)]
+    return [provider for provider in providers() if provider.available(access)]
 
 
 def result_data(provider, record, access, *, elsewhere):
@@ -253,31 +264,23 @@ def by_code(access, code, limit=20):
     """Visible records that carry exactly this code, those of the current department first."""
     here_found, elsewhere_found = [], []
     for provider in searchable_providers(access):
-        matcher = _Matcher(provider, access, code)
-        here, elsewhere = _scopes(provider, access)
-        hits = _fetch(provider, matcher.with_code(here), limit)
-        here_found += [result_data(provider, record, access, elsewhere=False) for record in hits.records]
-        if elsewhere is None:
+        if not any(field.code for field in provider.fields):
             continue
-        hits = _fetch(provider, matcher.with_code(elsewhere), limit)
-        elsewhere_found += [result_data(provider, record, access, elsewhere=True) for record in hits.records]
+        matcher = _Matcher(provider, access, code)
+        here, elsewhere = _fetch(provider, access, matcher.with_code(_scopes(provider, access)), limit)
+        here_found += [result_data(provider, record, access, elsewhere=False) for record in here.records]
+        elsewhere_found += [result_data(provider, record, access, elsewhere=True) for record in elsewhere.records]
     return (here_found + elsewhere_found)[:limit]
 
 
 def _find(provider, pk, access):
     """The record and whether it lies outside the current department; None if it is not visible."""
-    here, elsewhere = _scopes(provider, access)
-    record = provider.with_related(here).filter(pk=pk).first()
-    if record is not None:
-        return record, False
-    if elsewhere is None:
-        return None
-    record = provider.with_related(elsewhere).filter(pk=pk).first()
-    return None if record is None else (record, True)
+    record = provider.with_related(_scopes(provider, access)).filter(pk=pk).first()
+    return None if record is None else (record, not record.search_here)
 
 
 def preview(access, provider, pk):
-    found = _find(provider, pk, access)
+    found = _find(provider, pk, access) if provider.available(access) else None
     if found is None:
         return None
     record, elsewhere = found

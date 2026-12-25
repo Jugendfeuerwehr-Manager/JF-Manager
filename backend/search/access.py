@@ -98,7 +98,7 @@ class SearchAccess:
     def _list_queryset(self, provider, department_id):
         view = provider.viewset()
         view.request = self._list_request(department_id)
-        view.action = "list"
+        view.action, view.detail = "list", False
         view.args, view.kwargs, view.format_kwarg = (), {}, None
         try:
             view.check_permissions(view.request)
@@ -126,7 +126,7 @@ class SearchAccess:
 
     def shown_departments(self, provider, record):
         """Departments of the record in which the user may read it; others stay unnamed."""
-        allowed = self.right_ids(provider.view_right)
+        allowed = self.right_ids(provider.right_for(record))
         ids = set(provider.department_ids(record))
         if allowed is not None:
             ids &= allowed
@@ -137,7 +137,7 @@ class SearchAccess:
         shown = self.shown_departments(provider, record)
         if shown:
             return {"id": shown[0].pk, "name": shown[0].name}
-        allowed = self.right_ids(provider.view_right)
+        allowed = self.right_ids(provider.right_for(record))
         if allowed is None or self.org_wide:
             return {"id": None, "name": "Alle Abteilungen"}
         first = next((d for pk, d in self._departments.items() if pk in allowed), None)

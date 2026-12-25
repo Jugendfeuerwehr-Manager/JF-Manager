@@ -139,9 +139,9 @@ class MatchingTests(SearchTestCase):
             self.assertIn("search_members_member_lastname", names)
             self.assertIn("search_inventory_itemvariant_sku", names)
             cursor.execute("SET LOCAL enable_seqscan = off")
-        from search.text import folded
+        from search.text import Folded
 
-        plan = Member.objects.alias(text=folded("lastname")).filter(text__contains="krueger").explain()
+        plan = Member.objects.alias(text=Folded("lastname")).filter(text__contains="krueger").explain()
         self.assertIn("search_members_member_lastname", plan)
 
     def test_fold(self):

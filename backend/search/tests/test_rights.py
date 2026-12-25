@@ -52,7 +52,7 @@ class SearchRightsTests(TestCase):
         cls.home = Department.objects.create(name="Heimat", code="HM")
         cls.foreign = Department.objects.create(name="Fremd", code="FR")
         cls.records = []
-        letters = iter(string.ascii_lowercase)
+        letters = iter(string.ascii_lowercase + string.digits)
         for kind, (create, url) in SAMPLES.items():
             for department in (cls.home, cls.foreign):
                 words = Words(next(letters))
@@ -78,12 +78,15 @@ class SearchRightsTests(TestCase):
         """Every word of every field, in every department context; returns the number of hits."""
         client = self.client_for(user)
         hits = 0
+        offered = {entry["kind"] for entry in self.post(client, query="zq").json()["kinds"]}
+        with_codes = {provider.kind for provider in providers() if any(field.code for field in provider.fields)}
         for kind, record, words, url, _ in self.records:
             detail = client.get(url.format(record.pk))
             shown = json.dumps(detail.json(), ensure_ascii=False) if detail.status_code == 200 else ""
             for field, word in words.items():
                 for context in contexts:
-                    data = self.post(client, query=word, department=context).json()
+                    # One kind at a time: a provider only compares its own fields.
+                    data = self.post(client, query=word, kind=kind, department=context).json()
                     found = results(data)
                     label = f"{user.username}: {kind}.{field} in {context}"
                     if word not in shown:
@@ -92,11 +95,13 @@ class SearchRightsTests(TestCase):
                     for result in found:
                         self.assertEqual((result["kind"], result["id"]), (kind, record.pk), label)
                         hits += 1
-                if word not in shown:
+                if word not in shown and kind in with_codes:
                     scanned = self.post(client, "code/", code=word, department=None).json()
                     self.assertEqual(scanned["results"], [], f"code {user.username}: {kind}.{field}")
             preview = self.post(client, "preview/", kind=kind, id=record.pk)
-            self.assertEqual(preview.status_code == 200, detail.status_code == 200, f"{user.username}: {kind}")
+            # The library answers every staff account; the search offers it only with the module's right.
+            expected = kind in offered and detail.status_code == 200
+            self.assertEqual(preview.status_code == 200, expected, f"{user.username}: {kind}")
             if preview.status_code != 200:
                 continue
             for field, word in words.items():
@@ -168,6 +173,17 @@ class SearchRightsTests(TestCase):
             "member": {"name", "lastname", "email", "phone", "mobile", "card"},
             "parent": {"name", "lastname", "email", "email2", "phone", "mobile"},
             "item": {"name", "category", "identifier1", "identifier2", "sku"},
+            "service": {"topic", "place", "description"},
+            "training_session": {"title", "location", "description"},
+            "library_block": {"title", "description", "objective", "category", "tag"},
+            "order": {"name", "lastname", "notes", "article"},
+            "group": {"name"},
+            "member_list": {"name", "description"},
+            "qualification": {"type", "name", "lastname", "issuer"},
+            "special_task": {"task", "name", "lastname"},
+            "application": {"applicant"},
+            "document_template": {"name", "description", "filename"},
+            "attachment": {"name"},
         }
         for kind, _, words, _, _ in self.records:
             found = {field for field, word in words.items() if results(self.post(client, query=word, kind=kind).json())}

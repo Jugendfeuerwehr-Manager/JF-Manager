@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 
 from django.core.exceptions import ImproperlyConfigured
+from django.db.models import Case, F, When
 
 _registry = {}
 
@@ -32,6 +33,8 @@ class SearchProvider:
     module = ""
     label = ""
     icon = "pi pi-file"
+    #: Position among equally good groups; the same number keeps the order of the apps.
+    rank = 0
     #: The module's own list: decides on access and visible records.
     viewset = None
     #: Path from the record to its departments.
@@ -46,6 +49,22 @@ class SearchProvider:
     def view_right(self):
         meta = self.model._meta
         return f"{meta.app_label}.view_{meta.model_name}"
+
+    def available(self, access):
+        """Whether this data type is offered to the user at all."""
+        return access.has_right_somewhere(self.view_right)
+
+    def right_for(self, record):
+        """Right that names the departments of this record, see ``SearchAccess.shown_departments``."""
+        return self.view_right
+
+    def narrow(self, queryset, access):
+        """Leave out visible records that this user could not open from a hit."""
+        return queryset
+
+    def ordering(self):
+        """Order of equally good hits."""
+        return [field.path for field in self.fields if field.title and "__" not in field.path]
 
     def with_related(self, queryset):
         """Load what ``result`` needs in few queries."""
@@ -77,6 +96,12 @@ def action(key, label, icon, *, to=None, href=None):
     return {"key": key, "label": label, "icon": icon, "to": to, "href": href}
 
 
+def nearest_first(path, now):
+    """Upcoming dates first, the next one on top, then the past, the latest on top."""
+    upcoming = Case(When(**{f"{path}__gte": now}, then=F(path)))
+    return [upcoming.asc(nulls_last=True), F(path).desc()]
+
+
 def register(provider_class):
     provider = provider_class()
     if any(field.title and field.right for field in provider.fields):
@@ -89,7 +114,7 @@ def register(provider_class):
 
 
 def providers():
-    return list(_registry.values())
+    return sorted(_registry.values(), key=lambda provider: provider.rank)
 
 
 def get_provider(kind):

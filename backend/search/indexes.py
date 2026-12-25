@@ -10,7 +10,7 @@ import logging
 from django.db import DatabaseError, connections, transaction
 
 from search.providers import providers
-from search.text import folded, folded_phone
+from search.text import Folded, FoldedPhone
 
 logger = logging.getLogger(__name__)
 
@@ -44,7 +44,7 @@ def index_statements(using):
         for field in provider.fields:
             model, column = _owner(provider.model, field.path)
             queryset = model._default_manager.using(using).order_by()
-            expression = (folded_phone if field.phone else folded)(column)
+            expression = (FoldedPhone if field.phone else Folded)(column)
             compiler = queryset.query.get_compiler(using)
             sql, params = compiler.compile(expression.resolve_expression(queryset.query))
             table = model._meta.db_table

@@ -4,6 +4,14 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+### Hinweise zum Update
+
+Keine Datenbankmigration. Das Update legt weitere Suchindizes an; das dauert in der Regel wenige Sekunden.
+
+### Neu
+
+- **Suche über alle Bereiche:** Zusätzlich zu Mitgliedern, Eltern und Inventar findet die Suche jetzt Dienste, Ausbildungen, Bibliotheksblöcke, Bestellungen, Gruppen, Listen, Qualifikationen, Sonderaufgaben, Aufnahmeanträge, Dokumentvorlagen und Anhänge, jeweils mit Vorschau und passenden Aktionen. Es gelten die Rechte der einzelnen Bereiche; versteckte Dienste und Entwürfe bleiben verborgen.
+
 ## [3.12.2] – 2026-12-25
 
 Behebt zwei Fehler der globalen Suche. Das Update wird allen empfohlen, die 3.12.0 oder 3.12.1 einsetzen.

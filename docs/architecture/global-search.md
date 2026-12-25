@@ -41,6 +41,8 @@ Kamera und Handscanner nutzen denselben Aufruf. Er vergleicht nur Felder mit `co
 
 `search/text.py` vergleicht Suchtext und Daten in gleicher Schreibweise: klein, ä = ae, ö = oe, ü = ue, ß = ss. Das Frontend nutzt dieselben Regeln für die Markierung (`frontend/src/utils/searchText.ts`). Ein oder zwei Zeichen treffen nur Wortanfänge.
 
+Bei gleich guten Treffern gilt `ordering()` des Suchanbieters. Dienste und Ausbildungen zeigen den nächsten Termin zuerst (`nearest_first`), Bestellungen und Qualifikationen die neuesten.
+
 Tippfehler werden erst berücksichtigt, wenn sonst nichts passt, und nur in Titelfeldern. Das braucht die PostgreSQL-Erweiterung `pg_trgm`.
 
 ## Index
@@ -63,10 +65,12 @@ Tippfehler werden erst berücksichtigt, wenn sonst nichts passt, und nur in Tite
        viewset = OrderViewSet              # Modulrecht und sichtbare Datensätze
        department_path = "department"      # Weg vom Datensatz zur Abteilung
        fields = (
-           SearchField("member__lastname", title=True),
-           SearchField("notes", right="orders.change_order"),
+           SearchField("member__lastname"),
+           SearchField("notes"),
+           SearchField("items__item__name", many=True),
        )
 
+       def ordering(self): ...                     # Reihenfolge gleich guter Treffer
        def with_related(self, queryset): ...       # verknüpfte Daten in einem Zug laden
        def title(self, order): ...
        def subtitle(self, order, access): ...
@@ -81,9 +85,23 @@ Tippfehler werden erst berücksichtigt, wenn sonst nichts passt, und nur in Tite
 Regeln für Suchanbieter:
 
 - Braucht ein Feld in der Detailansicht ein eigenes Recht, bekommt es dasselbe `right`. Titelfelder dürfen keines brauchen.
-- Verknüpfte Datensätze mit eigenen Rechten nicht durchsuchen und nur nennen, wenn sie sichtbar sind (`access.visible_ids`). Beispiel: Kinder eines Elternteils aus einer anderen Abteilung.
+- Verknüpfte Datensätze mit eigenen Rechten nicht durchsuchen und nur nennen, wenn sie sichtbar sind (`access.visible_ids`). Beispiel: Kinder eines Elternteils aus einer anderen Abteilung. Ausnahme: Die Detailansicht nennt sie jedem, der den Datensatz sieht, etwa das Mitglied einer Bestellung. Solche Felder bekommen kein `title=True`, damit das Mitglied selbst zuerst kommt.
+- Freitexte, in denen Angaben zur Gesundheit oder zu Vorfällen stehen können, nicht durchsuchen: besondere Vorkommnisse, Notizen zu Personen, Antworten in Aufnahmeanträgen, Beschreibungen von Anhängen.
 - Gesundheitsangaben, verschlüsselte Texte und das Geburtsdatum gehören weder in die Suche noch in die Vorschau. Die Vorschau zeigt das Alter.
 - Aktionen führen auf vorhandene Seiten oder Dialoge. Die Suche selbst ändert nichts.
+
+Sonderfälle, die ein Suchanbieter überschreiben kann:
+
+| Methode | Wofür | Beispiel |
+| --- | --- | --- |
+| `available(access)` | Datentyp ohne eigenes Leserecht | Anhänge: sobald ein Bereich mit Anhängen sichtbar ist |
+| `right_for(record)` | Leserecht hängt vom Datensatz ab | Anhänge: Recht des Datensatzes, an dem sie hängen |
+| `narrow(queryset, access)` | sichtbare Datensätze, die sich aus der Suche nicht öffnen lassen | Qualifikationen des eigenen Kontos ohne Organisationsblick |
+| `view_right`, `model` | ViewSet ohne Modellrecht oder ohne `queryset` | Bibliothek: sichtbar mit dem Recht für das Modul Ausbildung |
+
+Hat ein Datentyp keine eigene Seite je Eintrag, führt das Ziel auf die Liste mit der ID im Parameter (`/groups?group=5`). `useLinkedEntry` scrollt dorthin und markiert den Eintrag.
+
+Anhänge an Übungsvorlagen fehlen, weil Vorlagen keine eigene Seite haben.
 
 ## Rechtetest
 

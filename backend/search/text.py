@@ -3,8 +3,7 @@
 import re
 import unicodedata
 
-from django.db.models import FloatField, Func, Value
-from django.db.models.functions import Lower, Replace
+from django.db.models import FloatField, Func, TextField
 
 MAX_QUERY_LENGTH = 100
 MAX_TOKENS = 6
@@ -38,19 +37,28 @@ def phone_token(token):
     return "".join(char for char in token if char not in _PHONE_SEPARATORS)
 
 
-def folded(path):
-    """SQL counterpart of ``fold``; built-in functions only, so it can be indexed."""
-    expression = path
-    for letter, replacement in _LETTERS:
-        expression = Replace(expression, Value(letter), Value(replacement))
-    return Lower(expression)
+def _replacing(sql, replacements):
+    """Nested ``REPLACE`` calls around ``sql``; only for the constants of this module."""
+    for old, new in replacements:
+        sql = f"REPLACE({sql}, '{old}', '{new}')"
+    return sql
 
 
-def folded_phone(path):
-    expression = path
-    for separator in _PHONE_SEPARATORS:
-        expression = Replace(expression, Value(separator), Value(""))
-    return expression
+class Folded(Func):
+    """SQL counterpart of ``fold``; built-in functions only, so it can be indexed.
+
+    One expression with fixed SQL instead of eight nested ones: a search names it dozens of times.
+    """
+
+    template = f"LOWER({_replacing('%(expressions)s', _LETTERS)})"
+    arity = 1
+    output_field = TextField()
+
+
+class FoldedPhone(Func):
+    template = _replacing("%(expressions)s", [(separator, "") for separator in _PHONE_SEPARATORS])
+    arity = 1
+    output_field = TextField()
 
 
 class WordSimilarity(Func):
