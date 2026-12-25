@@ -4,6 +4,25 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+## [3.12.1] – 2026-12-25
+
+### Hinweise zum Update
+
+Keine Datenbankmigration, keine Änderung an Rollenvorlagen. Als root:
+
+```bash
+jfctl backup create
+jfctl update --version 3.12.1
+jfctl doctor
+```
+
+- Bestehende Kalender-Abos bleiben gültig. Google ruft Abos nur in größeren Abständen neu ab; Titel und Ort können deshalb erst nach einigen Stunden erscheinen.
+- Wer von einer Version vor 3.12.0 aktualisiert, beachtet zusätzlich die Hinweise zu 3.12.0.
+
+### Behoben
+
+- **Kalender-Abo in Google Kalender (#95):** Die Termine sind nicht mehr als privat gekennzeichnet. Google zeigte deshalb nur „Beschäftigt“ statt Titel und Ort. Wer den abonnierten Kalender in Google mit anderen teilt, zeigt ihnen je nach Freigabe nun auch Titel und Ort.
+
 ## [3.12.0] – 2026-12-25
 
 Globale Suche, eine anpassbare Mitgliedertabelle, Rückmeldungen der Betreuenden mit Erinnerungen und Kalender-Abo, Urkunden und Serienbriefe aus eigenen Vorlagen sowie eine geführte SSO-Einrichtung.
