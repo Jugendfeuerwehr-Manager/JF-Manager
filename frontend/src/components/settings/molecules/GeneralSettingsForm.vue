@@ -1,13 +1,13 @@
 <template>
   <SettingsCategoryCard
-    title="Allgemeine Einstellungen"
-    description="Grundlegende Anwendungseinstellungen"
+    title="Name und Logo"
+    description="Steht im Browser-Tab, in der App und auf der Anmeldeseite."
     icon="pi pi-cog"
   >
-    <form @submit.prevent="handleSubmit">
+    <form ref="form" @submit.prevent="handleSubmit">
       <SettingsTextField
         v-model="formData.title"
-        label="Website Titel"
+        label="Name der Anwendung"
         field-id="title"
         help-text="Der Titel der Website, der im Browser-Tab und auf der Loginseite angezeigt wird"
         :disabled="!canEdit"
@@ -27,33 +27,18 @@
         :disabled="!canEdit"
       />
       <ColorSchemePicker v-model="formData.brand_color" :disabled="!canEdit" />
-
-      <div class="flex justify-content-end gap-2 mt-4">
-        <Button
-          label="Abbrechen"
-          severity="secondary"
-          @click="handleCancel"
-          :disabled="!hasChanges"
-        />
-        <Button
-          label="Speichern"
-          type="submit"
-          :loading="saving"
-          :disabled="!canEdit || !hasChanges"
-        />
-      </div>
     </form>
   </SettingsCategoryCard>
 </template>
 
 <script setup lang="ts">
 import { ref, reactive, computed, watch } from 'vue'
-import Button from 'primevue/button'
 import SettingsCategoryCard from '../atoms/SettingsCategoryCard.vue'
 import SettingsTextField from '../atoms/SettingsTextField.vue'
 import ColorSchemePicker from './ColorSchemePicker.vue'
 import { DEFAULT_BRAND_COLOR } from '@/theme/brand'
 import type { GeneralSettings } from '@/types/settings'
+import { useSettingsForm } from '@/composables/useSettingsForms'
 
 interface Props {
   settings: GeneralSettings | null
@@ -128,4 +113,7 @@ function handleCancel() {
     formData.brand_color = originalData.value.brand_color || DEFAULT_BRAND_COLOR
   }
 }
+
+const form = ref<HTMLFormElement | null>(null)
+useSettingsForm({ title: 'Name & Farbe', dirty: () => props.canEdit && hasChanges.value, saving: () => props.saving, form, reset: handleCancel })
 </script>

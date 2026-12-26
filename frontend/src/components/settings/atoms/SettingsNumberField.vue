@@ -1,28 +1,23 @@
 <template>
-  <div class="settings-field">
-    <label :for="fieldId">
-      {{ label }}
-      <span v-if="required" class="settings-field__required" aria-hidden="true">*</span>
-    </label>
+  <SettingsRow :label="label" :field-id="fieldId" :help-text="helpText" :error-message="errorMessage" :required="required" compact>
     <InputNumber
-      :id="fieldId"
       v-model="internalValue"
+      :input-id="fieldId"
       :placeholder="placeholder"
       :disabled="disabled"
       :min="min"
       :max="max"
-      class="w-full"
-      :inputClass="'w-full'"
+      :use-grouping="false"
+      :input-style="{ width: '6.5rem' }"
       @blur="handleBlur"
     />
-    <small v-if="helpText" class="settings-field__help">{{ helpText }}</small>
-    <small v-if="errorMessage" class="settings-field__error" role="alert">{{ errorMessage }}</small>
-  </div>
+  </SettingsRow>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
 import InputNumber from 'primevue/inputnumber'
+import SettingsRow from './SettingsRow.vue'
 
 interface Props {
   modelValue: number | null
@@ -54,34 +49,3 @@ function handleBlur() {
   emit('blur')
 }
 </script>
-
-<style scoped>
-/* Same field look as the member, parent and service forms. */
-.settings-field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-  margin-bottom: var(--jf-space-2);
-}
-
-.settings-field label {
-  font-size: var(--jf-text-sm);
-  font-weight: var(--jf-weight-semibold);
-  color: var(--jf-color-text);
-}
-
-.settings-field__required {
-  color: var(--jf-color-danger);
-}
-
-.settings-field__help {
-  font-size: var(--jf-text-xs);
-  color: var(--jf-color-text-muted);
-}
-
-.settings-field__error {
-  font-size: var(--jf-text-xs);
-  color: var(--jf-color-danger);
-}
-</style>

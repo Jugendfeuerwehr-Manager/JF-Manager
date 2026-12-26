@@ -4,6 +4,13 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+### Geändert
+
+- **Einstellungen neu geordnet:** 13 Themen in fünf Gruppen, mit Suche nach einzelnen Feldern. Am Computer ersetzt die Themenliste die Modulnavigation, am Handy beginnst du auf der Übersicht. Änderungen speicherst oder verwirfst du in einer Leiste am unteren Rand; wer die Seite vorher verlässt, wird gefragt.
+- **Personen, Rollen und Abteilungen** stehen jetzt in den Einstellungen unter **Zugang** statt unter „Benutzer & Rechte“. Alte Adressen leiten weiter. Je Person siehst du ihre Rollen Ort für Ort und was sie damit darf. Vor dem Übernehmen einer Rolle steht, welche Rechte dazukommen oder wegfallen.
+- **Rechte als Stufen:** Nichts, Ansehen, Bearbeiten, Alles, mit Auge, Stift und Papierkorb. Sonderrechte wie Exportieren oder Gesundheit schaltest du einzeln dazu. „Einzelrechte“ heißen jetzt **Ausnahmen**, „Rollenvorlagen“ einfach **Rollen**. Vergebene Rollen und Rechte bleiben unverändert.
+- **Portalzugänge** von Eltern und Mitgliedern sind in der Personenliste gekennzeichnet und stehen bei der Rollenvergabe nicht mehr zur Auswahl.
+
 ## [3.13.1] – 2026-12-26
 
 Behebt unlesbare E-Mails und zwei Fehler beim Aktivieren von Push-Mitteilungen.

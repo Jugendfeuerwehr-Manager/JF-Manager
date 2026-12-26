@@ -1,10 +1,10 @@
 <template>
   <SettingsCategoryCard
-    title="Bestellungs Einstellungen"
-    description="Benachrichtigungen und E-Mail Einstellungen für Bestellungen"
+    title="Bestellübersicht"
+    description="Wohin JF-Manager Bestellungen meldet."
     icon="pi pi-shopping-cart"
   >
-    <form @submit.prevent="handleSubmit">
+    <form ref="form" @submit.prevent="handleSubmit">
       <SettingsTextField
         v-model="formData.equipment_manager_email"
         label="Gerätewart E-Mail"
@@ -13,21 +13,6 @@
         help-text="E-Mail-Adresse des Gerätewarts für Bestellübersichten"
         :disabled="!canEdit"
       />
-
-      <div class="flex justify-content-end gap-2 mt-4">
-        <Button
-          label="Abbrechen"
-          severity="secondary"
-          @click="handleCancel"
-          :disabled="!hasChanges"
-        />
-        <Button
-          label="Speichern"
-          type="submit"
-          :loading="saving"
-          :disabled="!canEdit || !hasChanges"
-        />
-      </div>
     </form>
 
     <template #footer v-if="successMessage">
@@ -38,11 +23,11 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, watch } from 'vue'
-import Button from 'primevue/button'
 import Message from 'primevue/message'
 import SettingsCategoryCard from '../atoms/SettingsCategoryCard.vue'
 import SettingsTextField from '../atoms/SettingsTextField.vue'
 import type { OrderSettings } from '@/types/settings'
+import { useSettingsForm } from '@/composables/useSettingsForms'
 
 interface Props {
   settings: OrderSettings | null
@@ -95,4 +80,7 @@ function handleCancel() {
     formData.equipment_manager_email = originalData.value.equipment_manager_email || ''
   }
 }
+
+const form = ref<HTMLFormElement | null>(null)
+useSettingsForm({ title: 'Bestellübersicht', dirty: () => props.canEdit && hasChanges.value, saving: () => props.saving, form, reset: handleCancel })
 </script>

@@ -2,7 +2,7 @@
 
 ## SMTP und Vorlagen
 
-1. **Einstellungen → E-Mail** öffnen, SMTP-Host, Port, Verschlüsselung und Absender passend zum Anbieter eintragen.
+1. **Einstellungen → E-Mail & Push** öffnen, SMTP-Host, Port, Verschlüsselung und Absender passend zum Anbieter eintragen.
 2. Zugangsdaten speichern. Ein leeres unverändertes Passwortfeld ersetzt kein vorhandenes Passwort.
 3. **Verbindung testen** prüft die Verbindung ohne Nachricht.
 4. **Test-E-Mail senden** mit einer eigenen freigegebenen Empfängeradresse und ausdrücklicher Bestätigung verwenden.
@@ -13,7 +13,7 @@ Bei Verbindungsfehlern Host, Port, TLS und Zugangsdaten mit dem Anbieter abgleic
 
 ## LDAP
 
-Unter **Einstellungen → LDAP** Verbindung, Suchbasis und Bind-/Suchparameter für euer Verzeichnis pflegen. Vor Aktivierung Verbindung testen. Gruppenmappings beziehen sich auf freigegebene Rollenvorlagen und deren erlaubten Bereich. Bei jeder Zuordnung externe Gruppe, Rolle, Abteilung und Entzugsregel prüfen.
+Unter **Einstellungen → Anmeldung & Sicherheit → LDAP** Verbindung, Suchbasis und Bind-/Suchparameter für euer Verzeichnis pflegen. Vor Aktivierung Verbindung testen. Gruppenmappings beziehen sich auf freigegebene Rollenvorlagen und deren erlaubten Bereich. Bei jeder Zuordnung externe Gruppe, Rolle, Abteilung und Entzugsregel prüfen.
 
 Eine lokal zusätzlich zugewiesene Rolle bleibt unabhängig vom Verzeichnis bestehen. Teste Anmeldung, Gruppenzugehörigkeit und späteren Entzug mit einem nicht privilegierten Testkonto. Lade keine unkontrollierte Sammlung von Verzeichnisgruppen als lokale Rechte.
 
@@ -21,7 +21,7 @@ Eine lokal zusätzlich zugewiesene Rolle bleibt unabhängig vom Verzeichnis best
 
 **[Schritt für Schritt mit Bildern: Keycloak und authentik einrichten](sso.md)**
 
-Der Assistent unter **Einstellungen → OIDC / SSO → Einrichtung starten** führt auch durch andere Dienste. Die Schritte für Nextcloud sind noch nicht an einem echten Server erprobt. Der Ablauf ist überall gleich:
+Der Assistent unter **Einstellungen → Anmeldung & Sicherheit → Single Sign-On → Einrichtung starten** führt auch durch andere Dienste. Die Schritte für Nextcloud sind noch nicht an einem echten Server erprobt. Der Ablauf ist überall gleich:
 
 1. Beim Anbieter einen vertraulichen Client anlegen. Die Callback-Adresse ist `https://EURE-DOMAIN/api/v1/auth/oidc/callback/`. Der Anbieter muss PKCE mit S256 unterstützen; Authorization- und Token-Endpunkt liegen über HTTPS auf dem Host der Issuer-URL.
 2. Im Assistenten Issuer und Clientangaben eintragen, den Dienst prüfen und eine Probeanmeldung machen. Sie legt kein Konto an.

@@ -14,6 +14,8 @@ const { duties } = vi.hoisted(() => ({ duties: { fetchDuties: vi.fn() } }))
 vi.mock('@/stores/duties', () => ({ useDutiesStore: () => duties }))
 const { search } = vi.hoisted(() => ({ search: { visible: false, open: vi.fn(), close: vi.fn() } }))
 vi.mock('@/stores/search', () => ({ useSearchStore: () => search }))
+const { settings } = vi.hoisted(() => ({ settings: { navGroups: [] as unknown[] } }))
+vi.mock('@/stores/settings', () => ({ useSettingsStore: () => settings }))
 vi.mock('@/stores/auth', () => ({ useAuthStore: () => auth }))
 vi.mock('@/stores/departments', () => ({ useDepartmentsStore: () => ({ activeDepartmentId: 1, departments: [{ id: 1 }] }) }))
 vi.mock('@/composables/useAppSettings', () => ({ useAppSettings: () => ({ websiteTitle: 'JF-Manager' }) }))
@@ -26,6 +28,7 @@ const stubs = {
   StaffNotificationBell: { template: '<button class="bell-stub" />' },
   GlobalSearch: { template: '<div />' },
   AppTopbar: { template: '<div class="topbar-stub" />' },
+  SettingsNavigation: { emits: ['modules'], template: '<nav class="settings-nav-stub"><button @click="$emit(\'modules\')" /></nav>' },
   ModuleNavigation: { template: '<nav class="module-nav-stub" />' },
   DepartmentSwitcher: { props: { compact: Boolean }, template: '<div class="dept-stub" :data-compact="compact" />' },
   Drawer: { template: '<div><slot name="header" /><slot /></div>' },
@@ -64,6 +67,22 @@ describe('App layout shell', () => {
     expect(wrapper.find('.topbar-stub').exists()).toBe(true)
     expect(wrapper.find('.desktop-sidebar .module-nav-stub').exists()).toBe(true)
     expect(wrapper.find('.mobile-toolbar').exists()).toBe(false)
+  })
+
+  it('shows the settings in the sidebar while they are open, and brings the modules back', async () => {
+    settings.navGroups = [{ label: 'Zugang', topics: [{ key: 'people' }, { key: 'roles' }] }]
+    route.path = '/settings/general'
+    const wrapper = renderAt(1440)
+    expect(wrapper.find('.desktop-sidebar .settings-nav-stub').exists()).toBe(true)
+    expect(wrapper.find('.desktop-sidebar .module-nav-stub').exists()).toBe(false)
+    await wrapper.get('.settings-nav-stub button').trigger('click')
+    expect(wrapper.find('.desktop-sidebar .module-nav-stub').exists()).toBe(true)
+  })
+
+  it('keeps the modules when the settings only hold the own rights', () => {
+    settings.navGroups = [{ label: 'Zugang', topics: [{ key: 'people' }] }]
+    route.path = '/settings/people'
+    expect(renderAt(1440).find('.desktop-sidebar .module-nav-stub').exists()).toBe(true)
   })
 
   it('keeps the session expiry warning and the skip link', () => {

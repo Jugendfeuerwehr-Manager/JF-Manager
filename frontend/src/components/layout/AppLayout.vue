@@ -12,7 +12,10 @@
       <Button icon="pi pi-user" text rounded aria-label="Benutzermenü öffnen" aria-haspopup="menu" @click="toggleUserMenu" />
     </header>
 
-    <aside v-if="!isMobile && !workspaceNavHidden" class="desktop-sidebar"><ModuleNavigation /></aside>
+    <aside v-if="!isMobile && !workspaceNavHidden" class="desktop-sidebar">
+      <SettingsNavigation v-if="showSettingsNavigation" @modules="showModules = true" />
+      <ModuleNavigation v-else @navigate="showModules = false" />
+    </aside>
     <main id="main-content" tabindex="-1" class="layout-main">
       <div class="layout-content" :class="{ 'layout-content--full-width': route.meta.fullWidth, 'layout-content--wide': route.meta.wide }">
         <router-view :key="pageKey" />
@@ -51,6 +54,7 @@ import { useAppSettings } from '@/composables/useAppSettings'
 import { useTheme } from '@/composables/useTheme'
 import AppTopbar from './AppTopbar.vue'
 import ModuleNavigation from './ModuleNavigation.vue'
+import SettingsNavigation from '@/components/settings/organisms/SettingsNavigation.vue'
 import StaffNotificationBell from '@/components/notifications/StaffNotificationBell.vue'
 import Button from 'primevue/button'
 import Drawer from 'primevue/drawer'
@@ -61,6 +65,7 @@ import DepartmentSwitcher from '@/components/departments/atoms/DepartmentSwitche
 import { useDutiesStore } from '@/stores/duties'
 import GlobalSearch from '@/components/search/organisms/GlobalSearch.vue'
 import { useSearchStore } from '@/stores/search'
+import { useSettingsStore } from '@/stores/settings'
 import { holdKeyboard } from '@/utils/keepKeyboard'
 import { useWorkspaceNavigation } from '@/composables/useWorkspaceNavigation'
 const router = useRouter()
@@ -70,12 +75,20 @@ const departmentsStore = useDepartmentsStore()
 const inbox = useInboxStore()
 const duties = useDutiesStore()
 const search = useSearchStore()
+const settings = useSettingsStore()
 /** Another department or record gets a fresh page: detail pages read the id once, when they are created. */
 const pageKey = computed(() => `${departmentsStore.activeDepartmentId ?? 'all'}:${route.params.id ?? ''}`)
 useSessionTimeout()
 const { navHidden } = useWorkspaceNavigation()
 /** Only workspace routes honour the hidden navigation, so it never goes missing elsewhere. */
 const workspaceNavHidden = computed(() => navHidden.value && !!route.meta.workspace)
+/** In the settings the sidebar lists the settings; "Alle Module" brings the modules back. */
+const showModules = ref(false)
+const showSettingsNavigation = computed(() =>
+  !showModules.value &&
+  (route.path === '/settings' || route.path.startsWith('/settings/')) &&
+  settings.navGroups.reduce((count, group) => count + group.topics.length, 0) > 1,
+)
 const { websiteTitle } = useAppSettings()
 const { themeMode, setMode } = useTheme()
 const userMenu = ref()
@@ -103,7 +116,7 @@ function onSearchShortcut(event: KeyboardEvent) {
   else if (!document.querySelector('[role="dialog"][aria-modal="true"], [role="alertdialog"]')) search.open()
 }
 function handleResize() { isMobile.value = window.innerWidth < 1024; if (!isMobile.value) navigationVisible.value = false }
-watch(() => route.path, () => { navigationVisible.value = false })
+watch(() => route.path, () => { navigationVisible.value = false; showModules.value = false })
 onMounted(() => { window.addEventListener('resize', handleResize); window.addEventListener('keydown', onSearchShortcut); inbox.startPolling(); if (!authStore.mfaSetupRequired) void duties.fetchDuties() })
 onUnmounted(() => { window.removeEventListener('resize', handleResize); window.removeEventListener('keydown', onSearchShortcut); search.close(); inbox.stopPolling() })
 </script>

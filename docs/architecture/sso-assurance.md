@@ -283,7 +283,7 @@ stateDiagram-v2
 
 ### 6.1 Einstellbare Zeiten
 
-Alle Werte liegen in `SecurityPolicy`, werden vom Server erzwungen und stehen unter **Einstellungen → Sicherheit → Sitzungen**. Ändern verlangt das bestehende Recht und Step-up; jede Änderung kommt mit altem und neuem Wert ins Sicherheitslog. Werte außerhalb der Grenzen lehnt der Serializer ab, bei Umgebungsvariablen werden sie wie bisher auf die Grenze gesetzt.
+Alle Werte liegen in `SecurityPolicy`, werden vom Server erzwungen und stehen unter **Einstellungen → Anmeldung & Sicherheit → Sitzungen**. Ändern verlangt das bestehende Recht und Step-up; jede Änderung kommt mit altem und neuem Wert ins Sicherheitslog. Werte außerhalb der Grenzen lehnt der Serializer ab, bei Umgebungsvariablen werden sie wie bisher auf die Grenze gesetzt.
 
 | Einstellung | Bedeutung | Standard | Grenzen |
 | --- | --- | --- | --- |

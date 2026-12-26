@@ -1,206 +1,153 @@
 <template>
   <AppPage class="settings-layout">
-    <OverviewHeader
-      v-if="activeItem"
-      :eyebrow="isMobile ? undefined : 'Einstellungen'"
-      :title="activeItem.title"
-      :subtitle="activeItem.description"
-      :back-to="isMobile ? '/settings' : undefined"
-      back-label="Einstellungen"
-    />
-    <OverviewHeader v-else title="Einstellungen" subtitle="Anwendung, Kommunikation, Sicherheit und Betrieb einrichten" />
+    <template v-if="!ownHeader">
+      <OverviewHeader
+        v-if="topic"
+        :eyebrow="isMobile ? undefined : group?.label"
+        :title="topic.title"
+        :subtitle="topic.description"
+        :back-to="isMobile ? '/settings' : undefined"
+        back-label="Einstellungen"
+      />
+      <OverviewHeader v-else title="Einstellungen" subtitle="Zugang, Organisation, Arbeitsbereiche und Betrieb" />
 
-    <StateView v-if="settingsStore.loading && !settingsStore.canViewAnySettings" kind="loading" title="Einstellungen werden geladen …" />
+      <nav v-if="topic && topic.pages.length > 1" ref="tabs" class="settings-tabs" :aria-label="`Seiten in ${topic.title}`">
+        <router-link
+          v-for="item in topic.pages"
+          :key="item.id"
+          :to="`/settings/${item.id}`"
+          class="settings-tabs__link"
+          :class="{ 'settings-tabs__link--active': item.id === pageId }"
+          :aria-current="item.id === pageId ? 'page' : undefined"
+        >{{ item.title }}</router-link>
+      </nav>
+    </template>
+
     <StateView
-      v-else-if="settingsStore.error && !settingsStore.canViewAnySettings"
+      v-if="settingsStore.error && !settingsStore.hasPermissions"
       kind="error"
       title="Einstellungen konnten nicht geladen werden"
       :message="settingsStore.error"
       @retry="load"
     />
-    <StateView
-      v-else-if="!settingsStore.canViewAnySettings"
-      kind="forbidden"
-      message="Du hast keine Berechtigung, Einstellungen anzuzeigen."
-    />
-
-    <div v-else class="settings-layout__body">
-      <nav v-if="!isMobile" class="settings-nav" aria-label="Einstellungsbereiche">
-        <section v-for="group in settingsStore.navGroups" :key="group.label" class="settings-nav__group">
-          <h2 class="settings-nav__label">{{ group.label }}</h2>
-          <router-link
-            v-for="item in group.items"
-            :key="item.id"
-            :to="`/settings/${item.id}`"
-            class="settings-nav__link"
-            :class="{ 'settings-nav__link--active': activeSection === item.id }"
-            :aria-current="activeSection === item.id ? 'page' : undefined"
-          >
-            <i :class="item.icon" aria-hidden="true"></i>
-            <span>{{ item.title }}</span>
-          </router-link>
-        </section>
-      </nav>
-
-      <div class="settings-layout__content">
-        <router-view v-if="!settingsStore.loading || hasLoadedOnce" />
-        <StateView v-else kind="loading" title="Einstellungen werden geladen …" />
-      </div>
+    <StateView v-else-if="!loaded" kind="loading" title="Einstellungen werden geladen …" />
+    <StateView v-else-if="pageId && !page" kind="forbidden" message="Du hast keine Berechtigung für diese Einstellungen." />
+    <div v-else class="settings-layout__content" :class="{ 'settings-layout__content--form': !ownHeader && pageId }">
+      <router-view />
+      <SettingsSaveBar
+        :visible="forms.dirty.value"
+        :title="forms.title.value"
+        :items="forms.items.value"
+        :saving="forms.saving.value"
+        :disabled="forms.blocked.value"
+        @save="forms.saveAll()"
+        @discard="forms.resetAll()"
+      />
     </div>
   </AppPage>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
-import { useRouter, useRoute } from 'vue-router'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter, type RouteLocationNormalized } from 'vue-router'
+import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
 import AppPage from '@/components/layout/AppPage.vue'
 import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 import StateView from '@/components/common/StateView.vue'
-import { useSettingsStore } from '@/stores/settings'
+import SettingsSaveBar from '@/components/settings/molecules/SettingsSaveBar.vue'
 import { useMobile } from '@/composables/useMobile'
+import { useSettingsForms } from '@/composables/useSettingsForms'
+import { useSettingsPage } from '@/composables/useSettingsPage'
+import { useSettingsStore } from '@/stores/settings'
 
 const settingsStore = useSettingsStore()
 const toast = useToast()
+const confirm = useConfirm()
 const router = useRouter()
 const route = useRoute()
-// Same breakpoint as the app shell: below it the module navigation is a drawer, too.
+const forms = useSettingsForms()
+const { pageId, group, topic, page } = useSettingsPage()
+// Same breakpoint as the app shell: below it the navigation is a drawer.
 const { isMobile } = useMobile(1024)
 
-const hasLoadedOnce = ref(false)
-
-/** Route names are 'settings-general', 'settings-email', …; the index has no section. */
-const activeSection = computed(() => {
-  // Pages below a section name it themselves.
-  if (typeof route.meta.settingsSection === 'string') return route.meta.settingsSection
-  const name = route.name as string | undefined
-  if (!name || name === 'settings-index') return ''
-  return name.replace('settings-', '')
+const loaded = ref(false)
+const tabs = ref<HTMLElement | null>(null)
+/** On phones the open tab may lie outside the row. */
+watch([pageId, tabs], async () => {
+  await nextTick()
+  const active = tabs.value?.querySelector<HTMLElement>('[aria-current]')
+  if (tabs.value && active) tabs.value.scrollLeft = active.offsetLeft - (tabs.value.clientWidth - active.offsetWidth) / 2
 })
-
-const activeItem = computed(() => {
-  if (!activeSection.value) return null
-  return settingsStore.navGroups.flatMap((group) => group.items).find((item) => item.id === activeSection.value) ?? null
-})
+/** People, roles and departments show the open entry in their own header. */
+const ownHeader = computed(() => Boolean(route.meta.ownHeader) && loaded.value)
 
 async function load() {
   try {
     await settingsStore.fetchPermissions()
-    // Planners without a settings right only see the cards of their department.
-    if (settingsStore.hasSettingsRight) {
-      await settingsStore.fetchAllSettings()
-    }
-    hasLoadedOnce.value = true
-    // On desktop the navigation is always visible, so the index opens the first section.
-    if (!isMobile.value && route.name === 'settings-index') {
-      const firstItem = settingsStore.navGroups[0]?.items[0]
-      if (firstItem) router.replace(`/settings/${firstItem.id}`)
-    }
+    // People, roles and departments do not need the settings themselves.
+    if (route.meta.ownHeader) loaded.value = true
+    // Planners and accounts with only their own rights have no settings to load.
+    if (settingsStore.hasSettingsRight) await settingsStore.fetchAllSettings()
   } catch {
-    hasLoadedOnce.value = true
-    toast.add({
-      severity: 'error',
-      summary: 'Fehler',
-      detail: 'Fehler beim Laden der Einstellungen',
-      life: 5000,
-    })
+    toast.add({ severity: 'error', summary: 'Fehler', detail: 'Fehler beim Laden der Einstellungen', life: 5000 })
+  } finally {
+    loaded.value = settingsStore.hasPermissions
   }
+  openOnlyTopic()
 }
 
-onMounted(load)
+/** An overview with a single entry would be a detour. */
+function openOnlyTopic() {
+  if (pageId.value) return
+  const topics = settingsStore.navGroups.flatMap(entry => entry.topics)
+  if (topics.length === 1 && topics[0]) void router.replace(topics[0].to)
+}
+
+function mayLeave(to: RouteLocationNormalized, from: RouteLocationNormalized): boolean | Promise<boolean> {
+  // Tabs and filters of the same page live in the query and keep the form.
+  if (!forms.dirty.value || to.path === from.path) return true
+  return new Promise((resolve) => {
+    confirm.require({
+      header: 'Änderungen verwerfen?',
+      message: 'Die ungespeicherten Änderungen auf dieser Seite gehen verloren.',
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Verwerfen',
+      rejectLabel: 'Weiter bearbeiten',
+      rejectProps: { severity: 'secondary', outlined: true },
+      accept: () => { forms.resetAll(); resolve(true) },
+      reject: () => resolve(false),
+      onHide: () => resolve(false),
+    })
+  })
+}
+
+function warnBeforeUnload(event: BeforeUnloadEvent) {
+  if (forms.dirty.value) event.preventDefault()
+}
+
+onBeforeRouteLeave(mayLeave)
+onBeforeRouteUpdate(mayLeave)
+onMounted(() => {
+  window.addEventListener('beforeunload', warnBeforeUnload)
+  void load()
+})
+onBeforeUnmount(() => window.removeEventListener('beforeunload', warnBeforeUnload))
 </script>
 
 <style scoped>
-.settings-layout__body {
-  display: grid;
-  grid-template-columns: 15rem minmax(0, 1fr);
-  gap: var(--jf-space-4);
-  align-items: start;
-}
+.settings-layout__content { min-width: 0; display: flex; flex-direction: column; gap: var(--jf-space-3); }
+/* Long lines between a name and its switch are hard to follow. */
+.settings-layout__content--form { width: 100%; max-width: 68rem; }
 
-.settings-layout__content {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--jf-space-3);
-}
+/* Pages with tabs of their own (privacy, mail templates): the tabs stand on the page, the panel is a card. */
+.settings-layout__content :deep(.p-tablist), .settings-layout__content :deep(.p-tablist-tab-list), .settings-layout__content :deep(.p-tablist-content) { background: transparent; }
+.settings-layout__content :deep(.p-tabpanels) { margin-top: var(--jf-space-2); padding: var(--jf-space-2) var(--jf-space-3); border: 1px solid var(--jf-color-border); border-radius: var(--jf-radius-lg); box-shadow: var(--jf-shadow-sm); }
+.settings-layout__content :deep(:is(a:not([class]), a[class=''])) { color: var(--jf-color-primary); }
 
-/* Same look as the module navigation, so the settings feel like part of the app. */
-.settings-nav {
-  position: sticky;
-  top: calc(var(--topbar-height, 64px) + var(--jf-space-3));
-  display: flex;
-  flex-direction: column;
-  gap: var(--jf-space-3);
-}
-
-.settings-nav__label {
-  margin: 0 var(--jf-space-1-5) var(--jf-space-1);
-  color: var(--jf-color-text-muted);
-  text-transform: uppercase;
-  font-size: var(--jf-text-xs);
-  letter-spacing: 0.08em;
-  font-weight: var(--jf-weight-bold);
-}
-
-.settings-nav__link {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: var(--jf-space-1-5);
-  min-height: 2.5rem;
-  padding: 0 var(--jf-space-1-5);
-  border-radius: var(--jf-radius-md);
-  text-decoration: none;
-  color: var(--jf-color-text);
-  font-size: var(--jf-text-sm);
-  font-weight: var(--jf-weight-medium);
-  transition: background-color var(--jf-duration);
-}
-
-.settings-nav__link + .settings-nav__link {
-  margin-top: 2px;
-}
-
-.settings-nav__link i {
-  width: 18px;
-  text-align: center;
-  color: var(--jf-color-text-muted);
-}
-
-.settings-nav__link:hover {
-  background: var(--p-content-hover-background);
-}
-
-.settings-nav__link--active {
-  background: var(--jf-color-selected);
-  color: var(--jf-color-selected-text);
-  font-weight: var(--jf-weight-semibold);
-}
-
-.settings-nav__link--active::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 8px;
-  bottom: 8px;
-  width: 3px;
-  border-radius: 0 3px 3px 0;
-  background: var(--jf-color-primary);
-}
-
-.settings-nav__link--active i {
-  color: var(--jf-color-primary);
-}
-
-.settings-nav__link:focus-visible {
-  outline: var(--jf-focus-ring);
-  outline-offset: -2px;
-}
-
-@media (max-width: 1023px) {
-  .settings-layout__body {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
+.settings-tabs { position: relative; display: flex; gap: var(--jf-space-0-5); overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--jf-color-border); }
+.settings-tabs__link { display: inline-flex; align-items: center; flex-shrink: 0; min-height: var(--jf-touch-target); padding: 0 var(--jf-space-2); border-bottom: 3px solid transparent; color: var(--jf-color-text-muted); font-weight: var(--jf-weight-semibold); text-decoration: none; }
+.settings-tabs__link:hover { color: var(--jf-color-text); }
+.settings-tabs__link--active { border-bottom-color: var(--jf-color-primary); color: var(--jf-color-primary); }
+.settings-tabs__link:focus-visible { outline: var(--jf-focus-ring); outline-offset: -2px; }
 </style>
