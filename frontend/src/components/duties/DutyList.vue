@@ -2,7 +2,7 @@
   <section class="duty-list" aria-labelledby="duty-list-title">
     <header class="duty-list__head">
       <h2 id="duty-list-title">{{ title }}</h2>
-      <span v-if="store.openCount" class="duty-list__open" role="status"><i class="pi pi-question-circle" aria-hidden="true"></i>{{ openAnswersText(store.openCount) }}</span>
+      <span v-if="store.openDuties.length" class="duty-list__open" role="status"><i class="pi pi-question-circle" aria-hidden="true"></i>{{ openAnswersText(store.openDuties.length) }}</span>
     </header>
     <StateView v-if="store.loading && !store.loaded" kind="loading" title="Dienste werden geladen …" />
     <StateView v-else-if="store.error && !store.loaded" kind="error" :message="store.error" @retry="store.fetchDuties()" />

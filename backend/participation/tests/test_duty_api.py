@@ -15,6 +15,7 @@ from participation import service
 from participation.models import ParticipationDefaults, SessionParticipation, StaffCircle, StaffResponse
 from participation.signals import session_published, staff_asked
 from participation.staff_responses import set_staff_response
+from portal.models import AccountLink
 from servicebook.models import Attendance, Service, StaffAttendance
 from training.models import TrainingSession
 from training.workflow import sync_linked_service
@@ -70,7 +71,9 @@ class DutyTests(ApiCase):
         self.assertStatuses("get", url, None, **everybody)
         self.assertStatuses("put", url + "response/", {"state": "yes"}, **everybody)
         self.assertStatuses("get", "my/duties/", None, anonymous=401, portal=403, anna=200, stranger=200)
-        self.assertEqual(self.call(self.stranger, "get", "my/duties/").json(), {"duties": [], "open_count": 0})
+        self.assertEqual(
+            self.call(self.stranger, "get", "my/duties/").json(), {"duties": [], "member_open": [], "open_count": 0}
+        )
 
     def test_answer_and_see_the_result(self):
         listed = self.call(self.anna, "get", "my/duties/").json()
@@ -117,6 +120,8 @@ class DutyTests(ApiCase):
         self.assertEqual(titles, ["Dienstabend"])
 
     def test_list_does_not_need_more_queries_for_more_services(self):
+        link_member(self.anna, self.dept)
+        configure(make_session(self.dept, day=future_day(20)), mode="opt_in", staff_request=False)
         from django.db import connection
         from django.test.utils import CaptureQueriesContext
 
@@ -131,7 +136,43 @@ class DutyTests(ApiCase):
         few = queries()
         for day in range(11, 17):
             configure(make_session(self.dept, day=future_day(day)), staff_request=True)
+            configure(make_session(self.dept, day=future_day(day)), mode="opt_in", staff_request=False)
         self.assertEqual(queries(), few)
+
+    def test_open_answers_as_linked_member(self):
+        def listed(user=self.anna):
+            body = self.call(user, "get", "my/duties/").json()
+            return [row["title"] for row in body["member_open"]], body["open_count"]
+
+        evening = make_session(self.dept, day=future_day(4), title="Zeltlager")
+        config = configure(evening, mode="opt_in", staff_request=False)
+        foreign = make_session(self.other_dept, day=future_day(4), title="Fremd")
+        configure(foreign, mode="opt_in", staff_request=False)
+        self.assertEqual(listed(), ([], 1))  # no linked member: only the staff question
+        member = link_member(self.anna, self.dept)
+        # The service asked for as staff is not counted a second time.
+        self.assertEqual(listed(), (["Zeltlager"], 2))
+        self.assertEqual(listed(self.bert), ([], 1))
+
+        config.mode = "opt_out"  # expected without an answer
+        config.save()
+        self.assertEqual(listed(), ([], 1))
+        config.mode, config.portal_visible = "opt_in", False
+        config.save()
+        self.assertEqual(listed(), ([], 1))
+        config.portal_visible = True
+        config.save()
+        TrainingSession.objects.filter(pk=evening.pk).update(restricted=True)
+        self.assertEqual(listed(), ([], 1))
+        TrainingSession.objects.filter(pk=evening.pk).update(restricted=False)
+        service.set_registration(evening.pk, member.pk, "registered", actor=None, source="staff")
+        self.assertEqual(listed(), ([], 1))
+
+    def test_unconfirmed_link_shows_nothing(self):
+        configure(make_session(self.dept, day=future_day(4)), mode="opt_in", staff_request=False)
+        link_member(self.anna, self.dept)
+        AccountLink.objects.filter(user=self.anna).update(status="pending")
+        self.assertEqual(self.call(self.anna, "get", "my/duties/").json()["member_open"], [])
 
     def test_one_person_is_asked_in_one_place(self):
         member = link_member(self.anna, self.dept)

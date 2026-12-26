@@ -4,6 +4,14 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- **Kalender-Abo unter „Meine Dienste“:** Ist das Kalender-Abo freigeschaltet, lässt es sich jetzt direkt dort anlegen und verwalten. Im Profil bleibt es ebenfalls erreichbar.
+
+### Geändert
+
+- **Offene Rückmeldungen auf der Übersicht:** Der Hinweis steht jetzt ganz oben. Er zählt auch Dienste mit, bei denen du dich als verknüpftes Mitglied noch an- oder abmelden musst, ebenso die Zahl neben **Meine Dienste** in der Navigation.
+
 ## [3.13.1] – 2026-12-26
 
 Behebt unlesbare E-Mails und zwei Fehler beim Aktivieren von Push-Mitteilungen.

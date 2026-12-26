@@ -39,7 +39,19 @@ export interface DutyDetail extends Duty {
   may_open_plan: boolean
 }
 
-export interface DutyList { duties: Duty[], open_count: number }
+/** A service that still needs the own answer as a linked member (not as staff). */
+export interface OpenMemberSession {
+  id: number
+  title: string
+  date: string
+  start_time: string
+  end_time: string
+  place: string
+  /** End of registration; null means until the service starts. */
+  closes_at: string | null
+}
+
+export interface DutyList { duties: Duty[], member_open: OpenMemberSession[], open_count: number }
 
 export interface DutyAnswerInput {
   state: DutyAnswer
