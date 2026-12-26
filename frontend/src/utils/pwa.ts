@@ -33,12 +33,14 @@ export async function getWorker() {
   ])
 }
 
-export async function disableDevicePush() {
+/** Ends this device's subscription and returns its former endpoint. */
+export async function disableDevicePush(): Promise<string | undefined> {
   localStorage.removeItem('pushOwner')
-  if (!pwaSupported) return
+  if (!pwaSupported) return undefined
   const worker = await navigator.serviceWorker.getRegistration('/')
   const subscription = await worker?.pushManager.getSubscription()
   await subscription?.unsubscribe()
+  return subscription?.endpoint
 }
 
 /** Ends this device's subscription when it was set up by another account. */

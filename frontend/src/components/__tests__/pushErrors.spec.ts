@@ -43,7 +43,7 @@ describe.each([
 
   it.each([
     [{ endpoint: ['Kein unterstützter HTTPS-Push-Dienst.'] }, 'Kein unterstützter HTTPS-Push-Dienst.'],
-    [{ detail: 'Maximal zehn Geräte pro Konto.' }, 'Maximal zehn Geräte pro Konto.'],
+    [{ detail: 'Bitte Push neu aktivieren.' }, 'Bitte Push neu aktivieren.'],
   ])('shows why the server rejected the device', async (data, message) => {
     vi.mocked(api.post).mockRejectedValue(badRequest(data))
     const wrapper = mount(component, { global: { plugins: [createPinia(), PrimeVue] } })

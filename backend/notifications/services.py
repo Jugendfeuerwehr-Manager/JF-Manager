@@ -15,7 +15,22 @@ from .validation import validate_endpoint
 
 logger = logging.getLogger(__name__)
 MAX_REMINDER_TTL = 12 * 3600
+MAX_DEVICES = 10
 INBOX_PUSH = frozenset({"requests", "participation"})
+
+
+def make_room_for_device(user):
+    """Drop the user's oldest devices: reinstalled apps leave rows behind that nobody can remove (#101)."""
+    devices = PushSubscription.objects.filter(user=user).order_by("-created_at", "-pk")
+    outdated = list(devices.values_list("pk", flat=True)[MAX_DEVICES - 1 :])
+    PushSubscription.objects.filter(pk__in=outdated).delete()
+
+
+def forget_device(user, endpoint):
+    """End the push subscription of a device whose user signs out."""
+    if not user.is_authenticated or not isinstance(endpoint, str) or not endpoint:
+        return
+    PushSubscription.objects.filter(user=user, endpoint=endpoint).delete()
 
 
 def can_read(user, obj, permission):

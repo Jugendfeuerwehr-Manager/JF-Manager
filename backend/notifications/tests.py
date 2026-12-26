@@ -66,6 +66,27 @@ class PushTests(TestCase):
                 response = self.client.post("/api/v1/push/subscription/", self.payload, format="json")
                 self.assertEqual(response.status_code, 201, response.data)
 
+    def test_eleventh_device_replaces_the_oldest(self):
+        PushSubscription.objects.create(
+            user=self.other, endpoint="https://web.push.apple.com/other", p256dh="p", auth="a"
+        )
+        for number in range(12):
+            self.payload["endpoint"] = f"https://web.push.apple.com/device-{number}"
+            response = self.client.post("/api/v1/push/subscription/", self.payload, format="json")
+            self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual(
+            set(PushSubscription.objects.filter(user=self.user).values_list("endpoint", flat=True)),
+            {f"https://web.push.apple.com/device-{number}" for number in range(2, 12)},
+        )
+        self.assertTrue(PushSubscription.objects.filter(user=self.other).exists())
+
+    def test_saving_a_known_device_keeps_all_others(self):
+        for number in range(10):
+            self.payload["endpoint"] = f"https://web.push.apple.com/device-{number}"
+            self.client.post("/api/v1/push/subscription/", self.payload, format="json")
+        self.client.post("/api/v1/push/subscription/", self.payload, format="json")
+        self.assertEqual(PushSubscription.objects.filter(user=self.user).count(), 10)
+
     def test_rejects_ssrf_and_bad_keys(self):
         for endpoint in (
             "http://fcm.googleapis.com/a",

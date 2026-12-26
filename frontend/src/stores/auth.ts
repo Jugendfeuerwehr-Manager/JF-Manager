@@ -230,9 +230,9 @@ export const useAuthStore = defineStore('auth', () => {
   /** Ends the server session, then reloads so no store keeps previous data. */
   async function logout(next?: string) {
     // Only a deliberate logout ends this device's push subscription (#51).
-    await disableDevicePush().catch(() => {})
+    const pushEndpoint = await disableDevicePush().catch(() => undefined)
     try {
-      await authApi.logout()
+      await authApi.logout(pushEndpoint)
     } catch {
       // The local state is discarded regardless; the session expires server-side.
     }

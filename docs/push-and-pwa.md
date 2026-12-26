@@ -69,9 +69,9 @@ Erinnerungen verschickt derselbe Worker (`send_push --loop`), der höchstens ein
 3. **Mein Profil → App & Mitteilungen** öffnen.
 4. Dienste und/oder Bestellungen auswählen, **Mitteilungen aktivieren** wählen und die Browserabfrage bestätigen.
 5. **Test senden** wählen. Trifft nichts ein, Worker, HTTPS, VAPID-Konfiguration und Browser-/Betriebssystemberechtigungen prüfen.
-6. **Ausschalten** beendet das Abonnement dieses Geräts. Abmelden meldet das Browser-Abonnement ebenfalls ab; nach erneutem Login bewusst wieder aktivieren.
+6. **Ausschalten** beendet das Abonnement dieses Geräts. Abmelden beendet es ebenfalls, im Browser und auf dem Server; nach erneutem Login bewusst wieder aktivieren.
 
-Abonnements gelten pro Konto und Browsergerät; maximal zehn Geräte pro Konto. Bei geteilten Geräten stets abmelden. Browserberechtigungen lassen sich nach einer Ablehnung in den Website-Einstellungen ändern. Push-Dienste erhalten die für die Zustellung nötigen Metadaten; die Nutzlast wird durch Web Push verschlüsselt.
+Abonnements gelten pro Konto und Browsergerät; höchstens zehn Geräte pro Konto. Ein weiteres Gerät ersetzt das am längsten angemeldete. Bei geteilten Geräten stets abmelden. Browserberechtigungen lassen sich nach einer Ablehnung in den Website-Einstellungen ändern. Push-Dienste erhalten die für die Zustellung nötigen Metadaten; die Nutzlast wird durch Web Push verschlüsselt.
 
 ## Update und Kontrolle
 
