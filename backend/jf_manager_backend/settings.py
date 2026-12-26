@@ -515,6 +515,7 @@ WEB_PUSH_PRIVATE_KEY = os.environ.get("WEB_PUSH_PRIVATE_KEY", "")
 WEB_PUSH_SUBJECT = os.environ.get("WEB_PUSH_SUBJECT", "")
 WEB_PUSH_ALLOWED_HOSTS = [
     "fcm.googleapis.com",
+    "jmt17.google.com",  # Also issued by Chrome on Android (#101)
     "updates.push.services.mozilla.com",
     "push.services.mozilla.com",
     "web.push.apple.com",
