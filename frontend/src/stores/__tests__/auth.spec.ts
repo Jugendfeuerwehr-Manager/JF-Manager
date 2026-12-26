@@ -326,9 +326,12 @@ describe('Auth Store', () => {
         store.session = { authenticated: true }
         store.user = createMockUser()
 
+        vi.mocked(disableDevicePush).mockResolvedValueOnce('https://web.push.apple.com/device')
+
         await store.logout()
 
         expect(disableDevicePush).toHaveBeenCalled()
+        expect(authApi.logout).toHaveBeenCalledWith('https://web.push.apple.com/device')
       })
     })
 
