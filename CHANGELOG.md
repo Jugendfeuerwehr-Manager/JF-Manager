@@ -4,6 +4,19 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+### Hinweise zum Update
+
+- Unter **Einstellungen → E-Mail-Vorlagen** selbst angepasste Vorlagen und Layouts bleiben unverändert. Wer das neue Aussehen möchte, setzt ein angepasstes Layout auf den Standard zurück.
+
+### Geändert
+
+- **Einheitliche E-Mails:** Benachrichtigungen, Bestellungen und Passwort-Mails haben jetzt denselben Aufbau mit dem Namen und der Farbe eurer Organisation, gut lesbaren Schaltflächen und durchgehender Du-Anrede. Lange Linkadressen stehen nur noch dort, wo man sie kopieren können muss.
+- **Absagegrund in der E-Mail:** Sagt jemand aus dem Betreuungsteam ab, steht der ausgewählte Grund in der E-Mail an die Planenden. Der frei eingegebene Text bleibt in der Anwendung. Abmeldungen von Mitgliedern nennen weiterhin keinen Grund.
+
+### Behoben
+
+- **Unlesbare E-Mails:** Kopfzeile und Schaltflächen erschienen weiß auf hellem Grund, weil der Schutzfilter für HTML die Hintergrundfarbe entfernte. Der Filter verwirft jetzt nur noch die unzulässige Angabe und nicht mehr alle Farben daneben.
+
 ## [3.13.1] – 2026-12-26
 
 Behebt einen Fehler beim Aktivieren von Push-Mitteilungen auf Android.

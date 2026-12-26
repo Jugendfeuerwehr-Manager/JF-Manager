@@ -60,7 +60,6 @@ def _send_external_auth_password_info(user):
 
     context = {
         "user": user,
-        "site_name": "JF-Manager",
         "auth_source_label": auth_source_label,
         "provider_name": provider_name,
         "issuer_url": issuer_url,
@@ -96,7 +95,7 @@ def send_password_reset(email):
             reset_url = f"{settings.FRONTEND_URL}/reset-password/{uid}/{token}/"
 
             # Send email
-            context = {"user": user, "reset_url": reset_url, "site_name": "JF-Manager"}
+            context = {"user": user, "reset_url": reset_url}
 
             subject, html_message, plain_message = TemplateRenderer.render_email_content("password_reset", context)
 

@@ -8,7 +8,7 @@ export function sanitizeRichHtml(html?: string | null, isolatedEmail = false): s
       'blockquote', 'h1', 'h2', 'h3', 'div', 'span', 'hr', 'table', 'thead',
       'tbody', 'tr', 'th', 'td',
     ],
-    ALLOWED_ATTR: ['href', 'colspan', 'rowspan', ...(isolatedEmail ? ['style', 'width', 'cellpadding', 'cellspacing', 'border', 'align', 'valign'] : [])],
+    ALLOWED_ATTR: ['href', 'colspan', 'rowspan', ...(isolatedEmail ? ['style', 'role', 'width', 'cellpadding', 'cellspacing', 'border', 'align', 'valign'] : [])],
     ALLOW_DATA_ATTR: false,
     ALLOW_ARIA_ATTR: false,
     ALLOWED_URI_REGEXP: /^(?:https?:\/\/|mailto:)/i,

@@ -103,6 +103,7 @@ const previewHtml = computed(() =>
   editHtml.value
     .replace(/\{\{\s*content(\|[^}]*)?\s*\}\}/g, SAMPLE_CONTENT)
     .replace(/\{\{\s*site_name(\|[^}]*)?\s*\}\}/g, websiteTitle.value || 'JF-Manager')
+    .replace(/\{\{[^{}]*\|\s*default:\s*(["'])([^"']*)\1\s*\}\}/g, '$2')
     .replace(/\{%[\s\S]*?%\}/g, '')
     .replace(/\{\{[\s\S]*?\}\}/g, ''),
 )

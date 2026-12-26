@@ -19,6 +19,7 @@ from django.core.mail import send_mail
 from django.db import transaction
 from django.utils import timezone
 
+from jf_manager_backend.branding import mail_branding
 from jf_manager_backend.email_backend import default_from_email
 
 from .emails import ensure_flat, render
@@ -89,14 +90,11 @@ def _frontend(path):
 
 def common_context(user, *, open_url, withdraw_url="", withdraw_label="", actions=()):
     """Shared, flat variables of every notification mail (concept 4.9.3 item 6)."""
-    from dynamic_preferences.registries import global_preferences_registry
-
-    prefs = global_preferences_registry.manager()
     portal = user.is_portal_account
     link = getattr(user, "account_link", None) if portal else None
     kind = "staff" if not portal else ("parent" if link and link.parent_id else "member")
     return {
-        "org": {"name": prefs["general__title"], "color": str(prefs["general__brand_color"] or "")},
+        **mail_branding(),
         "recipient": {"first_name": user.first_name or user.username, "kind": kind},
         "links": {
             "open": open_url,
@@ -107,7 +105,6 @@ def common_context(user, *, open_url, withdraw_url="", withdraw_label="", action
         },
         "actions": list(actions),
         "sent_at": timezone.localtime().strftime("%d.%m.%Y, %H:%M Uhr"),
-        "site_name": prefs["general__title"],
     }
 
 

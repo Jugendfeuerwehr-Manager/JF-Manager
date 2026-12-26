@@ -1,5 +1,3 @@
-import re
-
 from drf_spectacular.utils import extend_schema
 from dynamic_preferences.registries import global_preferences_registry
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -8,13 +6,9 @@ from rest_framework.views import APIView
 
 from privacy.models import LegalPage, LegalPageVersion
 
-DEFAULT_BRAND_COLOR = "#b91c1c"
+from .branding import brand_color
+
 LOGIN_TEXT_FIELDS = ("login_eyebrow", "login_headline", "login_intro", "login_footer", "login_help")
-
-
-def _brand_color(value):
-    """Only a plain #rrggbb value reaches the unauthenticated login page."""
-    return value.lower() if isinstance(value, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", value) else DEFAULT_BRAND_COLOR
 
 
 class PublicBrandingView(APIView):
@@ -37,7 +31,7 @@ class PublicBrandingView(APIView):
             "title": global_preferences.get("general__title") or "JF Manager",
             "slug": global_preferences.get("general__slug") or "",
             "logo_url": global_preferences.get("general__logo_url") or "",
-            "brand_color": _brand_color(global_preferences.get("general__brand_color")),
+            "brand_color": brand_color(global_preferences.get("general__brand_color")),
             # Plain text; the login page renders it escaped.
             "login_texts": {
                 name.removeprefix("login_"): str(global_preferences.get(f"general__{name}") or "")

@@ -26,6 +26,7 @@ class Command(BaseCommand):
                 "subject_template": "Ihre Bestellung wurde erstellt - Bestellung #{{ order.id }}",
                 "text_template": self.load_template_content("order_created", "txt"),
                 "html_template": self.load_template_content("order_created", "html"),
+                "layout": "general",
                 "is_active": True,
             },
             {
@@ -34,6 +35,7 @@ class Command(BaseCommand):
                 "subject_template": "Ihre Bestellung wurde bestätigt - Bestellung #{{ order.id }}",
                 "text_template": self.load_template_content("order_confirmed", "txt"),
                 "html_template": self.load_template_content("order_confirmed", "html"),
+                "layout": "general",
                 "is_active": True,
             },
             {
@@ -42,6 +44,7 @@ class Command(BaseCommand):
                 "subject_template": "Ihre Bestellung wurde versandt - Bestellung #{{ order.id }}",
                 "text_template": self.load_template_content("order_shipped", "txt"),
                 "html_template": self.load_template_content("order_shipped", "html"),
+                "layout": "general",
                 "is_active": True,
             },
             {
@@ -50,6 +53,7 @@ class Command(BaseCommand):
                 "subject_template": "Ihre Bestellung wurde storniert - Bestellung #{{ order.id }}",
                 "text_template": self.load_template_content("order_cancelled", "txt"),
                 "html_template": self.load_template_content("order_cancelled", "html"),
+                "layout": "general",
                 "is_active": True,
             },
         ]
@@ -61,6 +65,7 @@ class Command(BaseCommand):
             "subject_template": "Bestellübersicht - {{ date_range }}",
             "text_template": self.load_template_content("order_summary", "txt"),
             "html_template": self.load_template_content("order_summary", "html"),
+            "layout": "general",
             "is_active": True,
         }
 

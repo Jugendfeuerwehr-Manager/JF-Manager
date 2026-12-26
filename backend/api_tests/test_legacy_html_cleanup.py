@@ -32,6 +32,22 @@ class LegacyHTMLCleanupTests(TestCase):
         self.assertNotIn("position", html)
         for css in ("width:expression(alert(1))", "color:r\\65 d", "background-color:url(https://example.test)"):
             self.assertNotIn("style=", sanitize_rich_html(f'<p style="{css}">Text</p>'))
+        # One rejected value must not take the readable colours next to it away.
+        html = sanitize_rich_html(
+            '<p style="color:#fff; background:#b91c1c; box-shadow:0 0 4px rgba(0,0,0,.1)">Text</p>'
+        )
+        self.assertIn("color:#fff", html)
+        self.assertIn("background:#b91c1c", html)
+        self.assertNotIn("rgba", html)
+        for css in (
+            "background:url(https://example.test/x)",
+            "background:url(data:image/png;base64,AA)",
+            "display:none",
+        ):
+            self.assertNotIn('style="b', sanitize_rich_html(f'<p style="{css}">Text</p>'))
+            self.assertNotIn("url", sanitize_rich_html(f'<p style="{css}">Text</p>'))
+            self.assertNotIn("none", sanitize_rich_html(f'<p style="{css}">Text</p>'))
+        self.assertNotIn("Titel", sanitize_rich_html("<head><title>Titel</title></head><p>Text</p>"))
         self.assertIn(
             'src="https://example.test/logo.png"',
             sanitize_rich_html('<img src="https://example.test/logo.png" onerror="bad()">'),
