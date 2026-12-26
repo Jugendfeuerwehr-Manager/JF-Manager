@@ -10,7 +10,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from departments.models import Department, UserDepartmentRole
-from notifications.inbox import complete_tasks, notify, purge, staff_with_permission
+from notifications.inbox import badge_count, complete_tasks, notify, purge, staff_with_permission
 from notifications.models import InboxItem, InboxRecipient
 
 User = get_user_model()
@@ -167,6 +167,7 @@ class InboxApiTests(InboxTestBase):
         data = browser.get("/api/v1/portal/notifications/").json()
         self.assertEqual([r["title"] for r in data["results"]], ["Mila ist nachgerückt"])
         self.assertEqual(data["unread"], 1)
+        self.assertEqual(badge_count(portal), 1)
         self.assertEqual(browser.get("/api/v1/notifications/inbox/").status_code, 403)
 
 

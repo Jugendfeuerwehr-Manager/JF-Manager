@@ -81,6 +81,11 @@ class CustomUser(AbstractUser):
         help_text="Bevorzugter Farbmodus (Hell, Dunkel, System)",
     )
 
+    # Device types that already showed the one-time install guide or run the installed app. Kept on
+    # the account because Safari and the home screen app do not share their storage.
+    INSTALL_GUIDE_DEVICES = ["ios", "android", "desktop"]
+    install_guide_seen = models.JSONField(default=list, blank=True, editable=False)
+
     favorite_department = models.ForeignKey(
         "departments.Department",
         null=True,

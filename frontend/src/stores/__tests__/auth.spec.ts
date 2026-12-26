@@ -24,7 +24,7 @@ vi.mock('@/router', () => ({
   }
 }))
 vi.mock('@/utils/navigation', () => ({ hardNavigate: vi.fn() }))
-vi.mock('@/utils/pwa', () => ({ disableDevicePush: vi.fn().mockResolvedValue(undefined) }))
+vi.mock('@/utils/pwa', () => ({ disableDevicePush: vi.fn().mockResolvedValue(undefined), showAppBadge: vi.fn() }))
 vi.mock('@/stores/departments', () => ({
   useDepartmentsStore: () => ({
     fetchDepartments: mockFetchDepartments,

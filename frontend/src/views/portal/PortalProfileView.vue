@@ -5,6 +5,7 @@ import Message from 'primevue/message'
 import Password from 'primevue/password'
 import Select from 'primevue/select'
 import NotificationPreferences from '@/components/notifications/NotificationPreferences.vue'
+import InstallSteps from '@/components/install/molecules/InstallSteps.vue'
 import PortalPushCard from '@/components/portal/PortalPushCard.vue'
 import MfaSettings from '@/components/MfaSettings.vue'
 import SessionDevices from '@/components/security/SessionDevices.vue'
@@ -13,6 +14,7 @@ import { authApi } from '@/api/auth'
 import { useAuthStore } from '@/stores/auth'
 import { useTheme, type ThemeMode } from '@/composables/useTheme'
 import { getApiErrorMessage } from '@/utils/apiError'
+import { pwaSupported, standalone } from '@/utils/pwa'
 
 const auth = useAuthStore()
 const { themeMode, setMode } = useTheme()
@@ -62,6 +64,10 @@ async function changePassword() {
     </section>
 
     <section class="card"><NotificationPreferences portal /></section>
+    <section v-if="pwaSupported && !standalone" class="card" aria-labelledby="install">
+      <h2 id="install">Als App installieren</h2>
+      <InstallSteps />
+    </section>
     <PortalPushCard />
 
     <section class="card" aria-labelledby="pwd">

@@ -4,6 +4,15 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+### Neu
+
+- **Zähler am App-Symbol:** Die installierte App zeigt an ihrem Symbol dieselbe Zahl wie die Glocke, also offene Aufgaben und ungelesene Hinweise, im Portal ungelesene Hinweise. Das klappt auf iPhone und iPad, wenn Mitteilungen erlaubt sind, und am PC oder Mac mit Chrome oder Edge. Android zeigt stattdessen einen Punkt.
+- **Anleitung zum Installieren:** Wer den JF-Manager im Browser öffnet, sieht auf der Übersicht einmal je Geräteart eine passende Anleitung für iPhone und iPad, Android oder den Computer. Im Profil lässt sie sich jederzeit nachlesen, jetzt auch im Portal.
+
+### Hinweise zum Update
+
+- Eine Datenbankmigration (`users`), keine Änderung an Rollenvorlagen.
+
 ## [3.13.1] – 2026-12-26
 
 Behebt unlesbare E-Mails und zwei Fehler beim Aktivieren von Push-Mitteilungen.

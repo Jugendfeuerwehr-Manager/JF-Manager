@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { inboxApi, type InboxCounts, type InboxEntry, type InboxFilters } from '@/api/inbox'
 import { getApiErrorMessage } from '@/utils/apiError'
+import { showAppBadge } from '@/utils/pwa'
 
 export const COUNTS_POLL_MS = 60_000
 
@@ -45,6 +46,7 @@ export const useInboxStore = defineStore('inbox', () => {
     try {
       const { data } = await inboxApi.counts()
       counts.value = { ...data, by_category: data.by_category ?? {} }
+      showAppBadge(data.total)
     } catch {
       // The badge keeps its last value when the network is down.
     }

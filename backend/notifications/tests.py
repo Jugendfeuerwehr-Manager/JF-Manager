@@ -1,4 +1,5 @@
 import base64
+import json
 from datetime import timedelta
 from unittest.mock import patch
 
@@ -149,6 +150,20 @@ class PushTests(TestCase):
         self.assertNotIn(self.user.username, send.call_args.kwargs["data"])
         self.assertEqual(send.call_args.kwargs["timeout"], 10)
         self.assertFalse(PushDelivery.objects.exists())
+
+    @patch("pywebpush.webpush")
+    def test_payload_carries_the_number_of_the_bell(self, send):
+        from .inbox import notify
+        from .models import InboxRecipient
+
+        subscription = self.subscribe()
+        notify(kind="a", category="staffing", title="Offen", item_type="task", recipients=[self.user])
+        notify(kind="b", category="staffing", title="Neu", recipients=[self.user])
+        read = notify(kind="c", category="staffing", title="Gelesen", recipients=[self.user])
+        InboxRecipient.objects.filter(item=read).update(read_at=timezone.now())
+        PushDelivery.objects.create(subscription=subscription, kind="test", object_id=self.user.pk)
+        deliver_pending()
+        self.assertEqual(json.loads(send.call_args.kwargs["data"])["badge"], 2)
 
     @patch("pywebpush.webpush")
     def test_expired_provider_subscription_removed(self, send):

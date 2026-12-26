@@ -10,7 +10,7 @@ from rest_framework.views import APIView
 
 from portal.permissions import PortalAccountRequired, StaffAccountRequired
 
-from .inbox import entries_for, may_see
+from .inbox import entries_for, is_open, may_see, portal_entries, visible_entries
 from .models import InboxItem, InboxRecipient
 
 PAGE = 50
@@ -52,7 +52,7 @@ def _visible(user, filters=None):
         entries = entries.filter(read_at__isnull=True)
     if filters.get("done") not in {"1", "true"}:
         entries = entries.exclude(item__task_state=InboxItem.TaskState.DONE)
-    return [e for e in entries[:500] if may_see(user, e.item)]
+    return visible_entries(user, entries)
 
 
 class InboxView(APIView):
@@ -79,11 +79,8 @@ class InboxCountsView(APIView):
         unread = sum(1 for e in rows if e.item.item_type == "notice" and e.read_at is None)
         by_category = {value: 0 for value in InboxItem.Category.values}
         for e in rows:
-            item = e.item
-            if (item.item_type == "task" and item.task_state == "open") or (
-                item.item_type == "notice" and e.read_at is None
-            ):
-                by_category[item.category] = by_category.get(item.category, 0) + 1
+            if is_open(e):
+                by_category[e.item.category] = by_category.get(e.item.category, 0) + 1
         return Response(
             {
                 "open_tasks": open_tasks,
@@ -159,7 +156,7 @@ class PortalNotificationsView(APIView):
     permission_classes = [PortalAccountRequired]
 
     def get(self, request):
-        entries = entries_for(request.user).filter(item__permission="")[:100]
+        entries = portal_entries(request.user)
         return Response({"results": [_row(e) for e in entries], "unread": sum(1 for e in entries if e.read_at is None)})
 
 

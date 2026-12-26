@@ -112,6 +112,8 @@ def deliver_pending(limit=100):
         return 0
     from pywebpush import WebPushException, webpush
 
+    from .inbox import badge_count
+
     processed = 0
     ids = list(
         PushDelivery.objects.filter(available_at__lte=timezone.now())
@@ -179,6 +181,8 @@ def deliver_pending(limit=100):
                 "test": "/profile",
             }[delivery.kind],
             "tag": f"jf-{delivery.kind}-{delivery.object_id}",
+            # Number on the app icon (service worker); a bare count, no content.
+            "badge": badge_count(subscription.user),
         }
         try:
             validate_endpoint(subscription.endpoint)
