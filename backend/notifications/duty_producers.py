@@ -165,6 +165,7 @@ def on_staff_response_changed(sender, response_id, actor_id, **kwargs):
     """Planners: one bundled inbox entry per service; e-mail and push only when somebody declines."""
     from participation.models import StaffResponse
     from participation.staff_responses import count_states, responses_for
+    from participation.staff_views import can_read_notes
 
     response = StaffResponse.objects.select_related("session", "user").filter(pk=response_id).first()
     if response is None:
@@ -195,18 +196,22 @@ def on_staff_response_changed(sender, response_id, actor_id, **kwargs):
     )
     if response.state != StaffResponse.State.NO:
         return
-    entry = {
-        "name": person.get_full_name() or person.username,
-        "at": _moment(response.responded_at),
-        "late": response.late,  # never the reason: it may concern health
-    }
-    _staff_mail(
-        "staff_response",
-        mail,
-        session,
-        item,
-        route,
-        "Rückmeldungen ansehen",
-        {"entries": [entry], "counts": counts},
-        event=f"staff_response:{response.pk}:{response.version}",
-    )
+    reason = response.get_reason_category_display() if response.reason_category else ""
+    for user in mail:
+        entry = {
+            "name": person.get_full_name() or person.username,
+            # Only the chosen category and only for those who may read it (D4); never the free text.
+            "reason": reason if can_read_notes(user, session) else "",
+            "at": _moment(response.responded_at),
+            "late": response.late,
+        }
+        _staff_mail(
+            "staff_response",
+            [user],
+            session,
+            item,
+            route,
+            "Rückmeldungen ansehen",
+            {"entries": [entry], "counts": counts},
+            event=f"staff_response:{response.pk}:{response.version}",
+        )
