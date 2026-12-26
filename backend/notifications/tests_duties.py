@@ -171,7 +171,7 @@ class NoticeTests(DutyCase):
         deliver_emails(now=timezone.now() + timedelta(minutes=10))
         return mail.outbox
 
-    def test_planners_hear_of_answers_without_the_reason(self):
+    def test_planners_read_the_chosen_reason_but_never_the_free_text(self):
         session = self.publish()
         self.forget()
         with self.commit():
@@ -184,15 +184,32 @@ class NoticeTests(DutyCase):
                 session.pk, self.bert.pk, "no", actor=self.bert, reason_category="krankheit", reason_note="Grippe"
             )
         self.assertEqual(self.mails(), [("staff_response", "planung")])
-        context = json.dumps(EmailDelivery.objects.get().context)
-        self.assertNotIn("Grippe", context)
-        self.assertNotIn("krankheit", context.lower())
+        self.assertNotIn("Grippe", json.dumps(EmailDelivery.objects.get().context))
         (push,) = self.pushes()
         self.assertIn("Absage im Betreuungsteam: Dienstabend", push["body"])
         self.assertNotIn("bert", push["body"].lower())
+        self.assertNotIn("krankheit", push["body"].lower())
         self.assertEqual(InboxItem.objects.filter(kind="staff_response").count(), 1)
         (sent,) = self.deliver()
         self.assertIn("1 zugesagt, 1 abgesagt, 0 offen", sent.body)
+        self.assertIn("Grund: Krankheit", sent.body)
+        self.assertNotIn("Grippe", sent.body + sent.alternatives[0][0])
+
+    def test_reason_is_left_out_without_a_choice_or_the_right_to_read_it(self):
+        session = self.publish()
+        self.forget()
+        with self.commit():
+            set_staff_response(session.pk, self.bert.pk, "no", actor=self.bert)
+        self.assertNotIn("Grund", self.deliver()[0].body)
+        with self.commit():
+            set_staff_response(session.pk, self.bert.pk, "yes", actor=self.bert)
+        self.forget()
+        # Leads a service without the planning right: hears of it, but may not read reasons (D4).
+        with patch("participation.staff_views.can_read_notes", return_value=False), self.commit():
+            set_staff_response(session.pk, self.bert.pk, "no", actor=self.bert, reason_category="krankheit")
+        (sent,) = self.deliver()
+        self.assertIn("Absage", sent.subject)
+        self.assertNotIn("Krankheit", sent.body)
 
     def test_answering_marks_the_invitation_read(self):
         session = self.publish()

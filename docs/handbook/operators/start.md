@@ -57,7 +57,7 @@ Ansehen, Anlegen, Bearbeiten und Löschen können unterschiedliche Rechte erford
 
 ## Zu Diensten zu- oder absagen
 
-Fragt eure Abteilung nach Rückmeldungen, zeigt die Übersicht unter **Meine Dienste**, wo deine Antwort fehlt. Im Dienst wählst du **Zusagen** oder **Absagen**; bis zum Beginn kannst du die Antwort ändern. Den Absagegrund sehen nur Planende.
+Fragt eure Abteilung nach Rückmeldungen, zeigt die Übersicht unter **Meine Dienste**, wo deine Antwort fehlt. Im Dienst wählst du **Zusagen** oder **Absagen**; bis zum Beginn kannst du die Antwort ändern. Den Absagegrund sehen nur Planende; der ausgewählte Grund steht auch in ihrer Benachrichtigung per E-Mail, dein freier Text nicht.
 
 ![Dienst auf dem Smartphone mit den Knöpfen Zusagen und Absagen](../images/duty-answer.png)
 

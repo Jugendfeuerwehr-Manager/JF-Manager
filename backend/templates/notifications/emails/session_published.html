@@ -1,6 +1,6 @@
 <p>Hallo {{ recipient.first_name }},</p>
-{% if series.dates %}<p>Es gibt neue Termine für <strong>{{ series.title }}</strong>: {{ series.dates|join:", " }}.</p>
-{% else %}<p>Neuer Termin: <strong>{{ session.title }}</strong> am {{ session.date }}, {{ session.time }}{% if session.place %}, {{ session.place }}{% endif %}.</p>{% endif %}
+{% if series.dates %}<p>es gibt neue Termine für <strong>{{ series.title }}</strong>: {{ series.dates|join:", " }}.</p>
+{% else %}<p>neuer Termin: <strong>{{ session.title }}</strong> am {{ session.date }}, {{ session.time }}{% if session.place %}, {{ session.place }}{% endif %}.</p>{% endif %}
 {% if participation.mode == "opt_out" %}<p>{{ person.first_name }} ist eingeplant. Falls {{ person.first_name }} nicht kann, melde bitte bis {{ deadlines.cancellation }} ab.</p>
 {% elif participation.mode == "assignment" %}<p>{{ person.first_name }} kann sich bis {{ deadlines.registration }} bewerben; die Dienstleitung teilt anschließend ein.</p>
 {% else %}<p>Anmeldung für {{ person.first_name }} bis {{ deadlines.registration }}.</p>{% endif %}

@@ -266,11 +266,12 @@ class EmailTemplateRenderer:
             from django.template.loader import render_to_string
             from django.utils.safestring import mark_safe
 
+            from jf_manager_backend.branding import mail_branding
             from orders.models import EmailLayoutTemplate
 
             layout_context = {
+                **mail_branding(),
                 "content": mark_safe(rendered_html),
-                "site_name": "JF-Manager",
                 "preview_text": "",
             }
             try:

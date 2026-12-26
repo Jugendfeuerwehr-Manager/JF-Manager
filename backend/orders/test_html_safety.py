@@ -1,14 +1,14 @@
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from django.test import SimpleTestCase
+from django.test import TestCase
 from rest_framework.test import APIRequestFactory, force_authenticate
 
 from orders.notifications.template_service import TemplateRenderer
 from settings_manager.api.viewsets.email_template import EmailTemplateViewSet
 
 
-class NotificationHTMLSafetyTests(SimpleTestCase):
+class NotificationHTMLSafetyTests(TestCase):
     def test_custom_template_is_cleaned_after_layout_rendering(self):
         template = SimpleNamespace(
             subject_template="Nachricht",

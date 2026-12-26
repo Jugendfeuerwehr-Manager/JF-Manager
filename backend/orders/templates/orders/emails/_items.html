@@ -1,0 +1,2 @@
+<ul>{% for item in items %}<li><strong>{{ item.item.name }}</strong>{% if item.size %}, Größe {{ item.size }}{% endif %}, Anzahl {{ item.quantity }}{% if show_status %}, Status: {{ item.status.name }}{% endif %}{% if item.notes %}<br>Bemerkung: {{ item.notes }}{% endif %}</li>
+{% endfor %}</ul>

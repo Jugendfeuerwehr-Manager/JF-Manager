@@ -8,7 +8,7 @@ instances, so templates cannot reach model methods or relations.
 """
 
 COMMON_VARIABLES = [
-    {"name": "org", "type": "object", "description": "Organisation", "properties": ["name", "color"]},
+    {"name": "org", "type": "object", "description": "Organisation", "properties": ["name", "color", "text_color"]},
     {"name": "recipient", "type": "object", "description": "Empfänger", "properties": ["first_name", "kind"]},
     {
         "name": "links",
@@ -21,7 +21,7 @@ COMMON_VARIABLES = [
 ]
 
 COMMON_SAMPLE = {
-    "org": {"name": "Jugendfeuerwehr Musterstadt", "color": "#B91C1C"},
+    "org": {"name": "Jugendfeuerwehr Musterstadt", "color": "#B91C1C", "text_color": "#FFFFFF"},
     "recipient": {"first_name": "Sandra", "kind": "parent"},
     "links": {
         "open": "https://example.invalid/a/BEISPIEL",
@@ -236,7 +236,7 @@ CATALOG = {
         ],
         {
             "sessions": [
-                {"title": "Knoten und Stiche", "date": "Di 14.10.", "counts": {"registered": 2, "cancelled": 1}}
+                {"title": "Knoten und Stiche", "date": "Di 14.10.", "counts": {"angemeldet": 2, "abgemeldet": 1}}
             ],
             "counts": {"total": 3},
         },
@@ -433,7 +433,11 @@ CATALOG = {
         "important",
         [
             SESSION_VARIABLE,
-            {"name": "entries", "type": "list", "description": "Absagen: name, at, late (ohne Grund)"},
+            {
+                "name": "entries",
+                "type": "list",
+                "description": "Absagen: name, reason (nur der ausgewählte Grund, nie der Kurztext; kann leer sein), at, late",
+            },
             {
                 "name": "counts",
                 "type": "object",
@@ -443,8 +447,12 @@ CATALOG = {
         ],
         {
             "session": SESSION_SAMPLE,
-            "entries": [{"name": "Tobias Lehmann", "at": "heute 16:40", "late": False}],
+            "entries": [{"name": "Tobias Lehmann", "reason": "Urlaub", "at": "heute 16:40", "late": False}],
             "counts": {"yes": 4, "no": 1, "open": 2, "total": 7},
+            "actions": [
+                {"label": "Rückmeldungen ansehen", "url": "https://example.invalid/a/BEISPIEL", "style": "primary"}
+            ],
+            "links": {**COMMON_SAMPLE["links"], "withdraw": "", "withdraw_label": ""},
         },
     ),
     "reminder_open": _type(
