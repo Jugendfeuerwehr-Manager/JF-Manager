@@ -4,6 +4,23 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+## [3.13.1] – 2026-12-26
+
+Behebt einen Fehler beim Aktivieren von Push-Mitteilungen auf Android.
+
+### Hinweise zum Update
+
+Keine Datenbankmigration, keine Änderung an Rollenvorlagen. Als root:
+
+```bash
+jfctl backup create
+jfctl update --version 3.13.1
+jfctl doctor
+```
+
+- Bereits geöffnete Browserfenster nach dem Update einmal neu laden. Wer Push bisher nicht aktivieren konnte, versucht es danach im Profil oder im Portal erneut.
+- Wer von einer Version vor 3.12.0 aktualisiert, beachtet zusätzlich die Hinweise zu 3.12.0.
+
 ### Behoben
 
 - **Push auf Android aktivieren:** Chrome verwendet auf manchen Geräten eine weitere Push-Adresse von Google (`jmt17.google.com`). Der Server lehnte sie mit „Request failed with status code 400“ ab; jetzt wird sie akzeptiert (#101).
