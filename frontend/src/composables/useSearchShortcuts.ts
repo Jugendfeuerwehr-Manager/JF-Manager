@@ -1,6 +1,7 @@
 import { computed } from 'vue'
 import { useModuleNavigation } from '@/composables/useModuleNavigation'
 import { useAuthStore } from '@/stores/auth'
+import { useSettingsStore } from '@/stores/settings'
 import type { SearchShortcut } from '@/types/search'
 
 /** Which module of the search a page belongs to; its hits come first. */
@@ -40,15 +41,29 @@ const ACTIONS: ShortcutRule[] = [
 export function useSearchShortcuts() {
   const { sections } = useModuleNavigation()
   const auth = useAuthStore()
+  const settings = useSettingsStore()
 
   const actions = computed<SearchShortcut[]>(() => ACTIONS.filter(action => auth.hasPerm(action.permission)))
-  const pages = computed<SearchShortcut[]>(() => sections.value.flatMap(section => section.items.map(item => ({
-    label: item.label,
-    description: `Seite · ${section.label}`,
-    icon: item.icon,
-    to: item.to,
-    module: moduleOfPath(item.to),
-  }))))
+  /** People, roles and departments live inside the settings but are looked for by name. */
+  const accessPages = computed<SearchShortcut[]>(() => settings.accessTabs
+    .filter(tab => tab.title !== 'Meine Rechte')
+    .map(tab => ({
+      label: tab.id === 'people' ? 'Personen (Benutzer & Rechte)' : tab.title,
+      description: 'Seite · Einstellungen',
+      icon: tab.icon,
+      to: `/settings/${tab.id}`,
+      module: '',
+    })))
+  const pages = computed<SearchShortcut[]>(() => [
+    ...sections.value.flatMap(section => section.items.map(item => ({
+      label: item.label,
+      description: `Seite · ${section.label}`,
+      icon: item.icon,
+      to: item.to,
+      module: moduleOfPath(item.to),
+    }))),
+    ...accessPages.value,
+  ])
 
   return { actions, pages }
 }

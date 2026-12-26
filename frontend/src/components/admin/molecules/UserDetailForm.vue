@@ -1,162 +1,46 @@
 <template>
-  <form class="user-detail-form" @submit.prevent="handleSubmit">
-    <fieldset :disabled="!authStore.hasPerm(isNew ? 'users.add_customuser' : 'users.change_customuser')" style="border: 0; padding: 0; margin: 0; min-width: 0">
-    <!-- Header -->
-    <div class="form-header flex align-items-center justify-between mb-4">
-      <div class="flex align-items-center gap-2">
-        <i class="pi pi-user text-xl text-primary" />
-        <h3 class="m-0">
-          {{ isNew ? 'Neuer Benutzer' : `${localData.first_name} ${localData.last_name}`.trim() || localData.username }}
-        </h3>
+  <form ref="form" class="account-form" @submit.prevent="handleSubmit">
+    <Message v-if="errorMessage" severity="error" :closable="false"><span class="error-lines">{{ errorMessage }}</span></Message>
+
+    <SettingsCard title="Person">
+      <div>
+        <SettingsRow label="Vorname" field-id="first_name"><InputText id="first_name" v-model="localData.first_name" :disabled="locked" fluid /></SettingsRow>
+        <SettingsRow label="Nachname" field-id="last_name"><InputText id="last_name" v-model="localData.last_name" :disabled="locked" fluid /></SettingsRow>
+        <SettingsRow label="E-Mail" field-id="email"><InputText id="email" v-model="localData.email" type="email" :disabled="locked" fluid /></SettingsRow>
+        <SettingsRow label="Telefon" field-id="phone"><InputText id="phone" v-model="localData.phone" type="tel" :disabled="locked" fluid /></SettingsRow>
+        <SettingsRow label="Mobil" field-id="mobile_phone"><InputText id="mobile_phone" v-model="localData.mobile_phone" type="tel" :disabled="locked" fluid /></SettingsRow>
+        <SettingsRow label="Straße" field-id="street"><InputText id="street" v-model="localData.street" :disabled="locked" fluid /></SettingsRow>
+        <SettingsRow label="PLZ und Ort" field-id="zip_code">
+          <div class="town">
+            <InputText id="zip_code" v-model="localData.zip_code" aria-label="PLZ" inputmode="numeric" :disabled="locked" />
+            <InputText id="city" v-model="localData.city" aria-label="Ort" :disabled="locked" fluid />
+          </div>
+        </SettingsRow>
       </div>
-      <div class="flex gap-2 ml-auto">
-        <Button
-          type="button"
-          label="Abbrechen"
-          severity="secondary"
-          size="small"
-          @click="emit('cancel')"
-        />
-        <Button
-          v-if="authStore.hasPerm(isNew ? 'users.add_customuser' : 'users.change_customuser')"
-          type="submit"
-          :label="isNew ? 'Erstellen' : 'Speichern'"
-          icon="pi pi-check"
-          size="small"
-          :loading="saving"
-        />
+    </SettingsCard>
+
+    <SettingsCard title="Anmeldung" :description="isNew ? 'Rollen gibst du nach dem Speichern.' : ''">
+      <div>
+        <SettingsRow label="Benutzername" field-id="username" required><InputText id="username" v-model="localData.username" autocomplete="off" required :disabled="locked" fluid /></SettingsRow>
+        <SettingsRow :label="isNew ? 'Passwort' : 'Neues Passwort'" field-id="account-password" :required="isNew" :help-text="isNew ? '' : 'Leer lassen behält das bisherige'">
+          <Password v-model="localData.password" input-id="account-password" toggle-mask :required="isNew" :disabled="locked" :input-props="{ autocomplete: 'new-password' }" fluid />
+        </SettingsRow>
+        <SettingsRow v-if="isNew" label="Konto aktiv" field-id="is_active" help-text="Nur aktive Konten können sich anmelden" compact><ToggleSwitch v-model="localData.is_active" input-id="is_active" :disabled="locked" /></SettingsRow>
+        <SettingsRow label="Zugang zur Django-Verwaltung" field-id="is_staff" help-text="Nur für die Technik. Gibt in JF-Manager keine zusätzlichen Rechte" compact><ToggleSwitch v-model="localData.is_staff" input-id="is_staff" :disabled="locked" /></SettingsRow>
+        <SettingsRow label="Notfallkonto" field-id="is_superuser" :help-text="isSelfSuperuser ? 'Dein eigenes Konto; das kann nur jemand anderes ändern' : 'Darf alles, unabhängig von Rollen'" compact>
+          <ToggleSwitch v-model="localData.is_superuser" input-id="is_superuser" :disabled="locked || isSelfSuperuser || !authStore.user?.is_superuser" />
+        </SettingsRow>
       </div>
-    </div>
+    </SettingsCard>
 
-    <div v-if="errorMessage" class="mb-3">
-      <Message severity="error" :closable="false">{{ errorMessage }}</Message>
-    </div>
+    <SettingsCard title="Signatur" description="Steht unter E-Mails, die diese Person verschickt">
+      <TiptapEditor v-if="signatureOpen" :model-value="localData.email_signature ?? ''" placeholder="Signatur eingeben …" :show-variables="false" @update:model-value="localData.email_signature = $event" />
+      <Button v-else :label="localData.email_signature ? 'Signatur bearbeiten' : 'Signatur anlegen'" icon="pi pi-pencil" severity="secondary" outlined class="open-signature" :disabled="locked" @click="signatureOpen = true" />
+    </SettingsCard>
 
-    <!-- Basic Info -->
-    <Fieldset legend="Grundinformationen" :toggleable="false" class="mb-3">
-      <div class="formgrid grid">
-        <div class="field col-12 md:col-6">
-          <label for="username" class="required">Benutzername</label>
-          <InputText id="username" v-model="localData.username" class="w-full" required />
-        </div>
-        <div class="field col-12 md:col-6">
-          <label for="email">E-Mail</label>
-          <InputText id="email" v-model="localData.email" type="email" class="w-full" />
-        </div>
-        <div class="field col-12 md:col-6">
-          <label for="first_name">Vorname</label>
-          <InputText id="first_name" v-model="localData.first_name" class="w-full" />
-        </div>
-        <div class="field col-12 md:col-6">
-          <label for="last_name">Nachname</label>
-          <InputText id="last_name" v-model="localData.last_name" class="w-full" />
-        </div>
-      </div>
-    </Fieldset>
-
-    <!-- Contact -->
-    <Fieldset legend="Kontakt" :toggleable="true" :collapsed="!hasContactData" class="mb-3">
-      <div class="formgrid grid">
-        <div class="field col-12 md:col-6">
-          <label for="phone">Telefon</label>
-          <InputText id="phone" v-model="localData.phone" class="w-full" />
-        </div>
-        <div class="field col-12 md:col-6">
-          <label for="mobile_phone">Mobiltelefon</label>
-          <InputText id="mobile_phone" v-model="localData.mobile_phone" class="w-full" />
-        </div>
-        <div class="field col-12">
-          <label for="street">Straße</label>
-          <InputText id="street" v-model="localData.street" class="w-full" />
-        </div>
-        <div class="field col-12 md:col-4">
-          <label for="zip_code">PLZ</label>
-          <InputText id="zip_code" v-model="localData.zip_code" class="w-full" />
-        </div>
-        <div class="field col-12 md:col-8">
-          <label for="city">Stadt</label>
-          <InputText id="city" v-model="localData.city" class="w-full" />
-        </div>
-      </div>
-    </Fieldset>
-
-    <!-- Account Settings -->
-    <Fieldset legend="Konto & Berechtigungen" :toggleable="false" class="mb-3">
-      <div class="formgrid grid">
-        <div class="field col-12 md:col-4 flex align-items-center gap-2">
-          <Checkbox v-model="localData.is_active" input-id="is_active" binary />
-          <label for="is_active">Aktiv</label>
-        </div>
-        <div class="field col-12 md:col-4 flex align-items-center gap-2">
-          <Checkbox v-model="localData.is_staff" input-id="is_staff" binary />
-          <label for="is_staff">
-            Staf-Benutzer
-            <PermissionInfoIcon description="Kann sich am Admin-Interface anmelden." />
-          </label>
-        </div>
-        <div class="field col-12 md:col-4 flex align-items-center gap-2">
-          <Checkbox
-            v-model="localData.is_superuser"
-            input-id="is_superuser"
-            binary
-            :disabled="isSelfSuperuser || !authStore.user?.is_superuser"
-          />
-          <label for="is_superuser">
-            Superuser
-            <PermissionInfoIcon description="Hat alle Berechtigungen ohne explizite Zuweisung." />
-          </label>
-          <small v-if="isSelfSuperuser" class="text-color-secondary">(eigener Account)</small>
-        </div>
-
-        <p class="field col-12">{{ isNew ? 'Nach dem Erstellen kannst du Abteilungen und Rollenvorlagen direkt bei diesem Benutzer zuweisen.' : 'Abteilungen und Rollenvorlagen verwaltest du unter diesem Formular.' }}</p>
-      </div>
-    </Fieldset>
-
-    <!-- Consents (DSGVO evidence) -->
-    <Fieldset v-if="!isNew && user?.id" legend="Einwilligungen" :toggleable="true" :collapsed="true" class="mb-3">
+    <SettingsCard v-if="!isNew && user?.id" title="Einwilligungen">
       <ConsentPanel :subject="{ field: 'user', id: user.id }" :can-edit="authStore.hasPerm('users.change_customuser')" :can-export="authStore.hasPerm('users.view_customuser')" />
-    </Fieldset>
-
-    <!-- Signature -->
-    <Fieldset legend="Signatur" :toggleable="true" :collapsed="true" class="mb-3">
-      <div class="formgrid grid">
-        <div class="field col-12">
-          <label>E-Mail Signatur</label>
-          <p class="text-xs text-color-secondary mt-0 mb-2">Wird automatisch an System-E-Mails angehängt.</p>
-          <TiptapEditor
-            :model-value="localData.email_signature ?? ''"
-            @update:model-value="localData.email_signature = $event"
-            placeholder="Signatur eingeben..."
-            :show-variables="false"
-          />
-        </div>
-      </div>
-    </Fieldset>
-
-    <!-- Password -->
-    <Fieldset
-      :legend="isNew ? 'Passwort' : 'Passwort ändern'"
-      :toggleable="!isNew"
-      :collapsed="!isNew ? true : false"
-      class="mb-3"
-    >
-      <div class="formgrid grid">
-        <div class="field col-12 md:col-6">
-          <label :class="{ required: isNew }">
-            {{ isNew ? 'Passwort' : 'Neues Passwort' }}
-          </label>
-          <Password
-            v-model="localData.password"
-            class="w-full"
-            :required="isNew"
-            toggle-mask
-            :feedback="true"
-            :input-props="{ autocomplete: 'new-password', class: 'w-full' }"
-          />
-        </div>
-      </div>
-    </Fieldset>
-    </fieldset>
+    </SettingsCard>
   </form>
 </template>
 
@@ -165,14 +49,15 @@ import { ref, computed, watch } from 'vue'
 import { useAdminStore } from '@/stores/admin'
 import { useAuthStore } from '@/stores/auth'
 import InputText from 'primevue/inputtext'
-import Checkbox from 'primevue/checkbox'
+import ToggleSwitch from 'primevue/toggleswitch'
 import Password from 'primevue/password'
-import Fieldset from 'primevue/fieldset'
 import Button from 'primevue/button'
 import Message from 'primevue/message'
-import PermissionInfoIcon from '@/components/admin/atoms/PermissionInfoIcon.vue'
+import SettingsRow from '@/components/settings/atoms/SettingsRow.vue'
+import SettingsCard from '@/components/settings/molecules/SettingsCard.vue'
 import TiptapEditor from '@/components/emails/organisms/TiptapEditor.vue'
 import ConsentPanel from '@/components/privacy/organisms/ConsentPanel.vue'
+import { useSettingsForm } from '@/composables/useSettingsForms'
 import type { AdminUserDetail, AdminUserWrite } from '@/types/admin'
 
 interface Props {
@@ -183,7 +68,6 @@ const props = withDefaults(defineProps<Props>(), { user: null })
 
 const emit = defineEmits<{
   saved: [userId: number]
-  cancel: []
 }>()
 
 const adminStore = useAdminStore()
@@ -194,16 +78,12 @@ const saving = ref(false)
 const errorMessage = ref('')
 
 const isNew = computed(() => !props.user)
+const locked = computed(() => saving.value || !authStore.hasPerm(isNew.value ? 'users.add_customuser' : 'users.change_customuser'))
+const signatureOpen = ref(false)
 
 const isSelfSuperuser = computed(() => {
   const me = authStore.user
   return !isNew.value && me?.id === props.user?.id && me?.is_superuser === true
-})
-
-const hasContactData = computed(() => {
-  const u = props.user
-  if (!u) return false
-  return !!(u.phone || u.mobile_phone || u.street || u.zip_code || u.city)
 })
 
 function buildDefault(): AdminUserWrite & { password?: string } {
@@ -250,11 +130,19 @@ const localData = ref<AdminUserWrite & { password?: string }>(
   props.user ? fromUser(props.user) : buildDefault()
 )
 
+const original = ref(JSON.stringify(localData.value))
+
+function reset() {
+  localData.value = props.user ? fromUser(props.user) : buildDefault()
+  original.value = JSON.stringify(localData.value)
+  errorMessage.value = ''
+}
+
 watch(
   () => props.user,
   (u) => {
-    localData.value = u ? fromUser(u) : buildDefault()
-    errorMessage.value = ''
+    reset()
+    signatureOpen.value = Boolean(u) && signatureOpen.value
   }
 )
 
@@ -277,9 +165,9 @@ async function handleSubmit() {
     } else {
       const updated = await adminStore.updateUser(props.user!.id, payload)
       savedId = updated.id
-      // Refresh list
-      await adminStore.fetchUsers()
     }
+    // Saved values are no open changes, so the page may move on.
+    original.value = JSON.stringify(localData.value)
     emit('saved', savedId)
   } catch (err: unknown) {
     const e = err as { response?: { data?: Record<string, unknown> } }
@@ -295,35 +183,21 @@ async function handleSubmit() {
     saving.value = false
   }
 }
+
+const form = ref<HTMLFormElement | null>(null)
+useSettingsForm({
+  title: () => (isNew.value ? 'Neues Konto' : 'Konto'),
+  dirty: () => JSON.stringify(localData.value) !== original.value,
+  saving: () => saving.value,
+  form,
+  reset,
+})
 </script>
 
 <style scoped>
-.user-detail-form {
-  padding: 0;
-}
-
-.form-header {
-  position: sticky;
-  top: 0;
-  background: var(--p-content-background);
-  z-index: 1;
-  padding-bottom: 0.5rem;
-  border-bottom: 1px solid var(--p-content-border-color);
-  margin-bottom: 1rem;
-  width: 100%;
-  box-sizing: border-box;
-}
-
-label {
-  display: block;
-  font-size: 0.875rem;
-  font-weight: 500;
-  margin-bottom: 0.25rem;
-  color: var(--p-text-color);
-}
-
-label.required::after {
-  content: ' *';
-  color: var(--p-red-500);
-}
+.account-form { display: flex; flex-direction: column; gap: var(--jf-space-2); min-width: 0; }
+.town { display: flex; gap: var(--jf-space-1); }
+.town > :first-child { width: 6rem; flex-shrink: 0; }
+.open-signature { align-self: flex-start; min-height: var(--jf-touch-target); }
+.error-lines { white-space: pre-line; }
 </style>

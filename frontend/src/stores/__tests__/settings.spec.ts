@@ -122,6 +122,28 @@ describe('Settings Store', () => {
       expect(store.canViewCategory('service')).toBe(false)
     })
 
+    it('groups the pages into topics and leaves out what may not be opened', () => {
+      const store = useSettingsStore()
+      store.permissions = mockPermissions
+      const topics = store.navGroups.map(group => [group.label, group.topics.map(topic => `${topic.title}: ${topic.pages.map(page => page.id).join(', ')}`)])
+      expect(topics).toEqual([
+        ['Zugang', ['Meine Rechte: people']],
+        ['Organisation', ['Auftritt: general', 'Einrichtung: catalog']],
+        ['Arbeitsbereiche', ['Mitglieder: member', 'Bestellungen: order']],
+        ['Kommunikation', ['E-Mail & Push: email', 'E-Mail-Vorlagen: email-templates']],
+      ])
+    })
+
+    it('shows people, roles and departments only with the matching rights', () => {
+      const store = useSettingsStore()
+      store.permissions = mockPermissions
+      const withRights = (...names: string[]) => { useAuthStore().user = { qualified_permissions: names, department_roles: [], role_assignments: [] } as unknown as ReturnType<typeof useAuthStore>['user'] }
+      withRights('departments.can_delegate_roles')
+      expect(store.accessTabs.map(tab => tab.title)).toEqual(['Personen'])
+      withRights('users.view_customuser', 'departments.view_roletemplate')
+      expect(store.accessTabs.map(tab => tab.id)).toEqual(['people', 'roles', 'departments'])
+    })
+
     it('canViewCategory returns correct permissions', () => {
       const store = useSettingsStore()
       store.permissions = mockPermissions

@@ -1,25 +1,28 @@
 # Einstellungen und Stammdaten
 
-Die Einstellungsnavigation zeigt nur Kategorien, für die du Rechte hast. Änderungen bewusst speichern und danach den angezeigten gespeicherten Stand prüfen. Eine geänderte Standardeinstellung bearbeitet normalerweise keine vorhandenen Datensätze rückwirkend.
+Die Einstellungen sind nach Themen geordnet: **Zugang**, **Organisation**, **Arbeitsbereiche**, **Kommunikation** und **System**. Du siehst nur Themen, für die du Rechte hast. Am Computer ersetzt ihre Liste die Modulnavigation, **Alle Module** führt zurück; am Handy beginnst du auf der Übersicht. Die Suche dort findet auch einzelne Felder, etwa „Logo“ oder „Erinnerung“.
 
-| Kategorie | Was du dort einrichtest | Wirkung / worauf achten? |
+Sobald du etwas änderst, erscheint unten eine Leiste mit **Speichern** und **Verwerfen**. Verlässt du die Seite vorher, fragt die Anwendung nach. Eine geänderte Standardeinstellung bearbeitet normalerweise keine vorhandenen Datensätze rückwirkend.
+
+| Seite | Was du dort einrichtest | Wirkung / worauf achten? |
 | --- | --- | --- |
-| Einrichtung | Geführter Überblick mit Links zu vorhandenen Webverwaltungen | Zeigt den echten Stand; Öffnen verändert nichts |
-| Allgemein | Anwendungsname, Organisationsbezeichnung, Logo, Farbe | Logo ist öffentlich; keine privaten Dokumente hochladen |
-| Bezeichnungen | Modulnamen für Mitglieder, Dienstbuch und Ausbildungsplanung | Ändert Navigationstexte, keine Daten oder Rechte |
-| Anmeldeseite | Überschrift, Einleitung, Kopf-/Fußzeile und Formularhinweis | Öffentlich sichtbarer reiner Text; leere Felder ausblenden |
+| Personen, Rollen, Abteilungen | Konten, Rechte und Teams | Siehe [Rollen und Berechtigungen](roles.md) |
+| Einrichtung → Schritt für Schritt | Geführter Überblick mit Links zu vorhandenen Webverwaltungen | Zeigt den echten Stand; Öffnen verändert nichts |
+| Auftritt → Name & Farbe | Anwendungsname, Organisationsbezeichnung, Logo, Farbe | Logo ist öffentlich; keine privaten Dokumente hochladen |
+| Auftritt → Bezeichnungen | Modulnamen für Mitglieder, Dienstbuch und Ausbildungsplanung | Ändert Navigationstexte, keine Daten oder Rechte |
+| Auftritt → Anmeldeseite | Überschrift, Einleitung, Kopf-/Fußzeile und Formularhinweis | Öffentlich sichtbarer reiner Text; leere Felder ausblenden |
 | Mitglieder | Gruppen (eine oder mehrere pro Mitglied), Mitgliedstatus (Stufen und ihre Kategorie für die Jahresmeldung), Zusatzfelder, Eintragstypen | Kategorie einer Stufe bestimmt die Jahresmeldung; benutzte Zusatzfelder lassen sich nur deaktivieren; „Nur eine Gruppe“ lässt sich erst speichern, wenn niemand mehr in mehreren Gruppen ist |
-| Dienste | Standardzeiten, Rückmeldung der Betreuenden, Erinnerungen, Personenkreise, Titel in Push, Kalender-Abo | Beginn muss vor Ende liegen; Rückmeldung, Erinnerungen und Kalender-Abo sind zunächst aus |
-| Übungsstandards | Standardbeginn/-ende und Bausteindauer | Gilt für neue Übungen/Bausteine; Dauer 1–480 Minuten |
+| Dienste & Übungen → Dienste | Standardzeiten, Rückmeldung der Betreuenden, Erinnerungen, Personenkreise, Titel in Push, Kalender-Abo | Beginn muss vor Ende liegen; Rückmeldung, Erinnerungen und Kalender-Abo sind zunächst aus |
+| Dienste & Übungen → Übungsstandards | Standardbeginn/-ende und Bausteindauer | Gilt für neue Übungen/Bausteine; Dauer 1–480 Minuten |
 | Bestellungen | Bestellkonfiguration und Fachverwaltungen | Zulässige Statusübergänge und Benachrichtigungen gemeinsam prüfen |
-| E-Mail / E-Mail-Vorlagen | SMTP und Nachrichtenlayouts/-texte | Speichern vor Verbindungstest; Testversand ausdrücklich bestätigen |
-| LDAP / OIDC | Verzeichnis, externe Anmeldung und Rollenmapping | Neue Anmeldung mit Testkonto prüfen; lokalen Notfallzugang erhalten |
-| Sitzungen | Abmeldung bei Untätigkeit, Höchstdauer, Wiederholung des zweiten Faktors (1–30 Tage), Dauer einer Bestätigung (1–15 Minuten) | Kürzere Zeiten gelten sofort für laufende Sitzungen; gesperrte Felder legt der Betrieb auf dem Server fest |
-| Sitzungen | Inaktivität und maximale Dauer, normale/privilegierte Konten | Wirkt bei nächster Sitzungsprüfung; Maximum mindestens Inaktivität |
-| Push | Kontaktadresse, Versandschlüssel, Aktivierung | Geräte müssen zusätzlich im eigenen Profil zustimmen |
+| E-Mail & Push → E-Mail / E-Mail-Vorlagen | SMTP und Nachrichtenlayouts/-texte | Speichern vor Verbindungstest; Testversand ausdrücklich bestätigen |
+| Anmeldung & Sicherheit → LDAP / Single Sign-On | Verzeichnis, externe Anmeldung und Rollenmapping | Neue Anmeldung mit Testkonto prüfen; lokalen Notfallzugang erhalten |
+| Anmeldung & Sicherheit → Sitzungen | Abmeldung bei Untätigkeit, Höchstdauer, Wiederholung des zweiten Faktors (1–30 Tage), Dauer einer Bestätigung (1–15 Minuten) | Kürzere Zeiten gelten sofort für laufende Sitzungen; gesperrte Felder legt der Betrieb auf dem Server fest |
+| Anmeldung & Sicherheit → Sitzungen | Inaktivität und maximale Dauer, normale/privilegierte Konten | Wirkt bei nächster Sitzungsprüfung; Maximum mindestens Inaktivität |
+| E-Mail & Push → Push | Kontaktadresse, Versandschlüssel, Aktivierung | Geräte müssen zusätzlich im eigenen Profil zustimmen |
 | Datenschutz | Impressum, Datenschutzerklärung, Einwilligungsarten, Aufbewahrungsfristen und Verschlüsselung interner Einträge | Veröffentlichte Versionen sind öffentlich und bleiben als Nachweis erhalten; Umschalten der Verschlüsselung stellt vorhandene Einträge im Hintergrund um |
-| Einstellungsübersicht | Speicherung, Herkunft, Regeln und Wirksamkeit | Hostvorgaben sind gesperrt; keine Geheimniswerte angezeigt |
-| Betriebsstatus | Version, Sicherung und Workerzustand | Nur lesen; Hoständerungen über `jfctl` |
+| Einrichtung → Alle Felder | Speicherung, Herkunft, Regeln und Wirksamkeit | Hostvorgaben sind gesperrt; keine Geheimniswerte angezeigt |
+| Betrieb | Version, Sicherung und Workerzustand | Nur lesen; Hoständerungen über `jfctl` |
 
 ## Fachstammdaten
 
@@ -27,7 +30,7 @@ Der Einrichtungsassistent verlinkt Gruppen, Anwesenheitsstatus, Ereignisarten, Q
 
 ### Rückmeldung, Erinnerungen und Personenkreise
 
-Unter **Dienste** legst du fest, wie Dienste nach Zu- oder Absagen fragen. Die Werte gelten für die Organisation; jede Abteilung kann **Eigene Werte für diese Abteilung** einschalten. Einzelne Dienste dürfen davon abweichen.
+Unter **Dienste & Übungen → Dienste** legst du fest, wie Dienste nach Zu- oder Absagen fragen. Die Werte gelten für die Organisation; jede Abteilung kann **Eigene Werte für diese Abteilung** einschalten. Einzelne Dienste dürfen davon abweichen.
 
 ![Karte „Teilnahme und Erinnerungen“ mit Frist, Zeitpunkten und Nachtruhe](../images/settings-duties.png)
 
@@ -72,11 +75,11 @@ Unter **Mitglieder → Eintragstypen** legt der Schalter **Für Eltern** fest, d
 
 ## Herkunft und Geheimnisse
 
-Einstellungen können aus Datenbank oder Hostvorgaben stammen. Prüfe die Einstellungsübersicht, wenn ein Wert gesperrt ist oder eine Änderung keine erwartete Wirkung zeigt. Ein unverändertes leeres Geheimnisfeld erhält den gespeicherten Wert; eine ausdrücklich angebotene Entfernung ist eine andere Aktion. Gespeicherte Geheimnisse werden nicht zurückgegeben.
+Einstellungen können aus Datenbank oder Hostvorgaben stammen. Prüfe **Einrichtung → Alle Felder**, wenn ein Wert gesperrt ist oder eine Änderung keine erwartete Wirkung zeigt. Ein unverändertes leeres Geheimnisfeld erhält den gespeicherten Wert; eine ausdrücklich angebotene Entfernung ist eine andere Aktion. Gespeicherte Geheimnisse werden nicht zurückgegeben.
 
 ## Push einrichten
 
-1. Unter **Push** eine gültige Kontaktadresse (`mailto:` oder `https://`) eintragen.
+1. Unter **E-Mail & Push → Push** eine gültige Kontaktadresse (`mailto:` oder `https://`) eintragen.
 2. **Versandschlüssel sicher erzeugen** wählen, sofern keine vorhanden sind.
 3. Push ausdrücklich aktivieren. Im Profil eines Testgeräts Mitteilungen erlauben und Test senden.
 4. Zustellung und die Auswahl der Kategorien prüfen.
@@ -97,6 +100,6 @@ Rechte: `settings_manager.view_privacy_settings` bzw. `change_privacy_settings` 
 
 ## Betriebsstatus
 
-Unter **Einstellungen → Betriebsstatus** stehen Version, letzte Sicherung und Hintergrundaufgaben. Bei fehlgeschlagener oder veralteter Sicherung, alten Statusangaben oder angehaltenen Workern das Serverteam informieren. Die Seite ist eine Momentaufnahme der von `jfctl` geschriebenen Datei und bietet keine Hoststeuerung.
+Unter **Einstellungen → Betrieb** stehen Version, letzte Sicherung und Hintergrundaufgaben. Bei fehlgeschlagener oder veralteter Sicherung, alten Statusangaben oder angehaltenen Workern das Serverteam informieren. Die Seite ist eine Momentaufnahme der von `jfctl` geschriebenen Datei und bietet keine Hoststeuerung.
 
 Weitere Feldregeln und Beispiele: [Einrichtung und Konfiguration](../../domains/configuration.md).

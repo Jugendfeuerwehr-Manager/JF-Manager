@@ -38,9 +38,11 @@ describe('role templates store', () => {
     api.applyPermissions.mockResolvedValue({ data: comparison })
   })
 
-  it('loads and selects the first active template as draft', async () => {
+  it('opens a template as draft only when it is chosen', async () => {
     const store = useRoleTemplatesStore()
     await store.load()
+    expect(store.draft).toBeNull()
+    await store.select(3)
     expect(store.draft).toMatchObject({ name: 'Jugendwart', scope: 'organization' })
     expect(store.dirty).toBe(false)
   })
@@ -48,6 +50,7 @@ describe('role templates store', () => {
   it('saves name and rights with fresh fingerprints and keeps the organisation scope', async () => {
     const store = useRoleTemplatesStore()
     await store.load()
+    await store.select(3)
     store.updateDraft({ name: 'Jugendwartin', permissions: ['members.view_member', 'members.export_member'] })
     expect(store.dirty).toBe(true)
     expect(await store.save()).toBe(true)
@@ -61,6 +64,7 @@ describe('role templates store', () => {
   it('resets rights to the standard version and cannot change the scope of a saved template', async () => {
     const store = useRoleTemplatesStore()
     await store.load()
+    await store.select(3)
     store.resetToStandard()
     expect(store.draft?.permissions).toContain('members.change_member')
     store.updateDraft({ scope: 'department' })
@@ -72,6 +76,7 @@ describe('role templates store', () => {
     const store = useRoleTemplatesStore()
     await store.load()
     store.startNew()
+    expect(store.dirty).toBe(false)
     store.updateDraft({ name: 'Zeltlager', permissions: ['members.view_member'] })
     expect(await store.save()).toBe(true)
     expect(api.create).toHaveBeenCalledWith({

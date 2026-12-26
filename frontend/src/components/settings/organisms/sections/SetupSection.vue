@@ -74,7 +74,7 @@
           <router-link v-if="auth.hasPerm('users.view_customuser')" to="/users"
             >Konten verwalten →</router-link
           >
-          <router-link v-if="auth.hasPerm('departments.view_roletemplate')" to="/users?tab=templates"
+          <router-link v-if="auth.hasPerm('departments.view_roletemplate')" to="/settings/roles"
             >Standardrollen ansehen und kopieren →</router-link
           >
           <router-link to="/users">Rollen bei der Person zuweisen →</router-link>

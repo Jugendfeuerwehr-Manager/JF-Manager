@@ -7,7 +7,8 @@ import { fileURLToPath } from 'node:url'
 const directory = process.env.E2E_DEMO_DIRECTORY!
 const backend = fileURLToPath(new URL('../../backend', import.meta.url))
 
-export type Account = 'jugendwart' | 'betreuer.mitte'
+export const ACCOUNTS = ['admin', 'jugendwart', 'leitung.nord', 'betreuer.mitte'] as const
+export type Account = (typeof ACCOUNTS)[number]
 
 export const sessionFile = (account: Account) => join(directory, `${account}.session.json`)
 

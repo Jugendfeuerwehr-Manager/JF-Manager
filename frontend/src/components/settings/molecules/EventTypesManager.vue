@@ -1,5 +1,6 @@
 <template>
   <SettingsCategoryCard
+    wide
     title="Eintragstypen"
     description="Verwalten Sie die verfügbaren Typen für Mitgliedereinträge"
     icon="pi pi-bookmark"
@@ -271,6 +272,7 @@ onMounted(loadEventTypes)
 
 .type-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
   padding: 0.5rem 0.75rem;
@@ -285,7 +287,7 @@ onMounted(loadEventTypes)
 }
 
 .type-name {
-  flex: 1;
+  flex: 1 1 8rem;
   font-weight: 500;
 }
 
@@ -315,6 +317,7 @@ onMounted(loadEventTypes)
 
 .add-form-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
 }

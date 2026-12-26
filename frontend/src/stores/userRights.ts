@@ -94,6 +94,42 @@ export const useUserRightsStore = defineStore('userRights', () => {
     pending.value = current.changed ? pending.value.filter(entry => entry !== key) : [...pending.value, key]
   }
 
+  /** The roles after saving: what is granted now, plus and minus the pending changes. */
+  const previewRoles = computed<RoleExplanation[]>(() => {
+    const rows = [...roles.value]
+    for (const key of pending.value) {
+      const [template, area] = key.split(':')
+      const templateId = Number(template)
+      const departmentId = area === ORGANIZATION ? null : Number(area)
+      if (cell(templateId, departmentId).assigned) {
+        const index = rows.findIndex(row => row.kind !== 'individual' && row.template_id === templateId && row.department_id === departmentId)
+        if (index >= 0) rows.splice(index, 1)
+        continue
+      }
+      const role = options.value?.roles.find(entry => entry.id === templateId)
+      rows.push({
+        kind: 'role',
+        role: role?.name ?? 'Rolle',
+        template_id: templateId,
+        department_id: departmentId,
+        department: '',
+        sources: [{ source: 'local', source_key: '' }],
+        permissions: role?.permissions ?? [],
+      })
+    }
+    return rows
+  })
+
+  /** Who and what this account may assign; the list of people for delegates comes from here. */
+  async function loadOptions() {
+    try {
+      options.value = (await roleAssignmentsApi.options()).data
+    } catch {
+      // Without the right to assign roles there are no options; the own rights still load.
+      options.value = null
+    }
+  }
+
   function discard() {
     pending.value = []
   }
@@ -190,6 +226,6 @@ export const useUserRightsStore = defineStore('userRights', () => {
 
   return {
     userId, options, roles, individual, pending, loading, saving, error,
-    columns, cell, toggle, discard, load, saveRoles, saveIndividual, clear,
+    columns, previewRoles, cell, toggle, loadOptions, discard, load, saveRoles, saveIndividual, clear,
   }
 })

@@ -1,5 +1,6 @@
 <template>
   <SettingsCategoryCard
+    wide
     title="Zusatzfelder"
     description="Eigene Angaben am Mitglied, etwa Schule oder T-Shirt-Größe. Sie erscheinen in der Mitgliedsbearbeitung und lassen sich in Aufnahmeformularen abfragen."
     icon="pi pi-list-check"

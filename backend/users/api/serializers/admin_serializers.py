@@ -114,6 +114,7 @@ class AdminUserListSerializer(serializers.ModelSerializer):
     groups = AuthGroupListSerializer(many=True, read_only=True)
     # Annotated in AdminUserViewSet.get_queryset (no query per row).
     mfa_enabled = serializers.BooleanField(read_only=True, default=False)
+    roles = serializers.SerializerMethodField()
 
     class Meta:
         model = User
@@ -127,11 +128,36 @@ class AdminUserListSerializer(serializers.ModelSerializer):
             "is_staff",
             "is_active",
             "is_superuser",
+            "account_kind",
             "date_joined",
             "last_login",
             "groups",
             "mfa_enabled",
+            "roles",
         ]
+        read_only_fields = ["account_kind"]
+
+    def get_roles(self, obj) -> list[dict] | None:
+        """Role names per place, or None when the viewer may not see role assignments."""
+        if not self.context.get("show_roles"):
+            return None
+        rows = [self._role(group, None) for group in obj.groups.all()]
+        for membership in obj.department_roles.all():
+            rows.extend(self._role(group, membership.department) for group in membership.groups.all())
+        return sorted((row for row in rows if row), key=lambda row: (row["department"], row["name"]))
+
+    @staticmethod
+    def _role(group, department):
+        # The private group behind individual rights is no role.
+        if hasattr(group, "personal_permission_set"):
+            return None
+        template = getattr(group, "role_template", None)
+        return {
+            "template_id": template.pk if template else None,
+            "name": template.name if template else group.name,
+            "department_id": department.pk if department else None,
+            "department": department.name if department else "",
+        }
 
 
 class AdminUserDetailSerializer(serializers.ModelSerializer):
@@ -160,6 +186,7 @@ class AdminUserDetailSerializer(serializers.ModelSerializer):
             "is_staff",
             "is_active",
             "is_superuser",
+            "account_kind",
             "email_signature",
             "theme_mode",
             "date_joined",
@@ -168,7 +195,7 @@ class AdminUserDetailSerializer(serializers.ModelSerializer):
             "permissions",
             "mfa",
         ]
-        read_only_fields = ["id", "date_joined", "last_login"]
+        read_only_fields = ["id", "account_kind", "date_joined", "last_login"]
 
     def get_mfa(self, obj):
         request = self.context.get("request")

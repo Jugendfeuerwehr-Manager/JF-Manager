@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { reactive } from 'vue'
 import PrimeVue from 'primevue/config'
+import { useSettingsForms } from '@/composables/useSettingsForms'
 import GroupPolicyCard from '../molecules/GroupPolicyCard.vue'
 import type { GroupPolicyOverview } from '@/types/groupPolicies'
 
@@ -53,7 +54,7 @@ describe('GroupPolicyCard', () => {
     expect(wrapper.text()).toContain('Mehrere Gruppen')
     expect(wrapper.text()).toContain('Eine Gruppe')
     expect(wrapper.text()).toContain('Musterstadt-Ost ist nur lesbar')
-    expect(wrapper.get('button[type="submit"]').attributes('disabled')).toBeDefined()
+    expect(useSettingsForms().dirty.value).toBe(false)
     wrapper.unmount()
   })
 
@@ -62,7 +63,8 @@ describe('GroupPolicyCard', () => {
     await flushPromises()
     await wrapper.get('#group-policy-org').trigger('click')
     expect(wrapper.text()).toContain('Wie Organisation (mehrere)')
-    await wrapper.get('form').trigger('submit')
+    expect(useSettingsForms().items.value).toEqual(['Gruppen'])
+    await useSettingsForms().saveAll()
     await flushPromises()
     expect(store.saveChanges).toHaveBeenCalledWith([{ target: 'org', value: true }])
     expect(wrapper.text()).toContain('Gespeichert')

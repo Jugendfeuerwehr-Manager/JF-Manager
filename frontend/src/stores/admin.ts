@@ -12,6 +12,7 @@ import type {
 } from '@/types/admin'
 import { adminUsersApi, adminGroupsApi, adminPermissionsApi } from '@/api/admin'
 import type { AdminUserListParams } from '@/api/admin'
+import { collectAllPages } from '@/utils/allPages'
 
 const APP_LABEL_MAP: Record<string, { label: string; icon: string }> = {
   members: { label: 'Mitglieder', icon: 'pi pi-users' },
@@ -57,6 +58,11 @@ export const useAdminStore = defineStore('admin', () => {
     }))
   })
 
+  /** Active accounts without any role; superusers and portal accounts need none. */
+  const usersWithoutRole = computed(() =>
+    users.value.filter(user => user.is_active && !user.is_superuser && user.account_kind !== 'portal' && user.roles?.length === 0),
+  )
+
   // User actions
   async function fetchUsers(params?: AdminUserListParams) {
     usersLoading.value = true
@@ -64,6 +70,19 @@ export const useAdminStore = defineStore('admin', () => {
       const response = await adminUsersApi.list(params)
       users.value = response.data.results
       usersTotalCount.value = response.data.count
+      return users.value
+    } finally {
+      usersLoading.value = false
+    }
+  }
+
+  /** Every account, page by page; people are searched and grouped in the browser. */
+  async function fetchAllUsers() {
+    usersLoading.value = true
+    try {
+      const page = await collectAllPages((params: AdminUserListParams) => adminUsersApi.list(params))
+      users.value = page.results
+      usersTotalCount.value = page.count
       return users.value
     } finally {
       usersLoading.value = false
@@ -158,6 +177,8 @@ export const useAdminStore = defineStore('admin', () => {
     usersLoading,
     usersTotalCount,
     fetchUsers,
+    fetchAllUsers,
+    usersWithoutRole,
     fetchUser,
     createUser,
     updateUser,

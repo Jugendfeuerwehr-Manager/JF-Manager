@@ -1,5 +1,6 @@
 <template>
   <SettingsCategoryCard
+    wide
     title="Mitgliedstatus"
     description="Stufen der Mitgliedschaft. Die Kategorie bestimmt, wie eine Stufe in der Jahresmeldung zählt. Reihenfolge per Ziehen oder mit den Pfeilen ändern."
     icon="pi pi-tag"
@@ -337,6 +338,7 @@ onMounted(loadStatuses)
 
 .status-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
   padding: 0.5rem 0.75rem;
@@ -377,7 +379,7 @@ onMounted(loadStatuses)
 }
 
 .status-name {
-  flex: 1;
+  flex: 1 1 8rem;
   font-weight: 500;
 }
 

@@ -39,7 +39,7 @@ export const departmentsApi = {
 }
 
 export const departmentRolesApi = {
-  list(params?: { user?: number; department?: number }) {
+  list(params?: { user?: number; department?: number; limit?: number; offset?: number }) {
     return apiClient.get<PaginatedResponse<UserDepartmentRole>>('/admin/department-roles/', {
       params,
     })

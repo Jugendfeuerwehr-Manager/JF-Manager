@@ -1,7 +1,7 @@
 import { expect, test as setup } from '@playwright/test'
-import { authenticatorCode, password, sessionFile, type Account } from './demo'
+import { ACCOUNTS, authenticatorCode, password, sessionFile } from './demo'
 
-for (const account of ['jugendwart', 'betreuer.mitte'] satisfies Account[]) {
+for (const account of ACCOUNTS) {
   setup(`sign in ${account}`, async ({ page }) => {
     await page.goto('/login')
     await page.getByLabel('Benutzername').fill(account)

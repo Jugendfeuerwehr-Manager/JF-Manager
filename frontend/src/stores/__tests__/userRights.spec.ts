@@ -58,6 +58,16 @@ describe('user rights store', () => {
     expect(store.pending).toEqual([])
   })
 
+  it('previews the roles as they will be after saving', async () => {
+    const store = useUserRightsStore()
+    await store.load(7)
+    store.toggle(10, 1)
+    store.toggle(10, 2)
+    expect(store.previewRoles.map(row => [row.role, row.department_id])).toEqual([['Betreuer', 2]])
+    store.discard()
+    expect(store.previewRoles).toEqual([expect.objectContaining({ role: 'Betreuer', department_id: 1 })])
+  })
+
   it('keeps the failed change pending and reports the error', async () => {
     const store = useUserRightsStore()
     await store.load(7)

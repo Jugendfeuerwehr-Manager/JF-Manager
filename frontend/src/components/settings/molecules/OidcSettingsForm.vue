@@ -17,7 +17,7 @@
 
     <OidcAddresses :callback-url="redirectUri" :logout-url="logoutUri" />
 
-    <form @submit.prevent="handleSubmit">
+    <form ref="form" @submit.prevent="handleSubmit">
       <SettingsCheckbox
         v-model="formData.enabled"
         label="OIDC / SSO aktivieren"
@@ -35,8 +35,6 @@
         :disabled="!canEdit"
       />
 
-      <div class="grid">
-        <div class="col-12 md:col-9">
           <SettingsTextField
             v-model="formData.issuer_url"
             label="Issuer URL"
@@ -44,8 +42,7 @@
             placeholder="https://nextcloud.example.org"
             :disabled="!canEdit"
           />
-        </div>
-        <div class="col-12 md:col-3 flex align-items-end pb-2">
+
           <Button
             label="Testen"
             icon="pi pi-search"
@@ -55,8 +52,6 @@
             :disabled="!formData.issuer_url"
             @click.prevent="handleTestDiscovery"
           />
-        </div>
-      </div>
 
       <div v-if="discoveryResult" class="mb-3">
         <Message :severity="discoveryResult.ok ? 'success' : 'error'" :closable="true" @close="discoveryResult = null">
@@ -85,11 +80,8 @@
         :disabled="!canEdit"
       />
 
-      <div class="field">
-        <label for="oidc_client_secret" class="block mb-2">
-          Client Secret
-          <Tag v-if="formData.has_client_secret" value="gespeichert" severity="success" class="ml-2" />
-        </label>
+      <SettingsRow label="Client Secret" field-id="oidc_client_secret">
+        <template #help><Tag v-if="formData.has_client_secret" value="gespeichert" severity="success" class="ml-2" /></template>
         <Password
           id="oidc_client_secret"
           v-model="formData.client_secret"
@@ -100,7 +92,7 @@
           :disabled="!canEdit"
           :placeholder="formData.has_client_secret ? '(unverändert lassen wenn kein neues Secret)' : 'Client Secret eingeben'"
         />
-      </div>
+      </SettingsRow>
 
       <SettingsTextField
         v-model="formData.scope"
@@ -120,8 +112,6 @@
         :disabled="!canEdit"
       />
 
-      <div class="grid">
-        <div class="col-12 md:col-6">
           <SettingsTextField
             v-model="formData.staff_group"
             label="Staff-Gruppe"
@@ -130,8 +120,7 @@
             help-text="Benutzer in dieser Gruppe erhalten Staff-Rechte"
             :disabled="!canEdit"
           />
-        </div>
-        <div class="col-12 md:col-6">
+
           <SettingsTextField
             v-model="formData.admin_group"
             label="Admin-Gruppe"
@@ -140,8 +129,6 @@
             help-text="Benutzer in dieser Gruppe erhalten Superuser-Rechte"
             :disabled="!canEdit"
           />
-        </div>
-      </div>
 
       <SettingsCheckbox
         v-model="formData.require_group_mapping"
@@ -163,11 +150,6 @@
         <strong>Zweiter Faktor:</strong> {{ factorSummary }}
         <router-link v-if="canEdit" to="/settings/oidc/setup">Im Assistenten ändern</router-link>
       </p>
-
-      <div class="flex justify-content-end gap-2 mt-3">
-        <Button label="Abbrechen" severity="secondary" @click="handleCancel" :disabled="!hasChanges" />
-        <Button label="Speichern" type="submit" :loading="saving" :disabled="!canEdit || !hasChanges" />
-      </div>
     </form>
 
     <template v-if="successMessage || errorMessage" #footer>
@@ -191,12 +173,14 @@
 </template>
 
 <script setup lang="ts">
+import { useSettingsForm } from '@/composables/useSettingsForms'
 import { computed, reactive, ref, watch } from 'vue'
 import Button from 'primevue/button'
 import Message from 'primevue/message'
 import Password from 'primevue/password'
 import Tag from 'primevue/tag'
 import SettingsCategoryCard from '../atoms/SettingsCategoryCard.vue'
+import SettingsRow from '../atoms/SettingsRow.vue'
 import SettingsTextField from '../atoms/SettingsTextField.vue'
 import OidcAddresses from './OidcAddresses.vue'
 import SettingsCheckbox from '../atoms/SettingsCheckbox.vue'
@@ -281,8 +265,9 @@ watch(
   () => props.settings,
   (val) => {
     if (val) {
-      Object.assign(formData, copySettings(val))
-      originalData.value = copySettings(val)
+      // The secret is never returned; an empty field keeps the stored one.
+      Object.assign(formData, { client_secret: '' }, copySettings(val))
+      originalData.value = copySettings(formData)
     }
   },
   { immediate: true }
@@ -326,6 +311,9 @@ async function handleTestDiscovery() {
   }
 }
 
+
+const form = ref<HTMLFormElement | null>(null)
+useSettingsForm({ title: 'Single Sign-On', dirty: () => props.canEdit && hasChanges.value, saving: () => props.saving, form, reset: handleCancel })
 </script>
 
 <style scoped>

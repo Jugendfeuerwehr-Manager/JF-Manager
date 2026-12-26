@@ -7,7 +7,7 @@
   >
     <StateView v-if="!overview && !store.defaultsError" kind="loading" />
     <StateView v-else-if="!overview" kind="error" :message="store.defaultsError ?? undefined" @retry="store.fetchDefaults()" />
-    <form v-else class="defaults" @submit.prevent="save">
+    <form v-else ref="form" class="defaults" @submit.prevent="save">
       <Message v-if="store.saveError && touched" severity="error" :closable="false">{{ store.saveError }}</Message>
       <div class="part-field defaults__scope">
         <label for="defaults-scope">Gilt für</label>
@@ -69,10 +69,8 @@
         </div>
       </fieldset>
 
-      <div class="defaults__actions">
-        <span v-if="saved && !dirty" class="defaults__saved" role="status"><i class="pi pi-check" aria-hidden="true"></i> Gespeichert</span>
-        <Button label="Verwerfen" severity="secondary" :disabled="!dirty || store.saving" @click="reset" />
-        <Button label="Speichern" type="submit" :loading="store.saving" :disabled="!dirty" />
+      <div v-if="saved && !dirty" class="defaults__actions">
+        <span class="defaults__saved" role="status"><i class="pi pi-check" aria-hidden="true"></i> Gespeichert</span>
       </div>
     </form>
   </SettingsCategoryCard>
@@ -80,8 +78,8 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import Button from 'primevue/button'
 import Message from 'primevue/message'
+import { useSettingsForm } from '@/composables/useSettingsForms'
 import StateView from '@/components/common/StateView.vue'
 import ReminderTimes from '@/components/participation/ReminderTimes.vue'
 import SettingsCategoryCard from '../atoms/SettingsCategoryCard.vue'
@@ -134,6 +132,9 @@ onMounted(async () => {
   if (first && !overview.value?.organization.editable) target.value = first.id
   reset()
 })
+
+const form = ref<HTMLFormElement | null>(null)
+useSettingsForm({ title: 'Teilnahme und Erinnerungen', dirty: () => dirty.value, saving: () => store.saving, form, reset })
 
 async function save() {
   if (!values.value || !dirty.value) return

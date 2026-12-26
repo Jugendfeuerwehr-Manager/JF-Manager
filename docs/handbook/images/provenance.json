@@ -24,10 +24,10 @@
     "scope": "Stocktaking, leave, DJF card, membership history, annual report, service with training session."
   },
   "rights": {
-    "captured_on": "2026-12-10",
-    "source_commit": "8ffd1cbdc9815b9ad46e5c33c544318acbe75e81",
+    "captured_on": "2026-12-26",
+    "source_commit": "90854f06130af93c2f743090f5e747f663252edc",
     "script": "scripts/docs/capture-rights.cjs",
-    "scope": "Benutzer & Rechte: role table, individual rights, effective rights, role template editor."
+    "scope": "Settings: roles of a person, exceptions, effective rights, one role."
   },
   "groups": {
     "captured_on": "2026-12-20",
@@ -36,7 +36,8 @@
     "accounts": [
       "leitung.mitte, leitung.nord, betreuer.nord, admin (synthetic demo accounts)"
     ],
-    "scope": "Several groups per member (#76): group board, card menu, member form, settings card and conflict dialog."
+    "scope": "Several groups per member (#76): group board, card menu, member form, settings card and conflict dialog.",
+    "settings_captured_on": "2026-12-26"
   },
   "duties": {
     "captured_on": "2026-12-23",
@@ -45,7 +46,8 @@
     "accounts": [
       "leitung.mitte, ausbilder, betreuer.mitte (synthetic demo accounts)"
     ],
-    "scope": "Staff answers, reminder settings and calendar subscription (#57)."
+    "scope": "Staff answers, reminder settings and calendar subscription (#57).",
+    "settings_captured_on": "2026-12-26"
   },
   "documents": {
     "captured_on": "2026-12-24",
@@ -73,5 +75,10 @@
       "jugendwart (synthetic demo account)"
     ],
     "scope": "Member table with chosen columns, filters and column drawer; phone list with filters."
+  },
+  "setup": {
+    "captured_on": "2026-12-26",
+    "source_commit": "90854f06130af93c2f743090f5e747f663252edc",
+    "scope": "Settings: setup page after the redesign."
   }
 }
