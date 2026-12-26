@@ -7,6 +7,7 @@ from rest_framework.views import APIView
 from settings_manager.push_configuration import effective_push
 
 from .models import PushDelivery, PushSubscription
+from .services import make_room_for_device
 from .validation import SubscriptionSerializer
 
 
@@ -53,8 +54,8 @@ class PushSubscriptionView(APIView):
                 subscription = PushSubscription.objects.select_for_update().filter(endpoint=data["endpoint"]).first()
                 if subscription and subscription.user_id != request.user.pk:
                     return Response({"detail": "Bitte Push auf diesem Gerät neu aktivieren."}, status=409)
-                if not subscription and PushSubscription.objects.filter(user=request.user).count() >= 10:
-                    return Response({"detail": "Maximal zehn Geräte pro Konto."}, status=400)
+                if not subscription:
+                    make_room_for_device(request.user)
                 PushSubscription.objects.update_or_create(
                     endpoint=data["endpoint"],
                     defaults={

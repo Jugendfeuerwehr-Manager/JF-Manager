@@ -13,7 +13,7 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [3.13.1] – 2026-12-26
 
-Behebt unlesbare E-Mails und einen Fehler beim Aktivieren von Push-Mitteilungen auf Android.
+Behebt unlesbare E-Mails und zwei Fehler beim Aktivieren von Push-Mitteilungen.
 
 ### Hinweise zum Update
 
@@ -37,8 +37,9 @@ jfctl doctor
 ### Behoben
 
 - **Unlesbare E-Mails:** Kopfzeile und Schaltflächen erschienen weiß auf hellem Grund, weil der Schutzfilter für HTML die Hintergrundfarbe entfernte. Der Filter verwirft jetzt nur noch die unzulässige Angabe und nicht mehr alle Farben daneben.
-- **Push auf Android aktivieren:** Chrome verwendet auf manchen Geräten eine weitere Push-Adresse von Google (`jmt17.google.com`). Der Server lehnte sie mit „Request failed with status code 400“ ab; jetzt wird sie akzeptiert (#101).
-- **Fehlermeldungen bei Push:** Schlägt das Aktivieren im Profil oder im Portal fehl, steht dort jetzt der Grund, zum Beispiel „Maximal zehn Geräte pro Konto.“
+- **Push nach mehrfachem Anmelden aktivieren:** Abgemeldete oder neu installierte Apps blieben als Geräte gespeichert. Ab zehn Einträgen endete jede weitere Aktivierung mit „Request failed with status code 400“, zum Beispiel auf iPhones. Jetzt ersetzt ein neues Gerät das am längsten angemeldete, und beim Abmelden wird der Eintrag gleich gelöscht (#101).
+- **Push auf Android aktivieren:** Chrome verwendet auf manchen Geräten eine weitere Push-Adresse von Google (`jmt17.google.com`). Der Server lehnte sie mit „Request failed with status code 400“ ab; jetzt wird sie akzeptiert.
+- **Fehlermeldungen bei Push:** Schlägt das Aktivieren im Profil oder im Portal fehl, steht dort jetzt der Grund statt eines Statuscodes.
 
 ## [3.13.0] – 2026-12-25
 

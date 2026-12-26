@@ -8,7 +8,7 @@ import hashlib
 import json
 import time
 
-from django.contrib.auth import authenticate, get_user_model, login, logout
+from django.contrib.auth import authenticate, get_user, get_user_model, login, logout
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from rest_framework import serializers, status
@@ -17,6 +17,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import SimpleRateThrottle
 from rest_framework.views import APIView
 
+from notifications.services import forget_device
 from users import passkeys
 from users.auth_security import LoginThrottle
 from users.mfa import (
@@ -302,8 +303,14 @@ class SessionPasskeySignInView(SessionCsrfMixin, APIView):
 
 
 class SessionLogoutView(SessionCsrfMixin, APIView):
-    """POST /api/v1/auth/session/logout/ — delete the server-side session."""
+    """POST /api/v1/auth/session/logout/ — delete the server-side session.
+
+    ``push_endpoint`` optionally names this device's push subscription, which ends as well.
+    """
 
     def post(self, request):
+        data = request.data if isinstance(request.data, dict) else {}
+        # DRF resets request.user to anonymous here (no authentication classes); the session still knows it.
+        forget_device(get_user(request._request), data.get("push_endpoint"))
         logout(request._request)
         return Response(session_status(request._request))

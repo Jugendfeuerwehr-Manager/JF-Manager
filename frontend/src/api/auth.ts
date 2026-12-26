@@ -129,8 +129,9 @@ export const authApi = {
     return apiClient.post<JsonObject>('/auth/reauthenticate/passkey-options/')
   },
 
-  logout() {
-    return apiClient.post<SessionStatus>('/auth/session/logout/')
+  /** `pushEndpoint` also ends this device's push subscription on the server. */
+  logout(pushEndpoint?: string) {
+    return apiClient.post<SessionStatus>('/auth/session/logout/', { push_endpoint: pushEndpoint })
   },
 
   reauthenticate(data: ReauthenticateRequest) {
