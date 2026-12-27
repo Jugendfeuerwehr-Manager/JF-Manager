@@ -1,7 +1,7 @@
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group, Permission
 from django.db import transaction
-from django.db.models import Exists, OuterRef, Q
+from django.db.models import Exists, OuterRef, Prefetch, Q
 from django_filters.rest_framework import DjangoFilterBackend
 from drf_spectacular.utils import extend_schema
 from rest_framework import filters, status, viewsets
@@ -23,6 +23,7 @@ from users.api.serializers.admin_serializers import (
 )
 from users.mfa import reset_mfa
 from users.models import MFADevice, PasskeyCredential
+from users.people import person_accounts
 from users.services import account_removal
 from users.step_up import StepUpForWrites
 
@@ -164,10 +165,30 @@ class AdminUserViewSet(viewsets.ModelViewSet):
         if self.action == "list":
             totp = MFADevice.objects.filter(user=OuterRef("pk"), confirmed_at__isnull=False)
             keys = PasskeyCredential.objects.filter(user=OuterRef("pk"))
-            queryset = queryset.annotate(_totp=Exists(totp), _keys=Exists(keys)).annotate(
-                mfa_enabled=Q(_totp=True) | Q(_keys=True)
+            queryset = (
+                person_accounts(queryset, active_only=False)
+                .annotate(_totp=Exists(totp), _keys=Exists(keys))
+                .annotate(mfa_enabled=Q(_totp=True) | Q(_keys=True))
             )
+            if self._may_see_roles():
+                role_groups = Group.objects.select_related("role_template", "personal_permission_set")
+                queryset = queryset.prefetch_related(None).prefetch_related(
+                    Prefetch("groups", role_groups),
+                    "department_roles__department",
+                    Prefetch("department_roles__groups", role_groups),
+                )
         return queryset
+
+    def _may_see_roles(self):
+        """Same global rights as the role assignment endpoints; seeing accounts alone is not enough."""
+        user = self.request.user
+        return user.has_perm("departments.view_userdepartmentrole") or user.has_perm("departments.can_assign_roles")
+
+    def get_serializer_context(self):
+        context = super().get_serializer_context()
+        if self.action == "list":
+            context["show_roles"] = self._may_see_roles()
+        return context
 
     def get_serializer_class(self):
         if self.action == "list":

@@ -502,6 +502,27 @@ const router = createRouter({
               name: 'settings-index',
               component: () =>
                 import('@/components/settings/organisms/SettingsOverview.vue'),
+              meta: { requiresSettings: false },
+            },
+            // Everyone sees the own rights here; the store and the backend decide what else is shown.
+            // The parameters are not called "id": choosing another entry must not rebuild the page (AppLayout).
+            {
+              path: 'people/:personId(\\d+|neu)?',
+              name: 'settings-people',
+              component: () => import('@/components/admin/organisms/PeopleSection.vue'),
+              meta: { requiresSettings: false, ownHeader: true },
+            },
+            {
+              path: 'roles/:roleId(\\d+|neu)?',
+              name: 'settings-roles',
+              component: () => import('@/components/rights/organisms/RolesSection.vue'),
+              meta: { requiresSettings: false, ownHeader: true, requiresPerm: 'departments.view_roletemplate' },
+            },
+            {
+              path: 'departments/:departmentId(\\d+)?',
+              name: 'settings-departments',
+              component: () => import('@/components/admin/organisms/DepartmentsSection.vue'),
+              meta: { requiresSettings: false, ownHeader: true, requiresPerm: 'users.view_customuser' },
             },
             { path: 'setup', name: 'settings-setup', component: () => import('@/components/settings/organisms/sections/SetupSection.vue') },
             { path: 'catalog', name: 'settings-catalog', component: () => import('@/components/settings/organisms/sections/CatalogSection.vue') },
@@ -573,27 +594,17 @@ const router = createRouter({
             },
           ],
         },
+        // Former addresses of the accounts, roles and departments pages.
         {
-          // Users, roles and role templates in one place. Everyone sees their own
-          // rights here; the tabs and the backend decide what else is shown.
           path: 'users',
-          name: 'admin-users',
-          component: () => import('@/views/UsersAndRightsView.vue'),
+          redirect: (to) => {
+            const page = { templates: 'roles', departments: 'departments' }[String(to.query.tab)] ?? 'people'
+            return { path: `/settings/${page}`, query: {} }
+          }
         },
-        {
-          path: 'roles',
-          name: 'roles',
-          redirect: { path: '/users' }
-        },
-        {
-          path: 'role-templates',
-          name: 'role-templates',
-          redirect: { path: '/users', query: { tab: 'templates' } }
-        },
-        {
-          path: 'departments',
-          redirect: { path: '/users', query: { tab: 'departments' } }
-        },
+        { path: 'roles', redirect: '/settings/people' },
+        { path: 'role-templates', redirect: '/settings/roles' },
+        { path: 'departments', redirect: '/settings/departments' },
         {
           path: 'log',
           name: 'log',

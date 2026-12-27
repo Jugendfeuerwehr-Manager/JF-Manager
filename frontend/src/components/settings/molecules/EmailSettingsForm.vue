@@ -1,7 +1,7 @@
 <template>
   <SettingsCategoryCard
-    title="E-Mail Einstellungen"
-    description="SMTP Server und E-Mail Konfiguration"
+    title="E-Mail-Versand"
+    description="Zugang zum Mailserver. Danach unten die Verbindung testen."
     icon="pi pi-envelope"
   >
     <Message v-if="settings?.email_credentials_unavailable" severity="warn" :closable="false">
@@ -9,9 +9,7 @@
       Der Versand ist gesperrt. Ergänze den ursprünglichen Schlüssel am Host oder gib das Passwort neu ein.
     </Message>
     <p v-else-if="settings?.has_email_host_password">Ein SMTP-Passwort ist hinterlegt. Leer lassen erhält es.</p>
-    <form @submit.prevent="handleSubmit">
-      <div class="grid">
-        <div class="col-12 md:col-8">
+    <form ref="form" @submit.prevent="handleSubmit">
           <SettingsTextField
             v-model="formData.email_host"
             label="SMTP Server"
@@ -20,8 +18,6 @@
             help-text="Hostname oder IP-Adresse des SMTP-Servers"
             :disabled="!canEdit"
           />
-        </div>
-        <div class="col-12 md:col-4">
           <SettingsNumberField
             v-model="formData.email_port"
             label="SMTP Port"
@@ -31,11 +27,6 @@
             help-text="Port des SMTP-Servers"
             :disabled="!canEdit"
           />
-        </div>
-      </div>
-
-      <div class="grid">
-        <div class="col-12 md:col-6">
           <SettingsCheckbox
             v-model="formData.email_use_tls"
             label="TLS verwenden"
@@ -43,8 +34,6 @@
             help-text="TLS-Verschlüsselung für die E-Mail-Verbindung"
             :disabled="!canEdit"
           />
-        </div>
-        <div class="col-12 md:col-6">
           <SettingsCheckbox
             v-model="formData.email_use_ssl"
             label="SSL verwenden"
@@ -52,8 +41,6 @@
             help-text="SSL-Verschlüsselung (nicht zusammen mit TLS)"
             :disabled="!canEdit"
           />
-        </div>
-      </div>
 
       <SettingsTextField
         v-model="formData.email_host_user"
@@ -67,6 +54,7 @@
         v-model="formData.email_host_password"
         label="SMTP Passwort"
         field-id="email_host_password"
+        type="password"
         help-text="Passwort für die Authentifizierung beim SMTP-Server"
         :disabled="!canEdit"
       />
@@ -83,20 +71,6 @@
       <SettingsCheckbox v-if="settings?.has_email_host_password"
         v-model="clearPassword" field-id="clear-smtp-password" label="Gespeichertes SMTP-Passwort ausdrücklich entfernen"
         :disabled="!canEdit" />
-      <div class="flex justify-content-end gap-2 mt-4">
-        <Button
-          label="Abbrechen"
-          severity="secondary"
-          @click="handleCancel"
-          :disabled="!hasChanges"
-        />
-        <Button
-          label="Speichern"
-          type="submit"
-          :loading="saving"
-          :disabled="!canEdit || !hasChanges"
-        />
-      </div>
     </form>
 
     <template #footer v-if="successMessage || errorMessage">
@@ -108,13 +82,13 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, watch } from 'vue'
-import Button from 'primevue/button'
 import Message from 'primevue/message'
 import SettingsCategoryCard from '../atoms/SettingsCategoryCard.vue'
 import SettingsTextField from '../atoms/SettingsTextField.vue'
 import SettingsNumberField from '../atoms/SettingsNumberField.vue'
 import SettingsCheckbox from '../atoms/SettingsCheckbox.vue'
 import type { EmailSettings } from '@/types/settings'
+import { useSettingsForm } from '@/composables/useSettingsForms'
 
 interface Props {
   settings: EmailSettings | null
@@ -223,4 +197,7 @@ function handleCancel() {
   }
   errorMessage.value = ''
 }
+
+const form = ref<HTMLFormElement | null>(null)
+useSettingsForm({ title: 'E-Mail-Versand', dirty: () => props.canEdit && hasChanges.value, saving: () => props.saving, form, reset: handleCancel })
 </script>

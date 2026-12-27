@@ -1,5 +1,6 @@
 <template>
   <SettingsCategoryCard
+    wide
     title="Mitglieder Synchronisation"
     description="Externe Quellen für Gruppen- und Mitgliederimport konfigurieren"
     icon="pi pi-refresh"

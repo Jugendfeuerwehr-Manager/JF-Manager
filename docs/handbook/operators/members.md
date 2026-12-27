@@ -161,7 +161,7 @@ Ist ein Mitglied in weiteren Gruppen, zeigt die Karte „auch …“ beziehungsw
 
 Beispiel: Mia ist im „Dienstbetrieb“ und bereitet sich zusätzlich auf die Leistungsspange vor. Ziehe ihre Karte in „Leistungsspange“; sie steht danach in beiden Spalten und wird zu Übungen beider Gruppen eingeladen, aber nie doppelt.
 
-**Mitgliedergruppen** und **Berechtigungsgruppen** erfüllen unterschiedliche Aufgaben: Mitgliedergruppen organisieren Jugendliche; Rollen und Einzelrechte unter **Benutzer & Rechte** bestimmen Zugriffsrechte für angemeldete Benutzer.
+**Mitgliedergruppen** und **Berechtigungsgruppen** erfüllen unterschiedliche Aufgaben: Mitgliedergruppen organisieren Jugendliche; Rollen und Ausnahmen unter **Einstellungen → Personen** bestimmen Zugriffsrechte für angemeldete Benutzer.
 
 ## Listen: Rückläufe und Teilnehmer im Blick
 

@@ -1,92 +1,29 @@
 <template>
-  <SettingsCategoryCard
-    title="Dienst Einstellungen"
-    description="Standard-Dienstzeiten und -einstellungen"
-    icon="pi pi-calendar"
-  >
-    <form @submit.prevent="handleSubmit">
-      <div class="grid">
-        <div class="col-12 md:col-6">
-          <div class="field">
-            <label for="service_start_time" class="block mb-2">Standard Start Zeit</label>
-            <Calendar
-              id="service_start_time"
-              v-model="formData.service_start_time"
-              :timeOnly="true"
-              :disabled="!canEdit"
-              updateModelType="replace"
-              class="w-full"
-            />
-            <small class="text-color-secondary">Standard-Startzeit für neue Dienste</small>
-          </div>
-        </div>
-        <div class="col-12 md:col-6">
-            <label for="service_end_time" class="block mb-2">Standard Ende Zeit</label>
-            <Calendar
-              id="service_end_time"
-              v-model="formData.service_end_time"
-              :timeOnly="true"
-              :disabled="!canEdit"
-              updateModelType="replace"
-              class="w-full"
-            />
-            <small class="text-color-secondary">Standard-Endzeit für neue Dienste</small>
-        </div>
-        <div class="col-12">
-          <div class="flex align-items-start gap-3">
-            <ToggleSwitch
-              inputId="push_show_title"
-              v-model="formData.push_show_title"
-              :disabled="!canEdit"
-              aria-describedby="push_show_title_help"
-            />
-            <div>
-              <label for="push_show_title" class="block mb-1">Titel in Push-Mitteilungen zeigen</label>
-              <small id="push_show_title_help" class="text-color-secondary">
-                Die Mitteilung erscheint auch auf dem Sperrbildschirm. Ohne Titel nennt sie nur Datum und Uhrzeit.
-                Namen stehen nie darin.
-              </small>
-            </div>
-          </div>
-        </div>
-        <div class="col-12">
-          <div class="flex align-items-start gap-3">
-            <ToggleSwitch
-              inputId="calendar_feed"
-              v-model="formData.calendar_feed"
-              :disabled="!canEdit"
-              aria-describedby="calendar_feed_help"
-            />
-            <div>
-              <label for="calendar_feed" class="block mb-1">Kalender-Abo erlauben</label>
-              <small id="calendar_feed_help" class="text-color-secondary">
-                Betreuende können ihre eigenen Dienste über eine geheime Adresse in einer Kalender-App abonnieren.
-                Die Adresse funktioniert ohne Anmeldung; Namen und Absagegründe stehen nie darin.
-                Ausschalten sperrt sofort alle bestehenden Abos.
-              </small>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="flex justify-content-end gap-2 mt-4">
-        <Button
-          label="Abbrechen"
-          severity="secondary"
-          @click="handleCancel"
-          :disabled="!hasChanges"
-        />
-        <Button
-          label="Speichern"
-          type="submit"
-          :loading="saving"
-          :disabled="!canEdit || !hasChanges"
-        />
-      </div>
+  <SettingsCategoryCard title="Übliche Zeiten" description="Vorbelegung für neue Dienste. Dazu, was Betreuende außerhalb der App sehen." icon="pi pi-calendar">
+    <form ref="form" @submit.prevent="handleSubmit">
+      <SettingsRow label="Beginn" field-id="service_start_time" compact>
+        <input id="service_start_time" v-model="formData.service_start_time" type="time" class="time-input" :disabled="!canEdit" />
+      </SettingsRow>
+      <SettingsRow label="Ende" field-id="service_end_time" compact>
+        <input id="service_end_time" v-model="formData.service_end_time" type="time" class="time-input" :disabled="!canEdit" />
+      </SettingsRow>
+      <SettingsCheckbox
+        v-model="formData.push_show_title"
+        label="Titel in Push-Mitteilungen zeigen"
+        field-id="push_show_title"
+        help-text="Die Mitteilung erscheint auch auf dem Sperrbildschirm. Ohne Titel nennt sie nur Datum und Uhrzeit. Namen stehen nie darin."
+        :disabled="!canEdit"
+      />
+      <SettingsCheckbox
+        v-model="formData.calendar_feed"
+        label="Kalender-Abo erlauben"
+        field-id="calendar_feed"
+        help-text="Betreuende können ihre eigenen Dienste über eine geheime Adresse in einer Kalender-App abonnieren. Die Adresse funktioniert ohne Anmeldung; Namen und Absagegründe stehen nie darin. Ausschalten sperrt sofort alle bestehenden Abos."
+        :disabled="!canEdit"
+      />
     </form>
 
-    <template #footer v-if="successMessage || errorMessage">
-      <Message v-if="successMessage" severity="success" :closable="false">{{ successMessage }}</Message>
+    <template #footer v-if="errorMessage">
       <Message v-if="errorMessage" severity="error" :closable="true" @close="errorMessage = ''">{{ errorMessage }}</Message>
     </template>
   </SettingsCategoryCard>
@@ -94,12 +31,12 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, watch } from 'vue'
-import Button from 'primevue/button'
 import Message from 'primevue/message'
-import Calendar from 'primevue/calendar'
-import ToggleSwitch from 'primevue/toggleswitch'
+import SettingsCheckbox from '../atoms/SettingsCheckbox.vue'
+import SettingsRow from '../atoms/SettingsRow.vue'
 import SettingsCategoryCard from '../atoms/SettingsCategoryCard.vue'
 import type { ServiceSettings } from '@/types/settings'
+import { useSettingsForm } from '@/composables/useSettingsForms'
 
 interface Props {
   settings: ServiceSettings | null
@@ -117,46 +54,24 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<Emits>()
 
 const formData = reactive<{
-  service_start_time: Date | null
-  service_end_time: Date | null
+  service_start_time: string
+  service_end_time: string
   push_show_title: boolean
   calendar_feed: boolean
 }>({
-  service_start_time: null,
-  service_end_time: null,
+  service_start_time: '',
+  service_end_time: '',
   push_show_title: true,
   calendar_feed: false
 })
 
 const originalData = ref<ServiceSettings | null>(null)
-const successMessage = ref('')
 const errorMessage = ref('')
-
-// Helper to parse time string "HH:MM" to Date
-function parseTime(timeStr: string): Date | null {
-  if (!timeStr) return null
-  const parts = timeStr.split(':')
-  if (parts.length !== 2 || !parts[0] || !parts[1]) return null
-  const hours = parseInt(parts[0], 10)
-  const minutes = parseInt(parts[1], 10)
-  if (isNaN(hours) || isNaN(minutes)) return null
-  const date = new Date()
-  date.setHours(hours, minutes, 0, 0)
-  return date
-}
-
-// Helper to format Date to "HH:MM"
-function formatTime(date: Date | null): string {
-  if (!date) return ''
-  const hours = date.getHours().toString().padStart(2, '0')
-  const minutes = date.getMinutes().toString().padStart(2, '0')
-  return `${hours}:${minutes}`
-}
 
 watch(() => props.settings, (newSettings) => {
   if (newSettings) {
-    formData.service_start_time = parseTime(newSettings.service_start_time)
-    formData.service_end_time = parseTime(newSettings.service_end_time)
+    formData.service_start_time = newSettings.service_start_time
+    formData.service_end_time = newSettings.service_end_time
     formData.push_show_title = newSettings.push_show_title
     formData.calendar_feed = newSettings.calendar_feed
     originalData.value = { ...newSettings }
@@ -165,8 +80,8 @@ watch(() => props.settings, (newSettings) => {
 
 const hasChanges = computed(() => {
   if (!originalData.value) return false
-  const currentStart = formatTime(formData.service_start_time)
-  const currentEnd = formatTime(formData.service_end_time)
+  const currentStart = formData.service_start_time
+  const currentEnd = formData.service_end_time
   return (
     currentStart !== originalData.value.service_start_time ||
     currentEnd !== originalData.value.service_end_time ||
@@ -185,8 +100,8 @@ function handleSubmit() {
   }
 
   const changes: Partial<ServiceSettings> = {}
-  const currentStart = formatTime(formData.service_start_time)
-  const currentEnd = formatTime(formData.service_end_time)
+  const currentStart = formData.service_start_time
+  const currentEnd = formData.service_end_time
   
   if (currentStart !== originalData.value?.service_start_time) {
     changes.service_start_time = currentStart
@@ -209,11 +124,20 @@ function handleSubmit() {
 
 function handleCancel() {
   if (originalData.value) {
-    formData.service_start_time = parseTime(originalData.value.service_start_time)
-    formData.service_end_time = parseTime(originalData.value.service_end_time)
+    formData.service_start_time = originalData.value.service_start_time
+    formData.service_end_time = originalData.value.service_end_time
     formData.push_show_title = originalData.value.push_show_title
     formData.calendar_feed = originalData.value.calendar_feed
   }
   errorMessage.value = ''
 }
+
+const form = ref<HTMLFormElement | null>(null)
+useSettingsForm({ title: 'Dienste', dirty: () => props.canEdit && hasChanges.value, saving: () => props.saving, form, reset: handleCancel })
 </script>
+
+<style scoped>
+.time-input { min-height: var(--jf-touch-target); min-width: 7.5rem; padding: 0 var(--jf-space-1-5); border: 1px solid var(--p-form-field-border-color); border-radius: var(--jf-radius-md); background: var(--p-form-field-background); color: var(--jf-color-text); font: inherit; }
+.time-input:focus-visible { outline: var(--jf-focus-ring); outline-offset: 1px; }
+.time-input:disabled { color: var(--jf-color-text-muted); }
+</style>

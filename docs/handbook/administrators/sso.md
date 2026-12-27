@@ -22,7 +22,7 @@ In den Bildern stehen Testadressen. Ersetzt sie durch eure eigenen:
 
 ### Der Assistent in JF-Manager
 
-Unter **Einstellungen → OIDC / SSO → Einrichtung starten** führt JF-Manager in sieben Schritten durch die Einrichtung. Er zeigt für euren Anmeldedienst, was dort einzutragen ist, prüft die Verbindung und lässt euch eine Anmeldung ausprobieren. Bis zum letzten Schritt ändert sich für eure Leute nichts.
+Unter **Einstellungen → Anmeldung & Sicherheit → Single Sign-On → Einrichtung starten** führt JF-Manager in sieben Schritten durch die Einrichtung. Er zeigt für euren Anmeldedienst, was dort einzutragen ist, prüft die Verbindung und lässt euch eine Anmeldung ausprobieren. Bis zum letzten Schritt ändert sich für eure Leute nichts.
 
 ![Assistent, Auswahl des Anmeldedienstes](../images/sso-jf-keycloak-auswahl.png)
 
@@ -242,7 +242,7 @@ Hier legt ihr fest, welche Gruppe des Anmeldedienstes welche Abteilung und Rolle
 
 Von Hand vergebene Rollen bleiben unabhängig davon bestehen. Woher eine Rolle stammt, zeigt [Rollen zuweisen und prüfen](roles.md).
 
-Zwei weitere Einstellungen stehen außerhalb des Assistenten unter **Einstellungen → OIDC / SSO**:
+Zwei weitere Einstellungen stehen außerhalb des Assistenten unter **Einstellungen → Anmeldung & Sicherheit → Single Sign-On**:
 
 - **Gruppen-Mapping voraussetzen** lässt nur Personen hinein, für die mindestens eine Zuordnung passt. Ohne diese Einstellung kann sich jedes Konto des Anmeldedienstes anmelden, hat dann aber keine Rolle.
 - Mitglieder der **Admin-Gruppe** werden in JF-Manager Superuser und dürfen alles. Lasst das Feld leer, wenn ihr das nicht über den Anmeldedienst steuern wollt.
@@ -284,7 +284,7 @@ Meldet euch in einem privaten Browserfenster an und bleibt im ersten Fenster ang
 
 ![Dialog Aktion bestätigen mit dem Knopf Beim Anmeldedienst bestätigen](../images/sso-jf-bestaetigen.png)
 
-Wie lange eine Bestätigung gilt und wann der zweite Faktor erneut nötig ist, stellt ihr unter **Einstellungen → Sicherheit → Sitzungen** ein.
+Wie lange eine Bestätigung gilt und wann der zweite Faktor erneut nötig ist, stellt ihr unter **Einstellungen → Anmeldung & Sicherheit → Sitzungen** ein.
 
 Erst wenn alles klappt, solltet ihr im letzten Schritt des Assistenten **Lokalen Login ausblenden** aktivieren.
 
@@ -317,6 +317,6 @@ Ein gesperrtes Konto kann sich nicht mehr neu anmelden. Ob auch eine laufende Si
 
 Soll jemand sicher sofort keinen Zugriff mehr haben, deaktiviert das Konto zusätzlich in JF-Manager unter **Benutzer**.
 
-Spätestens nach 30 Tagen müssen sich SSO-Konten neu beim Anmeldedienst anmelden. Verkürzen könnt ihr das unter **Einstellungen → Sicherheit → Sitzungen**. Verwaltungskonten melden sich ohnehin öfter neu an.
+Spätestens nach 30 Tagen müssen sich SSO-Konten neu beim Anmeldedienst anmelden. Verkürzen könnt ihr das unter **Einstellungen → Anmeldung & Sicherheit → Sitzungen**. Verwaltungskonten melden sich ohnehin öfter neu an.
 
 Technische Einzelheiten stehen unter [Sitzungen, MFA und Passkeys](../../operations/session-auth.md).

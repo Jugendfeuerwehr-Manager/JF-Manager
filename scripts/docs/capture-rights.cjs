@@ -1,6 +1,6 @@
 /* Run only against backend/demo.py's isolated database. See handbook/publishing.md.
- * Captures "Benutzer & Rechte": role table, individual rights, "Was darf …?" and the
- * role template editor. Gives the demo account Mira Brandt one role and one individual right. */
+ * Captures people and roles in the settings: role picker, exceptions, "Was darf …?" and one role.
+ * Gives the demo account Mira Brandt one role and one individual right. */
 const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
@@ -25,7 +25,6 @@ const HIDE_DEVTOOLS = `addEventListener('DOMContentLoaded', () => {
 });`;
 const login = JSON.parse(fs.readFileSync(path.join(demoDir, 'login.json'), 'utf8'));
 const DESKTOP = {width: 1440, height: 1000};
-const MOBILE = {width: 390, height: 844};
 
 (async () => {
   const browser = await chromium.launch({headless: true,
@@ -49,8 +48,6 @@ const MOBILE = {width: 390, height: 844};
       });
       await settle();
     };
-    // The fixed top bar would cover element screenshots that scroll the page.
-    const unpinTopbar = () => page.addStyleTag({content: '.app-topbar { position: absolute !important; }'});
     const shot = async (name, locator) => {
       await (locator ?? page).screenshot({path: path.join(out, name + '.png')});
       console.log('Captured ' + name);
@@ -77,53 +74,52 @@ const MOBILE = {width: 390, height: 844};
     await page.waitForURL(base + '/');
     await api('GET', '/users/me/');
 
-    // --- Rollen je Abteilung ------------------------------------------------
-    await open('/users', 'Benutzer & Rechte');
-    await unpinTopbar();
-    await page.locator('.user-list-item', {hasText: 'Mira Brandt'}).click();
-    const roles = page.locator('section[aria-labelledby="role-matrix-heading"]');
-    await roles.waitFor();
-    await settle();
-    await page.getByRole('button', {name: 'Betreuer in Jugendfeuerwehr Musterstadt-Mitte anwenden'}).click();
-    await page.waitForTimeout(300);
-    await shot('rights-roles', roles);
-    await roles.getByRole('button', {name: 'Speichern', exact: true}).click();
+    // --- Rollen einer Person ------------------------------------------------
+    await open('/settings/people', 'Konten, Rollen und Rechte je Person');
+    await page.getByRole('link', {name: /Mira Brandt/}).click();
+    await page.getByRole('button', {name: 'Rollen in Jugendfeuerwehr Musterstadt-Mitte ändern'}).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByText('Betreuer', {exact: true}).click();
+    await dialog.getByText('Das ändert sich für Mira').waitFor();
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(500);
+    await shot('rights-roles');
+    await dialog.getByRole('button', {name: 'Übernehmen'}).click();
     await page.getByText('Rollen gespeichert').first().waitFor();
+    await dialog.waitFor({state: 'detached'});
     await settle();
 
-    // --- Einzelrechte -------------------------------------------------------
-    await page.getByRole('button', {name: 'Einzelrechte bearbeiten'}).click();
-    const dialog = page.locator('.p-dialog');
+    // --- Ausnahmen ----------------------------------------------------------
+    await page.getByRole('button', {name: 'Ausnahmen bearbeiten'}).click();
     await dialog.waitFor();
-    await page.selectOption('#individual-scope', {label: 'Nur in Jugendfeuerwehr Musterstadt-Mitte'});
-    await dialog.getByRole('button', {name: 'Mitglieder – Ansehen', exact: true}).click();
-    await dialog.locator('.p-dialog-content').evaluate(node => { node.scrollTop = 0; });
-    await page.waitForTimeout(300);
+    await dialog.getByRole('combobox').first().click();
+    await page.getByRole('option', {name: /Musterstadt-Mitte/}).click();
+    await dialog.getByRole('button', {name: /^Mitglieder/}).click();
+    await dialog.getByRole('group', {name: 'Rechte für Mitglieder', exact: true}).getByRole('button', {name: 'Ansehen'}).click();
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(500);
     await shot('rights-individual', dialog);
     await dialog.getByRole('button', {name: 'Speichern', exact: true}).click();
     await dialog.waitFor({state: 'detached'});
-    await page.getByText('Einzelrechte gespeichert').first().waitFor();
     await settle();
 
     // --- Was darf …? --------------------------------------------------------
-    await page.fill('#effective-search', 'Ansehen');
+    const effective = page.getByRole('region', {name: 'Was darf Mira?'});
+    await effective.getByRole('button', {name: 'Jugendfeuerwehr Musterstadt-Mitte', exact: true}).click();
     await page.locator('.p-toast-message').waitFor({state: 'detached', timeout: 10000}).catch(() => {});
     await page.waitForTimeout(400);
-    await shot('rights-effective', page.locator('section[aria-labelledby="effective-heading"]'));
+    await shot('rights-effective');
 
-    // --- Rollenvorlagen -----------------------------------------------------
-    await open('/users?tab=templates', 'Neue Rollenvorlage');
-    await page.locator('.list-item', {hasText: 'Betreuer'}).first().click();
-    await page.locator('#template-title', {hasText: 'Betreuer'}).waitFor();
+    // --- Rollen -------------------------------------------------------------
+    await open('/settings/roles', 'Neue Rolle');
+    await page.getByRole('link', {name: /^Betreuer/}).click();
+    await page.getByRole('heading', {name: 'Betreuer', exact: true}).waitFor();
     await settle();
     await shot('role-templates');
-    await page.locator('#template-rights').scrollIntoViewIfNeeded();
-    // Clicking the object name only explains its first right; nothing changes.
-    await page.locator('button.object').filter({has: page.locator('.object-name', {hasText: /^\s*Anwesenheit\s*$/})}).first().click();
-    await page.waitForTimeout(300);
-    await page.locator('#template-rights').evaluate(node => node.scrollIntoView({block: 'start'}));
-    await page.evaluate(() => window.scrollBy(0, -80));
-    await page.waitForTimeout(300);
+    await page.getByRole('button', {name: /^Mitglieder/}).click();
+    await page.getByRole('heading', {name: 'Was die Rolle erlaubt'}).evaluate(node => node.scrollIntoView({block: 'start'}));
+    await page.evaluate(() => window.scrollBy(0, -100));
+    await page.waitForTimeout(400);
     await shot('role-templates-rights');
 
     const provenancePath = path.join(out, 'provenance.json');
@@ -132,7 +128,7 @@ const MOBILE = {width: 390, height: 844};
       captured_on: new Date().toISOString().slice(0, 10),
       source_commit: execFileSync('git', ['rev-parse', 'HEAD'], {encoding: 'utf8'}).trim(),
       script: 'scripts/docs/capture-rights.cjs',
-      scope: 'Benutzer & Rechte: role table, individual rights, effective rights, role template editor.',
+      scope: 'Settings: roles of a person, exceptions, effective rights, one role.',
     };
     fs.writeFileSync(provenancePath, JSON.stringify(provenance, null, 2) + '\n');
   } finally { await browser.close(); }

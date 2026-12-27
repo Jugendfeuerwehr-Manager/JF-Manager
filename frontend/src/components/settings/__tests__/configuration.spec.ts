@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises, mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
+import { useSettingsForms } from '@/composables/useSettingsForms'
 import ConfigurationSection from '../organisms/sections/ConfigurationSection.vue'
 import SetupSection from '../organisms/sections/SetupSection.vue'
 import { configurationError } from '@/api/configuration'
@@ -45,6 +46,7 @@ async function render(kind = 'training') {
   await flushPromises()
   return wrapper
 }
+enableAutoUnmount(afterEach)
 beforeEach(() => {
   vi.clearAllMocks()
   mocks.catalog.mockResolvedValue({
@@ -76,17 +78,14 @@ describe('Configuration editor', () => {
   it('uses the returned server state after saving and updates the displayed source', async () => {
     const wrapper = await render()
     await wrapper.get('input').setValue('30')
+    expect(useSettingsForms().items.value).toEqual(['Übungsstandards'])
     mocks.update.mockResolvedValue({ data: { default_block_duration_minutes: 30 } })
     await wrapper.get('form').trigger('submit')
     await flushPromises()
     expect(wrapper.text()).toContain('Einstellungen gespeichert.')
     expect(wrapper.text()).toContain('Organisationseinstellung')
-    expect(
-      wrapper
-        .findAll('button')
-        .find((button) => button.text() === 'Speichern')
-        ?.attributes('disabled'),
-    ).toBeDefined()
+    // Nothing is left for the save bar of the settings page.
+    expect(useSettingsForms().dirty.value).toBe(false)
   })
   it('shows environment locks and excludes locked and unchanged secret fields from partial updates', async () => {
     mocks.catalog.mockResolvedValue({
@@ -186,7 +185,7 @@ describe('Setup guide', () => {
       expect(wrapper.text()).toContain(text)
     await wrapper.findAll('nav button')[2]!.trigger('click')
     expect(wrapper.text()).toContain('16 von 16 Standardrollen')
-    expect(wrapper.find('a[href="/users?tab=templates"]').exists()).toBe(true)
+    expect(wrapper.find('a[href="/settings/roles"]').exists()).toBe(true)
     expect(wrapper.text()).toContain('Rollen bei der Person zuweisen')
     await wrapper.findAll('nav button')[4]!.trigger('click')
     expect(wrapper.find('a[href="/settings/security"]').exists()).toBe(true)

@@ -33,7 +33,7 @@ Normale Konten bleiben lange angemeldet. Konten mit verpflichtender Zwei-Faktor-
 | `STEP_UP_MAX_AGE_SECONDS` | 300 (eine Bestätigung gilt 5 min) | 60–900 |
 | `SSO_SESSION_MAX_AGE_SECONDS` | 2592000 (SSO-Konten nach 30 Tagen neu beim Anmeldedienst) | 3600–2592000 |
 
-Alle sieben Werte stehen unter **Einstellungen → Sicherheit → Sitzungen**. Eine gesetzte Umgebungsvariable hat Vorrang und sperrt das Feld dort. Jede Änderung in der Oberfläche schreibt alten und neuen Wert mit der ID des Kontos in den Logger `security.settings`.
+Alle sieben Werte stehen unter **Einstellungen → Anmeldung & Sicherheit → Sitzungen**. Eine gesetzte Umgebungsvariable hat Vorrang und sperrt das Feld dort. Jede Änderung in der Oberfläche schreibt alten und neuen Wert mit der ID des Kontos in den Logger `security.settings`.
 
 Werte außerhalb des Bereichs werden auf die Grenze gesetzt. Erhält ein Konto während einer Sitzung Administrationsrechte, gilt spätestens nach fünf Minuten das kurze Profil. Liegt die Anmeldung dann schon länger als 8 Stunden zurück, endet die Sitzung. Die Oberfläche warnt zwei Minuten vor dem Ablauf. Statusabfragen verlängern die Sitzung nicht.
 
@@ -186,7 +186,7 @@ sudo jfctl config set OIDC_ALLOW_MFA_DELEGATION true
 sudo jfctl restart
 ```
 
-Danach steht im Einrichtungsassistenten (**Einstellungen → OIDC / SSO → Einrichtung starten**) im Schritt **Zweiter Faktor** zur Wahl:
+Danach steht im Einrichtungsassistenten (**Einstellungen → Anmeldung & Sicherheit → Single Sign-On → Einrichtung starten**) im Schritt **Zweiter Faktor** zur Wahl:
 
 | Einstellung | Nachweis | geprüft mit |
 | --- | --- | --- |
