@@ -229,7 +229,7 @@ async function save(data: ServiceFormData) {
     service.value = (await servicesApi.get(serviceId.value)).data
     toast.add({ severity: 'success', summary: 'Gespeichert', detail: 'Dienst wurde aktualisiert', life: 3000 })
   } catch (err) {
-    toast.add({ severity: 'error', summary: 'Fehler', detail: getApiErrorMessage(err, 'Fehler beim Speichern des Dienstes'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Fehler', detail: getApiErrorMessage(err, 'Fehler beim Speichern des Dienstes'), life: 8000 })
   } finally {
     saving.value = false
   }

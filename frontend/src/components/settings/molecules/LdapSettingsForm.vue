@@ -465,6 +465,7 @@ import { useSettingsStore } from '@/stores/settings'
 import type { LdapSettings, LdapBrowseEntry, LdapDepartmentRoleMapping } from '@/types/settings'
 import apiClient from '@/api/index'
 import { listAssignableRoleGroups } from '@/api/role-templates'
+import { getApiErrorMessage } from '@/utils/apiError'
 
 interface Props {
   settings: LdapSettings | null
@@ -812,7 +813,7 @@ async function submitNewMapping() {
     })
     addMappingDialogVisible.value = false
   } catch (err: unknown) {
-    addMappingError.value = err instanceof Error ? err.message : 'Fehler beim Speichern.'
+    addMappingError.value = getApiErrorMessage(err, 'Fehler beim Speichern.')
   } finally {
     savingMapping.value = false
   }

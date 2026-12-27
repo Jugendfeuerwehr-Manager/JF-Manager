@@ -176,7 +176,7 @@ export const useInventoryStore = defineStore('inventory', () => {
     },
     loading: categoriesLoading,
     error,
-    message: 'Failed to fetch categories',
+    message: 'Kategorien konnten nicht geladen werden',
   })
 
   async function fetchCategories(params?: CategoryListParams) {
@@ -192,7 +192,7 @@ export const useInventoryStore = defineStore('inventory', () => {
       categories.value.push(response.data)
       return response.data
     } catch (err: unknown) {
-      error.value = (err as { response?: { data?: { detail?: string } } }).response?.data?.detail || 'Failed to create category'
+      error.value = getApiErrorMessage(err, 'Kategorie konnte nicht angelegt werden')
       throw err
     } finally {
       categoriesLoading.value = false
@@ -210,7 +210,7 @@ export const useInventoryStore = defineStore('inventory', () => {
       }
       return response.data
     } catch (err: unknown) {
-      error.value = (err as { response?: { data?: { detail?: string } } }).response?.data?.detail || 'Failed to update category'
+      error.value = getApiErrorMessage(err, 'Kategorie konnte nicht gespeichert werden')
       throw err
     } finally {
       categoriesLoading.value = false
@@ -224,7 +224,7 @@ export const useInventoryStore = defineStore('inventory', () => {
       await categoriesApi.delete(id)
       categories.value = categories.value.filter((c) => c.id !== id)
     } catch (err: unknown) {
-      error.value = (err as { response?: { data?: { detail?: string } } }).response?.data?.detail || 'Failed to delete category'
+      error.value = getApiErrorMessage(err, 'Kategorie konnte nicht gelöscht werden')
       throw err
     } finally {
       categoriesLoading.value = false
@@ -242,7 +242,7 @@ export const useInventoryStore = defineStore('inventory', () => {
     },
     loading: itemsLoading,
     error,
-    message: 'Failed to fetch items',
+    message: 'Artikel konnten nicht geladen werden',
   })
 
   async function fetchItems(params?: ItemListParams) {
@@ -266,7 +266,7 @@ export const useInventoryStore = defineStore('inventory', () => {
       }
       return currentItem.value
     } catch (err: unknown) {
-      error.value = (err as { response?: { data?: { detail?: string } } }).response?.data?.detail || 'Failed to fetch item'
+      error.value = getApiErrorMessage(err, 'Artikel konnte nicht geladen werden')
       throw err
     } finally {
       itemsLoading.value = false
@@ -282,7 +282,7 @@ export const useInventoryStore = defineStore('inventory', () => {
       itemsPagination.value.count++
       return response.data
     } catch (err: unknown) {
-      error.value = (err as { response?: { data?: { detail?: string } } }).response?.data?.detail || 'Failed to create item'
+      error.value = getApiErrorMessage(err, 'Artikel konnte nicht angelegt werden')
       throw err
     } finally {
       itemsLoading.value = false
@@ -303,7 +303,7 @@ export const useInventoryStore = defineStore('inventory', () => {
       }
       return response.data
     } catch (err: unknown) {
-      error.value = (err as { response?: { data?: { detail?: string } } }).response?.data?.detail || 'Failed to update item'
+      error.value = getApiErrorMessage(err, 'Artikel konnte nicht gespeichert werden')
       throw err
     } finally {
       itemsLoading.value = false
@@ -321,7 +321,7 @@ export const useInventoryStore = defineStore('inventory', () => {
       }
       itemsPagination.value.count--
     } catch (err: unknown) {
-      error.value = (err as { response?: { data?: { detail?: string } } }).response?.data?.detail || 'Failed to delete item'
+      error.value = getApiErrorMessage(err, 'Artikel konnte nicht gelöscht werden')
       throw err
     } finally {
       itemsLoading.value = false
@@ -335,7 +335,7 @@ export const useInventoryStore = defineStore('inventory', () => {
       const response = await itemsApi.search(query)
       return response.data.results
     } catch (err: unknown) {
-      error.value = (err as { response?: { data?: { detail?: string } } }).response?.data?.detail || 'Failed to search items'
+      error.value = getApiErrorMessage(err, 'Artikel konnten nicht durchsucht werden')
       throw err
     } finally {
       itemsLoading.value = false
@@ -357,7 +357,7 @@ export const useInventoryStore = defineStore('inventory', () => {
       }
       return variants.value
     } catch (err: unknown) {
-      error.value = (err as { response?: { data?: { detail?: string } } }).response?.data?.detail || 'Failed to fetch variants'
+      error.value = getApiErrorMessage(err, 'Varianten konnten nicht geladen werden')
       throw err
     } finally {
       variantsLoading.value = false
@@ -372,7 +372,7 @@ export const useInventoryStore = defineStore('inventory', () => {
       variants.value.push(response.data)
       return response.data
     } catch (err: unknown) {
-      error.value = (err as { response?: { data?: { detail?: string } } }).response?.data?.detail || 'Failed to create variant'
+      error.value = getApiErrorMessage(err, 'Variante konnte nicht angelegt werden')
       throw err
     } finally {
       variantsLoading.value = false
@@ -387,7 +387,7 @@ export const useInventoryStore = defineStore('inventory', () => {
       variants.value.push(...response.data.created)
       return response.data
     } catch (err: unknown) {
-      error.value = (err as { response?: { data?: { detail?: string } } }).response?.data?.detail || 'Failed to create variants'
+      error.value = getApiErrorMessage(err, 'Varianten konnten nicht angelegt werden')
       throw err
     } finally {
       variantsLoading.value = false
@@ -405,7 +405,7 @@ export const useInventoryStore = defineStore('inventory', () => {
       }
       return response.data
     } catch (err: unknown) {
-      error.value = (err as { response?: { data?: { detail?: string } } }).response?.data?.detail || 'Failed to update variant'
+      error.value = getApiErrorMessage(err, 'Variante konnte nicht gespeichert werden')
       throw err
     } finally {
       variantsLoading.value = false
@@ -419,7 +419,7 @@ export const useInventoryStore = defineStore('inventory', () => {
       await variantsApi.delete(id)
       variants.value = variants.value.filter((v) => v.id !== id)
     } catch (err: unknown) {
-      error.value = (err as { response?: { data?: { detail?: string } } }).response?.data?.detail || 'Failed to delete variant'
+      error.value = getApiErrorMessage(err, 'Variante konnte nicht gelöscht werden')
       throw err
     } finally {
       variantsLoading.value = false
@@ -437,7 +437,7 @@ export const useInventoryStore = defineStore('inventory', () => {
     },
     loading: locationsLoading,
     error,
-    message: 'Failed to fetch locations',
+    message: 'Lagerorte konnten nicht geladen werden',
   })
 
   async function fetchLocations(params?: StorageLocationListParams) {
@@ -454,7 +454,7 @@ export const useInventoryStore = defineStore('inventory', () => {
       currentLocation.value = response.data
       return currentLocation.value
     } catch (err: unknown) {
-      error.value = (err as { response?: { data?: { detail?: string } } }).response?.data?.detail || 'Failed to fetch location'
+      error.value = getApiErrorMessage(err, 'Lagerort konnte nicht geladen werden')
       throw err
     } finally {
       locationsLoading.value = false
@@ -480,7 +480,7 @@ export const useInventoryStore = defineStore('inventory', () => {
       locationsPagination.value.count++
       return response.data
     } catch (err: unknown) {
-      error.value = (err as { response?: { data?: { detail?: string } } }).response?.data?.detail || 'Failed to create location'
+      error.value = getApiErrorMessage(err, 'Lagerort konnte nicht angelegt werden')
       throw err
     } finally {
       locationsLoading.value = false
@@ -505,7 +505,7 @@ export const useInventoryStore = defineStore('inventory', () => {
       }
       return response.data
     } catch (err: unknown) {
-      error.value = (err as { response?: { data?: { detail?: string } } }).response?.data?.detail || 'Failed to update location'
+      error.value = getApiErrorMessage(err, 'Lagerort konnte nicht gespeichert werden')
       throw err
     } finally {
       locationsLoading.value = false
@@ -523,7 +523,7 @@ export const useInventoryStore = defineStore('inventory', () => {
       }
       locationsPagination.value.count--
     } catch (err: unknown) {
-      error.value = (err as { response?: { data?: { detail?: string } } }).response?.data?.detail || 'Failed to delete location'
+      error.value = getApiErrorMessage(err, 'Lagerort konnte nicht gelöscht werden')
       throw err
     } finally {
       locationsLoading.value = false
@@ -537,7 +537,7 @@ export const useInventoryStore = defineStore('inventory', () => {
       const response = await locationsApi.getStock(id)
       return response.data
     } catch (err: unknown) {
-      error.value = (err as { response?: { data?: { detail?: string } } }).response?.data?.detail || 'Failed to fetch location stock'
+      error.value = getApiErrorMessage(err, 'Bestand des Lagerorts konnte nicht geladen werden')
       throw err
     } finally {
       stocksLoading.value = false
@@ -555,7 +555,7 @@ export const useInventoryStore = defineStore('inventory', () => {
     },
     loading: stocksLoading,
     error,
-    message: 'Failed to fetch stocks',
+    message: 'Bestände konnten nicht geladen werden',
   })
 
   async function fetchStocks(params?: StockListParams) {
@@ -578,7 +578,7 @@ export const useInventoryStore = defineStore('inventory', () => {
       }
       return transactions.value
     } catch (err: unknown) {
-      error.value = (err as { response?: { data?: { detail?: string } } }).response?.data?.detail || 'Failed to fetch transactions'
+      error.value = getApiErrorMessage(err, 'Buchungen konnten nicht geladen werden')
       throw err
     } finally {
       transactionsLoading.value = false
@@ -598,7 +598,7 @@ export const useInventoryStore = defineStore('inventory', () => {
 
       return response.data
     } catch (err: unknown) {
-      error.value = (err as { response?: { data?: { detail?: string } } }).response?.data?.detail || 'Failed to create transaction'
+      error.value = getApiErrorMessage(err, 'Buchung konnte nicht angelegt werden')
       throw err
     } finally {
       transactionsLoading.value = false
@@ -615,7 +615,7 @@ export const useInventoryStore = defineStore('inventory', () => {
       await fetchStocks({ limit: 1000 })
       return response.data
     } catch (err: unknown) {
-      error.value = (err as { response?: { data?: { detail?: string } } }).response?.data?.detail || 'Failed to issue items'
+      error.value = getApiErrorMessage(err, 'Ausgabe konnte nicht gebucht werden')
       throw err
     } finally {
       transactionsLoading.value = false
@@ -642,7 +642,7 @@ export const useInventoryStore = defineStore('inventory', () => {
       await fetchStocks({ limit: 1000 })
       return response.data
     } catch (err: unknown) {
-      error.value = (err as { response?: { data?: { detail?: string } } }).response?.data?.detail || 'Failed to take back items'
+      error.value = getApiErrorMessage(err, 'Rücknahme konnte nicht gebucht werden')
       throw err
     } finally {
       transactionsLoading.value = false
@@ -657,7 +657,7 @@ export const useInventoryStore = defineStore('inventory', () => {
       transactions.value = transactions.value.filter((t) => t.id !== id)
       transactionsPagination.value.count--
     } catch (err: unknown) {
-      error.value = (err as { response?: { data?: { detail?: string } } }).response?.data?.detail || 'Failed to delete transaction'
+      error.value = getApiErrorMessage(err, 'Buchung konnte nicht gelöscht werden')
       throw err
     } finally {
       transactionsLoading.value = false

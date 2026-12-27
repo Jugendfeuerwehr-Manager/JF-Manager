@@ -53,7 +53,7 @@ export const useOrderStatusStore = defineStore('orderStatus', () => {
       statuses.value = response.data.results
       return statuses.value
     } catch (err) {
-      error.value = getApiErrorMessage(err, 'Failed to fetch statuses')
+      error.value = getApiErrorMessage(err, 'Status konnten nicht geladen werden')
       throw err
     } finally {
       loading.value = false
@@ -70,7 +70,7 @@ export const useOrderStatusStore = defineStore('orderStatus', () => {
       statuses.value = response.data.results
       return statuses.value
     } catch (err) {
-      error.value = getApiErrorMessage(err, 'Failed to fetch active statuses')
+      error.value = getApiErrorMessage(err, 'Aktive Status konnten nicht geladen werden')
       throw err
     } finally {
       loading.value = false
@@ -86,7 +86,7 @@ export const useOrderStatusStore = defineStore('orderStatus', () => {
       // Extract results from paginated response
       return response.data.results
     } catch (err) {
-      error.value = getApiErrorMessage(err, 'Failed to fetch next statuses')
+      error.value = getApiErrorMessage(err, 'Nächste Status konnten nicht geladen werden')
       throw err
     } finally {
       loading.value = false
@@ -102,7 +102,7 @@ export const useOrderStatusStore = defineStore('orderStatus', () => {
       // Workflow endpoint returns data directly (not paginated)
       return response.data.results
     } catch (err) {
-      error.value = getApiErrorMessage(err, 'Failed to fetch workflow')
+      error.value = getApiErrorMessage(err, 'Bestellablauf konnte nicht geladen werden')
       throw err
     } finally {
       loading.value = false

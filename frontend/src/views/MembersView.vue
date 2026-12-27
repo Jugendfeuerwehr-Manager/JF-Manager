@@ -215,6 +215,7 @@ import MembersList from '@/components/members/organisms/MembersList.vue'
 import MemberExportDialog from '@/components/members/molecules/MemberExportDialog.vue'
 import DocumentGenerateDialog from '@/components/documents/organisms/DocumentGenerateDialog.vue'
 import MemberDeletionDialog from '@/components/members/molecules/MemberDeletionDialog.vue'
+import { getApiErrorMessage, readBlobError } from '@/utils/apiError'
 
 const exportAuth = useAuthStore()
 const router = useRouter()
@@ -308,7 +309,7 @@ function selectView(key: string) {
 async function shareView(shared: boolean) {
   const saved = await viewsStore.update(Number(activeView.value), { shared })
   if (!saved) {
-    toast.add({ severity: 'error', summary: 'Fehler', detail: viewsStore.error ?? 'Freigabe konnte nicht geändert werden', life: 5000 })
+    toast.add({ severity: 'error', summary: 'Fehler', detail: viewsStore.error ?? 'Freigabe konnte nicht geändert werden', life: 8000 })
     return
   }
   const detail = shared ? `Alle in ${viewScope.value} sehen jetzt „${saved.name}“` : `„${saved.name}“ siehst nur noch du`
@@ -334,7 +335,7 @@ async function overwriteView(done: () => void) {
   toast.add(
     saved
       ? { severity: 'success', summary: 'Ansicht aktualisiert', detail: `„${saved.name}“ enthält jetzt die gezeigten Spalten und Filter`, life: 3000 }
-      : { severity: 'error', summary: 'Fehler', detail: viewsStore.error ?? 'Ansicht konnte nicht gespeichert werden', life: 5000 },
+      : { severity: 'error', summary: 'Fehler', detail: viewsStore.error ?? 'Ansicht konnte nicht gespeichert werden', life: 8000 },
   )
 }
 
@@ -350,7 +351,7 @@ function confirmRemoveView() {
     acceptClass: 'p-button-danger',
     accept: async () => {
       if (await viewsStore.remove(Number(view.key))) applyView('standard')
-      else toast.add({ severity: 'error', summary: 'Fehler', detail: viewsStore.error ?? 'Ansicht konnte nicht gelöscht werden', life: 5000 })
+      else toast.add({ severity: 'error', summary: 'Fehler', detail: viewsStore.error ?? 'Ansicht konnte nicht gelöscht werden', life: 8000 })
     },
   })
 }
@@ -387,7 +388,7 @@ const confirmDelete = (member: Member) => {
           pendingDeleteMember = member
           showDeletionDialog.value = true
         } else {
-          toast.add({ severity: 'error', summary: 'Fehler', detail: 'Mitglied konnte nicht gelöscht werden', life: 3000 })
+          toast.add({ severity: 'error', summary: 'Fehler', detail: getApiErrorMessage(err, 'Mitglied konnte nicht gelöscht werden'), life: 8000 })
         }
       }
     },
@@ -407,8 +408,7 @@ async function handleDeletionStrategy(strategy: MemberDeletionStrategy) {
     toast.add({ severity: 'success', summary: 'Erfolg', detail: 'Mitglied wurde gelöscht', life: 3000 })
     loadData()
   } catch (error) {
-    const response = error as { response?: { data?: { detail?: string } } }
-    toast.add({ severity: 'error', summary: 'Fehler', detail: response.response?.data?.detail ?? 'Mitglied konnte nicht gelöscht werden', life: 5000 })
+    toast.add({ severity: 'error', summary: 'Fehler', detail: getApiErrorMessage(error, 'Mitglied konnte nicht gelöscht werden'), life: 8000 })
   } finally {
     deletionLoading.value = false
   }
@@ -426,8 +426,8 @@ function promptOrphanedParentsDeletion(orphanedParents: Parent[]) {
       try {
         await Promise.all(orphanedParents.map((p) => parentsApi.delete(p.id)))
         toast.add({ severity: 'success', summary: 'Eltern gelöscht', detail: `${orphanedParents.length === 1 ? 'Elternteil wurde' : 'Elternteile wurden'} gelöscht`, life: 3000 })
-      } catch {
-        toast.add({ severity: 'error', summary: 'Fehler', detail: 'Elternteile konnten nicht gelöscht werden', life: 3000 })
+      } catch (err) {
+        toast.add({ severity: 'error', summary: 'Fehler', detail: getApiErrorMessage(err, 'Elternteile konnten nicht gelöscht werden'), life: 8000 })
       }
     },
   })
@@ -443,12 +443,12 @@ const handleExportExcel = async (columns: string[], scope: ExportScope) => {
       detail: 'Mitgliederliste wurde erfolgreich exportiert',
       life: 3000
     })
-  } catch {
+  } catch (err) {
     toast.add({
       severity: 'error',
       summary: 'Fehler',
-      detail: 'Export fehlgeschlagen',
-      life: 3000
+      detail: getApiErrorMessage(await readBlobError(err), 'Export fehlgeschlagen'),
+      life: 8000
     })
   }
 }

@@ -214,7 +214,7 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
     def validate(self, data):
         """Validate that passwords match and meet requirements"""
         if data["new_password"] != data["new_password_confirm"]:
-            raise serializers.ValidationError({"new_password_confirm": "Passwords do not match."})
+            raise serializers.ValidationError({"new_password_confirm": "Die Passwörter stimmen nicht überein."})
 
         # Validate password strength
         try:
@@ -236,13 +236,13 @@ class PasswordChangeSerializer(serializers.Serializer):
         """Check if old password is correct"""
         user = self.context["request"].user
         if not user.check_password(value):
-            raise serializers.ValidationError("Old password is incorrect.")
+            raise serializers.ValidationError("Das bisherige Passwort ist falsch.")
         return value
 
     def validate(self, data):
         """Validate that passwords match and meet requirements"""
         if data["new_password"] != data["new_password_confirm"]:
-            raise serializers.ValidationError({"new_password_confirm": "Passwords do not match."})
+            raise serializers.ValidationError({"new_password_confirm": "Die Passwörter stimmen nicht überein."})
 
         # Validate password strength
         try:

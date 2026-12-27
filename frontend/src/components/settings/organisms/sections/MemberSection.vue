@@ -39,6 +39,7 @@ import StatusesManager from '../../molecules/StatusesManager.vue'
 import MemberFieldsManager from '../../molecules/MemberFieldsManager.vue'
 import EventTypesManager from '../../molecules/EventTypesManager.vue'
 import type { MemberSettings } from '@/types/settings'
+import { getApiErrorMessage } from '@/utils/apiError'
 
 const settingsStore = useSettingsStore()
 const authStore = useAuthStore()
@@ -49,8 +50,8 @@ onMounted(async () => {
   if (!settingsStore.member) {
     try {
       await settingsStore.fetchCategorySettings('member')
-    } catch {
-      toast.add({ severity: 'error', summary: 'Fehler', detail: 'Einstellungen konnten nicht geladen werden', life: 5000 })
+    } catch (err) {
+      toast.add({ severity: 'error', summary: 'Fehler', detail: getApiErrorMessage(err, 'Einstellungen konnten nicht geladen werden'), life: 8000 })
     }
   }
 })
@@ -59,8 +60,8 @@ async function handleSave(data: Partial<MemberSettings>) {
   try {
     await settingsStore.updateMember(data)
     toast.add({ severity: 'success', summary: 'Erfolgreich', detail: 'Mitglieder Einstellungen gespeichert', life: 3000 })
-  } catch {
-    toast.add({ severity: 'error', summary: 'Fehler', detail: 'Fehler beim Speichern', life: 5000 })
+  } catch (err) {
+    toast.add({ severity: 'error', summary: 'Fehler', detail: getApiErrorMessage(err, 'Fehler beim Speichern'), life: 8000 })
   }
 }
 </script>

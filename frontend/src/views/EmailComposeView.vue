@@ -566,7 +566,7 @@ const sendEmail = async () => {
       severity: 'error',
       summary: 'Fehler',
       detail: emailsStore.error || 'E-Mail konnte nicht gesendet werden',
-      life: 5000
+      life: 8000
     })
   } finally {
     sending.value = false

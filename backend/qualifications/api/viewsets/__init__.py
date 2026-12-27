@@ -263,13 +263,17 @@ class QualificationViewSet(PersonDepartmentScopeMixin, viewsets.ModelViewSet):
         date_acquired_str = request.data.get("date_acquired")
 
         if not type_id or not date_acquired_str:
-            return Response({"error": "type_id and date_acquired are required"}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"error": "Qualifikationstyp und Erwerbsdatum sind erforderlich."}, status=status.HTTP_400_BAD_REQUEST
+            )
 
         try:
             qual_type = QualificationType.objects.get(id=type_id)
             date_acquired = date.fromisoformat(date_acquired_str)
-        except (QualificationType.DoesNotExist, ValueError) as e:
-            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+        except QualificationType.DoesNotExist:
+            return Response({"error": "Qualifikationstyp nicht gefunden."}, status=status.HTTP_400_BAD_REQUEST)
+        except ValueError:
+            return Response({"error": "Das Erwerbsdatum ist ungültig."}, status=status.HTTP_400_BAD_REQUEST)
 
         if qual_type.expires and qual_type.validity_period:
             date_expires = date_acquired + relativedelta(months=qual_type.validity_period)
@@ -378,7 +382,7 @@ class SpecialTaskViewSet(PersonDepartmentScopeMixin, viewsets.ModelViewSet):
         self._deny_own_object(task)
 
         if task.end_date and task.end_date <= date.today():
-            return Response({"error": "Task is already ended"}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"error": "Die Sonderaufgabe ist schon beendet."}, status=status.HTTP_400_BAD_REQUEST)
 
         task.end_date = date.today()
         task.save()

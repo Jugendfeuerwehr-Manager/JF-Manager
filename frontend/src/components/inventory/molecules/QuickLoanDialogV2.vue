@@ -342,7 +342,7 @@ async function submit() {
       severity: 'error',
       summary: 'Fehler',
       detail: getApiErrorMessage(err, 'Ausleihe fehlgeschlagen. Bitte versuchen Sie es erneut.'),
-      life: 5000
+      life: 8000
     })
   } finally {
     loading.value = false

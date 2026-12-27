@@ -61,7 +61,7 @@ export const useOrdersStore = defineStore('orders', () => {
     },
     loading,
     error,
-    message: 'Failed to fetch orders',
+    message: 'Bestellungen konnten nicht geladen werden',
   })
 
   async function fetchOrders(params?: OrderListParams) {
@@ -81,7 +81,7 @@ export const useOrdersStore = defineStore('orders', () => {
       currentOrder.value = response.data
       return currentOrder.value
     } catch (err) {
-      error.value = getApiErrorMessage(err, 'Failed to fetch order')
+      error.value = getApiErrorMessage(err, 'Bestellung konnte nicht geladen werden')
       throw err
     } finally {
       loading.value = false
@@ -99,7 +99,7 @@ export const useOrdersStore = defineStore('orders', () => {
       pagination.value.count++
       return response.data
     } catch (err) {
-      error.value = getApiErrorMessage(err, 'Failed to create order')
+      error.value = getApiErrorMessage(err, 'Bestellung konnte nicht angelegt werden')
       throw err
     } finally {
       loading.value = false
@@ -117,7 +117,7 @@ export const useOrdersStore = defineStore('orders', () => {
       pagination.value.count++
       return response.data
     } catch (err) {
-      error.value = getApiErrorMessage(err, 'Failed to create quick order')
+      error.value = getApiErrorMessage(err, 'Schnellbestellung konnte nicht angelegt werden')
       throw err
     } finally {
       loading.value = false
@@ -144,7 +144,7 @@ export const useOrdersStore = defineStore('orders', () => {
       
       return response.data
     } catch (err) {
-      error.value = getApiErrorMessage(err, 'Failed to update order')
+      error.value = getApiErrorMessage(err, 'Bestellung konnte nicht gespeichert werden')
       throw err
     } finally {
       loading.value = false
@@ -168,7 +168,7 @@ export const useOrdersStore = defineStore('orders', () => {
       
       pagination.value.count--
     } catch (err) {
-      error.value = getApiErrorMessage(err, 'Failed to delete order')
+      error.value = getApiErrorMessage(err, 'Bestellung konnte nicht gelöscht werden')
       throw err
     } finally {
       loading.value = false
@@ -184,7 +184,7 @@ export const useOrdersStore = defineStore('orders', () => {
       statistics.value = response.data
       return statistics.value
     } catch (err) {
-      error.value = getApiErrorMessage(err, 'Failed to fetch statistics')
+      error.value = getApiErrorMessage(err, 'Statistik konnte nicht geladen werden')
       throw err
     } finally {
       loading.value = false
@@ -199,7 +199,7 @@ export const useOrdersStore = defineStore('orders', () => {
       const response = await ordersApi.getRecent(limit)
       return response.data
     } catch (err) {
-      error.value = getApiErrorMessage(err, 'Failed to fetch recent orders')
+      error.value = getApiErrorMessage(err, 'Letzte Bestellungen konnten nicht geladen werden')
       throw err
     } finally {
       loading.value = false
@@ -214,7 +214,7 @@ export const useOrdersStore = defineStore('orders', () => {
       const response = await ordersApi.getPending()
       return response.data
     } catch (err) {
-      error.value = getApiErrorMessage(err, 'Failed to fetch pending orders')
+      error.value = getApiErrorMessage(err, 'Offene Bestellungen konnten nicht geladen werden')
       throw err
     } finally {
       loading.value = false
@@ -229,7 +229,7 @@ export const useOrdersStore = defineStore('orders', () => {
       const response = await ordersApi.getByMember(memberId)
       return response.data
     } catch (err) {
-      error.value = getApiErrorMessage(err, 'Failed to fetch member orders')
+      error.value = getApiErrorMessage(err, 'Bestellungen des Mitglieds konnten nicht geladen werden')
       throw err
     } finally {
       loading.value = false
@@ -252,7 +252,7 @@ export const useOrdersStore = defineStore('orders', () => {
       link.click()
       window.URL.revokeObjectURL(url)
     } catch (err) {
-      error.value = getApiErrorMessage(err, 'Failed to export orders')
+      error.value = getApiErrorMessage(err, 'Bestellungen konnten nicht exportiert werden')
       throw err
     } finally {
       loading.value = false
@@ -274,7 +274,7 @@ export const useOrdersStore = defineStore('orders', () => {
       // The calling component should refresh the orders list to reflect changes
       return response.data
     } catch (err) {
-      error.value = getApiErrorMessage(err, 'Failed to send order summary')
+      error.value = getApiErrorMessage(err, 'Bestellübersicht konnte nicht gesendet werden')
       throw err
     } finally {
       loading.value = false

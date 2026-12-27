@@ -80,7 +80,7 @@ class OrderableItemViewSet(viewsets.ModelViewSet):
         category = request.query_params.get("category")
 
         if not category:
-            return Response({"error": "category parameter is required"}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"error": "Die Kategorie fehlt."}, status=status.HTTP_400_BAD_REQUEST)
 
         items = self.queryset.filter(is_active=True, category__iexact=category)
 

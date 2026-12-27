@@ -483,7 +483,7 @@ async function handleLoadSpondGroups() {
     })
     toast.add({ severity: 'success', summary: 'Spond', detail: 'Top-Level-Gruppen geladen', life: 3000 })
   } catch (err) {
-    toast.add({ severity: 'error', summary: 'Spond', detail: getApiErrorMessage(err, 'Spond-Gruppen konnten nicht geladen werden'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Spond', detail: getApiErrorMessage(err, 'Spond-Gruppen konnten nicht geladen werden'), life: 8000 })
   }
 }
 
@@ -506,7 +506,7 @@ async function handleCreateJob() {
     resetForm()
     await refreshData()
   } catch (err) {
-    toast.add({ severity: 'error', summary: 'Fehler', detail: getApiErrorMessage(err, 'Sync-Job konnte nicht angelegt werden'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Fehler', detail: getApiErrorMessage(err, 'Sync-Job konnte nicht angelegt werden'), life: 8000 })
   }
 }
 
@@ -541,7 +541,7 @@ async function handlePreview(jobId: number) {
   try {
     await syncStore.fetchGarbageCollectionPreview(jobId)
   } catch (err) {
-    toast.add({ severity: 'error', summary: 'Bereinigung', detail: getApiErrorMessage(err, 'Bereinigungsvorschau fehlgeschlagen'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Bereinigung', detail: getApiErrorMessage(err, 'Bereinigungsvorschau fehlgeschlagen'), life: 8000 })
   }
 }
 
@@ -550,7 +550,7 @@ async function handleGarbageCollect(jobId: number) {
     const result = await syncStore.garbageCollect(jobId)
     toast.add({ severity: 'success', summary: 'Bereinigung', detail: `${result.deleted_count} Einträge entfernt`, life: 3000 })
   } catch (err) {
-    toast.add({ severity: 'error', summary: 'Bereinigung', detail: getApiErrorMessage(err, 'Bereinigung fehlgeschlagen'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Bereinigung', detail: getApiErrorMessage(err, 'Bereinigung fehlgeschlagen'), life: 8000 })
   }
 }
 
@@ -559,7 +559,7 @@ async function handleDelete(jobId: number) {
     await syncStore.deleteJob(jobId)
     toast.add({ severity: 'success', summary: 'Gelöscht', detail: 'Sync-Job gelöscht', life: 3000 })
   } catch (err) {
-    toast.add({ severity: 'error', summary: 'Fehler', detail: getApiErrorMessage(err, 'Sync-Job konnte nicht gelöscht werden'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Fehler', detail: getApiErrorMessage(err, 'Sync-Job konnte nicht gelöscht werden'), life: 8000 })
   }
 }
 

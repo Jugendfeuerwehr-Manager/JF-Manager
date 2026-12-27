@@ -364,7 +364,7 @@ function confirmQuickStatus() {
           severity: 'error',
           summary: 'Fehler',
           detail: getApiErrorMessage(e, 'Status konnte nicht aktualisiert werden'),
-          life: 3000
+          life: 8000
         })
       }
     },
@@ -387,7 +387,7 @@ async function submitQuickStatus(locationId: number) {
     quickStatusId.value = null
     toast.add({ severity: 'success', summary: 'Wareneingang gebucht', life: 3000 })
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Fehler', detail: getApiErrorMessage(error, 'Wareneingang fehlgeschlagen'), life: 3000 })
+    toast.add({ severity: 'error', summary: 'Fehler', detail: getApiErrorMessage(error, 'Wareneingang fehlgeschlagen'), life: 8000 })
   }
 }
 
@@ -410,7 +410,7 @@ async function submitQuickDelivery(createLoan: boolean) {
     quickStatusId.value = null
     toast.add({ severity: 'success', summary: createLoan ? 'Ausleihe angelegt' : 'Status aktualisiert', life: 3000 })
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Fehler', detail: getApiErrorMessage(error, 'Ausgabe fehlgeschlagen'), life: 3000 })
+    toast.add({ severity: 'error', summary: 'Fehler', detail: getApiErrorMessage(error, 'Ausgabe fehlgeschlagen'), life: 8000 })
   }
 }
 
@@ -437,7 +437,7 @@ function confirmDelete() {
           severity: 'error',
           summary: 'Fehler',
           detail: getApiErrorMessage(e, ''),
-          life: 3000
+          life: 8000
         })
       }
     }

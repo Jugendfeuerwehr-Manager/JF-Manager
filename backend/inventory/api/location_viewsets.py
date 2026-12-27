@@ -162,7 +162,7 @@ class StorageLocationViewSet(DepartmentScopeViewSetMixin, BasePermissionedViewSe
         try:
             member = Member.objects.get(pk=member_id)
         except Member.DoesNotExist:
-            return Response({"detail": f"Member with ID {member_id} not found"}, status=status.HTTP_404_NOT_FOUND)
+            return Response({"detail": "Mitglied nicht gefunden."}, status=status.HTTP_404_NOT_FOUND)
 
         self._assert_member_access(member)
 
@@ -193,7 +193,7 @@ class StorageLocationViewSet(DepartmentScopeViewSetMixin, BasePermissionedViewSe
         try:
             member = Member.objects.get(pk=member_id)
         except Member.DoesNotExist:
-            return Response({"detail": f"Member with ID {member_id} not found"}, status=status.HTTP_404_NOT_FOUND)
+            return Response({"detail": "Mitglied nicht gefunden."}, status=status.HTTP_404_NOT_FOUND)
 
         self._assert_member_access(member)
 

@@ -96,6 +96,7 @@ import EntryText from '@/components/members/molecules/EntryText.vue'
 import EntryFormSheet from '@/components/members/organisms/EntryFormSheet.vue'
 import { useEventsStore } from '@/stores/events'
 import type { Event, EventType } from '@/types/events'
+import { getApiErrorMessage } from '@/utils/apiError'
 
 interface Props {
   memberId: number
@@ -178,8 +179,8 @@ async function deleteEvent(id: number) {
   try {
     await eventsStore.deleteEvent(id)
     toast.add({ severity: 'success', summary: 'Gelöscht', detail: 'Eintrag wurde gelöscht', life: 3000 })
-  } catch {
-    toast.add({ severity: 'error', summary: 'Fehler', detail: 'Eintrag konnte nicht gelöscht werden', life: 3000 })
+  } catch (err) {
+    toast.add({ severity: 'error', summary: 'Fehler', detail: getApiErrorMessage(err, 'Eintrag konnte nicht gelöscht werden'), life: 8000 })
   }
 }
 

@@ -302,7 +302,7 @@ async function handleSubmit() {
       severity: 'error',
       summary: 'Fehler',
       detail: getApiErrorMessage(e, 'Fehler beim Speichern'),
-      life: 3000
+      life: 8000
     })
   } finally {
     loading.value = false
@@ -312,12 +312,12 @@ async function handleSubmit() {
 async function loadMembers() {
   try {
     await memberChoices.load()
-  } catch {
+  } catch (err) {
     toast.add({
       severity: 'error',
       summary: 'Fehler',
-      detail: 'Mitglieder konnten nicht geladen werden',
-      life: 3000
+      detail: getApiErrorMessage(err, 'Mitglieder konnten nicht geladen werden'),
+      life: 8000
     })
   }
 }
@@ -339,12 +339,12 @@ async function loadOrderForEdit() {
         }))
       }
     }
-  } catch {
+  } catch (err) {
     toast.add({
       severity: 'error',
       summary: 'Fehler',
-      detail: 'Bestellung konnte nicht geladen werden',
-      life: 3000
+      detail: getApiErrorMessage(err, 'Bestellung konnte nicht geladen werden'),
+      life: 8000
     })
   }
 }

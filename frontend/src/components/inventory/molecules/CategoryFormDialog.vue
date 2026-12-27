@@ -34,6 +34,7 @@ import Button from 'primevue/button'
 import { useInventoryStore } from '@/stores/inventory'
 import { useToast } from 'primevue/usetoast'
 import type { Category, CategoryCreate } from '@/types/inventory'
+import { getApiErrorMessage } from '@/utils/apiError'
 
 interface Props {
   modelValue: boolean
@@ -119,12 +120,12 @@ async function submit() {
     emit('success', result)
     closeDialog()
   } catch (err: unknown) {
-    const errorMessage = (err as { response?: { data?: { detail?: string } } }).response?.data?.detail || 'Ein Fehler ist aufgetreten'
+    const errorMessage = getApiErrorMessage(err, 'Kategorie konnte nicht gespeichert werden')
     toast.add({
       severity: 'error',
       summary: 'Fehler',
       detail: errorMessage,
-      life: 5000
+      life: 8000
     })
   } finally {
     loading.value = false

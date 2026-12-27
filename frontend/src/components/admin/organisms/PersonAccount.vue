@@ -70,7 +70,7 @@ const mfaSummary = computed(() => {
 })
 
 function fail(summary: string, error: unknown) {
-  toast.add({ severity: 'error', summary, detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 6000 })
+  toast.add({ severity: 'error', summary, detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 8000 })
 }
 
 async function setActive(active: boolean) {

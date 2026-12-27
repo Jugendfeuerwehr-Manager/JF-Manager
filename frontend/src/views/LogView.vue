@@ -311,6 +311,7 @@ import Column from 'primevue/column'
 import Tag from 'primevue/tag'
 import ProgressSpinner from 'primevue/progressspinner'
 import { toIsoDateLocal } from '@/utils/dateParsing'
+import { getApiErrorMessage } from '@/utils/apiError'
 
 const eventsStore = useEventsStore()
 const membersStore = useMembersStore()
@@ -503,12 +504,12 @@ async function submitCreateList() {
       life: 3000,
     })
     router.push({ name: 'list-detail', params: { id: newList.id } })
-  } catch {
+  } catch (err) {
     toast.add({
       severity: 'error',
       summary: 'Fehler',
-      detail: 'Die Liste konnte nicht erstellt werden.',
-      life: 4000,
+      detail: getApiErrorMessage(err, 'Die Liste konnte nicht erstellt werden.'),
+      life: 8000,
     })
   } finally {
     creatingList.value = false

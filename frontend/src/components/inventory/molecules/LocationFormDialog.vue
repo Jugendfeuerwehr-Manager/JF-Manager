@@ -331,7 +331,7 @@ async function submit() {
       severity: 'error',
       summary: 'Fehler',
       detail: errorMessage,
-      life: 5000
+      life: 8000
     })
   } finally {
     loading.value = false

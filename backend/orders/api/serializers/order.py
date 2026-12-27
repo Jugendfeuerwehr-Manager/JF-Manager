@@ -126,7 +126,7 @@ class OrderCreateSerializer(serializers.ModelSerializer):
     def validate_items(self, value):
         """Ensure at least one item"""
         if not value:
-            raise serializers.ValidationError("Order must contain at least one item")
+            raise serializers.ValidationError("Die Bestellung braucht mindestens einen Artikel.")
         return value
 
     def validate(self, attrs):

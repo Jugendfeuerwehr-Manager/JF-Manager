@@ -229,7 +229,7 @@ async function handleSend() {
       severity: 'error',
       summary: 'Fehler',
       detail: errorMessage,
-      life: 5000
+      life: 8000
     })
     
     emit('error', error)

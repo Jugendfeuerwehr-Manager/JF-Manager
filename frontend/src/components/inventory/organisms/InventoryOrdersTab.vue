@@ -32,6 +32,7 @@ import OrdersList from '@/components/orders/organisms/OrdersList.vue'
 import { useOrdersStore } from '@/stores/orders'
 import { useOrderStatusStore } from '@/stores/orderStatus'
 import type { OrderListParams } from '@/types/orders'
+import { getApiErrorMessage } from '@/utils/apiError'
 
 const router = useRouter()
 const toast = useToast()
@@ -48,8 +49,8 @@ const newOrdersCount = computed(() => orders.value.filter((order) => order.commo
 async function loadOrders() {
   try {
     await ordersStore.fetchOrders(filters.value)
-  } catch {
-    toast.add({ severity: 'error', summary: 'Fehler', detail: 'Bestellungen konnten nicht geladen werden', life: 3000 })
+  } catch (err) {
+    toast.add({ severity: 'error', summary: 'Fehler', detail: getApiErrorMessage(err, 'Bestellungen konnten nicht geladen werden'), life: 8000 })
   }
 }
 
@@ -74,8 +75,8 @@ async function handleDelete(id: number) {
     await ordersStore.deleteOrder(id)
     toast.add({ severity: 'success', summary: 'Gelöscht', detail: 'Bestellung wurde gelöscht', life: 3000 })
     await loadOrders()
-  } catch {
-    toast.add({ severity: 'error', summary: 'Fehler', detail: 'Bestellung konnte nicht gelöscht werden', life: 3000 })
+  } catch (err) {
+    toast.add({ severity: 'error', summary: 'Fehler', detail: getApiErrorMessage(err, 'Bestellung konnte nicht gelöscht werden'), life: 8000 })
   }
 }
 

@@ -75,4 +75,4 @@ class AttendanceByMemberTestCase(TestCase):
         )
 
         self.assertEqual(response.status_code, 400)
-        self.assertIn("limit", response.json()["error"])
+        self.assertIn("Anzahl", response.json()["error"])

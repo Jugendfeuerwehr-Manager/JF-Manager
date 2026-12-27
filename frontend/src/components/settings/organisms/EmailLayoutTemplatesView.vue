@@ -41,7 +41,7 @@ import Button from 'primevue/button'
 import { useEmailLayoutTemplatesStore } from '@/stores/email-layout-templates'
 import StateView, { stateForError, type StateKind } from '@/components/common/StateView.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
-import { classifyApiError } from '@/utils/apiError'
+import { classifyApiError, getApiErrorMessage } from '@/utils/apiError'
 
 const store = useEmailLayoutTemplatesStore()
 const router = useRouter()
@@ -78,8 +78,8 @@ function confirmReset(layoutType: string, label: string) {
       try {
         await store.resetTemplate(layoutType)
         toast.add({ severity: 'success', summary: 'Zurückgesetzt', detail: 'Standardvorlage wiederhergestellt.', life: 3000 })
-      } catch {
-        toast.add({ severity: 'error', summary: 'Fehler', detail: 'Layout konnte nicht zurückgesetzt werden.', life: 5000 })
+      } catch (err) {
+        toast.add({ severity: 'error', summary: 'Fehler', detail: getApiErrorMessage(err, 'Layout konnte nicht zurückgesetzt werden.'), life: 8000 })
       }
     },
   })

@@ -16,6 +16,10 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 ### Behoben
 
 - Nach einem Update konnten Klicks in einem noch geöffneten Fenster ohne Wirkung bleiben. Die gewünschte Seite wird jetzt neu geladen.
+- **Fehlermeldungen nennen den Grund:** Beim Speichern, Laden und Löschen zeigt der JF-Manager jetzt, was der Server beanstandet, statt nur „Fehler beim Speichern“. Das gilt unter anderem für Einstellungen, Inventar, Qualifikationen, Anhänge und Listen. Eine fehlende Verbindung wird als solche benannt.
+- **Löschen noch verwendeter Einträge:** Kategorien, Artikel und Lagerorte, die noch verwendet werden, führten zu einem Serverfehler. Jetzt steht dort, wodurch sie noch verwendet werden.
+- **Bilder in Übungsbausteinen:** Ein fehlgeschlagener Upload blieb unbemerkt und wird jetzt gemeldet.
+- Fehlermeldungen bleiben mindestens acht Sekunden stehen. Bisher englische Meldungen sind übersetzt.
 
 ## [3.14.0] – 2026-12-27
 

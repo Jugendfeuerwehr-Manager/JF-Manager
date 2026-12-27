@@ -382,6 +382,7 @@ REST_FRAMEWORK = {
         "rest_framework.filters.OrderingFilter",
     ],
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    "EXCEPTION_HANDLER": "jf_manager_backend.exceptions.exception_handler",
 }
 
 # Password reset links expire after one hour.

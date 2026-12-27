@@ -276,7 +276,7 @@ const handleStatusClick = async (statusId: number) => {
     }
     await submitStatus(statusId, items)
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Aktualisierung fehlgeschlagen', detail: getApiErrorMessage(error, 'Statusänderung konnte nicht durchgeführt werden.'), life: 3000 })
+    toast.add({ severity: 'error', summary: 'Aktualisierung fehlgeschlagen', detail: getApiErrorMessage(error, 'Statusänderung konnte nicht durchgeführt werden.'), life: 8000 })
   }
 }
 
@@ -336,7 +336,7 @@ const submitStatus = async (statusId: number, items: OrderItem[], receiptLocatio
       severity: 'error',
       summary: 'Aktualisierung fehlgeschlagen',
       detail: getApiErrorMessage(error, 'Statusänderung konnte nicht durchgeführt werden.'),
-      life: 3000
+      life: 8000
     })
   } finally {
     loadingStatusId.value = null
