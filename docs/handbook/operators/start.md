@@ -16,11 +16,17 @@
 
 Gib Benutzername und Passwort ein und wähle **Anmelden**. Hast du im Profil unter **Zwei-Faktor-Anmeldung** einen Passkey hinzugefügt, genügt **Mit Passkey anmelden**: Das Gerät fragt Fingerabdruck, Gesicht oder Geräte-PIN ab, Benutzername, Passwort und Code entfallen (gilt für lokale Konten; bei LDAP- und SSO-Konten bestätigt der Passkey die Anmeldung als zweiter Faktor). Wenn eure Organisation Single Sign-On eingerichtet hat, steht zusätzlich die konfigurierte externe Anmeldung zur Verfügung. Bei einem lokalen Konto hilft der Link zum Zurücksetzen des Passworts. Bei extern verwalteten Konten änderst du das Passwort beim jeweiligen Identitätsanbieter.
 
-Am Computer stehen die Module in einer dauerhaften Seitenleiste. Auf dem Smartphone findest du häufige Ziele unten; das Menü oben links öffnet alle Module. Über die Modulsuche findest du auch selten verwendete Bereiche. Das Benutzermenü führt zu deinem Profil, dem Farbschema und **Abmelden**.
+Alles ist in **Bereiche** geordnet, zum Beispiel **Mitglieder**, **Dienste** oder **Material**. Du siehst nur, was du öffnen darfst.
 
-![Übersicht und dauerhaft sichtbare Modulnavigation](../images/dashboard.png)
+**Am Computer** steht links eine Leiste mit einem Eintrag je Bereich. Ein Klick öffnet die erste Seite, die übrigen Seiten des Bereichs stehen darunter. Bleibt die Maus kurz auf einem anderen Bereich stehen, erscheinen dessen Seiten daneben. Der Doppelpfeil unten macht die Leiste schmal.
 
-*Das Dashboard bietet nächste Aufgaben und den Abteilungswechsel. Die Modulsuche steht in der linken Navigation.*
+**Am Handy** bleibt die Leiste unten immer sichtbar: **Start**, **Eingang**, dein wichtigstes Modul, **Suche** und **Menü**. Das Menü zeigt alle Module aller Bereiche auf einer Ebene und öffnet sich dort, wo du gerade bist. Über jeder Seite steht ihr Bereich; ein Tipp darauf zeigt, was es dort noch gibt. Welches Modul unten in der Mitte liegt, bestimmst du im Menü unter **Mittlere Taste wählen**. Die Wahl gilt auf allen deinen Geräten.
+
+Das Benutzermenü führt zu deinem Profil, dem Farbschema und **Abmelden**.
+
+![Übersicht mit den Bereichen in der Seitenleiste](../images/dashboard.png)
+
+*Das Dashboard bietet nächste Aufgaben und den Abteilungswechsel. Links stehen die Bereiche.*
 
 ### Alles durchsuchen
 
@@ -80,7 +86,7 @@ Der JF-Manager kann als Web-App vom Startbildschirm geöffnet werden. Die produk
 
 ![Mobile Navigation mit Schnellzugriff und allen Modulen](../images/mobile.png)
 
-*Das Menü oben links öffnet die vollständige mobile Navigation, auch für selten verwendete Aufgaben.*
+*Das Menü zeigt alle Module nach Bereichen; die Leiste unten bleibt sichtbar.*
 
 Öffnest du den JF-Manager im Browser, zeigt die Übersicht einmal je Geräteart eine passende Anleitung. Später findest du sie unter **Mein Profil → App & Mitteilungen**, im Portal unter **Profil**.
 

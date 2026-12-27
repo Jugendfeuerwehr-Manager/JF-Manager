@@ -1,4 +1,5 @@
 from django.contrib.auth.models import AbstractUser
+from django.core.validators import RegexValidator
 from django.db import models
 from django.urls import reverse
 from phonenumber_field.modelfields import PhoneNumberField
@@ -85,6 +86,14 @@ class CustomUser(AbstractUser):
     # the account because Safari and the home screen app do not share their storage.
     INSTALL_GUIDE_DEVICES = ["ios", "android", "desktop"]
     install_guide_seen = models.JSONField(default=list, blank=True, editable=False)
+
+    # Address of the module in the middle of the bottom bar on phones. Only a shortcut: the page checks its own rights.
+    quick_module = models.CharField(
+        max_length=60,
+        blank=True,
+        default="",
+        validators=[RegexValidator(r"^/[a-z][a-z-]*(/[a-z][a-z-]*)*\Z", "Ungültiges Modul.")],
+    )
 
     favorite_department = models.ForeignKey(
         "departments.Department",

@@ -5,6 +5,7 @@ import { installPageTransitions } from '@/router/pageTransitions'
 import { installNavigationProgress } from '@/router/navigationProgress'
 import { reloadOnMissingChunk } from '@/router/preload'
 import { scrollBehavior } from '@/router/scroll'
+import { inventoryPath, isInventoryTab } from '@/utils/inventoryPages'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -299,42 +300,13 @@ const router = createRouter({
           name: 'inventory',
           component: () => import('@/components/inventory/InventoryView.vue')
         },
-        {
-          path: 'inventory/loans',
-          name: 'inventory-loans',
+        // Pages of the same component, so changing between them keeps the loaded data.
+        ...(['lending', 'loans', 'stock', 'items', 'locations', 'categories', 'history', 'orders'] as const).map(tab => ({
+          path: `inventory/${tab}`,
+          name: `inventory-${tab}`,
           component: () => import('@/components/inventory/InventoryView.vue'),
-          props: { initialTab: 'loans' }
-        },
-        {
-          path: 'inventory/stock',
-          name: 'inventory-stock',
-          component: () => import('@/components/inventory/InventoryView.vue'),
-          props: { initialTab: 'stock' }
-        },
-        {
-          path: 'inventory/items',
-          name: 'inventory-items',
-          component: () => import('@/components/inventory/InventoryView.vue'),
-          props: { initialTab: 'items' }
-        },
-        {
-          path: 'inventory/locations',
-          name: 'inventory-locations',
-          component: () => import('@/components/inventory/InventoryView.vue'),
-          props: { initialTab: 'locations' }
-        },
-        {
-          path: 'inventory/lending',
-          name: 'inventory-lending',
-          component: () => import('@/components/inventory/InventoryView.vue'),
-          props: { initialTab: 'lending' }
-        },
-        {
-          path: 'inventory/orders',
-          name: 'inventory-orders',
-          component: () => import('@/components/inventory/InventoryView.vue'),
-          props: { initialTab: 'orders' }
-        },
+          props: { tab }
+        })),
         // Stocktaking (Inventur): counting is its own right, separate from the inventory module
         {
           path: 'inventur',
@@ -396,12 +368,12 @@ const router = createRouter({
           component: () => import('@/views/stocktaking/StockCountPrintView.vue'),
           meta: { requiresPerm: 'stocktaking.count_stockcount' }
         },
-        // Orders - integrated into the Inventory module as a tab
+        // Orders - a page of the area Material
         {
           path: 'orders',
           name: 'orders',
           component: () => import('@/components/inventory/InventoryView.vue'),
-          props: { initialTab: 'orders' }
+          props: { tab: 'orders' }
         },
         {
           path: 'orders/analytics',
@@ -529,6 +501,12 @@ const router = createRouter({
               component: () => import('@/components/admin/organisms/DepartmentsSection.vue'),
               meta: { requiresSettings: false, ownHeader: true, requiresPerm: 'users.view_customuser' },
             },
+            {
+              path: 'log',
+              name: 'log',
+              component: () => import('@/views/LogView.vue'),
+              meta: { requiresSettings: false, ownHeader: true, requiresStaff: true, requiresPerm: 'members.view_event' },
+            },
             { path: 'setup', name: 'settings-setup', component: () => import('@/components/settings/organisms/sections/SetupSection.vue') },
             { path: 'catalog', name: 'settings-catalog', component: () => import('@/components/settings/organisms/sections/CatalogSection.vue') },
             { path: 'operations', name: 'settings-operations', component: () => import('@/components/settings/organisms/sections/OperationsSection.vue') },
@@ -610,12 +588,7 @@ const router = createRouter({
         { path: 'roles', redirect: '/settings/people' },
         { path: 'role-templates', redirect: '/settings/roles' },
         { path: 'departments', redirect: '/settings/departments' },
-        {
-          path: 'log',
-          name: 'log',
-          component: () => import('@/views/LogView.vue'),
-          meta: { requiresStaff: true }
-        },
+        { path: 'log', redirect: '/settings/log' },
         // Own area of staff accounts linked to their member/parent record (PORTAL-04.3)
         { path: 'ich', redirect: '/ich/dienste' },
         {
@@ -731,6 +704,11 @@ router.beforeEach(async (to, from, next) => {
   const authStore = useAuthStore()
   const settingsStore = useSettingsStore()
   const requiresAuth = to.meta.requiresAuth !== false
+  // Former addresses, still used by search hits and links in messages.
+  if (to.name === 'inventory' && isInventoryTab(to.query.tab)) {
+    const { tab, ...query } = to.query
+    return next({ path: inventoryPath(tab), query, replace: true })
+  }
   await authStore.initialize()
 
   if (requiresAuth && !authStore.isAuthenticated) {

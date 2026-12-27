@@ -27,7 +27,7 @@ Jedes Mitglied hat genau einen persönlichen Lagerort. Gehört ein Mitglied mehr
 
 ### Lagerorte teilen
 
-Jeder Lagerort gehört entweder **einer Abteilung** oder ist **zentral**. Beides legst du unter **Inventar → Lagerorte** im Feld **Abteilung** fest. Teilen sich mehrere Abteilungen einen Raum, etwa das Gerätehaus, gibt es zwei Wege:
+Jeder Lagerort gehört entweder **einer Abteilung** oder ist **zentral**. Beides legst du unter **Material → Stammdaten → Lagerorte** im Feld **Abteilung** fest. Teilen sich mehrere Abteilungen einen Raum, etwa das Gerätehaus, gibt es zwei Wege:
 
 - **Zentral:** Der Lagerort steht allen Abteilungen offen. Zentral anlegen oder einen Lagerort zentral machen kann nur, wer organisationsweit arbeitet.
 - **Freigegeben für:** Der Lagerort gehört einer Abteilung. Unter **Freigegeben für** wählst du weitere Abteilungen aus.
@@ -38,7 +38,7 @@ Unterlagerorte gehören immer zur Abteilung ihres übergeordneten Lagerorts. Än
 
 ## Bestellungen verfolgen
 
-Bestellungen sind in das Inventarmodul integriert über **Inventar → Bestellungen** erreichbar (auch über das Dashboard oder einen Direktlink). Je nach Aufgabe stehen eine reguläre Bestellung und eine Schnellbestellung zur Verfügung.
+Bestellungen findest du unter **Material → Bestellungen** (auch über das Dashboard oder einen Direktlink). Je nach Aufgabe stehen eine reguläre Bestellung und eine Schnellbestellung zur Verfügung.
 
 1. Erstelle die Bestellung mit den benötigten Positionen und Mengen.
 2. Öffne die Detailansicht, um Positionen und ihren Status zu prüfen.

@@ -318,6 +318,11 @@ function onTransactionSuccess() {
   font-size: 0.9rem;
 }
 
+/* Hidden texts in the cells are positioned; without this they widen the page instead of the table. */
+.stock-table :deep(.p-datatable-table-container) {
+  position: relative;
+}
+
 .item-cell {
   display: flex;
   flex-direction: column;

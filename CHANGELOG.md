@@ -4,8 +4,20 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+### Hinweise zum Update
+
+- Eine Datenbankmigration in `users` für die gewählte mittlere Taste am Handy, keine Änderung an Rechten.
+- **Protokoll** steht jetzt unter **Einstellungen → System**. Gespeicherte Adressen leiten weiter.
+
+### Neu
+
+- **Übersichtliche Seitenleiste:** Statt einer langen Liste zeigt die Leiste einen Eintrag je Bereich. Ein Klick öffnet die erste Seite des Bereichs, die übrigen Seiten stehen darunter. Bleibt die Maus auf einem anderen Bereich stehen, erscheinen dessen Seiten daneben. Die Leiste lässt sich schmal stellen und zeigt dann nur Symbole.
+- **Menü am Handy:** Das Menü füllt den Bildschirm und zeigt alle Module nach Bereichen geordnet auf einer Ebene. Es öffnet sich beim aktuellen Bereich, und über jeder Seite steht, wozu sie gehört. Start, Eingang, Suche und Menü bleiben unten immer erreichbar.
+- **Mittlere Taste am Handy wählen:** Im Menü unter „Mittlere Taste wählen“ legst du dein wichtigstes Modul in die Mitte der unteren Leiste. Ohne eigene Wahl stehen dort die Mitglieder, bei Konten für die Materialverwaltung das Inventar.
+
 ### Geändert
 
+- **Inventar ohne Reiter:** Ausgabe, Ausgegeben, Bestand und Bestellungen sind eigene Seiten im Bereich Material. Artikel, Lagerorte, Kategorien und Buchungsverlauf liegen gemeinsam unter „Stammdaten“, Formulare und Textbausteine der Aufnahme unter „Vorlagen“. Alte Adressen führen weiter zur richtigen Seite.
 - **Schnellere Seitenwechsel:** Listen und Übersichten, die du schon geöffnet hattest, stehen beim nächsten Mal sofort da. Der JF-Manager fragt im Hintergrund nach und übernimmt, was sich inzwischen geändert hat. Das gilt auch für die Mitgliedsseite.
 - **Kein Warten bei jedem Klick:** Konten ohne Recht auf die allgemeinen Einstellungen, also die meisten Betreuenden, warteten bisher bei jedem Seitenwechsel auf eine zusätzliche Serverantwort. Das entfällt.
 - **Schnellerer Start:** Die App lädt beim Öffnen mehrere Dinge gleichzeitig statt nacheinander und holt die übrigen Seiten danach im Hintergrund. Bei eingeschaltetem Datensparmodus unterbleibt das.

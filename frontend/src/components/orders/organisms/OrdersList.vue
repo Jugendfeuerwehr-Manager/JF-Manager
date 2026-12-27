@@ -1,12 +1,8 @@
 <template>
   <!-- Header -->
     <Toolbar class="mb-4">
-          <template #start>
-            <h2>Bestellungen</h2> 
-          </template>
-
           <template #end>
-            <div class="flex gap-2">
+            <div class="order-actions">
             <SendSummaryAction
               :new-orders-count="newOrdersCount"
               />
@@ -306,6 +302,12 @@ function getContrastColor(color?: string) {
 </script>
 
 <style scoped>
+.order-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 .mobile-orders-list {
   margin-top: 1rem;
 }

@@ -1,18 +1,6 @@
 <template>
   <AppPage class="own-area">
-    <OverviewHeader :title="title" eyebrow="Mein Bereich" :subtitle="subtitle" />
-
-    <nav v-if="auth.linkedPerson.member || auth.linkedPerson.children" class="tabs" aria-label="Mein Bereich">
-      <router-link to="/ich/dienste" class="tab" active-class="tab--active">
-        <i class="pi pi-calendar" aria-hidden="true"></i>Meine Dienste
-      </router-link>
-      <router-link v-if="auth.linkedPerson.member" to="/ich/daten" class="tab" active-class="tab--active">
-        <i class="pi pi-id-card" aria-hidden="true"></i>Meine Daten
-      </router-link>
-      <router-link v-if="auth.linkedPerson.children" to="/ich/kinder" class="tab" active-class="tab--active">
-        <i class="pi pi-users" aria-hidden="true"></i>Meine Kinder
-      </router-link>
-    </nav>
+    <OverviewHeader :title="title" :subtitle="subtitle" />
 
     <CalendarOffer v-if="section === 'dienste'" />
 
@@ -133,10 +121,7 @@ async function requestRelease() {
 </script>
 
 <style scoped>
-.tabs { display: flex; gap: var(--jf-space-1); overflow-x: auto; }
-.tab { display: inline-flex; align-items: center; gap: var(--jf-space-1); min-height: var(--jf-touch-target); padding: 0 var(--jf-space-2); border: 1px solid var(--jf-color-border); border-radius: 999px; color: var(--jf-color-text); background: var(--jf-color-card); text-decoration: none; font-size: var(--jf-text-sm); font-weight: var(--jf-weight-medium); white-space: nowrap; }
-.tab--active { background: var(--jf-color-selected); color: var(--jf-color-selected-text); border-color: var(--jf-color-primary); font-weight: var(--jf-weight-semibold); }
-.tab:focus-visible, .chip:focus-visible { outline: var(--jf-focus-ring); outline-offset: 2px; }
+.chip:focus-visible { outline: var(--jf-focus-ring); outline-offset: 2px; }
 .chips { display: flex; flex-wrap: wrap; gap: var(--jf-space-1); }
 .chip { min-height: var(--jf-touch-target); padding: 0 var(--jf-space-2); border: 1px solid var(--jf-color-border); border-radius: 999px; background: var(--jf-color-card); color: var(--jf-color-text); font: inherit; font-size: var(--jf-text-sm); cursor: pointer; }
 .chip[aria-selected='true'] { background: var(--jf-color-selected); color: var(--jf-color-selected-text); border-color: var(--jf-color-primary); font-weight: var(--jf-weight-semibold); }

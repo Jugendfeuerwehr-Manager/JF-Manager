@@ -196,7 +196,7 @@ export interface CategorySettingsUpdate {
 // ============================================================================
 
 /** People, roles and departments are settings pages without a settings category of their own. */
-export type SettingsPageId = SettingsCategory | 'people' | 'roles' | 'departments'
+export type SettingsPageId = SettingsCategory | 'people' | 'roles' | 'departments' | 'log'
 
 export interface SettingsTab {
   id: SettingsPageId

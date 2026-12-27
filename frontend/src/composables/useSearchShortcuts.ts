@@ -31,7 +31,7 @@ interface ShortcutRule extends SearchShortcut {
 const ACTIONS: ShortcutRule[] = [
   { label: 'Mitglied anlegen', description: 'Mitglieder', icon: 'pi pi-user-plus', to: '/members/create', module: 'members', permission: 'members.add_member' },
   { label: 'Elternteil anlegen', description: 'Eltern', icon: 'pi pi-user-plus', to: '/parents/create', module: 'parents', permission: 'members.add_parent' },
-  { label: 'Material ausgeben', description: 'Inventar', icon: 'pi pi-box', to: '/inventory?tab=lending', module: 'inventory', permission: 'inventory.add_transaction' },
+  { label: 'Material ausgeben', description: 'Inventar', icon: 'pi pi-box', to: '/inventory/lending', module: 'inventory', permission: 'inventory.add_transaction' },
   { label: 'Bestellung anlegen', description: 'Bestellungen', icon: 'pi pi-shopping-cart', to: '/orders/create', module: 'orders', permission: 'orders.add_order' },
   { label: 'Dienst anlegen', description: 'Dienstbuch', icon: 'pi pi-calendar-plus', to: '/servicebook/create', module: 'servicebook', permission: 'servicebook.add_service' },
   { label: 'E-Mail schreiben', description: 'Kommunikation', icon: 'pi pi-envelope', to: '/emails/compose', module: 'emails', permission: 'members.add_emailmessage' },
@@ -39,12 +39,12 @@ const ACTIONS: ShortcutRule[] = [
 
 /** Pages and frequent actions this account may open. */
 export function useSearchShortcuts() {
-  const { sections } = useModuleNavigation()
+  const { areas, settingsItem } = useModuleNavigation()
   const auth = useAuthStore()
   const settings = useSettingsStore()
 
   const actions = computed<SearchShortcut[]>(() => ACTIONS.filter(action => auth.hasPerm(action.permission)))
-  /** People, roles and departments live inside the settings but are looked for by name. */
+  /** People, roles, departments and the log live inside the settings but are looked for by name. */
   const accessPages = computed<SearchShortcut[]>(() => settings.accessTabs
     .filter(tab => tab.title !== 'Meine Rechte')
     .map(tab => ({
@@ -55,13 +55,15 @@ export function useSearchShortcuts() {
       module: '',
     })))
   const pages = computed<SearchShortcut[]>(() => [
-    ...sections.value.flatMap(section => section.items.map(item => ({
-      label: item.label,
-      description: `Seite · ${section.label}`,
+    // Pages behind a shared entry are looked for by their own names.
+    ...areas.value.flatMap(area => area.items.flatMap(item => (item.tabs ?? [item]).map(page => ({
+      label: page.label,
+      description: `Seite · ${area.label}`,
       icon: item.icon,
-      to: item.to,
-      module: moduleOfPath(item.to),
-    }))),
+      to: page.to,
+      module: moduleOfPath(page.to),
+    })))),
+    { label: settingsItem.value.label, description: 'Seite · Einstellungen', icon: settingsItem.value.icon, to: settingsItem.value.to, module: '' },
     ...accessPages.value,
   ])
 

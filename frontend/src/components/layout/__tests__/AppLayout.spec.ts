@@ -5,10 +5,10 @@ import AppLayout from '../AppLayout.vue'
 import { useWorkspaceNavigation } from '@/composables/useWorkspaceNavigation'
 
 const { auth, sessionTimeout } = vi.hoisted(() => ({
-  auth: { canAccessModule: vi.fn(() => true), hasPerm: vi.fn(() => true), logout: vi.fn() },
+  auth: { canAccessModule: vi.fn(() => true), hasPerm: vi.fn((_permission: string) => true), isOrgWide: true, user: {}, linkedPerson: { member: false, children: false }, logout: vi.fn() },
   sessionTimeout: vi.fn(),
 }))
-const { inbox } = vi.hoisted(() => ({ inbox: { counts: { total: 0 }, startPolling: vi.fn(), stopPolling: vi.fn() } }))
+const { inbox } = vi.hoisted(() => ({ inbox: { counts: { total: 0, by_category: {} }, startPolling: vi.fn(), stopPolling: vi.fn() } }))
 vi.mock('@/stores/inbox', () => ({ useInboxStore: () => inbox }))
 const { duties } = vi.hoisted(() => ({ duties: { duties: [], fetchDuties: vi.fn() } }))
 vi.mock('@/stores/duties', () => ({ useDutiesStore: () => duties }))
@@ -32,7 +32,7 @@ const stubs = {
   SettingsNavigation: { emits: ['modules'], template: '<nav class="settings-nav-stub"><button @click="$emit(\'modules\')" /></nav>' },
   ModuleNavigation: { template: '<nav class="module-nav-stub" />' },
   DepartmentSwitcher: { props: { compact: Boolean }, template: '<div class="dept-stub" :data-compact="compact" />' },
-  Drawer: { template: '<div><slot name="header" /><slot /></div>' },
+  QuickModuleDialog: { props: ['visible'], template: '<div class="quick-stub" :data-open="visible" />' },
   ConfirmDialog: { props: ['group'], template: '<div class="confirm-stub" :data-group="group" />' },
   Menu: { template: '<div />' },
   RouterLink: { props: ['to'], template: '<a :href="to"><slot /></a>' },
@@ -57,8 +57,7 @@ describe('App layout shell', () => {
     const wrapper = renderAt(390)
     const toolbar = wrapper.get('.mobile-toolbar')
     expect(toolbar.find('.dept-stub[data-compact="true"]').exists()).toBe(true)
-    expect(toolbar.find('button[aria-label="Alle Module öffnen"]').exists()).toBe(true)
-    expect(wrapper.find('.mobile-bottom-nav a[href="/members"]').attributes('aria-current')).toBe('page')
+    expect(wrapper.find('.bottom-bar a[href="/members"]').attributes('aria-current')).toBe('page')
     expect(wrapper.find('.desktop-sidebar').exists()).toBe(false)
     expect(toolbar.find('.bell-stub').exists()).toBe(true)
   })
@@ -134,12 +133,34 @@ describe('App layout shell', () => {
     expect(classes).not.toContain('layout-content--full-width')
   })
 
-  it('opens the search from the bottom bar; all modules stay in the menu', async () => {
+  it('opens the search from the bottom bar', async () => {
     const wrapper = renderAt(390)
-    expect(wrapper.get('.mobile-bottom-nav').text()).not.toContain('Alle Module')
-    expect(wrapper.find('button[aria-label="Alle Module öffnen"]').exists()).toBe(true)
-    await wrapper.get('.mobile-bottom-nav button').trigger('click')
+    const buttons = wrapper.findAll('.bottom-bar button')
+    expect(buttons.map(button => button.text())).toEqual(['Suche', 'Menü'])
+    await buttons[0]!.trigger('click')
     expect(search.open).toHaveBeenCalledOnce()
+  })
+
+  it('opens the menu above the page, which cannot be reached meanwhile', async () => {
+    const wrapper = renderAt(390)
+    const button = wrapper.get('[aria-controls="mobile-menu"]')
+    expect(wrapper.find('#mobile-menu').exists()).toBe(false)
+    await button.trigger('click')
+    expect(button.attributes('aria-expanded')).toBe('true')
+    expect(wrapper.get('main').attributes()).toHaveProperty('inert')
+    await wrapper.get('#mobile-menu').trigger('keydown', { key: 'Escape' })
+    expect(wrapper.find('#mobile-menu').exists()).toBe(false)
+  })
+
+  it('names the area above the page: always on phones, on wide screens only on the entries themselves', () => {
+    expect(renderAt(1440).find('.area-line').exists()).toBe(false)
+    route.path = '/parents'
+    expect(renderAt(1440).get('.area-line').text()).toBe('Mitglieder')
+    route.path = '/parents/7/edit'
+    expect(renderAt(1440).find('.area-line').exists()).toBe(false)
+    expect(renderAt(390).get('.area-line').attributes('aria-label')).toBe('Bereich Mitglieder, im Menü zeigen')
+    route.path = '/'
+    expect(renderAt(390).find('.area-line').exists()).toBe(false)
   })
 
   it('opens the search with Ctrl or Cmd + K, but not over an open dialog', () => {

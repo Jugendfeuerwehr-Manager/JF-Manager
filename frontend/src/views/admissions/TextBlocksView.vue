@@ -5,6 +5,7 @@
         <AdmButton v-if="canCreate" variant="primary" icon="pi pi-plus" @click="openCreate">Textbaustein anlegen</AdmButton>
       </template>
     </OverviewHeader>
+    <AreaTabs />
 
     <p v-if="store.error" class="adm-page__error" role="alert">{{ store.error }}</p>
 
@@ -104,6 +105,7 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref, computed } from 'vue'
 import AppPage from '@/components/layout/AppPage.vue'
+import AreaTabs from '@/components/layout/AreaTabs.vue'
 import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 import AdmButton from '@/components/admissions/atoms/AdmButton.vue'
 import AdmField from '@/components/admissions/atoms/AdmField.vue'

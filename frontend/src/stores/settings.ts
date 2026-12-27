@@ -50,7 +50,7 @@ const SETTINGS_GROUPS: { label: string; topics: { key: string; pages: SettingsPa
     { key: 'messages', pages: ['email', 'push'], title: 'E-Mail & Push', icon: 'pi pi-envelope', description: 'Versand einrichten und testen' },
     { key: 'email-templates', pages: ['email-templates'], icon: 'pi pi-file-edit' },
   ] },
-  { label: 'System', topics: [{ key: 'operations', pages: ['operations'] }] },
+  { label: 'System', topics: [{ key: 'operations', pages: ['operations'] }, { key: 'log', pages: ['log'] }] },
 ]
 
 export const useSettingsStore = defineStore('settings', () => {
@@ -210,7 +210,7 @@ export const useSettingsStore = defineStore('settings', () => {
     return tabs
   })
 
-  /** People, roles and departments. Everybody finds at least the own rights here. */
+  /** Pages with rights of their own: people, roles, departments, log. Everybody finds at least the own rights here. */
   const accessTabs = computed<SettingsTab[]>(() => {
     const auth = useAuthStore()
     const seesAccounts = auth.hasPerm('users.view_customuser')
@@ -223,6 +223,9 @@ export const useSettingsStore = defineStore('settings', () => {
     }
     if (seesAccounts) {
       tabs.push({ id: 'departments', title: 'Abteilungen', icon: 'pi pi-building', description: 'Abteilungen und ihre Teams' })
+    }
+    if (auth.isOrgWide && auth.hasPerm('members.view_event')) {
+      tabs.push({ id: 'log', title: 'Protokoll', icon: 'pi pi-list', description: 'Einträge aus Mitgliedern und Listen' })
     }
     return tabs
   })
