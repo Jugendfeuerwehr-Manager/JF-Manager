@@ -3,6 +3,7 @@ Order ViewSet with comprehensive functionality
 """
 
 import csv
+import logging
 from datetime import datetime, timedelta
 
 from django.db.models import Count
@@ -30,6 +31,8 @@ from orders.api.serializers import (
 from orders.models import Order, OrderItem, OrderItemStatusHistory, OrderStatus
 from orders.notifications import OrderNotificationService
 from users.step_up import StepUpForExports
+
+logger = logging.getLogger(__name__)
 
 
 class OrderViewSet(ExportAuditMixin, DepartmentScopeViewSetMixin, viewsets.ModelViewSet):
@@ -219,7 +222,7 @@ class OrderViewSet(ExportAuditMixin, DepartmentScopeViewSetMixin, viewsets.Model
         member_id = request.query_params.get("member_id")
 
         if not member_id:
-            return Response({"error": "member_id parameter is required"}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"error": "Das Mitglied fehlt."}, status=status.HTTP_400_BAD_REQUEST)
 
         orders = self.get_queryset().filter(member__id=member_id).order_by("-order_date")
 
@@ -234,7 +237,7 @@ class OrderViewSet(ExportAuditMixin, DepartmentScopeViewSetMixin, viewsets.Model
         notes = request.data.get("notes", "Quick order")
 
         if not member_id or not item_ids:
-            return Response({"error": "member and items are required"}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"error": "Mitglied und Artikel sind erforderlich."}, status=status.HTTP_400_BAD_REQUEST)
 
         department_id = request.data.get("department")
         if department_id is None:
@@ -351,13 +354,15 @@ class OrderViewSet(ExportAuditMixin, DepartmentScopeViewSetMixin, viewsets.Model
         additional_notes = request.data.get("additional_notes", "")
 
         if not recipient_email:
-            return Response({"error": "recipient_email is required"}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"error": "Die E-Mail-Adresse des Empfängers fehlt."}, status=status.HTTP_400_BAD_REQUEST)
 
         # Get NEW status
         try:
             new_status = OrderStatus.objects.get(code="NEW")
         except OrderStatus.DoesNotExist:
-            return Response({"error": "NEW status not found in system"}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"error": "Der Bestellstatus „Neu“ (NEW) ist nicht eingerichtet."}, status=status.HTTP_400_BAD_REQUEST
+            )
 
         # Build queryset - only orders with NEW items
         orders_queryset = Order.objects.filter(items__status=new_status).distinct().order_by("-order_date")
@@ -417,5 +422,9 @@ class OrderViewSet(ExportAuditMixin, DepartmentScopeViewSetMixin, viewsets.Model
                 return Response(
                     {"error": "Fehler beim Versenden der E-Mail"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR
                 )
-        except Exception as e:
-            return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        except Exception:
+            logger.exception("Order summary could not be sent")
+            return Response(
+                {"error": "Die Bestellübersicht konnte nicht gesendet werden."},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )

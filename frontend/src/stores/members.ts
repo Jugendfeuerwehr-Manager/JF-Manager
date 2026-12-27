@@ -77,7 +77,7 @@ export const useMembersStore = defineStore('members', () => {
       currentMember.value = response.data
       return response.data
     } catch (err) {
-      error.value = getApiErrorMessage(err, 'Failed to fetch member')
+      error.value = getApiErrorMessage(err, 'Mitglied konnte nicht geladen werden')
       throw err
     } finally {
       loading.value = false
@@ -93,7 +93,7 @@ export const useMembersStore = defineStore('members', () => {
       members.value.unshift(response.data)
       return response.data
     } catch (err) {
-      error.value = getApiErrorMessage(err, 'Failed to create member')
+      error.value = getApiErrorMessage(err, 'Mitglied konnte nicht angelegt werden')
       throw err
     } finally {
       loading.value = false
@@ -115,7 +115,7 @@ export const useMembersStore = defineStore('members', () => {
       }
       return response.data
     } catch (err) {
-      error.value = getApiErrorMessage(err, 'Failed to update member')
+      error.value = getApiErrorMessage(err, 'Mitglied konnte nicht gespeichert werden')
       throw err
     } finally {
       loading.value = false
@@ -130,7 +130,7 @@ export const useMembersStore = defineStore('members', () => {
       await membersApi.delete(id)
       members.value = members.value.filter((m) => m.id !== id)
     } catch (err) {
-      error.value = getApiErrorMessage(err, 'Failed to delete member')
+      error.value = getApiErrorMessage(err, 'Mitglied konnte nicht gelöscht werden')
       throw err
     } finally {
       loading.value = false
@@ -269,7 +269,7 @@ export const useMembersStore = defineStore('members', () => {
       events.value.unshift(response.data)
       return response.data
     } catch (err) {
-      error.value = getApiErrorMessage(err, 'Failed to create event')
+      error.value = getApiErrorMessage(err, 'Eintrag konnte nicht angelegt werden')
       throw err
     } finally {
       loading.value = false
@@ -299,7 +299,7 @@ export const useMembersStore = defineStore('members', () => {
       link.remove()
       window.URL.revokeObjectURL(url)
     } catch (err) {
-      error.value = getApiErrorMessage(err, 'Failed to export members')
+      error.value = getApiErrorMessage(err, 'Mitglieder konnten nicht exportiert werden')
       throw err
     } finally {
       loading.value = false

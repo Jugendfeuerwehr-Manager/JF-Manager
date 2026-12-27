@@ -176,6 +176,7 @@ import Column from 'primevue/column'
 import ProgressSpinner from 'primevue/progressspinner'
 import QualificationForm from '@/components/qualifications/organisms/QualificationForm.vue'
 import AttachmentsSection from '@/components/qualifications/organisms/AttachmentsSection.vue'
+import { getApiErrorMessage } from '@/utils/apiError'
 
 interface Props {
   memberId: number
@@ -208,12 +209,12 @@ const loadQualifications = async () => {
   try {
     loading.value = true
     await qualificationsStore.fetchQualifications({ member: props.memberId })
-  } catch {
+  } catch (err) {
     toast.add({
       severity: 'error',
       summary: 'Fehler',
-      detail: 'Qualifikationen konnten nicht geladen werden',
-      life: 3000
+      detail: getApiErrorMessage(err, 'Qualifikationen konnten nicht geladen werden'),
+      life: 8000
     })
   } finally {
     loading.value = false
@@ -224,12 +225,12 @@ const onRowExpand = async (event: { data: Qualification }) => {
   // Load full details when row expands
   try {
     await qualificationsStore.fetchQualification(event.data.id)
-  } catch {
+  } catch (err) {
     toast.add({
       severity: 'error',
       summary: 'Fehler',
-      detail: 'Details konnten nicht geladen werden',
-      life: 3000
+      detail: getApiErrorMessage(err, 'Details konnten nicht geladen werden'),
+      life: 8000
     })
   }
 }
@@ -261,12 +262,12 @@ const confirmDelete = (qualification: Qualification) => {
           detail: 'Qualifikation wurde gelöscht',
           life: 3000
         })
-      } catch {
+      } catch (err) {
         toast.add({
           severity: 'error',
           summary: 'Fehler',
-          detail: 'Qualifikation konnte nicht gelöscht werden',
-          life: 3000
+          detail: getApiErrorMessage(err, 'Qualifikation konnte nicht gelöscht werden'),
+          life: 8000
         })
       }
     }

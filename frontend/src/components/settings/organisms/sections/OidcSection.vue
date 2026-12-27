@@ -24,8 +24,8 @@ onMounted(async () => {
   if (!settingsStore.oidc) {
     try {
       await settingsStore.fetchCategorySettings('oidc')
-    } catch {
-      toast.add({ severity: 'error', summary: 'Fehler', detail: 'Einstellungen konnten nicht geladen werden', life: 5000 })
+    } catch (err) {
+      toast.add({ severity: 'error', summary: 'Fehler', detail: getApiErrorMessage(err, 'Einstellungen konnten nicht geladen werden'), life: 8000 })
     }
   }
 })

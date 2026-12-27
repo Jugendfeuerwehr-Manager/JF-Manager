@@ -780,12 +780,12 @@ onMounted(async () => {
       joinedText.value = formatDateGerman(formData.joined)
       leftAtText.value = formatDateGerman(formData.left_at)
       loadedMovement.value = movementState()
-    } catch {
+    } catch (err) {
       toast.add({
         severity: 'error',
         summary: 'Fehler',
-        detail: 'Mitglied konnte nicht geladen werden',
-        life: 3000
+        detail: getApiErrorMessage(err, 'Mitglied konnte nicht geladen werden'),
+        life: 8000
       })
       router.push('/members')
     } finally {
@@ -1074,7 +1074,7 @@ async function handleSubmit() {
       severity: 'error',
       summary: 'Fehler',
       detail: getApiErrorMessage(error, 'Ein Fehler ist aufgetreten'),
-      life: 3000
+      life: 8000
     })
   } finally {
     saving.value = false

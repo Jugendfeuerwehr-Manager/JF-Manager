@@ -79,6 +79,7 @@ import { useToast } from 'primevue/usetoast'
 import CategoryFormDialog from '../molecules/CategoryFormDialog.vue'
 import { useInventoryStore } from '@/stores/inventory'
 import type { Category } from '@/types/inventory'
+import { getApiErrorMessage } from '@/utils/apiError'
 
 const inventoryStore = useInventoryStore()
 const confirm = useConfirm()
@@ -126,12 +127,12 @@ function confirmDelete(category: Category) {
           detail: 'Kategorie wurde gelöscht',
           life: 3000
         })
-      } catch {
+      } catch (err) {
         toast.add({
           severity: 'error',
           summary: 'Fehler',
-          detail: 'Kategorie konnte nicht gelöscht werden',
-          life: 5000
+          detail: getApiErrorMessage(err, 'Kategorie konnte nicht gelöscht werden'),
+          life: 8000
         })
       }
     }

@@ -182,7 +182,7 @@ const handleSubmit = async (data: ServiceFormData) => {
       severity: 'error',
       summary: 'Fehler',
       detail: getApiErrorMessage(err, 'Fehler beim Speichern des Dienstes'),
-      life: 5000
+      life: 8000
     })
   } finally {
     saving.value = false

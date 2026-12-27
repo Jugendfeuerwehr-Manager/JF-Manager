@@ -140,15 +140,15 @@ class AttendanceViewSet(DepartmentScopeViewSetMixin, viewsets.ModelViewSet):
         """
         member_id = request.query_params.get("member_id")
         if not member_id:
-            return Response({"error": "member_id is required"}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"error": "Das Mitglied fehlt."}, status=status.HTTP_400_BAD_REQUEST)
 
         try:
             limit = int(request.query_params.get("limit", 50))
         except (TypeError, ValueError):
-            return Response({"error": "limit must be an integer"}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"error": "Die Anzahl muss eine ganze Zahl sein."}, status=status.HTTP_400_BAD_REQUEST)
 
         if limit < 1:
-            return Response({"error": "limit must be greater than 0"}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"error": "Die Anzahl muss größer als 0 sein."}, status=status.HTTP_400_BAD_REQUEST)
 
         member_attendances = self.get_queryset().filter(person_id=member_id).order_by("-service__start")
 

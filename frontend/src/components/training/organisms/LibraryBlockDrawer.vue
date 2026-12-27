@@ -177,7 +177,7 @@ function confirmDelete() {
         toast.add({ severity: 'success', summary: 'Gelöscht', life: 3000 })
         emit('deleted', current.id)
       } catch (e) {
-        toast.add({ severity: 'error', summary: getApiErrorMessage(e, 'Baustein konnte nicht gelöscht werden'), life: 5000 })
+        toast.add({ severity: 'error', summary: getApiErrorMessage(e, 'Baustein konnte nicht gelöscht werden'), life: 8000 })
       }
     },
   })

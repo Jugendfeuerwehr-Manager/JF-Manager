@@ -249,7 +249,7 @@ import Textarea from 'primevue/textarea'
 import StateView, { stateForError } from '@/components/common/StateView.vue'
 import SaveStateIndicator, { type SaveState } from '@/components/common/SaveStateIndicator.vue'
 import BulkPreviewDialog from '@/components/lists/molecules/BulkPreviewDialog.vue'
-import { getApiErrorMessage } from '@/utils/apiError'
+import { getApiErrorMessage, readBlobError } from '@/utils/apiError'
 import { classifyApiError } from '@/utils/apiError'
 import AttachmentsSection from '@/components/qualifications/organisms/AttachmentsSection.vue'
 import MemberExportDialog from '@/components/members/molecules/MemberExportDialog.vue'
@@ -291,8 +291,8 @@ async function handleExportExcel(columns: string[]) {
   try {
     await store.exportExcel(listId, columns)
     showExportDialog.value = false
-  } catch {
-    toast.add({ severity: 'error', summary: 'Fehler', detail: 'Export fehlgeschlagen.', life: 4000 })
+  } catch (err) {
+    toast.add({ severity: 'error', summary: 'Fehler', detail: getApiErrorMessage(await readBlobError(err), 'Export fehlgeschlagen.'), life: 8000 })
   }
 }
 
@@ -342,7 +342,7 @@ async function toggle(entry: MemberListEntry) {
       reportConflict(error, 'check')
     } else {
       failedSaves.value += 1
-      toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: 'Der Haken wurde zurückgenommen. Bitte erneut versuchen.', life: 5000 })
+      toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: 'Der Haken wurde zurückgenommen. Bitte erneut versuchen.', life: 8000 })
     }
   } finally {
     pending.delete(memberId)
@@ -424,8 +424,8 @@ async function onMemberSelect(event: { value: Member }) {
   memberSuggestions.value = []
   try {
     await store.addMember(listId.value, event.value.id)
-  } catch {
-    toast.add({ severity: 'error', summary: 'Fehler', detail: 'Konnte nicht hinzugefügt werden.', life: 3000 })
+  } catch (err) {
+    toast.add({ severity: 'error', summary: 'Fehler', detail: getApiErrorMessage(err, 'Konnte nicht hinzugefügt werden.'), life: 8000 })
   } finally {
     addingMember.value = false
   }
@@ -467,8 +467,8 @@ function removeMember(memberId: number) {
     accept: async () => {
       try {
         await store.removeMember(listId.value, memberId)
-      } catch {
-        toast.add({ severity: 'error', summary: 'Fehler', detail: 'Konnte nicht entfernt werden.', life: 3000 })
+      } catch (err) {
+        toast.add({ severity: 'error', summary: 'Fehler', detail: getApiErrorMessage(err, 'Konnte nicht entfernt werden.'), life: 8000 })
       }
     },
   })
@@ -502,7 +502,7 @@ async function saveNotes(memberId: number) {
       reportConflict(error, 'notes')
     } else {
       failedSaves.value += 1
-      toast.add({ severity: 'error', summary: 'Notiz nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
+      toast.add({ severity: 'error', summary: 'Notiz nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 8000 })
     }
   }
 }
@@ -542,7 +542,7 @@ async function previewBulkCheck(checked: boolean) {
       danger: !checked,
     }
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Vorschau nicht möglich', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Vorschau nicht möglich', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 8000 })
   }
 }
 
@@ -567,7 +567,7 @@ async function previewAdd(memberIds: number[], title: string, emptyMessage: stri
       confirmLabel: `${preview.added} hinzufügen`,
     }
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Vorschau nicht möglich', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Vorschau nicht möglich', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 8000 })
   }
 }
 
@@ -591,7 +591,7 @@ async function confirmBulk() {
     failedSaves.value = 0
     bulk.value = null
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Die Änderung konnte nicht gespeichert werden.'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Die Änderung konnte nicht gespeichert werden.'), life: 8000 })
     await store.fetchList(listId.value).catch(() => undefined)
     bulk.value = null
   } finally {
@@ -609,7 +609,7 @@ async function handlePdf() {
     if (!store.currentList) return
     await generateChecklist(store.currentList)
   } catch {
-    toast.add({ severity: 'error', summary: 'Fehler', detail: 'PDF-Export fehlgeschlagen.', life: 4000 })
+    toast.add({ severity: 'error', summary: 'Fehler', detail: 'PDF-Export fehlgeschlagen.', life: 8000 })
   } finally {
     pdfLoading.value = false
   }
@@ -646,8 +646,8 @@ async function saveEdit() {
   try {
     await store.updateList(store.currentList.id, { ...editForm })
     showEditDialog.value = false
-  } catch {
-    toast.add({ severity: 'error', summary: 'Fehler', detail: 'Konnte nicht gespeichert werden.', life: 4000 })
+  } catch (err) {
+    toast.add({ severity: 'error', summary: 'Fehler', detail: getApiErrorMessage(err, 'Konnte nicht gespeichert werden.'), life: 8000 })
   }
 }
 

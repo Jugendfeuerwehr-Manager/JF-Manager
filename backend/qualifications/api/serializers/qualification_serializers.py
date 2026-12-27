@@ -113,9 +113,9 @@ class QualificationCreateSerializer(serializers.ModelSerializer):
         user = data.get("user")
         member = data.get("member")
         if not user and not member:
-            raise serializers.ValidationError("Either user or member must be provided")
+            raise serializers.ValidationError("Entweder Benutzer oder Mitglied muss ausgewählt werden.")
         if user and member:
-            raise serializers.ValidationError("Only one of user or member can be provided, not both")
+            raise serializers.ValidationError("Nur Benutzer oder Mitglied kann ausgewählt werden, nicht beide.")
         return data
 
 
@@ -134,7 +134,7 @@ class QualificationUpdateSerializer(serializers.ModelSerializer):
 
         if "user" in data or "member" in data:
             if not user and not member:
-                raise serializers.ValidationError("Either user or member must be provided")
+                raise serializers.ValidationError("Entweder Benutzer oder Mitglied muss ausgewählt werden.")
             if user and member:
-                raise serializers.ValidationError("Only one of user or member can be provided, not both")
+                raise serializers.ValidationError("Nur Benutzer oder Mitglied kann ausgewählt werden, nicht beide.")
         return data

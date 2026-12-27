@@ -335,7 +335,7 @@ async function update(person: Row, state: AttendanceState, replaceLinked = false
         error,
         'Speichern fehlgeschlagen. Der aktuelle Stand wird neu geladen.',
       ),
-      life: 7000,
+      life: 8000,
     })
   } finally {
     pending.value.delete(key)

@@ -228,6 +228,7 @@ import InputText from 'primevue/inputtext'
 import ProgressSpinner from 'primevue/progressspinner'
 import SpecialTaskForm from '@/components/qualifications/organisms/SpecialTaskForm.vue'
 import AttachmentsSection from '@/components/qualifications/organisms/AttachmentsSection.vue'
+import { getApiErrorMessage } from '@/utils/apiError'
 
 interface Props {
   memberId: number
@@ -263,12 +264,12 @@ const loadSpecialTasks = async () => {
   try {
     loading.value = true
     await qualificationsStore.fetchSpecialTasks({ member: props.memberId })
-  } catch {
+  } catch (err) {
     toast.add({
       severity: 'error',
       summary: 'Fehler',
-      detail: 'Sonderaufgaben konnten nicht geladen werden',
-      life: 3000
+      detail: getApiErrorMessage(err, 'Sonderaufgaben konnten nicht geladen werden'),
+      life: 8000
     })
   } finally {
     loading.value = false
@@ -279,12 +280,12 @@ const onRowExpand = async (event: { data: SpecialTask }) => {
   // Load full details when row expands
   try {
     await qualificationsStore.fetchSpecialTask(event.data.id)
-  } catch {
+  } catch (err) {
     toast.add({
       severity: 'error',
       summary: 'Fehler',
-      detail: 'Details konnten nicht geladen werden',
-      life: 3000
+      detail: getApiErrorMessage(err, 'Details konnten nicht geladen werden'),
+      life: 8000
     })
   }
 }
@@ -339,12 +340,12 @@ const endTask = async () => {
     setTimeout(() => {
       endingTask.value = null
     }, 300)
-  } catch {
+  } catch (err) {
     toast.add({
       severity: 'error',
       summary: 'Fehler',
-      detail: 'Sonderaufgabe konnte nicht beendet werden',
-      life: 3000
+      detail: getApiErrorMessage(err, 'Sonderaufgabe konnte nicht beendet werden'),
+      life: 8000
     })
   } finally {
     loading.value = false
@@ -369,12 +370,12 @@ const confirmDelete = (task: SpecialTask) => {
           detail: 'Sonderaufgabe wurde gelöscht',
           life: 3000
         })
-      } catch {
+      } catch (err) {
         toast.add({
           severity: 'error',
           summary: 'Fehler',
-          detail: 'Sonderaufgabe konnte nicht gelöscht werden',
-          life: 3000
+          detail: getApiErrorMessage(err, 'Sonderaufgabe konnte nicht gelöscht werden'),
+          life: 8000
         })
       }
     }

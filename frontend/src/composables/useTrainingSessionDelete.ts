@@ -3,6 +3,7 @@ import { useRouter } from 'vue-router'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
 import { useTrainingStore } from '@/stores/training'
+import { getApiErrorMessage } from '@/utils/apiError'
 
 /** What deleting needs to know about an exercise (planner and phone view, FIX-05). */
 export interface DeletableSession {
@@ -34,8 +35,8 @@ export function useTrainingSessionDelete(session: Ref<DeletableSession | null | 
     if (!s) return
     try {
       await trainingStore.deleteSession(s.id, { deleteLinkedService })
-    } catch {
-      toast.add({ severity: 'error', summary: 'Löschen fehlgeschlagen', detail: 'Die Übung konnte nicht gelöscht werden.', life: 5000 })
+    } catch (err) {
+      toast.add({ severity: 'error', summary: 'Löschen fehlgeschlagen', detail: getApiErrorMessage(err, 'Die Übung konnte nicht gelöscht werden.'), life: 8000 })
       return
     }
     onDeleted?.()

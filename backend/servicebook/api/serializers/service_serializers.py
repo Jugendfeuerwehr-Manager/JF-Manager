@@ -246,7 +246,7 @@ class ServiceCreateSerializer(serializers.ModelSerializer):
     def validate(self, data):
         """Validate service data."""
         if data.get("start") and data.get("end") and data["end"] <= data["start"]:
-            raise serializers.ValidationError({"end": "End time must be after start time."})
+            raise serializers.ValidationError({"end": "Das Ende muss nach dem Beginn liegen."})
         planned = data.get("create_training_session")
         if not planned and (data.get("restricted") or any(data.get(name) is not None for name in STAFF_FIELDS)):
             raise serializers.ValidationError(
@@ -287,5 +287,5 @@ class ServiceUpdateSerializer(serializers.ModelSerializer):
         end = data.get("end", self.instance.end if self.instance else None)
 
         if start and end and end <= start:
-            raise serializers.ValidationError({"end": "End time must be after start time."})
+            raise serializers.ValidationError({"end": "Das Ende muss nach dem Beginn liegen."})
         return data

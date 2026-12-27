@@ -4,6 +4,24 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+## [3.14.1] – 2026-12-27
+
+Fehlermeldungen nennen jetzt den Grund und bleiben lesbar, E-Mail-Vorlagen lassen sich wieder zuverlässig speichern. Außerdem öffnen sich Seiten schneller.
+
+### Hinweise zum Update
+
+Keine Datenbankmigration, keine Änderung an Rollenvorlagen oder vergebenen Rechten. Als root:
+
+```bash
+jfctl backup create
+jfctl update --version 3.14.1
+jfctl doctor
+```
+
+- Bereits geöffnete Browserfenster und die installierte App nach dem Update einmal neu laden.
+- Ließ sich eine E-Mail-Vorlage bisher wegen fehlender Pflichtlinks nicht speichern, ergänzt **Fußzeile einfügen** sie.
+- Wer von einer Version vor 3.12.0 aktualisiert, beachtet zusätzlich die Hinweise zu 3.12.0.
+
 ### Geändert
 
 - **Schnellere Seitenwechsel:** Listen und Übersichten, die du schon geöffnet hattest, stehen beim nächsten Mal sofort da. Der JF-Manager fragt im Hintergrund nach und übernimmt, was sich inzwischen geändert hat. Das gilt auch für die Mitgliedsseite.
@@ -17,6 +35,10 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 - **E-Mail-Vorlagen speichern:** Lehnt der JF-Manager eine Vorlage ab, bleibt der Grund jetzt über dem Editor stehen. Bisher verschwand er nach etwa einer Sekunde und lag über den letzten Zeilen. Fehlen Pflichtlinks, fügt „Fußzeile einfügen“ sie mit einem Klick ein. Nach erfolgreichem Speichern erscheint außerdem keine falsche Fehlermeldung mehr (#110).
 - Nach einem Update konnten Klicks in einem noch geöffneten Fenster ohne Wirkung bleiben. Die gewünschte Seite wird jetzt neu geladen.
+- **Fehlermeldungen nennen den Grund:** Beim Speichern, Laden und Löschen zeigt der JF-Manager jetzt, was der Server beanstandet, statt nur „Fehler beim Speichern“. Das gilt unter anderem für Einstellungen, Inventar, Qualifikationen, Anhänge und Listen. Eine fehlende Verbindung wird als solche benannt.
+- **Löschen noch verwendeter Einträge:** Kategorien, Artikel und Lagerorte, die noch verwendet werden, führten zu einem Serverfehler. Jetzt steht dort, wodurch sie noch verwendet werden.
+- **Bilder in Übungsbausteinen:** Ein fehlgeschlagener Upload blieb unbemerkt und wird jetzt gemeldet.
+- Fehlermeldungen bleiben mindestens acht Sekunden stehen. Bisher englische Meldungen sind übersetzt.
 
 ## [3.14.0] – 2026-12-27
 

@@ -9,6 +9,7 @@ import { ref, computed } from 'vue'
 import type { UserInfo } from '@/types/api'
 import { userApi } from '@/api/user'
 import apiClient from '@/api/index'
+import { getApiErrorMessage } from '@/utils/apiError'
 
 export interface UsersListParams {
   limit?: number
@@ -67,7 +68,7 @@ export const useUsersStore = defineStore('users', () => {
       currentUser.value = response.data
       return currentUser.value
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Failed to fetch current user'
+      const message = getApiErrorMessage(error, 'Eigenes Konto konnte nicht geladen werden')
       currentUserError.value = message
       throw error
     } finally {
@@ -91,7 +92,7 @@ export const useUsersStore = defineStore('users', () => {
       
       return users.value
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Failed to fetch users'
+      const message = getApiErrorMessage(error, 'Benutzer konnten nicht geladen werden')
       usersError.value = message
       throw error
     } finally {
@@ -114,7 +115,7 @@ export const useUsersStore = defineStore('users', () => {
       
       return response.data
     } catch (error) {
-      const message = error instanceof Error ? error.message : `Failed to fetch user ${userId}`
+      const message = getApiErrorMessage(error, 'Benutzer konnte nicht geladen werden')
       throw new Error(message)
     }
   }
@@ -131,7 +132,7 @@ export const useUsersStore = defineStore('users', () => {
       currentUser.value = response.data
       return currentUser.value
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Failed to update profile'
+      const message = getApiErrorMessage(error, 'Profil konnte nicht gespeichert werden')
       currentUserError.value = message
       throw error
     } finally {

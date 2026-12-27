@@ -38,7 +38,7 @@ function confirmDelete() {
         toast.add({ severity: 'success', summary: 'Dienst gelöscht', life: 3000 })
         await router.push({ name: 'servicebook' })
       } catch (err) {
-        toast.add({ severity: 'error', summary: 'Löschen fehlgeschlagen', detail: getApiErrorMessage(err, 'Bitte erneut versuchen.'), life: 5000 })
+        toast.add({ severity: 'error', summary: 'Löschen fehlgeschlagen', detail: getApiErrorMessage(err, 'Bitte erneut versuchen.'), life: 8000 })
       } finally { deleting.value = false }
     },
   })

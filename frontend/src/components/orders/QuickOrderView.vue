@@ -236,7 +236,7 @@ async function handleSubmit() {
       severity: 'error',
       summary: 'Fehler',
       detail: getApiErrorMessage(e, 'Fehler beim Erstellen der Bestellung'),
-      life: 3000
+      life: 8000
     })
   } finally {
     loading.value = false
@@ -252,8 +252,8 @@ async function loadMembers() {
     toast.add({
       severity: 'error',
       summary: 'Fehler',
-      detail: 'Mitglieder konnten nicht geladen werden',
-      life: 3000
+      detail: getApiErrorMessage(e, 'Mitglieder konnten nicht geladen werden'),
+      life: 8000
     })
   }
 }

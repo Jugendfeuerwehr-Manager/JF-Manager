@@ -556,7 +556,7 @@ function addSection() {
 
 function saveFailed() {
   // A toast stays visible on phones, where the header with the error is scrolled away.
-  toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: store.error ?? undefined, life: 6000 })
+  toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: store.error ?? undefined, life: 8000 })
 }
 
 async function saveSettings(data: AdmissionFormUpdate) {

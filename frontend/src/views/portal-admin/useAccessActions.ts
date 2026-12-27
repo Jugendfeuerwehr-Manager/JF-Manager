@@ -40,7 +40,7 @@ export function useAccessActions() {
 
   function report(result: ActionResult, success: string) {
     if (result.ok) toast.add({ severity: 'success', summary: success, life: 4000 })
-    else toast.add({ severity: 'error', summary: 'Aktion nicht möglich', detail: result.message, life: 7000 })
+    else toast.add({ severity: 'error', summary: 'Aktion nicht möglich', detail: result.message, life: 8000 })
     return result
   }
 

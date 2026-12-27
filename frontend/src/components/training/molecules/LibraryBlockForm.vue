@@ -156,7 +156,7 @@ async function submit() {
       severity: 'error',
       summary: 'Fehler beim Speichern',
       detail: libraryStore.error ?? 'Bitte überprüfe deine Eingaben und versuche es erneut.',
-      life: 6000,
+      life: 8000,
     })
   }
 }

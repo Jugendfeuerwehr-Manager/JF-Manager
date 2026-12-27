@@ -60,6 +60,7 @@ import { useMobile } from '@/composables/useMobile'
 import { useSettingsForms } from '@/composables/useSettingsForms'
 import { useSettingsPage } from '@/composables/useSettingsPage'
 import { useSettingsStore } from '@/stores/settings'
+import { getApiErrorMessage } from '@/utils/apiError'
 
 const settingsStore = useSettingsStore()
 const toast = useToast()
@@ -89,8 +90,8 @@ async function load() {
     if (route.meta.ownHeader) loaded.value = true
     // Planners and accounts with only their own rights have no settings to load.
     if (settingsStore.hasSettingsRight) await settingsStore.fetchAllSettings()
-  } catch {
-    toast.add({ severity: 'error', summary: 'Fehler', detail: 'Fehler beim Laden der Einstellungen', life: 5000 })
+  } catch (err) {
+    toast.add({ severity: 'error', summary: 'Fehler', detail: getApiErrorMessage(err, 'Fehler beim Laden der Einstellungen'), life: 8000 })
   } finally {
     loaded.value = settingsStore.hasPermissions
   }
