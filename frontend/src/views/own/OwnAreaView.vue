@@ -14,6 +14,8 @@
       </router-link>
     </nav>
 
+    <CalendarOffer v-if="section === 'dienste'" />
+
     <!-- Issue #57: every staff account may be asked, with or without an own member record. -->
     <DutyList v-if="section === 'dienste' && (!withPortal || duties.duties.length)" />
 
@@ -63,6 +65,7 @@ import Message from 'primevue/message'
 import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 import StateView from '@/components/common/StateView.vue'
 import PortalSessionList from '@/components/portal/PortalSessionList.vue'
+import CalendarOffer from '@/components/duties/CalendarOffer.vue'
 import DutyList from '@/components/duties/DutyList.vue'
 import OwnDataPanel from '@/components/own/OwnDataPanel.vue'
 import { useAccountLinksStore } from '@/stores/accountLinks'

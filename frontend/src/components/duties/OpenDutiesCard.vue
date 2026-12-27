@@ -5,19 +5,21 @@
       <router-link to="/ich/dienste" class="open-duties__all">Meine Dienste<i class="pi pi-arrow-right" aria-hidden="true"></i></router-link>
     </header>
     <ul>
-      <li v-for="duty in shown" :key="duty.id">
-        <router-link :to="`/ich/dienste/${duty.id}`">
-          <span class="open-duties__title">{{ duty.title }}</span>
-          <span class="open-duties__when">{{ dutyWhen(duty) }}</span>
-          <span class="open-duties__until" :class="{ late: duty.overdue }">{{ duty.overdue ? 'Frist abgelaufen' : `bis ${formatDeadline(duty.closes_at)} Uhr` }}</span>
+      <li v-for="entry in shown" :key="entry.id">
+        <router-link :to="entry.to">
+          <span class="open-duties__title">{{ entry.title }}</span>
+          <span class="open-duties__when">{{ dutyWhen(entry) }}</span>
+          <span v-if="entry.overdue" class="open-duties__until late">Frist abgelaufen</span>
+          <span v-else-if="entry.closes_at" class="open-duties__until">bis {{ formatDeadline(entry.closes_at) }} Uhr</span>
         </router-link>
       </li>
     </ul>
+    <p v-if="store.openCount > shown.length" class="open-duties__more">und {{ store.openCount - shown.length }} weitere</p>
   </section>
 </template>
 
 <script setup lang="ts">
-/** Overview: services still waiting for the own answer. Loaded once by the layout. */
+/** Overview: services still waiting for the own answer, as staff or as a linked member. Loaded by the layout. */
 import { computed } from 'vue'
 import { useDutiesStore } from '@/stores/duties'
 import { dutyWhen, openAnswersText } from '@/utils/duties'
@@ -25,7 +27,11 @@ import { formatDeadline } from '@/utils/portalSessions'
 
 const SHOWN = 3
 const store = useDutiesStore()
-const shown = computed(() => store.duties.filter(duty => duty.state === 'open' && duty.may_answer).slice(0, SHOWN))
+const shown = computed(() => [
+  ...store.openDuties.map(duty => ({ ...duty, to: `/ich/dienste/${duty.id}` })),
+  // Members answer in the list itself; there is no page of their own per service.
+  ...store.memberOpen.map(session => ({ ...session, overdue: false, to: '/ich/dienste' })),
+].sort((a, b) => `${a.date} ${a.start_time}`.localeCompare(`${b.date} ${b.start_time}`)).slice(0, SHOWN))
 </script>
 
 <style scoped>
@@ -43,4 +49,5 @@ li a { display: flex; flex-wrap: wrap; align-items: center; gap: var(--jf-space-
 .open-duties__until { margin-left: auto; }
 .open-duties__until.late { color: var(--p-red-700); }
 .app-dark .open-duties__until.late { color: var(--p-red-300); }
+.open-duties__more { margin: 0; color: var(--jf-color-text-muted); font-size: var(--jf-text-sm); }
 </style>
