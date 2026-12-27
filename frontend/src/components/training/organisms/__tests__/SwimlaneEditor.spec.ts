@@ -4,13 +4,15 @@ import { shallowMount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import SwimlaneEditor from '../SwimlaneEditor.vue'
 import { useTrainingPlannerStore } from '@/stores/trainingPlanner'
+import { askConfirmation } from '@/utils/confirmation'
 
 const mocks = vi.hoisted(() => ({
   plan: vi.fn(), draggable: vi.fn(), resizable: vi.fn(), unset: vi.fn(),
   confirm: vi.fn(), deleteSession: vi.fn(), push: vi.fn(), news: vi.fn(),
-  leave: undefined as (() => boolean) | undefined,
-  update: undefined as (() => boolean) | undefined,
+  leave: undefined as (() => boolean | Promise<boolean>) | undefined,
+  update: undefined as (() => boolean | Promise<boolean>) | undefined,
 }))
+vi.mock('@/utils/confirmation', () => ({ askConfirmation: vi.fn() }))
 vi.mock('@/api/training', () => ({ trainingSessionsApi: { plan: mocks.plan } }))
 vi.mock('@/api/participation', () => ({ participationApi: { newResponses: mocks.news } }))
 vi.mock('@/stores/training', () => ({ useTrainingStore: () => ({ deleteSession: mocks.deleteSession }) }))
@@ -157,13 +159,13 @@ describe('planner navigation and gestures', () => {
   it('guards route changes and browser exit while retaining a rejected departure', async () => {
     const wrapper = mount()
     await flushPromises()
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    const confirm = vi.mocked(askConfirmation).mockResolvedValue(false)
     expect(mocks.leave!()).toBe(true)
     expect(confirm).not.toHaveBeenCalled()
     const store = useTrainingPlannerStore()
     store.stageMove(1, { start_offset_minutes: 30 })
-    expect(mocks.leave!()).toBe(false)
-    expect(mocks.update!()).toBe(false)
+    expect(await mocks.leave!()).toBe(false)
+    expect(await mocks.update!()).toBe(false)
     expect(store.isDirty).toBe(true)
     const event = new Event('beforeunload', { cancelable: true })
     window.dispatchEvent(event)
@@ -173,7 +175,6 @@ describe('planner navigation and gestures', () => {
     window.dispatchEvent(afterUnmount)
     expect(afterUnmount.defaultPrevented).toBe(false)
     expect(store.session).toBeNull()
-    confirm.mockRestore()
   })
 
   it('dragging into an occupied period never swaps another block', async () => {
