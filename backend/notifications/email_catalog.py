@@ -513,6 +513,10 @@ CATALOG = {
 PARTICIPATION_TYPES = frozenset(k for k, v in CATALOG.items() if "links.withdraw" in v["required_links"])
 
 
+# Carries the open, preferences and (depending on the status) withdraw link.
+FOOTER_INCLUDE = '{% include "notifications/emails/_footer.html" %}'
+
+
 def template_path(kind):
     return f"notifications/emails/{kind}.html"
 
@@ -527,6 +531,8 @@ def variables_catalog():
             "variables": entry["variables"],
             "sample_data": entry["sample_data"],
             "required_links": list(entry["required_links"]),
+            # Invitees have no account yet: the footer's preferences link would lead nowhere.
+            "footer": FOOTER_INCLUDE if "links.preferences" in entry["required_links"] else "",
         }
         for kind, entry in CATALOG.items()
     }

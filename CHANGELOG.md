@@ -15,6 +15,7 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ### Behoben
 
+- **E-Mail-Vorlagen speichern:** Lehnt der JF-Manager eine Vorlage ab, bleibt der Grund jetzt über dem Editor stehen. Bisher verschwand er nach etwa einer Sekunde und lag über den letzten Zeilen. Fehlen Pflichtlinks, fügt „Fußzeile einfügen“ sie mit einem Klick ein. Nach erfolgreichem Speichern erscheint außerdem keine falsche Fehlermeldung mehr (#110).
 - Nach einem Update konnten Klicks in einem noch geöffneten Fenster ohne Wirkung bleiben. Die gewünschte Seite wird jetzt neu geladen.
 - **Fehlermeldungen nennen den Grund:** Beim Speichern, Laden und Löschen zeigt der JF-Manager jetzt, was der Server beanstandet, statt nur „Fehler beim Speichern“. Das gilt unter anderem für Einstellungen, Inventar, Qualifikationen, Anhänge und Listen. Eine fehlende Verbindung wird als solche benannt.
 - **Löschen noch verwendeter Einträge:** Kategorien, Artikel und Lagerorte, die noch verwendet werden, führten zu einem Serverfehler. Jetzt steht dort, wodurch sie noch verwendet werden.
