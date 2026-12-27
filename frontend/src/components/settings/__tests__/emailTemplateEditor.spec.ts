@@ -127,6 +127,54 @@ describe('EmailTemplateEditor', () => {
     expect(wrapper.text()).toContain('Alles gespeichert')
   })
 
+  it('keeps the reason of a failed save readable while the preview refreshes', async () => {
+    vi.useFakeTimers()
+    try {
+      mocks.api.update.mockRejectedValue({ response: { status: 400, data: { html_template: ['Template-Syntaxfehler: x'] } } })
+      const wrapper = render(7)
+      await flushPromises()
+      mocks.api.preview.mockClear()
+
+      await wrapper.get('#subject').setValue('Neu')
+      await saveButton(wrapper).trigger('click')
+      await flushPromises()
+      await vi.advanceTimersByTimeAsync(1500)
+
+      expect(mocks.api.preview).toHaveBeenCalled()
+      expect(wrapper.text()).toContain('Template-Syntaxfehler: x')
+      expect(wrapper.text()).toContain('Ungespeicherte Änderungen')
+      expect(wrapper.text()).not.toContain('Fußzeile einfügen')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('offers the shared footer when required links are missing', async () => {
+    const footer = '{% include "notifications/emails/_footer.html" %}'
+    mocks.api.getVariables.mockResolvedValue({ data: { template_type: 'reminder_open', variables: [], sample_data: {}, footer } })
+    mocks.api.update.mockRejectedValueOnce({
+      response: { status: 400, data: { html_template: ['Pflichtlinks fehlen: {{ links.open }}'], missing_links: ['links.open'] } },
+    })
+    mocks.api.update.mockResolvedValue({ data: template })
+    const wrapper = render(7)
+    await flushPromises()
+
+    await wrapper.get('textarea').setValue('<html><body><p>Eigen</p></body></html>')
+    await saveButton(wrapper).trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Pflichtlinks fehlen')
+
+    await wrapper.findAll('button').find((b) => b.text() === 'Fußzeile einfügen')!.trigger('click')
+    const html = `<html><body><p>Eigen</p>\n${footer}\n</body></html>`
+    expect((wrapper.get('textarea').element as HTMLTextAreaElement).value).toBe(html)
+    expect(wrapper.text()).not.toContain('Pflichtlinks fehlen')
+
+    await saveButton(wrapper).trigger('click')
+    await flushPromises()
+    expect(mocks.api.update).toHaveBeenLastCalledWith(7, expect.objectContaining({ html_template: html }))
+    expect(wrapper.text()).toContain('Alles gespeichert')
+  })
+
   it('asks before leaving with unsaved changes', async () => {
     const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
     const wrapper = render(7)

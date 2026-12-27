@@ -100,6 +100,25 @@ class SettingsApiTests(TestCase):
         ).json()
         self.assertIn("_footer.html", default["html_template"])
 
+    def test_offered_footer_satisfies_the_required_links(self):
+        variables = self.client.get("/api/v1/settings/email-templates/variables/").json()
+        for kind, entry in CATALOG.items():
+            with self.subTest(kind=kind):
+                footer = variables[kind]["footer"]
+                if kind == "portal_invite":
+                    self.assertEqual(footer, "")
+                    continue
+                self.assertEqual(missing_links(kind, f"<p>Eigen</p>{footer}"), [])
+                self.assertIn(entry["sample_data"]["links"]["preferences"], self._render_custom(kind, footer))
+
+    def _render_custom(self, kind, footer):
+        cache.clear()
+        EmailTemplate.objects.update_or_create(
+            template_type=kind,
+            defaults={"name": "Eigene", "subject_template": "x", "html_template": footer, "layout": "none"},
+        )
+        return render(kind, CATALOG[kind]["sample_data"])[1]
+
     def test_saving_without_required_links_is_rejected(self):
         payload = {
             "name": "Kaputt",
@@ -111,9 +130,22 @@ class SettingsApiTests(TestCase):
         }
         response = self.client.post("/api/v1/settings/email-templates/", payload, format="json")
         self.assertEqual(response.status_code, 400)
-        self.assertIn("links.withdraw", str(response.json()))
+        self.assertIn("Pflichtlinks fehlen", response.json()["html_template"][0])
+        self.assertEqual(
+            response.json()["missing_links"], ["links.preferences", "links.withdraw", "links.withdraw_label"]
+        )
         default = self.client.get(
             "/api/v1/settings/email-templates/default_content/?template_type=waitlist_placed"
         ).json()
         payload["html_template"] = default["html_template"]
-        self.assertEqual(self.client.post("/api/v1/settings/email-templates/", payload, format="json").status_code, 201)
+        created = self.client.post("/api/v1/settings/email-templates/", payload, format="json")
+        self.assertEqual(created.status_code, 201)
+        # The editor opens the new template by its id and shows when it was changed.
+        template = EmailTemplate.objects.get(template_type="waitlist_placed")
+        self.assertEqual(created.json()["id"], template.pk)
+        updated = self.client.put(
+            f"/api/v1/settings/email-templates/{template.pk}/", {**payload, "subject_template": "Neu"}, format="json"
+        )
+        self.assertEqual(updated.status_code, 200)
+        self.assertEqual(updated.json()["subject_template"], "Neu")
+        self.assertLessEqual({"id", "updated_at", "template_type_display"}, set(updated.json()))

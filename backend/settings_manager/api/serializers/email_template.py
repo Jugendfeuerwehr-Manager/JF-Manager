@@ -69,6 +69,10 @@ class EmailTemplateCreateUpdateSerializer(serializers.ModelSerializer):
         model = EmailTemplate
         fields = ["name", "template_type", "subject_template", "html_template", "text_template", "layout", "is_active"]
 
+    def to_representation(self, instance):
+        """Answer with the full template: the editor needs its id, type label and time of change."""
+        return EmailTemplateDetailSerializer(instance, context=self.context).data
+
     def validate_template_type(self, value):
         """Ensure template type is unique when creating"""
         if self.instance is None:  # Creating new template
@@ -87,7 +91,11 @@ class EmailTemplateCreateUpdateSerializer(serializers.ModelSerializer):
         missing = missing_links(template_type, html_template or "")
         if missing:
             raise serializers.ValidationError(
-                {"html_template": "Pflichtlinks fehlen: " + ", ".join(f"{{{{ {link} }}}}" for link in missing)}
+                {
+                    "html_template": "Pflichtlinks fehlen: " + ", ".join(f"{{{{ {link} }}}}" for link in missing),
+                    # Lets the editor offer the shared footer without parsing the message.
+                    "missing_links": missing,
+                }
             )
         return attrs
 

@@ -15,6 +15,7 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ### Behoben
 
+- **E-Mail-Vorlagen speichern:** Lehnt der JF-Manager eine Vorlage ab, bleibt der Grund jetzt über dem Editor stehen. Bisher verschwand er nach etwa einer Sekunde und lag über den letzten Zeilen. Fehlen Pflichtlinks, fügt „Fußzeile einfügen“ sie mit einem Klick ein. Nach erfolgreichem Speichern erscheint außerdem keine falsche Fehlermeldung mehr (#110).
 - Nach einem Update konnten Klicks in einem noch geöffneten Fenster ohne Wirkung bleiben. Die gewünschte Seite wird jetzt neu geladen.
 
 ## [3.14.0] – 2026-12-27
