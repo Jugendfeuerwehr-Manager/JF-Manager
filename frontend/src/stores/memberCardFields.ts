@@ -3,6 +3,7 @@ import { defineStore } from 'pinia'
 import { memberCardFieldsApi } from '@/api/memberCardFields'
 import type { MemberCardFieldsOverview, MemberCardFieldsTarget } from '@/types/memberTable'
 import { getApiErrorMessage } from '@/utils/apiError'
+import { cachedLoader } from '@/utils/responseCache'
 
 /** Same as on the server; applies until the settings are loaded. */
 const DEFAULT_FIELDS = ['age', 'group']
@@ -16,13 +17,16 @@ export const useMemberCardFieldsStore = defineStore('memberCardFields', () => {
     () => !!overview.value && (overview.value.organization.editable || overview.value.departments.some((row) => row.editable)),
   )
 
+  const loadCardFields = cachedLoader({
+    name: 'memberCardFields',
+    request: () => memberCardFieldsApi.list(),
+    apply: (data) => { overview.value = data },
+    error,
+    message: 'Einstellungen der Handykarten konnten nicht geladen werden',
+  })
+
   async function fetchCardFields() {
-    error.value = null
-    try {
-      overview.value = (await memberCardFieldsApi.list()).data
-    } catch (e) {
-      error.value = getApiErrorMessage(e, 'Einstellungen der Handykarten konnten nicht geladen werden')
-    }
+    await loadCardFields().catch(() => undefined)
   }
 
   function rowOf(target: MemberCardFieldsTarget) {

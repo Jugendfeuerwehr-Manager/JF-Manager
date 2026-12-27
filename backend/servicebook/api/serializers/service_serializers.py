@@ -5,6 +5,7 @@ from rest_framework import serializers
 
 from members.models import Member
 from servicebook.models import Attendance, Service
+from servicebook.selectors import attendance_counts_by_service
 from users.models import CustomUser
 
 
@@ -58,6 +59,16 @@ class ServiceListSerializer(serializers.ModelSerializer):
             "has_events",
         ]
 
+    def _attendance_counts(self):
+        """Counts of all services in this response, read once."""
+        counts = self.context.get("_attendance_counts")
+        if counts is None:
+            root = self.root.instance
+            services = [root] if isinstance(root, Service) else root
+            counts = attendance_counts_by_service([service.pk for service in services])
+            self.context["_attendance_counts"] = counts
+        return counts
+
     def get_attendance_summary(self, obj):
         """Calculate attendance summary for this service."""
         # Try to use pre-calculated summary if available
@@ -70,10 +81,7 @@ class ServiceListSerializer(serializers.ModelSerializer):
             }
 
         # Otherwise calculate from database
-        attendance_counts = Attendance.objects.filter(service=obj).values("state").annotate(count=Count("id"))
-        counts = {"A": 0, "E": 0, "F": 0}
-        for item in attendance_counts:
-            counts[item["state"]] = item["count"]
+        counts = {"A": 0, "E": 0, "F": 0, **self._attendance_counts().get(obj.pk, {})}
 
         return {
             "present": counts["A"],

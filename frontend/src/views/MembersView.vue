@@ -87,8 +87,8 @@
     <StateView v-if="membersStore.error && !membersStore.loading && !isMobileSearchMode" kind="error" :message="membersStore.error" @retry="loadData" />
     <MembersList
       v-else-if="!isMobileSearchMode"
-      :members="membersStore.members"
-      :loading="membersStore.loading"
+      :members="painted ? membersStore.members : []"
+      :loading="!painted || membersStore.loading"
       :first="lazyParams.first"
       :rows="lazyParams.rows"
       :total-records="membersStore.pagination.count"
@@ -181,6 +181,7 @@
 import AppPage from '@/components/layout/AppPage.vue'
 import { useAuthStore } from '@/stores/auth'
 import { canExport } from '@/utils/exportPermission'
+import { afterPaint } from '@/utils/idle'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useConfirm } from 'primevue/useconfirm'
@@ -231,6 +232,8 @@ let pendingDeleteMember: Member | null = null
 const viewsStore = useMemberViewsStore()
 const showColumns = ref(false)
 const ready = ref(false)
+/** Drawing the table takes a moment; the page itself appears before it. */
+const painted = ref(false)
 const cardFieldsStore = useMemberCardFieldsStore()
 const showCardFields = ref(false)
 const { isMobile } = useMobile()
@@ -282,6 +285,8 @@ onMounted(async () => {
   await Promise.all([loadColumns(), loadCardFields()])
   await restore()
   ready.value = true
+  await afterPaint()
+  painted.value = true
   void loadData()
 })
 

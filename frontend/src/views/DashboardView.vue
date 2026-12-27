@@ -145,6 +145,7 @@ import { dashboardApi, type DashboardSummary } from '@/api/dashboard'
 import { useDutiesStore } from '@/stores/duties'
 import { useInboxStore } from '@/stores/inbox'
 import { categoryLabel } from '@/utils/inbox'
+import { cachedLoader } from '@/utils/responseCache'
 import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 import StateView from '@/components/common/StateView.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
@@ -347,10 +348,16 @@ const maxServiceTotal = computed(() => {
   return max === 0 ? 1 : max
 })
 
+const loadSummary = cachedLoader({
+  name: 'dashboardSummary',
+  request: () => dashboardApi.summary(),
+  // The numbers do not wait for the chart below.
+  apply: (data) => { summary.value = data; loading.value = false },
+})
+
 async function loadStats() {
-  loading.value = true
   const requests: [StatSource, () => Promise<unknown>][] = [
-    ['summary', async () => { summary.value = (await dashboardApi.summary()).data }]
+    ['summary', loadSummary]
   ]
   if (authStore.canAccessModule('view_service')) requests.push(['service', () => servicebookStore.fetchChartData()])
 

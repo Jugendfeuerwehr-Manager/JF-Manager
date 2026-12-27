@@ -147,6 +147,7 @@ const toggleUserMenu = (event: Event) => {
 
 <style scoped>
 .app-topbar {
+  view-transition-name: app-topbar;
   position: fixed;
   top: 0;
   left: 0;

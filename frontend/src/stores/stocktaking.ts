@@ -5,6 +5,7 @@ import { stocktakingApi } from '@/api/stocktaking'
 import { locationsApi } from '@/api/inventory'
 import type { StorageLocation } from '@/types/inventory'
 import { getApiErrorMessage } from '@/utils/apiError'
+import { cachedLoader } from '@/utils/responseCache'
 import type {
   CatalogArticle,
   LocationLabel,
@@ -96,16 +97,17 @@ export const useStocktakingStore = defineStore('stocktaking', () => {
     }
   }
 
+  const loadCounts = cachedLoader({
+    name: 'stockCounts',
+    request: () => stocktakingApi.list({ limit: 100 }),
+    apply: (data) => { counts.value = data.results },
+    loading,
+    error,
+    message: 'Inventuren konnten nicht geladen werden.',
+  })
+
   async function fetchCounts() {
-    loading.value = true
-    error.value = null
-    try {
-      counts.value = (await stocktakingApi.list({ limit: 100 })).data.results
-    } catch (e) {
-      error.value = getApiErrorMessage(e, 'Inventuren konnten nicht geladen werden.')
-    } finally {
-      loading.value = false
-    }
+    await loadCounts().catch(() => undefined)
   }
 
   async function createCount(data: StockCountCreate): Promise<StockCount | null> {

@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { membersApi, parentsApi, type Parent, type ParentCreate, type MemberListParams } from '@/api/members'
 import { getApiErrorMessage } from '@/utils/apiError'
+import { cachedLoader } from '@/utils/responseCache'
 
 export const useParentsStore = defineStore('parents', () => {
   // State
@@ -42,24 +43,24 @@ export const useParentsStore = defineStore('parents', () => {
   })
 
   // Actions
-  async function fetchParents(params?: MemberListParams) {
-    loading.value = true
-    error.value = null
-
-    try {
-      const response = await parentsApi.list(params)
-      parents.value = response.data.results
+  const loadParents = cachedLoader({
+    name: 'parents',
+    request: (params?: MemberListParams) => parentsApi.list(params),
+    apply: (data) => {
+      parents.value = data.results
       pagination.value = {
-        count: response.data.count,
-        next: response.data.next,
-        previous: response.data.previous
+        count: data.count,
+        next: data.next,
+        previous: data.previous
       }
-    } catch (err) {
-      error.value = getApiErrorMessage(err, 'Failed to fetch parents')
-      throw err
-    } finally {
-      loading.value = false
-    }
+    },
+    loading,
+    error,
+    message: 'Failed to fetch parents',
+  })
+
+  async function fetchParents(params?: MemberListParams) {
+    await loadParents(params)
   }
 
   async function fetchChildOptions() {
@@ -157,6 +158,7 @@ export const useParentsStore = defineStore('parents', () => {
     emailAllParentsLink,
     // Actions
     fetchParents,
+    prefetchParents: loadParents.prefetch,
     fetchChildOptions,
     fetchParentById,
     createParent,

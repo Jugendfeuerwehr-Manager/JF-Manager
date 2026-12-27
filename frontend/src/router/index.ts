@@ -1,9 +1,14 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useSettingsStore } from '@/stores/settings'
+import { installPageTransitions } from '@/router/pageTransitions'
+import { installNavigationProgress } from '@/router/navigationProgress'
+import { reloadOnMissingChunk } from '@/router/preload'
+import { scrollBehavior } from '@/router/scroll'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
+  scrollBehavior,
   routes: [
     {
       path: '/login',
@@ -707,6 +712,20 @@ const router = createRouter({
   ]
 })
 
+/**
+ * Name and logo of the organisation, plus which settings this account may open. No page waits
+ * for it: the title follows when it arrives. Asked once, not on every page change.
+ */
+async function loadGeneralSettings(settingsStore: ReturnType<typeof useSettingsStore>) {
+  try {
+    await settingsStore.fetchPermissions()
+    if (settingsStore.canViewCategory('general')) await settingsStore.fetchCategorySettings('general')
+  } catch (error) {
+    // Silently fail - settings are optional
+    console.warn('Failed to load general settings:', error)
+  }
+}
+
 // Navigation guard
 router.beforeEach(async (to, from, next) => {
   const authStore = useAuthStore()
@@ -737,7 +756,8 @@ router.beforeEach(async (to, from, next) => {
     next('/')
   } else if (to.meta.requiresSettings && authStore.isAuthenticated) {
     try {
-      await settingsStore.fetchPermissions()
+      // The settings page itself asks again; the known answer is enough to open it.
+      if (!settingsStore.hasPermissions) await settingsStore.fetchPermissions()
       if (settingsStore.canViewAnySettings) next()
       else next('/')
     } catch { next('/') }
@@ -750,21 +770,21 @@ router.beforeEach(async (to, from, next) => {
     // Missing permission for this route → redirect to dashboard
     next('/')
   } else {
-    // Load settings if authenticated and not already loaded. Accounts that must
-    // still set up MFA get 403 for everything except the setup itself.
-    if (authStore.isAuthenticated && !authStore.mfaSetupRequired && !authStore.isPortalAccount && !settingsStore.general) {
-      try {
-        await settingsStore.fetchPermissions()
-        if (settingsStore.canViewCategory('general')) {
-          await settingsStore.fetchCategorySettings('general')
-        }
-      } catch (error) {
-        // Silently fail - settings are optional
-        console.warn('Failed to load general settings:', error)
-      }
+    // Accounts that must still set up MFA get 403 for everything except the setup itself.
+    if (
+      authStore.isAuthenticated && !authStore.mfaSetupRequired && !authStore.isPortalAccount &&
+      !settingsStore.general && !settingsStore.loading &&
+      // Without the right to see them there is nothing to ask for again.
+      (!settingsStore.hasPermissions || settingsStore.canViewCategory('general'))
+    ) {
+      void loadGeneralSettings(settingsStore)
     }
     next()
   }
 })
+
+installNavigationProgress(router)
+installPageTransitions(router)
+reloadOnMissingChunk(router)
 
 export default router

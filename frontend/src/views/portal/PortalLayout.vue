@@ -1,17 +1,19 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import { brandingApi } from '@/api/branding'
 import PortalNoticeBell from '@/components/portal/PortalNoticeBell.vue'
 import PortalPersonSwitcher from '@/components/portal/PortalPersonSwitcher.vue'
 import { useAuthStore } from '@/stores/auth'
 import { usePortalStore } from '@/stores/portal'
+import { preloadModules } from '@/router/preload'
 import type { PublicBranding } from '@/types/settings'
 import LegalLinks from '@/components/privacy/molecules/LegalLinks.vue'
 
 const auth = useAuthStore()
 const route = useRoute()
+const router = useRouter()
 const isCurrent = (item: { name: string, also?: string[] }) =>
   route.name === item.name || (item.also ?? []).includes(String(route.name))
 const portal = usePortalStore()
@@ -39,6 +41,7 @@ const orgInitials = computed(() => {
 onMounted(() => {
   // Child views fetch first; only fetch here when nothing is loading yet.
   if (!portal.me && !portal.loading) void portal.fetchMe()
+  preloadModules(router, items.value.map(item => router.resolve({ name: item.name }).path))
   void brandingApi.getPublicBranding().then(r => { branding.value = r.data }).catch(() => undefined)
 })
 </script>
@@ -91,7 +94,7 @@ onMounted(() => {
 .actions { display: flex; align-items: center; gap: 8px; flex: none; }
 .logout { display: none; min-height: 44px; }
 .content { order: 2; flex: 1; width: 100%; max-width: 40rem; margin: 0 auto; padding: 16px 16px 88px; box-sizing: border-box; }
-.nav { order: 3; position: fixed; left: 0; right: 0; bottom: 0; height: 72px; box-sizing: content-box; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--p-content-background); border-top: 1px solid var(--p-content-border-color); padding-bottom: env(safe-area-inset-bottom); z-index: 10; }
+.nav { view-transition-name: app-bottom-nav; order: 3; position: fixed; left: 0; right: 0; bottom: 0; height: 72px; box-sizing: content-box; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--p-content-background); border-top: 1px solid var(--p-content-border-color); padding-bottom: env(safe-area-inset-bottom); z-index: 10; }
 .nav-link { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 44px; color: var(--p-text-muted-color); text-decoration: none; font-size: 12px; }
 .nav-link i { font-size: 22px; }
 /* Six destinations on a 360 px phone: long German labels break at syllables instead of overflowing. */

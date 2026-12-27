@@ -18,6 +18,7 @@ import type {
   VoucherCreate
 } from '@/types/admissions'
 import { getApiErrorMessage } from '@/utils/apiError'
+import { cachedLoader } from '@/utils/responseCache'
 
 export const useAdmissionsStore = defineStore('admissions', () => {
   const applications = ref<ApplicationListItem[]>([])
@@ -43,10 +44,17 @@ export const useAdmissionsStore = defineStore('admissions', () => {
     }
   }
 
+  const loadApplications = cachedLoader({
+    name: 'applications',
+    request: (params?: { status?: ApplicationStatus; search?: string }) => applicationsApi.list({ ...params, limit: 200 }),
+    apply: (data) => { applications.value = data.results },
+    loading,
+    error,
+    message: 'Anträge konnten nicht geladen werden',
+  })
+
   async function fetchApplications(params?: { status?: ApplicationStatus; search?: string }) {
-    await run(async () => {
-      applications.value = (await applicationsApi.list({ ...params, limit: 200 })).data.results
-    }, 'Anträge konnten nicht geladen werden').catch(() => undefined)
+    await loadApplications(params).catch(() => undefined)
   }
 
   async function openApplication(id: number) {
@@ -106,10 +114,17 @@ export const useAdmissionsStore = defineStore('admissions', () => {
     }, 'Antrag konnte nicht gelöscht werden', saving)
   }
 
+  const loadVouchers = cachedLoader({
+    name: 'admissionVouchers',
+    request: (form?: number) => admissionVouchersApi.list({ form, limit: 200 }),
+    apply: (data) => { vouchers.value = data.results },
+    loading,
+    error,
+    message: 'Voucher konnten nicht geladen werden',
+  })
+
   async function fetchVouchers(form?: number) {
-    await run(async () => {
-      vouchers.value = (await admissionVouchersApi.list({ form, limit: 200 })).data.results
-    }, 'Voucher konnten nicht geladen werden').catch(() => undefined)
+    await loadVouchers(form).catch(() => undefined)
   }
 
   async function createVoucher(data: VoucherCreate): Promise<CreatedVoucher> {
@@ -127,10 +142,17 @@ export const useAdmissionsStore = defineStore('admissions', () => {
     }, 'Voucher konnte nicht widerrufen werden', saving)
   }
 
+  const loadMeetings = cachedLoader({
+    name: 'admissionMeetings',
+    request: () => meetingsApi.list({ limit: 200 }),
+    apply: (data) => { meetings.value = data.results },
+    loading,
+    error,
+    message: 'Sitzungen konnten nicht geladen werden',
+  })
+
   async function fetchMeetings() {
-    await run(async () => {
-      meetings.value = (await meetingsApi.list({ limit: 200 })).data.results
-    }, 'Sitzungen konnten nicht geladen werden').catch(() => undefined)
+    await loadMeetings().catch(() => undefined)
   }
 
   async function createMeeting(data: CommitteeMeetingInput) {

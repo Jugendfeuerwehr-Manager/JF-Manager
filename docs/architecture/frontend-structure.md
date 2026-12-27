@@ -114,6 +114,34 @@ graph TD
 | Molecule | `OrderCard`, `MemberListItem` | ❌ Never |
 | Organism | `OrdersList`, `OrderDetailView` | ✅ Yes |
 
+## Speed: Kept Answers, Preloading, Page Transitions
+
+| What | Where | Rule |
+|---|---|---|
+| Kept list answers | `utils/responseCache.ts` (`cachedLoader`) | A list that was already open appears at once; the server is asked again in the background and only a different answer changes the page. |
+| Asking ahead | `composables/useWarmup.ts` | First page of members, parents and servicebook, once the browser is idle. The parameters must match the first request of the page. |
+| Program files | `router/preload.ts` | Files of the modules in the navigation are loaded shortly after the start (not with data saver on). |
+| Page transitions | `router/pageTransitions.ts`, `assets/transitions.css` | View Transitions API; no animation without browser support or with reduced motion. |
+| Scroll position | `router/scroll.ts` | New pages start at the top, "back" returns to the earlier position, filters and tabs do not scroll. |
+
+Use `cachedLoader` for lists and overviews in stores:
+
+```typescript
+const loadOrders = cachedLoader({
+  name: 'orders',                                   // part of the key, with parameters and department
+  request: (params?: OrderListParams) => ordersApi.list(params),
+  apply: (data) => { orders.value = data.results },
+  loading,                                          // true only while there is nothing to show
+  error,
+  message: 'Bestellungen konnten nicht geladen werden',
+})
+```
+
+- **Not for forms.** A late background answer would replace what somebody is typing.
+- Every write request through `api/index.ts` empties the cache, so an own change never shows older data.
+- Answers live in memory only, for at most 15 minutes. Never write them to `localStorage`, IndexedDB or the service worker: they contain data of minors.
+- The router guard must not wait for a request on every page change; each one delays every click by a full round trip.
+
 ## Page Frame
 
 Every page inside the app shell uses the same frame, so lists, detail pages, forms and the settings line up and nothing jumps when navigating between them.

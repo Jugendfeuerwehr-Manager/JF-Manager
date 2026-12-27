@@ -47,6 +47,8 @@
   --jf-touch-target: 2.75rem;
   --jf-focus-ring: 2px solid var(--p-focus-ring-color);
   --jf-duration: 0.15s;
+  --jf-duration-page: 0.2s;
+  --jf-ease-out: cubic-bezier(0.2, 0, 0, 1);
 
   /* Semantic surfaces */
   --jf-color-ground: var(--p-surface-50);

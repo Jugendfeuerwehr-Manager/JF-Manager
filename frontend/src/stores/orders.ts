@@ -16,6 +16,7 @@ import type {
   QuickOrderCreate
 } from '@/types/orders'
 import { getApiErrorMessage } from '@/utils/apiError'
+import { cachedLoader } from '@/utils/responseCache'
 
 export const useOrdersStore = defineStore('orders', () => {
   // State
@@ -47,25 +48,25 @@ export const useOrdersStore = defineStore('orders', () => {
   })
 
   // Actions
-  async function fetchOrders(params?: OrderListParams) {
-    loading.value = true
-    error.value = null
-    
-    try {
-      const response = await ordersApi.list(params)
-      orders.value = response.data.results
+  const loadOrders = cachedLoader({
+    name: 'orders',
+    request: (params?: OrderListParams) => ordersApi.list(params),
+    apply: (data) => {
+      orders.value = data.results
       pagination.value = {
-        count: response.data.count,
-        next: response.data.next,
-        previous: response.data.previous
+        count: data.count,
+        next: data.next,
+        previous: data.previous
       }
-      return orders.value
-    } catch (err) {
-      error.value = getApiErrorMessage(err, 'Failed to fetch orders')
-      throw err
-    } finally {
-      loading.value = false
-    }
+    },
+    loading,
+    error,
+    message: 'Failed to fetch orders',
+  })
+
+  async function fetchOrders(params?: OrderListParams) {
+    await loadOrders(params)
+    return orders.value
   }
 
   async function fetchOrder(id: number, withHistory: boolean = false) {

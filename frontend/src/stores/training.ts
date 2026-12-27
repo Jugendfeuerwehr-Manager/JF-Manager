@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { trainingSessionsApi } from '@/api/training'
 import { useDepartmentsStore } from '@/stores/departments'
+import { cachedLoader } from '@/utils/responseCache'
 import type {
   TrainingSessionCreate,
   TrainingSessionDetail,
@@ -27,19 +28,24 @@ export const useTrainingStore = defineStore('training', () => {
   )
 
   // ── Actions ──────────────────────────────────────────────────────────────
+  const loadSessions = cachedLoader({
+    name: 'trainingSessions',
+    request: (params?: Record<string, unknown>) => trainingSessionsApi.list(params),
+    apply: (data) => {
+      sessions.value = data.results
+      totalCount.value = data.count
+    },
+    loading,
+  })
+
   async function fetchSessions(params?: Record<string, unknown>) {
-    loading.value = true
     error.value = null
     try {
-      const response = await trainingSessionsApi.list(params)
-      sessions.value = response.data.results
-      totalCount.value = response.data.count
+      await loadSessions(params)
       return sessions.value
     } catch (e: unknown) {
       error.value = 'Fehler beim Laden der Trainingseinheiten'
       throw e
-    } finally {
-      loading.value = false
     }
   }
 

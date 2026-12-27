@@ -28,6 +28,7 @@ import type {
   Attachment
 } from '@/types/qualifications'
 import { getApiErrorMessage } from '@/utils/apiError'
+import { cachedLoader } from '@/utils/responseCache'
 
 export const useQualificationsStore = defineStore('qualifications', () => {
   // ==================== STATE ====================
@@ -106,26 +107,22 @@ export const useQualificationsStore = defineStore('qualifications', () => {
 
   // ==================== ACTIONS - Qualifications ====================
 
+  const loadQualifications = cachedLoader({
+    name: 'qualifications',
+    request: (params?: QualificationListParams) => qualificationsApi.list(params),
+    apply: (data, params) => {
+      qualifications.value = data.results // CRITICAL: Extract .results!
+      qualificationsTotal.value = data.count
+      if (params?.page) qualificationsPage.value = params.page
+    },
+    loading,
+    error,
+    message: 'Failed to fetch qualifications',
+  })
+
   async function fetchQualifications(params?: QualificationListParams) {
-    loading.value = true
-    error.value = null
-
-    try {
-      const response = await qualificationsApi.list(params)
-      qualifications.value = response.data.results // CRITICAL: Extract .results!
-      qualificationsTotal.value = response.data.count
-
-      if (params?.page) {
-        qualificationsPage.value = params.page
-      }
-
-      return qualifications.value
-    } catch (e) {
-      error.value = getApiErrorMessage(e, 'Failed to fetch qualifications')
-      throw e
-    } finally {
-      loading.value = false
-    }
+    await loadQualifications(params)
+    return qualifications.value
   }
 
   async function fetchQualification(id: number) {
@@ -305,26 +302,22 @@ export const useQualificationsStore = defineStore('qualifications', () => {
 
   // ==================== ACTIONS - Special Tasks ====================
 
+  const loadSpecialTasks = cachedLoader({
+    name: 'specialTasks',
+    request: (params?: SpecialTaskListParams) => specialTasksApi.list(params),
+    apply: (data, params) => {
+      specialTasks.value = data.results // Extract .results!
+      specialTasksTotal.value = data.count
+      if (params?.page) specialTasksPage.value = params.page
+    },
+    loading,
+    error,
+    message: 'Failed to fetch special tasks',
+  })
+
   async function fetchSpecialTasks(params?: SpecialTaskListParams) {
-    loading.value = true
-    error.value = null
-
-    try {
-      const response = await specialTasksApi.list(params)
-      specialTasks.value = response.data.results // Extract .results!
-      specialTasksTotal.value = response.data.count
-
-      if (params?.page) {
-        specialTasksPage.value = params.page
-      }
-
-      return specialTasks.value
-    } catch (e) {
-      error.value = getApiErrorMessage(e, 'Failed to fetch special tasks')
-      throw e
-    } finally {
-      loading.value = false
-    }
+    await loadSpecialTasks(params)
+    return specialTasks.value
   }
 
   async function fetchSpecialTask(id: number) {
@@ -685,20 +678,18 @@ export const useQualificationsStore = defineStore('qualifications', () => {
 
   // ==================== ACTIONS - Statistics ====================
 
-  async function fetchStatistics() {
-    loadingStatistics.value = true
-    error.value = null
+  const loadStatistics = cachedLoader({
+    name: 'qualificationStatistics',
+    request: () => qualificationsApi.statistics(),
+    apply: (data) => { statistics.value = data },
+    loading: loadingStatistics,
+    error,
+    message: 'Failed to fetch statistics',
+  })
 
-    try {
-      const response = await qualificationsApi.statistics()
-      statistics.value = response.data
-      return statistics.value
-    } catch (e) {
-      error.value = getApiErrorMessage(e, 'Failed to fetch statistics')
-      throw e
-    } finally {
-      loadingStatistics.value = false
-    }
+  async function fetchStatistics() {
+    await loadStatistics()
+    return statistics.value
   }
 
   // ==================== RESET ====================

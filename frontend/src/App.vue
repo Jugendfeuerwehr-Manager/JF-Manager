@@ -9,6 +9,7 @@ import { useAuthStore } from '@/stores/auth'
 import { discardForeignDevicePush } from '@/utils/pwa'
 import StepUpDialog from '@/components/security/StepUpDialog.vue'
 import FileViewer from '@/components/common/FileViewer.vue'
+import NavigationProgress from '@/components/common/NavigationProgress.vue'
 
 const auth = useAuthStore()
 // The subscription outlives app restarts and expired sessions (#51); only an
@@ -27,6 +28,7 @@ watch(websiteTitle, () => {
 </script>
 
 <template>
+  <NavigationProgress />
   <Toast />
   <ConfirmDialog />
   <StepUpDialog v-if="auth.isAuthenticated" />

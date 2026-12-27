@@ -68,6 +68,8 @@ import { useSearchStore } from '@/stores/search'
 import { useSettingsStore } from '@/stores/settings'
 import { holdKeyboard } from '@/utils/keepKeyboard'
 import { useWorkspaceNavigation } from '@/composables/useWorkspaceNavigation'
+import { useModuleNavigation } from '@/composables/useModuleNavigation'
+import { preloadModules } from '@/router/preload'
 const router = useRouter()
 const route = useRoute()
 const authStore = useAuthStore()
@@ -80,6 +82,7 @@ const settings = useSettingsStore()
 const pageKey = computed(() => `${departmentsStore.activeDepartmentId ?? 'all'}:${route.params.id ?? ''}`)
 useSessionTimeout()
 const { navHidden } = useWorkspaceNavigation()
+const { sections } = useModuleNavigation()
 /** Only workspace routes honour the hidden navigation, so it never goes missing elsewhere. */
 const workspaceNavHidden = computed(() => navHidden.value && !!route.meta.workspace)
 /** In the settings the sidebar lists the settings; "Alle Module" brings the modules back. */
@@ -117,14 +120,14 @@ function onSearchShortcut(event: KeyboardEvent) {
 }
 function handleResize() { isMobile.value = window.innerWidth < 1024; if (!isMobile.value) navigationVisible.value = false }
 watch(() => route.path, () => { navigationVisible.value = false; showModules.value = false })
-onMounted(() => { window.addEventListener('resize', handleResize); window.addEventListener('keydown', onSearchShortcut); inbox.startPolling(); if (!authStore.mfaSetupRequired) void duties.fetchDuties() })
+onMounted(() => { window.addEventListener('resize', handleResize); window.addEventListener('keydown', onSearchShortcut); inbox.startPolling(); if (!authStore.mfaSetupRequired) void duties.fetchDuties(); preloadModules(router, sections.value.flatMap(section => section.items.map(item => item.to))) })
 onUnmounted(() => { window.removeEventListener('resize', handleResize); window.removeEventListener('keydown', onSearchShortcut); search.close(); inbox.stopPolling() })
 </script>
 <style scoped>
 .layout-wrapper { --topbar-height: 64px; --sidebar-width: 248px; --mobile-bar-height: 56px; min-height: 100dvh; background: var(--jf-color-ground); }
 .skip-link { position: fixed; top: -100px; left: var(--jf-space-2); z-index: 2000; padding: var(--jf-space-1) var(--jf-space-2); border-radius: var(--jf-radius-md); background: var(--jf-color-card); color: var(--jf-color-text); box-shadow: var(--jf-shadow-lg); }
 .skip-link:focus { top: var(--jf-space-1); }
-.desktop-sidebar { position: fixed; top: var(--topbar-height); left: 0; bottom: 0; width: var(--sidebar-width); overflow-y: auto; background: var(--jf-color-card); border-right: 1px solid var(--jf-color-border); z-index: 900; }
+.desktop-sidebar { view-transition-name: app-sidebar; position: fixed; top: var(--topbar-height); left: 0; bottom: 0; width: var(--sidebar-width); overflow-y: auto; background: var(--jf-color-card); border-right: 1px solid var(--jf-color-border); z-index: 900; }
 .layout-main { margin-left: var(--sidebar-width); padding-top: var(--topbar-height); min-width: 0; }
 .layout-main:focus { outline: none; }
 .layout-wrapper--nav-hidden { --sidebar-width: 0px; }
@@ -132,11 +135,11 @@ onUnmounted(() => { window.removeEventListener('resize', handleResize); window.r
 .layout-content--full-width { max-width: none; padding: 0; }
 /* One content width for every page; wide pages (calendar, boards) keep the padding but use large screens fully. */
 .layout-content--wide { max-width: none; }
-.mobile-toolbar { position: fixed; inset: 0 0 auto; height: var(--mobile-bar-height); z-index: 1000; background: var(--jf-color-card); border-bottom: 1px solid var(--jf-color-border); display: flex; align-items: center; padding: 0 var(--jf-space-0-5); gap: var(--jf-space-0-5); }
+.mobile-toolbar { view-transition-name: app-topbar; position: fixed; inset: 0 0 auto; height: var(--mobile-bar-height); z-index: 1000; background: var(--jf-color-card); border-bottom: 1px solid var(--jf-color-border); display: flex; align-items: center; padding: 0 var(--jf-space-0-5); gap: var(--jf-space-0-5); }
 .mobile-context { flex: 1; min-width: 0; display: flex; justify-content: center; }
 .mobile-context :deep(.department-switcher) { min-width: 0; max-width: 100%; }
 .mobile-title { font-weight: var(--jf-weight-bold); font-size: var(--jf-text-md); color: var(--jf-color-text); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mobile-bottom-nav { position: fixed; inset: auto 0 0; z-index: 1000; display: flex; justify-content: space-around; background: var(--jf-color-card); border-top: 1px solid var(--jf-color-border); padding: var(--jf-space-0-5) var(--jf-space-0-5) calc(var(--jf-space-0-5) + env(safe-area-inset-bottom, 0px)); }
+.mobile-bottom-nav { view-transition-name: app-bottom-nav; position: fixed; inset: auto 0 0; z-index: 1000; display: flex; justify-content: space-around; background: var(--jf-color-card); border-top: 1px solid var(--jf-color-border); padding: var(--jf-space-0-5) var(--jf-space-0-5) calc(var(--jf-space-0-5) + env(safe-area-inset-bottom, 0px)); }
 .mobile-bottom-nav a, .mobile-bottom-nav button { display: flex; flex: 1; align-items: center; justify-content: center; flex-direction: column; gap: var(--jf-space-0-5); min-height: 52px; border-radius: var(--jf-radius-md); color: var(--jf-color-text-muted); text-decoration: none; font: inherit; font-size: var(--jf-text-xs); font-weight: var(--jf-weight-medium); border: 0; background: transparent; cursor: pointer; }
 .mobile-bottom-nav .bottom-inbox { position: relative; }
 .bottom-badge { position: absolute; top: 4px; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; background: var(--jf-color-primary); color: var(--jf-color-on-primary); font-size: var(--jf-text-xs); font-weight: var(--jf-weight-bold); }

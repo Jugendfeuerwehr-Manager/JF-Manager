@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { memberViewsApi } from '@/api/memberViews'
 import type { MemberViewData, SavedMemberView, SavedMemberViewChanges } from '@/types/memberTable'
 import { getApiErrorMessage } from '@/utils/apiError'
+import { cachedLoader } from '@/utils/responseCache'
 
 /** Own and shared named views of the member table for the active department. */
 export const useMemberViewsStore = defineStore('memberViews', () => {
@@ -11,9 +12,15 @@ export const useMemberViewsStore = defineStore('memberViews', () => {
   const error = ref<string | null>(null)
 
   /** The table works without saved views, so a failed load only leaves the menu shorter. */
+  const loadViews = cachedLoader({
+    name: 'memberViews',
+    request: (department: number | null) => memberViewsApi.list(department),
+    apply: (data) => { views.value = data.results },
+  })
+
   async function fetchViews(department: number | null) {
     try {
-      views.value = (await memberViewsApi.list(department)).data.results
+      await loadViews(department)
     } catch {
       views.value = []
     }

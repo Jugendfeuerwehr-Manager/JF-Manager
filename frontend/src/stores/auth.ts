@@ -177,6 +177,8 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function fetchUser() {
+    // Asked together with the profile where the session already names a staff account.
+    const departmentsRequest = session.value?.account_kind === 'staff' ? useDepartmentsStore().fetchDepartments() : null
     try {
       const response = await userApi.me()
       user.value = response.data
@@ -184,15 +186,13 @@ export const useAuthStore = defineStore('auth', () => {
       if (response.data.account_kind === 'portal') return
       // Load departments and set the default active department
       const departmentsStore = useDepartmentsStore()
-      await departmentsStore.fetchDepartments()
+      await (departmentsRequest ?? departmentsStore.fetchDepartments())
       departmentsStore.initializeActiveDepartment(response.data)
 
-      // Warm up members/servicebook/parents caches in the background for the
-      // active department (realm) so those modules feel instant. Never block
-      // on this — it's a fire-and-forget cache prime.
+      // Ask ahead for the lists opened most often, after the first page. Never block on this.
       import('@/composables/useWarmup').then(({ useWarmup }) => {
-        const { warmupStores, watchDepartmentChanges } = useWarmup()
-        warmupStores()
+        const { warmupWhenIdle, watchDepartmentChanges } = useWarmup()
+        warmupWhenIdle()
         watchDepartmentChanges()
       })
     } catch (err) {

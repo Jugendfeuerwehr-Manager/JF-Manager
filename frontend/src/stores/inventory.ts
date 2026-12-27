@@ -6,6 +6,7 @@
 
 import { defineStore } from 'pinia'
 import { getApiErrorMessage } from '@/utils/apiError'
+import { cachedLoader } from '@/utils/responseCache'
 import { collectAllPages } from '@/utils/allPages'
 import { ref, computed } from 'vue'
 import {
@@ -166,24 +167,21 @@ export const useInventoryStore = defineStore('inventory', () => {
 
   // ==================== Actions - Categories ====================
 
+  const loadCategories = cachedLoader({
+    name: 'inventory.categories',
+    request: async (params?: CategoryListParams) => ({ data: await collectAllPages(categoriesApi.list, params) }),
+    apply: (data) => {
+      categories.value = data.results
+      categoriesPagination.value = { count: data.count, next: data.next, previous: data.previous }
+    },
+    loading: categoriesLoading,
+    error,
+    message: 'Failed to fetch categories',
+  })
+
   async function fetchCategories(params?: CategoryListParams) {
-    categoriesLoading.value = true
-    error.value = null
-    try {
-      const response = { data: await collectAllPages(categoriesApi.list, params) }
-      categories.value = response.data.results
-      categoriesPagination.value = {
-        count: response.data.count,
-        next: response.data.next,
-        previous: response.data.previous
-      }
-      return categories.value
-    } catch (err: unknown) {
-      error.value = (err as { response?: { data?: { detail?: string } } }).response?.data?.detail || 'Failed to fetch categories'
-      throw err
-    } finally {
-      categoriesLoading.value = false
-    }
+    await loadCategories(params)
+    return categories.value
   }
 
   async function createCategory(data: CategoryCreate) {
@@ -235,24 +233,21 @@ export const useInventoryStore = defineStore('inventory', () => {
 
   // ==================== Actions - Items ====================
 
+  const loadItems = cachedLoader({
+    name: 'inventory.items',
+    request: async (params?: ItemListParams) => ({ data: await collectAllPages(itemsApi.list, params) }),
+    apply: (data) => {
+      items.value = data.results
+      itemsPagination.value = { count: data.count, next: data.next, previous: data.previous }
+    },
+    loading: itemsLoading,
+    error,
+    message: 'Failed to fetch items',
+  })
+
   async function fetchItems(params?: ItemListParams) {
-    itemsLoading.value = true
-    error.value = null
-    try {
-      const response = { data: await collectAllPages(itemsApi.list, params) }
-      items.value = response.data.results
-      itemsPagination.value = {
-        count: response.data.count,
-        next: response.data.next,
-        previous: response.data.previous
-      }
-      return items.value
-    } catch (err: unknown) {
-      error.value = (err as { response?: { data?: { detail?: string } } }).response?.data?.detail || 'Failed to fetch items'
-      throw err
-    } finally {
-      itemsLoading.value = false
-    }
+    await loadItems(params)
+    return items.value
   }
 
   async function fetchStandardItems(params?: Omit<ItemListParams, 'is_standard_item'>) {
@@ -433,25 +428,22 @@ export const useInventoryStore = defineStore('inventory', () => {
 
   // ==================== Actions - Locations ====================
 
+  const loadLocations = cachedLoader({
+    name: 'inventory.locations',
+    request: async (params?: StorageLocationListParams) => ({ data: await collectAllPages(locationsApi.list, params) }),
+    apply: (data) => {
+      locations.value = data.results
+      locationsPagination.value = { count: data.count, next: data.next, previous: data.previous }
+    },
+    loading: locationsLoading,
+    error,
+    message: 'Failed to fetch locations',
+  })
+
   async function fetchLocations(params?: StorageLocationListParams) {
     lastLocationParams = params
-    locationsLoading.value = true
-    error.value = null
-    try {
-      const response = { data: await collectAllPages(locationsApi.list, params) }
-      locations.value = response.data.results
-      locationsPagination.value = {
-        count: response.data.count,
-        next: response.data.next,
-        previous: response.data.previous
-      }
-      return locations.value
-    } catch (err: unknown) {
-      error.value = (err as { response?: { data?: { detail?: string } } }).response?.data?.detail || 'Failed to fetch locations'
-      throw err
-    } finally {
-      locationsLoading.value = false
-    }
+    await loadLocations(params)
+    return locations.value
   }
 
   async function fetchLocation(id: number) {
@@ -554,24 +546,21 @@ export const useInventoryStore = defineStore('inventory', () => {
 
   // ==================== Actions - Stock ====================
 
+  const loadStocks = cachedLoader({
+    name: 'inventory.stocks',
+    request: async (params?: StockListParams) => ({ data: await collectAllPages(stockApi.list, params) }),
+    apply: (data) => {
+      stocks.value = data.results
+      stocksPagination.value = { count: data.count, next: data.next, previous: data.previous }
+    },
+    loading: stocksLoading,
+    error,
+    message: 'Failed to fetch stocks',
+  })
+
   async function fetchStocks(params?: StockListParams) {
-    stocksLoading.value = true
-    error.value = null
-    try {
-      const response = { data: await collectAllPages(stockApi.list, params) }
-      stocks.value = response.data.results
-      stocksPagination.value = {
-        count: response.data.count,
-        next: response.data.next,
-        previous: response.data.previous
-      }
-      return stocks.value
-    } catch (err: unknown) {
-      error.value = (err as { response?: { data?: { detail?: string } } }).response?.data?.detail || 'Failed to fetch stocks'
-      throw err
-    } finally {
-      stocksLoading.value = false
-    }
+    await loadStocks(params)
+    return stocks.value
   }
 
   // ==================== Actions - Transactions ====================

@@ -1,7 +1,8 @@
 from collections import Counter
 
 from django.core.cache import cache
-from django.db.models import Count
+from django.db.models import Count, F, Window
+from django.db.models.functions import RowNumber
 from dynamic_preferences.registries import global_preferences_registry
 
 from members.models import Member
@@ -74,6 +75,34 @@ def get_attandance_alert_by_member(member: Member, n_not_present=5, n_last_items
     c = Counter(services)
     failed = c["F"] + c["E"]
     return failed >= n_not_present
+
+
+def attendance_alert_member_ids(member_ids) -> set[int]:
+    """``get_attandance_alert_by_member`` for many members with a single query."""
+    threshold = global_preferences["members__alert_threshold"]
+    last_entries = global_preferences["members__alert_threshold_last_entries"]
+    recent = (
+        Attendance.objects.filter(person_id__in=member_ids)
+        .exclude(service__restricted=True)
+        .annotate(
+            position=Window(RowNumber(), partition_by=F("person_id"), order_by=F("service__start").desc()),
+        )
+        .filter(position__lte=last_entries)
+        .values_list("person_id", "state")
+    )
+    missed = Counter(person_id for person_id, state in recent if state in ("E", "F"))
+    return {member_id for member_id in member_ids if missed[member_id] >= threshold}
+
+
+def attendance_counts_by_service(service_ids) -> dict[int, dict[str, int]]:
+    """Attendance states per service with a single query; services without entries are missing."""
+    rows = (
+        Attendance.objects.filter(service_id__in=service_ids).values("service_id", "state").annotate(count=Count("id"))
+    )
+    counts: dict[int, dict[str, int]] = {}
+    for row in rows:
+        counts.setdefault(row["service_id"], {})[row["state"]] = row["count"]
+    return counts
 
 
 def get_attendance_over_time_data(services=None):

@@ -4,6 +4,19 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+### Geändert
+
+- **Schnellere Seitenwechsel:** Listen und Übersichten, die du schon geöffnet hattest, stehen beim nächsten Mal sofort da. Der JF-Manager fragt im Hintergrund nach und übernimmt, was sich inzwischen geändert hat. Das gilt auch für die Mitgliedsseite.
+- **Kein Warten bei jedem Klick:** Konten ohne Recht auf die allgemeinen Einstellungen, also die meisten Betreuenden, warteten bisher bei jedem Seitenwechsel auf eine zusätzliche Serverantwort. Das entfällt.
+- **Schnellerer Start:** Die App lädt beim Öffnen mehrere Dinge gleichzeitig statt nacheinander und holt die übrigen Seiten danach im Hintergrund. Bei eingeschaltetem Datensparmodus unterbleibt das.
+- **Übergänge zwischen Seiten:** Seiten blenden kurz über, beim Öffnen eines Eintrags nach vorn, beim Zurückgehen nach hinten. Kopfzeile und Navigation bleiben stehen. Wer im Gerät weniger Bewegung eingestellt hat, sieht keine Animation. Ältere Browser wechseln ohne Übergang.
+- **Zurück zur selben Stelle:** Wer aus einem Eintrag zurückgeht, landet in der Liste wieder dort, wo er war. Neue Seiten beginnen oben.
+- **Weniger Datenbankabfragen:** Mitgliederliste, Dienstbuch und Übungskalender fragen die Datenbank nicht mehr für jede Zeile einzeln ab.
+
+### Behoben
+
+- Nach einem Update konnten Klicks in einem noch geöffneten Fenster ohne Wirkung bleiben. Die gewünschte Seite wird jetzt neu geladen.
+
 ## [3.14.0] – 2026-12-27
 
 Einstellungen, Personen und Rollen sind neu gestaltet. Dazu kommen ein Zähler am App-Symbol, eine Anleitung zum Installieren der App und das Kalender-Abo direkt unter „Meine Dienste“.

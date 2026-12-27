@@ -1,4 +1,5 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios'
+import { clearResponseCache } from '@/utils/responseCache'
 
 /**
  * Browser sessions use an HttpOnly cookie set by the backend; the SPA never
@@ -67,6 +68,17 @@ async function errorCode(data: unknown): Promise<string | undefined> {
   return (data as { code?: string } | undefined)?.code
 }
 
+const READING = new Set(['get', 'head', 'options'])
+/** Sent as POST because of their size, but nothing is saved. */
+const READING_POSTS = new Set(['/emails/recipient_check/'])
+
+/** Kept list answers are outdated once something is saved, even if the server refuses it (conflict). */
+function forgetAnswersAfterWrite(config: InternalAxiosRequestConfig | undefined) {
+  if (!config || READING.has(config.method?.toLowerCase() ?? 'get')) return
+  if (READING_POSTS.has(config.url ?? '')) return
+  clearResponseCache()
+}
+
 // Request interceptor - add the active department filter.
 //
 // The active department is intentionally attached to most GET requests so the
@@ -75,6 +87,7 @@ async function errorCode(data: unknown): Promise<string | undefined> {
 // parameter as an active-context hint, not as a hard exclusion of department=NULL.
 apiClient.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
+    forgetAnswersAfterWrite(config)
     // Inject active department as query param for scoped list endpoints.
     // Only inject on GET requests to avoid interfering with write operations.
     // Skip the /departments/ endpoint itself and /admin/ routes.
@@ -100,8 +113,12 @@ apiClient.interceptors.request.use(
 )
 
 apiClient.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    forgetAnswersAfterWrite(response.config)
+    return response
+  },
   async (error: AxiosError) => {
+    forgetAnswersAfterWrite(error.config)
     const status = error.response?.status
     const config = error.config as (InternalAxiosRequestConfig & { _stepUpRetried?: boolean }) | undefined
     const url = config?.url ?? ''
