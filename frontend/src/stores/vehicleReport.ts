@@ -11,7 +11,10 @@ type Part = keyof VehicleReportDraft
 const SAVE_DELAY_MS = 800
 const RETRY_MS = 15_000
 
-function respiratoryOf(person: OperationPerson): RespiratoryEntry {
+type LinkedPerson = OperationPerson & { member: number }
+const isLinked = (person: OperationPerson): person is LinkedPerson => person.member !== null
+
+function respiratoryOf(person: LinkedPerson): RespiratoryEntry {
   return {
     member: person.member, breathing_apparatus: person.breathing_apparatus, mask: person.mask,
     pressure_start: person.pressure_start, pressure_end: person.pressure_end, respiratory_minutes: person.respiratory_minutes,
@@ -19,15 +22,17 @@ function respiratoryOf(person: OperationPerson): RespiratoryEntry {
 }
 
 function draftOf(report: VehicleReport): VehicleReportDraft {
-  const seated = new Map<number, OperationPerson>()
-  for (const person of report.people) if (person.seat && !seated.has(person.member)) seated.set(person.member, person)
+  // Former members cannot be moved any more; the server keeps their entries.
+  const people = report.people.filter(isLinked)
+  const seated = new Map<number, LinkedPerson>()
+  for (const person of people) if (person.seat && !seated.has(person.member)) seated.set(person.member, person)
   return {
     crew: [...seated.values()].map((person) => ({ seat: person.seat, member: person.member })),
     times: {
       departed_at: report.line.departed_at, arrived_at: report.line.arrived_at, left_at: report.line.left_at,
       returned_at: report.line.returned_at, kilometres: report.line.kilometres,
     },
-    respiratory: [...report.people].sort((a, b) => a.id - b.id).filter((person) => person.respiratory).map(respiratoryOf),
+    respiratory: [...people].sort((a, b) => a.id - b.id).filter((person) => person.respiratory).map(respiratoryOf),
     equipment: [...report.equipment],
     problems: report.problems.map((problem) => ({ ...problem })),
     answers: { ...report.answers },
@@ -51,7 +56,7 @@ export const useVehicleReportStore = defineStore('vehicleReport', () => {
   const dirty = ref<Part[]>([])
   const names = computed(() => {
     const known = new Map(candidates.value.map((candidate) => [candidate.id, candidate.name]))
-    for (const person of report.value?.people ?? []) known.set(person.member, person.member_name)
+    for (const person of report.value?.people ?? []) if (isLinked(person)) known.set(person.member, person.member_name)
     return known
   })
   let operationId = 0
@@ -106,6 +111,9 @@ export const useVehicleReportStore = defineStore('vehicleReport', () => {
     const kept = readDraft(userId(), lineId)
     if (!kept || !report.value || !draft.value) return
     Object.assign(draft.value, kept.parts)
+    // The seat plan may have changed in the meantime: nobody sits on a seat that is gone.
+    const seats = new Set(report.value.seats.map((seat) => seat.key))
+    draft.value.crew = draft.value.crew.filter((entry) => seats.has(entry.seat))
     dirty.value = Object.keys(kept.parts) as Part[]
     state.value = kept.revision === report.value.revision ? 'pending' : 'conflict'
     if (state.value === 'pending') schedule(0)

@@ -18,11 +18,12 @@ import { moduleEnabled } from '@/composables/useClientConfiguration'
 import { useAuthStore } from '@/stores/auth'
 
 /** Einsätze, Einweisungen, Auswertung and Berichtsvorlagen form one area "Einsatzdienst"; each tab disappears with its module or right. */
-const props = defineProps<{ active: 'operations' | 'briefings' | 'statistics' | 'templates' }>()
+const props = defineProps<{ active: 'operations' | 'briefings' | 'statistics' | 'templates' | 'seats' }>()
 const auth = useAuthStore()
 const mayOperations = computed(() => moduleEnabled('operations') && auth.hasPerm('operations.view_operation'))
 const mayBriefings = computed(() => moduleEnabled('briefings') && auth.hasPerm('operations.view_briefing'))
 const mayTemplates = computed(() => moduleEnabled('operations') && auth.hasPerm('operations.change_reporttemplate'))
+const maySeats = computed(() => moduleEnabled('operations') && auth.hasPerm('operations.change_seatplan'))
 const dueCount = ref(0)
 
 const tabs = computed<AreaTab[]>(() => [
@@ -32,6 +33,7 @@ const tabs = computed<AreaTab[]>(() => [
     : []),
   ...(mayOperations.value ? [{ key: 'statistics', label: 'Auswertung', icon: 'pi pi-chart-bar', to: { name: 'operation-statistics' }, active: props.active === 'statistics' }] : []),
   ...(mayTemplates.value ? [{ key: 'templates', label: 'Berichtsvorlagen', icon: 'pi pi-file-edit', to: { name: 'report-templates' }, active: props.active === 'templates' }] : []),
+  ...(maySeats.value ? [{ key: 'seats', label: 'Sitzpläne', icon: 'pi pi-th-large', to: { name: 'seat-plans' }, active: props.active === 'seats' }] : []),
 ])
 const title = computed(() => (tabs.value.length > 1 ? 'Einsatzdienst' : props.active === 'briefings' ? 'Einweisungen' : 'Einsätze'))
 const SUBTITLES: Record<typeof props.active, string> = {
@@ -39,6 +41,7 @@ const SUBTITLES: Record<typeof props.active, string> = {
   briefings: 'Unterweisungen mit Wiederholungsdatum und Rückmeldung der Teilnehmenden.',
   statistics: 'Einsätze eines Jahres nach Art und Monat, ohne Namen.',
   templates: 'Welche Fragen in Fahrzeug- und Gesamtberichten stehen.',
+  seats: 'Welche Plätze die Fahrzeugführung am Tablet besetzt.',
 }
 const subtitle = computed(() => SUBTITLES[props.active])
 

@@ -63,6 +63,8 @@ Feld, entscheidet die Konfliktregel; offene Konflikte sieht die Verwaltung unter
 - **Ergebnis:** Bestätigte Atemschutzeinsätze zählen als Nachweis am Mitglied. Alle eingesetzten Geräte sowie die
   benutzten Pressluftatmer und Masken stehen als „Nach Einsatz prüfen“ in der Fälligkeitsliste des Gerätewarts (S10).
 - **MPF:** noch nicht übertragen (Codes der Einsatzkategorien müssen am MPF-Client bestimmt werden).
+- **Einsatzbestätigung:** Die Einsatzleitung öffnet im Einsatz „Einsatzbestätigung“, prüft Zeiten und Aufschlag und wählt die
+  Teilnehmenden. Sie sendet das PDF per E-Mail oder lädt die Word-Datei zum Unterschreiben und Stempeln herunter.
 
 ### S22 – Reicht die Mannschaft?
 - **Wer:** Einsatzleitung oder Zugführung. **Ablauf:** *Qualifikationen → Einsatzbereitschaft*: Bedarf je Funktion und

@@ -67,7 +67,7 @@ Die folgenden Namen existieren als Django-Modellpermissions. `view`/`add`/`chang
 | `demand_manager` | `qualifications.manage_functionrequirement` (Bedarf je Funktion) |
 | `vehicle_reporter` | `operations.view_operation`, `operations.write_vehicle_report` |
 | `operation_editor` | `operations.view/add/change_operation`, `operations.write_vehicle_report` |
-| `operation_leader` | `operations.finalize_operation`, `operations.view/add/change_reporttemplate`, `operations.view/add/change_reporttextblock` |
+| `operation_leader` | `operations.finalize_operation`, `operations.view/add/change_reporttemplate`, `operations.view/add/change_reporttextblock`, `operations.add/change_seatplan` |
 | `accident_reporter` | `accidents.add_accidentreport`; melden ohne Leserecht |
 | `accident_manager` | `accidents.view/add/change_accidentreport`; enthält Gesundheitsangaben, Rolle nicht delegierbar |
 | `delegation` | `departments.can_delegate_roles`; nur im tatsächlichen Abteilungsbereich, nur unverändert freigegebene Abteilungsrollen. |

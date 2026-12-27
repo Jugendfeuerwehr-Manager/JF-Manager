@@ -484,3 +484,36 @@ class BriefingMaterial(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["briefing", "asset"], name="briefing_material_unique")]
+
+
+class OperationConfirmation(models.Model):
+    """Einsatzbestätigung, die per E-Mail an ein Mitglied ging: Zeiten und Versandstand, nicht das Dokument selbst."""
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "wartet auf Versand"
+        SENDING = "sending", "wird gesendet"
+        SENT = "sent", "gesendet"
+        FAILED = "failed", "nicht gesendet"
+
+    operation = models.ForeignKey(Operation, on_delete=models.CASCADE, related_name="confirmations")
+    member = models.ForeignKey("members.Member", on_delete=models.CASCADE, related_name="operation_confirmations")
+    template = models.ForeignKey(
+        "documents.DocumentTemplate", on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    template_name = models.CharField(max_length=150, blank=True, default="", verbose_name="Vorlage")
+    started_at = models.DateTimeField(verbose_name="Beginn")
+    ended_at = models.DateTimeField(verbose_name="Ende")
+    extra_minutes = models.PositiveSmallIntegerField(default=0, verbose_name="Aufschlag (Minuten)")
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING, verbose_name="Status")
+    error = models.CharField(max_length=200, blank=True, default="", verbose_name="Fehler")
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="Erstellt am")
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    sent_at = models.DateTimeField(null=True, blank=True, verbose_name="Gesendet am")
+
+    class Meta:
+        verbose_name = "Einsatzbestätigung"
+        verbose_name_plural = "Einsatzbestätigungen"
+        ordering = ["-created_at", "-pk"]
+        default_permissions = ()

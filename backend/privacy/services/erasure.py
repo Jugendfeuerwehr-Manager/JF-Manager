@@ -85,6 +85,7 @@ def _release_operations(member):
         while label in taken:  # father and son with the same name are still two people
             label, number = f"{name} ({number})", number + 1
         sections.filter(member=member).update(person_name=label, member=None)
+    member.operation_confirmations.all().delete()
     member.led_operations.update(leader_member=None)  # the name is in ``leader``
 
 

@@ -42,6 +42,8 @@ CREW = {
     "einsatz-nord": (("Nele", "Brandis"), ("Emre", "Aksoy"), ("Mats", "Holm"), ("Ute", "Seibold"), ("Rico", "Lang")),
 }
 
+WITHOUT_EMAIL = ("Zeller", "Petrov")
+
 
 def _boolean(position, label):
     return {"position": position, "label": label, "kind": "boolean"}
@@ -176,6 +178,8 @@ class BrigadeSeeder:
             birthday=self.today.replace(day=1, year=self.today.year - self.rng.randint(21, 55)),
             joined=self._day(-self.rng.randint(400, 9000)),
             status=Status.objects.get(name="Aktiv"),
+            # Einige ohne Adresse, wie im echten Bestand
+            email="" if last in WITHOUT_EMAIL else f"mitglied{Member.objects.count()}@{self.email_domain}",
         )
         member.departments.add(department)
         return member
@@ -353,12 +357,22 @@ class BrigadeSeeder:
         from operations import reports
 
         reports.install_defaults(None, self.admin)
+        self._seat_plans()
         self._finished("B 2 Küchenbrand", "Brand", "Wiesengrund 4", 12, (19, 5), with_respiratory=True)
         self._finished("TH 1 Ölspur", "Technische Hilfe", "Mühlweg", 40, (16, 20))
         self._finished("BMA Seniorenheim", "Fehlalarm", "Kirchplatz 2", 75, (3, 10))
         self._finished("BSW Theater", "Brandsicherheitswache", "Kirchplatz 9", 90, (18, 30))
         self._finished("Unwetter Keller", "Unwetter", "Brunnenstraße 31", 130, (21, 45))
         self._running()
+
+    def _seat_plans(self):
+        from operations.models import SeatPlan, SeatPlanAssignment
+        from operations.seats import PRESETS
+
+        seats = {preset["key"]: preset["seats"] for preset in PRESETS}
+        for name, key, vehicle in (("Löschgruppenfahrzeug", "gruppe", 0), ("Drehleiter", "trupp", 2)):
+            plan = SeatPlan.objects.create(name=name, seats=seats[key], department=self.mitte)
+            SeatPlanAssignment.objects.create(vehicle=self.vehicles[vehicle], plan=plan)
 
     def _operation(self, keyword, kind, street, alarm_at):
         from operations.models import Operation
@@ -399,6 +413,7 @@ class BrigadeSeeder:
                 vehicle=vehicle,
                 place=OperationPerson.Place.VEHICLE,
                 seat=seat["key"],
+                seat_label=seat["label"],
                 task=seat["label"][:30],
             )
         return line

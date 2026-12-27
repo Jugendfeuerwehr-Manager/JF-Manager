@@ -81,6 +81,7 @@ const groups = computed(() => {
   if (!props.placeholders) return []
   return [
     { title: 'Mitglied', fields: props.placeholders.fields },
+    { title: 'Einsatzbestätigung (eigene Art von Vorlage)', fields: props.placeholders.operation_fields },
     { title: 'Zusatzfelder', fields: props.placeholders.extra_fields },
   ].filter((group) => group.fields.length)
 })

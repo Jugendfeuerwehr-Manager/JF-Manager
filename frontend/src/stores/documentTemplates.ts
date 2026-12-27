@@ -19,6 +19,7 @@ const SAMPLE_FILES: Record<DocumentSampleKind, string> = {
   letter: 'Beispiel Serienbrief.docx',
   certificate: 'Beispiel Urkunde.docx',
   slides: 'Beispiel Urkunde.pptx',
+  confirmation: 'Einsatzbestätigung.docx',
   demo: 'Alle Möglichkeiten.docx',
 }
 
@@ -35,7 +36,7 @@ export const useDocumentTemplatesStore = defineStore('documentTemplates', () => 
   const generating = ref(false)
   const error = ref<string | null>(null)
 
-  const activeTemplates = computed(() => templates.value.filter((template) => template.is_active))
+  const activeTemplates = computed(() => templates.value.filter((template) => template.is_active && template.kind === 'member'))
 
   async function fetchTemplates() {
     loading.value = true

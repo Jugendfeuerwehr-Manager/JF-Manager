@@ -36,6 +36,7 @@ const formData = ref<QualificationTypeCreate>({
   is_medical: false,
   needs_document: true,
   licence_classes: '',
+  for_respiratory: false,
   includes: []
 })
 
@@ -56,6 +57,7 @@ onMounted(async () => {
       is_medical: props.initialData.is_medical ?? false,
       needs_document: props.initialData.needs_document ?? true,
       licence_classes: props.initialData.licence_classes ?? '',
+      for_respiratory: props.initialData.for_respiratory ?? false,
       includes: [...(props.initialData.includes ?? [])]
     }
   } else if (props.typeId) {
@@ -71,6 +73,7 @@ onMounted(async () => {
         is_medical: type.is_medical ?? false,
         needs_document: type.needs_document ?? true,
         licence_classes: type.licence_classes ?? '',
+        for_respiratory: type.for_respiratory ?? false,
         includes: [...(type.includes ?? [])]
       }
     }
@@ -223,6 +226,16 @@ const handleCancel = () => {
           <InputText id="licence_classes" v-model="formData.licence_classes" maxlength="40" placeholder="z. B. C, C1" :disabled="loading" class="w-full" />
           <small class="text-gray-600">
             Nur bei Führerscheinen: Im Fahrzeugbericht erscheint ein Hinweis, wenn dem Maschinisten die Klasse des Fahrzeugs fehlt
+          </small>
+        </div>
+
+        <div v-if="moduleEnabled('operations')" class="flex flex-column gap-2">
+          <div class="flex items-center gap-3">
+            <InputSwitch input-id="for_respiratory" v-model="formData.for_respiratory" :disabled="loading" />
+            <label for="for_respiratory" class="font-semibold cursor-pointer">Für Atemschutz nötig</label>
+          </div>
+          <small class="text-gray-600">
+            Fehlt jemandem einer dieser Nachweise, steht im Fahrzeugbericht „Atemschutz prüfen“. Der Grund wird nicht genannt.
           </small>
         </div>
 

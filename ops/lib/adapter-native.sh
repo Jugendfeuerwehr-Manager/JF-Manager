@@ -10,7 +10,8 @@ NATIVE_WORKER_UNITS=(jf-manager-worker.service jf-manager-push.service)
 NATIVE_ENTRY_UNITS=(jf-manager-nginx.service)
 NATIVE_PACKAGES=(python3 python3-venv python3-dev build-essential pkg-config libpq-dev
     libldap2-dev libsasl2-dev libssl-dev default-libmysqlclient-dev
-    postgresql redis-server nginx bzip2 curl jq openssl ca-certificates)
+    postgresql redis-server nginx bzip2 curl jq openssl ca-certificates
+    libreoffice-writer-nogui fonts-liberation)
 SYSTEMD_DIR=${JFCTL_SYSTEMD_DIR:-/etc/systemd/system}
 LOGROTATE_DIR=${JFCTL_LOGROTATE_DIR:-/etc/logrotate.d}
 

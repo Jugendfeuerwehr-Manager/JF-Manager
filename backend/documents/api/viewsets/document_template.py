@@ -24,6 +24,7 @@ from documents.services.samples import SAMPLES, build_sample
 from jf_manager_backend.export_audit import ExportAuditMixin
 from jf_manager_backend.mixins import BasePermissionedViewSet
 from jf_manager_backend.renderers import PassthroughRenderer
+from settings_manager.modules import is_enabled
 from users.step_up import StepUpForExports
 
 BINARY = {(200, entry.content_type): OpenApiTypes.BINARY for entry in FORMATS.values()}
@@ -50,7 +51,7 @@ class DocumentTemplateViewSet(
     permission_classes = [IsAuthenticated, DocumentTemplatePermissions, StepUpForExports]
     parser_classes = [MultiPartParser, FormParser, JSONParser]
     # No "department" filter: the scope mixin reads ?department= and keeps organisation templates.
-    filterset_fields = ["is_active"]
+    filterset_fields = ["is_active", "kind"]
     search_fields = ["name", "description"]
     include_central_records = True
     audited_export_actions = ("generate",)
@@ -76,10 +77,10 @@ class DocumentTemplateViewSet(
         user = request.user
         department_id = self._resolve_requested_department(user)
         if department_id is not None or self._user_is_org_wide(user):
-            return Response(catalog(extra_definitions(department_id)))
+            return Response(catalog(extra_definitions(department_id), operations=is_enabled("operations")))
         own = set(self._user_department_ids(user))
         definitions = [entry for entry in extra_definitions(None) if entry.department_id in own | {None}]
-        return Response(catalog(definitions))
+        return Response(catalog(definitions, operations=is_enabled("operations")))
 
     @extend_schema(
         summary="Example template",
@@ -112,6 +113,8 @@ class DocumentTemplateViewSet(
         template = self.get_object()
         if not template.is_active:
             raise ValidationError({"detail": "Diese Vorlage ist nicht aktiv."})
+        if template.kind != DocumentTemplate.Kind.MEMBER:
+            raise ValidationError({"detail": "Einsatzbestätigungen erstellst du im Einsatz."})
         data = GenerateDocumentSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         members = exportable_members(request.user, data.validated_data["member_ids"])

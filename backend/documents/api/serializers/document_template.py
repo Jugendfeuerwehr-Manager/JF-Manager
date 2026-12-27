@@ -3,7 +3,7 @@ from pathlib import Path
 from rest_framework import serializers
 
 from documents.models import DocumentTemplate
-from documents.services.checking import TemplateProblem, check_template
+from documents.services.checking import TemplateProblem, check_operation_template, check_template
 from documents.services.formats import format_of_name
 from documents.services.generation import MAX_MEMBERS
 from documents.services.placeholders import extra_definitions
@@ -20,6 +20,7 @@ class DocumentTemplateSerializer(serializers.ModelSerializer):
             "id",
             "name",
             "description",
+            "kind",
             "department",
             "file",
             "original_filename",
@@ -55,9 +56,11 @@ class DocumentTemplateSerializer(serializers.ModelSerializer):
     def validate(self, attrs):
         upload = attrs.get("file")
         moved = "department" in attrs and self.instance and attrs["department"] != self.instance.department
-        if upload is None and not moved:
+        kind = attrs.get("kind") or getattr(self.instance, "kind", DocumentTemplate.Kind.MEMBER)
+        changed = self.instance is not None and kind != self.instance.kind
+        if upload is None and not moved and not changed:
             return attrs
-        # A template that moves to another department may lose its additional fields.
+        # A template that moves to another department may lose its additional fields; each kind has its own.
         source = upload or self.instance.file
         source.open("rb")
         content = source.read()
@@ -68,7 +71,10 @@ class DocumentTemplateSerializer(serializers.ModelSerializer):
         department = attrs["department"] if "department" in attrs else getattr(self.instance, "department", None)
         definitions = extra_definitions(department.pk if department else None)
         try:
-            check_template(content, definitions.values_list("key", flat=True))
+            if kind == DocumentTemplate.Kind.OPERATION:
+                check_operation_template(content)
+            else:
+                check_template(content, definitions.values_list("key", flat=True))
         except TemplateProblem as problem:
             raise serializers.ValidationError({"file": problem.messages}) from problem
         if upload is not None:

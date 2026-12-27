@@ -3,7 +3,8 @@ export type OperationPlace = 'vehicle' | 'station' | 'control' | 'scene'
 
 export interface OperationPerson {
   id: number
-  member: number
+  /** null: former member, only the name is left */
+  member: number | null
   member_name: string
   place: OperationPlace
   vehicle: number | null
@@ -102,7 +103,41 @@ export interface Operation extends OperationListRow {
 
 export type OperationLine = 'people' | 'vehicles' | 'equipment' | 'units'
 
-export interface CrewCandidate { id: number; name: string; department: string; on_vehicle: string; may_drive: boolean | null }
+/** `row` counts from the front; `respiratory` marks a seat with a breathing apparatus. */
+export interface Seat { key: string; label: string; row: number; respiratory: boolean }
+export interface SeatPlan { id: number; department: number | null; name: string; seats: Seat[]; vehicle_count: number; updated_at: string }
+export interface SeatPlanInput { id?: number; department: number | null; name: string; seats: Seat[] }
+export interface SeatPlanVehicle { id: number; name: string; number: string; department: number | null; plan: number | null; seat_count: number }
+export interface SeatPlanOptions {
+  presets: { key: string; name: string; seats: Seat[] }[]
+  departments: { id: number; name: string }[]
+  organization: boolean
+  vehicles: SeatPlanVehicle[]
+}
+
+export interface ConfirmationPerson {
+  member: number
+  name: string
+  started_at: string
+  /** null: the operation has no end yet */
+  ended_at: string | null
+  has_email: boolean
+  last: { status: 'pending' | 'sending' | 'sent' | 'failed'; error: string; created_at: string; sent_at: string | null } | null
+}
+export interface ConfirmationOptions {
+  extra_minutes: number
+  pdf_available: boolean
+  templates: { id: number; name: string }[]
+  people: ConfirmationPerson[]
+}
+export interface ConfirmationRequest {
+  people: { member: number; started_at?: string; ended_at?: string }[]
+  extra_minutes: number
+  /** null: the template that comes with the application */
+  template: number | null
+}
+
+export interface CrewCandidate { id: number; name: string; department: string; on_vehicle: string; may_drive: boolean | null; respiratory_ready: boolean | null }
 export interface CrewCandidates { other_departments: boolean; licence: string; results: CrewCandidate[] }
 
 // --- Reports ---------------------------------------------------------------------------------------------
@@ -163,7 +198,7 @@ export interface VehicleReport extends ReportBase {
   problems: ReportProblem[]
   operation: { id: number; keyword: string; alarm_at: string; place: string; locked: boolean }
   line: VehicleLine
-  seats: { key: string; label: string }[]
+  seats: Seat[]
   people: OperationPerson[]
   load: LoadItem[]
   respiratory_assets: AssetRef[]

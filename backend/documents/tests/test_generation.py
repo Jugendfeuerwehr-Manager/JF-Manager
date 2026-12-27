@@ -10,7 +10,7 @@ from docx.opc.part import Part
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 
-from documents.services.checking import TemplateProblem, check_template
+from documents.services.checking import TemplateProblem, check_operation_template, check_template
 from documents.services.generation import generate
 from documents.services.placeholders import FIELDS_BY_KEY, LISTS_BY_KEY
 from documents.services.samples import SAMPLES, build_sample
@@ -89,7 +89,8 @@ class CheckTemplateTests(SimpleTestCase):
 
     def test_samples_are_valid_templates(self):
         extra = SimpleNamespace(key="schule", label="Schule")
-        for kind in SAMPLES:
+        self.assertTrue(check_operation_template(build_sample("confirmation")).fields)
+        for kind in SAMPLES.keys() - {"confirmation"}:
             self.assertEqual(problems(build_sample(kind)), [], kind)
             self.assertEqual(problems(build_sample(kind, [extra]), ["schule"]), [], kind)
 

@@ -2,6 +2,7 @@ import apiClient from './index'
 import type {
   Briefing, CrewCandidates, DiaryEntry, Operation, OperationLine, OperationListRow, OperationStatistics, ReportAnswers, ReportTemplate,
   ReportTemplateOptions, ReportTextBlock, TotalReport, VehicleReport, VehicleReportPatch, AssetRef,
+  ConfirmationOptions, ConfirmationRequest, SeatPlan, SeatPlanInput, SeatPlanOptions, SeatPlanVehicle,
 } from '@/types/operations'
 
 export type { Briefing, Operation, OperationListRow } from '@/types/operations'
@@ -53,6 +54,19 @@ export const operationsApi = {
       ? apiClient.patch<ReportTextBlock>(`/operations/text-blocks/${data.id}/`, data)
       : apiClient.post<ReportTextBlock>('/operations/text-blocks/', data),
   removeTextBlock: (id: number) => apiClient.delete(`/operations/text-blocks/${id}/`),
+
+  seatPlans: () => apiClient.get<SeatPlan[]>('/operations/seat-plans/'),
+  seatPlanOptions: () => apiClient.get<SeatPlanOptions>('/operations/seat-plans/options/'),
+  saveSeatPlan: ({ id, ...data }: SeatPlanInput) =>
+    id ? apiClient.patch<SeatPlan>(`/operations/seat-plans/${id}/`, data) : apiClient.post<SeatPlan>('/operations/seat-plans/', data),
+  removeSeatPlan: (id: number) => apiClient.delete(`/operations/seat-plans/${id}/`),
+  assignSeatPlan: (vehicle: number, plan: number | null) =>
+    apiClient.post<SeatPlanVehicle>('/operations/seat-plans/assign/', { vehicle, plan }),
+
+  confirmations: (id: number) => apiClient.get<ConfirmationOptions>(`/operations/${id}/confirmations/`),
+  sendConfirmations: (id: number, data: ConfirmationRequest) => apiClient.post<ConfirmationOptions>(`/operations/${id}/confirmations/`, data),
+  confirmationFile: (id: number, data: ConfirmationRequest) =>
+    apiClient.post<Blob>(`/operations/${id}/confirmations/download/`, data, { responseType: 'blob' }),
 
   briefings: () => apiClient.get<Briefing[]>('/operations/briefings/'),
   saveBriefing: (data: Briefing) =>

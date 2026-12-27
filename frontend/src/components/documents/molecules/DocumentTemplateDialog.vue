@@ -22,6 +22,11 @@
         <label for="template-description">Beschreibung (optional)</label>
         <InputText id="template-description" v-model="description" maxlength="300" autocomplete="off" />
       </div>
+      <div v-if="moduleEnabled('operations')" class="template-form__field">
+        <label for="template-kind">Art</label>
+        <Select v-model="kind" input-id="template-kind" :options="KINDS" option-label="label" option-value="value" />
+        <small v-if="kind === 'operation'">Nur Word. Erscheint im Einsatz unter „Einsatzbestätigung“ und nutzt die Platzhalter für Einsätze.</small>
+      </div>
       <div class="template-form__field">
         <label for="template-scope">Gilt für</label>
         <Select v-model="scope" input-id="template-scope" :options="scopes" option-label="name" option-value="id" />
@@ -54,10 +59,15 @@ import InputText from 'primevue/inputtext'
 import Message from 'primevue/message'
 import Select from 'primevue/select'
 import { useDocumentTemplatesStore } from '@/stores/documentTemplates'
-import type { DocumentTemplate } from '@/types/documents'
+import { moduleEnabled } from '@/composables/useClientConfiguration'
+import type { DocumentTemplate, DocumentTemplateKind } from '@/types/documents'
 
 /** Select value of the organisation; PrimeVue treats null as "nothing selected". */
 const ORGANISATION = 0
+const KINDS: { value: DocumentTemplateKind; label: string }[] = [
+  { value: 'member', label: 'Mitglieder (Urkunde, Brief)' },
+  { value: 'operation', label: 'Einsatzbestätigung' },
+]
 
 interface Props {
   visible: boolean
@@ -77,6 +87,7 @@ const name = ref('')
 const description = ref('')
 const scope = ref(ORGANISATION)
 const active = ref(true)
+const kind = ref<DocumentTemplateKind>('member')
 
 watch(
   () => props.visible,
@@ -86,6 +97,7 @@ watch(
     file.value = null
     name.value = props.template?.name ?? ''
     description.value = props.template?.description ?? ''
+    kind.value = props.template?.kind ?? 'member'
     scope.value = props.template ? (props.template.department ?? ORGANISATION) : props.defaultScope
     active.value = props.template?.is_active ?? true
   },
@@ -102,6 +114,7 @@ async function submit() {
   const data = {
     name: name.value.trim(),
     description: description.value.trim(),
+    kind: kind.value,
     department: scope.value === ORGANISATION ? null : scope.value,
     is_active: active.value,
     file: file.value,

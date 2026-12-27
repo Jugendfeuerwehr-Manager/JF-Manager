@@ -17,6 +17,7 @@ function toFormData(data: DocumentTemplateInput): FormData {
   const form = new FormData()
   form.append('name', data.name)
   form.append('description', data.description)
+  form.append('kind', data.kind)
   // An empty value is the organisation (department = null).
   form.append('department', data.department === null ? '' : String(data.department))
   form.append('is_active', String(data.is_active))

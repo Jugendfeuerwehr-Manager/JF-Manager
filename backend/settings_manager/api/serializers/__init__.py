@@ -106,6 +106,9 @@ class ServiceSettingsSerializer(serializers.Serializer):
     cross_department_crew = serializers.BooleanField(
         required=False, help_text="Bei Einsätzen auch Mitglieder anderer Einsatzabteilungen eintragen."
     )
+    confirmation_extra_minutes = serializers.IntegerField(
+        required=False, min_value=0, max_value=1440, help_text="Aufschlag nach dem Einsatzende in Einsatzbestätigungen."
+    )
 
     def validate(self, data):
         """Validate that start time is before end time"""

@@ -302,10 +302,20 @@ eines Lehrgangs hochladen.
 
 ## 11. Offene Entscheidungen
 
+Entschieden am 27.12.2026:
+
+- Einsatzdaten bleiben mindestens zehn Jahre. Verlässt jemand die Wehr und wird anonymisiert, geht der Name an den
+  Einsatzbericht über; erst nach der Frist wird daraus „Ehemaliges Mitglied N“.
+- Der Sitzplan weist auf fehlende Nachweise für Atemschutz hin („Atemschutz prüfen“), nennt keinen Grund und sperrt nichts.
+- Jedes Fahrzeug kann einen eigenen Sitzplan bekommen. Vorlagen gibt es für Gruppe, Staffel, Trupp und MTW.
+- Teilnehmende bekommen eine Einsatzbestätigung für den Arbeitgeber, als PDF per E-Mail oder als Word-Datei zum
+  Unterschreiben.
+
+Offen:
+
 1. Wer darf Berichtsvorlagen der Organisation veröffentlichen? Heute braucht es das Vorlagenrecht und den Zugriff auf
    alle Abteilungen; die Rolle Einsatzleitung reicht nur für die eigene Abteilung.
 2. Welche Schnittstelle gibt Alamos für den Abruf frei?
-3. Darf der Sitzplan auf fehlende Atemschutztauglichkeit hinweisen? Heute zeigt er sie nicht.
-4. Welche Funktionen braucht die Wehr, und mit welchem Bedarf? Die Werte in der Demo sind erfunden.
-5. Tech2: Dürfen wir die Datenbank lesen, oder gibt es einen Export?
-6. Schema-Manifest der `EIN_*`-Tabellen aus dem Connector-Repository: wird nachgereicht.
+3. Welche Funktionen braucht die Wehr, und mit welchem Bedarf? Die Werte in der Demo sind erfunden.
+4. Tech2: Dürfen wir die Datenbank lesen, oder gibt es einen Export?
+5. Schema-Manifest der `EIN_*`-Tabellen aus dem Connector-Repository: wird nachgereicht.

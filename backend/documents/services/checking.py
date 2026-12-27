@@ -9,10 +9,10 @@ from dataclasses import dataclass, field
 from jinja2 import TemplateSyntaxError, nodes
 
 from .engine import TemplateEnvironment
-from .formats import format_of_content
+from .formats import DOCX, format_of_content
 from .generation import open_template
 from .photos import MARKED_ALT_TEXT
-from .placeholders import EXTRA, FIELDS_BY_KEY, LISTS_BY_KEY, PHOTO
+from .placeholders import EXTRA, FIELDS_BY_KEY, LISTS_BY_KEY, OPERATION_FIELDS_BY_KEY, PHOTO
 
 MAX_LOOP_DEPTH = 2
 LOOP_FIELDS = ("index", "first", "last", "length")
@@ -58,10 +58,22 @@ class Usage:
     photo: bool = False
 
 
+def check_operation_template(content):
+    """Template of a confirmation: Word only, just the placeholders of an operation, nothing loaded from outside."""
+    if format_of_content(content) != DOCX:
+        raise TemplateProblem(["Eine Einsatzbestätigung braucht eine Word-Datei (DOCX)."])
+    _check_package(content)
+    _check_links(content)
+    return _check(content, _Checker(set(), OPERATION_FIELDS_BY_KEY, {}, photo=False))
+
+
 def check_template(content, extra_keys):
     """The placeholders the file uses; raises ``TemplateProblem`` if it cannot be used."""
     _check_package(content)
-    checker = _Checker(set(extra_keys))
+    return _check(content, _Checker(set(extra_keys)))
+
+
+def _check(content, checker):
     env = TemplateEnvironment()
     try:
         template = open_template(content)
@@ -92,14 +104,40 @@ def _check_package(content):
         raise TemplateProblem(["Die Datei enthält nicht erlaubte XML-Angaben."])
 
 
+def _check_links(content):
+    """The server opens this file itself for the PDF; it must not fetch anything while doing so."""
+    with zipfile.ZipFile(io.BytesIO(content)) as archive:
+        for name in archive.namelist():
+            if name.lower().endswith(".xml") and _includes_file(archive.read(name)):
+                raise TemplateProblem(["Die Datei bindet andere Dateien ein. Bitte den Inhalt direkt einfügen."])
+            if not name.lower().endswith(".rels"):
+                continue
+            for link in re.findall(rb"<Relationship\b[^>]*>", archive.read(name)):
+                if re.search(rb"TargetMode\s*=\s*[\"']External", link) and b"/hyperlink" not in link:
+                    raise TemplateProblem(
+                        ["Die Datei verweist auf Inhalte im Netz. Bitte Bilder direkt in die Datei einfügen."]
+                    )
+
+
+def _includes_file(part):
+    """Word fields such as INCLUDETEXT; their code may be spread over several runs."""
+    code = b"".join(re.findall(rb"<w:instrText\b[^>]*>([^<]*)", part)) + b" ".join(
+        re.findall(rb"\bw:instr=[^>]*", part)
+    )
+    return any(field in code.upper() for field in (b"INCLUDE", b"DDE"))
+
+
 class _Checker:
-    def __init__(self, extra_keys):
+    def __init__(self, extra_keys, fields=FIELDS_BY_KEY, lists=LISTS_BY_KEY, *, photo=True):
         self.extra_keys = extra_keys
+        self.fields, self.lists, self.photo = fields, lists, photo
         self.usage = Usage()
         self.problems = []
 
     def check_source(self, env, source):
         if MARKED_ALT_TEXT in source:
+            if not self.photo:
+                self.problems.append("Ein Foto ist in dieser Art von Vorlage nicht möglich.")
             self.usage.photo = True
             source = source.replace(MARKED_ALT_TEXT, "")
         # One line per paragraph, so a syntax error can name the text it is in.
@@ -149,9 +187,13 @@ class _Checker:
         if not isinstance(node.target, nodes.Name) or node.recursive:
             self.problems.append("Schleifen brauchen die Form „for m in material“.")
             return
-        entry = LISTS_BY_KEY.get(node.iter.name) if isinstance(node.iter, nodes.Name) else None
+        entry = self.lists.get(node.iter.name) if isinstance(node.iter, nodes.Name) else None
         if entry is None:
-            self.problems.append(f"Schleifen gehen nur über diese Listen: {', '.join(LISTS_BY_KEY)}.")
+            self.problems.append(
+                f"Schleifen gehen nur über diese Listen: {', '.join(self.lists)}."
+                if self.lists
+                else "Schleifen gibt es in dieser Art von Vorlage nicht."
+            )
             return
         self.usage.lists.add(entry.key)
         inner = {**scope, node.target.name: entry, "loop": None}
@@ -186,15 +228,15 @@ class _Checker:
         if name in scope:
             self.problems.append(f"„{name}“ steht für eine ganze Zeile. Bitte ein Feld nennen, z. B. „{name}.name“.")
             return
-        if name == PHOTO:
+        if name == PHOTO and self.photo:
             self.usage.photo = True
             return
         # A list on its own is fine in conditions ("if material") and with "length".
-        if name in LISTS_BY_KEY:
+        if name in self.lists:
             self.usage.lists.add(name)
             return
-        if name not in FIELDS_BY_KEY:
-            self.unknown(name, [*FIELDS_BY_KEY, PHOTO])
+        if name not in self.fields:
+            self.unknown(name, [*self.fields, *([PHOTO] if self.photo else [])])
             return
         self.usage.fields.add(name)
 

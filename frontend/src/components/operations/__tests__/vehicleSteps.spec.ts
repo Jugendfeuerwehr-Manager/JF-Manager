@@ -9,10 +9,10 @@ import VehicleTimesStep from '../organisms/VehicleTimesStep.vue'
 const require = vi.fn()
 vi.mock('primevue/useconfirm', () => ({ useConfirm: () => ({ require }) }))
 
-const seats = [{ key: 'driver', label: 'Maschinist' }, { key: 'attack_1', label: 'Angriff, Führung' }]
+const seats = [{ key: 'driver', label: 'Maschinist', row: 1, respiratory: false }, { key: 'attack_1', label: 'Angriff, Führung', row: 2, respiratory: true }]
 const candidates: CrewCandidate[] = [
-  { id: 1, name: 'Mia Muster', department: 'Mitte', on_vehicle: '', may_drive: null },
-  { id: 2, name: 'Tom Beispiel', department: 'Mitte', on_vehicle: 'LF 10', may_drive: null },
+  { id: 1, name: 'Mia Muster', department: 'Mitte', on_vehicle: '', may_drive: null, respiratory_ready: null },
+  { id: 2, name: 'Tom Beispiel', department: 'Mitte', on_vehicle: 'LF 10', may_drive: null, respiratory_ready: null },
 ]
 const names = new Map(candidates.map((person) => [person.id, person.name]))
 const crewStep = (crew = [{ seat: 'driver', member: 1 }]) =>
@@ -38,6 +38,28 @@ describe('VehicleCrewStep', () => {
     await wrapper.findAll('.seat')[0]?.trigger('click')
     await wrapper.findAll('.picker button').find((button) => button.text() === 'Platz frei machen')?.trigger('click')
     expect(wrapper.emitted('change')?.[0]).toEqual([[]])
+  })
+})
+
+describe('VehicleCrewStep, breathing apparatus', () => {
+  const wrapper = mount(VehicleCrewStep, {
+    props: {
+      seats, crew: [{ seat: 'driver', member: 1 }, { seat: 'attack_1', member: 2 }], names, otherDepartments: false, vehicleName: 'HLF 20',
+      candidates: candidates.map((person) => ({ ...person, respiratory_ready: false })),
+    },
+  })
+
+  it('hints only on seats with an apparatus and keeps the seat', async () => {
+    const [driver, attack] = wrapper.findAll('.seat')
+    expect(driver?.text()).not.toContain('Atemschutz prüfen')
+    expect(attack?.text()).toContain('Atemschutz prüfen')
+    await attack?.trigger('click')
+    expect(wrapper.get('[role="status"]').text()).toContain('Tom Beispiel')
+    expect(wrapper.emitted('change')).toBeUndefined()
+  })
+
+  it('shows one group per row', () => {
+    expect(wrapper.findAll('.row-seats').map((row) => row.attributes('aria-label'))).toEqual(['Sitzreihe 1', 'Sitzreihe 2'])
   })
 })
 

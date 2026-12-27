@@ -16,7 +16,13 @@ class DocumentTemplate(models.Model):
     organisation-wide accounts change it. Uploads are checked by ``documents.services.checking``.
     """
 
+    class Kind(models.TextChoices):
+        MEMBER = "member", "Mitglieder"
+        OPERATION = "operation", "Einsatzbestätigung"
+
     name = models.CharField(max_length=150, verbose_name="Name")
+    # Decides which placeholders exist: a confirmation knows the operation, but no private member data.
+    kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.MEMBER, verbose_name="Art")
     description = models.CharField(max_length=300, blank=True, default="", verbose_name="Beschreibung")
     department = models.ForeignKey(
         "departments.Department",

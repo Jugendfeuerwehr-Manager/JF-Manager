@@ -1,7 +1,7 @@
 """Create fictitious demo data in a NEW temporary database and serve locally.
 
 Usage: pipenv run python demo.py [--port 8011] [--feuerwehr]
-Never reads or writes the normal application database. No real emails or push.
+Never reads or writes the normal application database. No real emails or push; e-mails become files in ``mails``.
 """
 
 import argparse

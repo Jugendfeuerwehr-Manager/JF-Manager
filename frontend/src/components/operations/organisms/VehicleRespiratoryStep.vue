@@ -7,8 +7,9 @@
       <button
         v-for="person in people" :key="person.member" type="button" class="tile name" :class="{ 'is-on': person.on }" :aria-pressed="person.on"
         :disabled="disabled || person.confirmed" @click="toggle(person.member)"
-      ><i v-if="person.on" class="pi pi-check" aria-hidden="true"></i><span><strong>{{ person.name }}</strong><br><span class="muted">{{ person.seat }}</span></span></button>
+      ><i v-if="person.on" class="pi pi-check" aria-hidden="true"></i><span><strong>{{ person.name }}</strong><br><span class="muted">{{ person.seat }}</span><template v-if="person.check"><br><span class="check"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> Atemschutz prüfen</span></template></span></button>
     </div>
+    <p v-if="people.some((person) => person.check)" class="lead">„Atemschutz prüfen“ heißt: Es liegt nicht alles vor, was für Atemschutz nötig ist. Eintragen geht trotzdem.</p>
     <article v-for="(entry, index) in entries" :key="`${entry.member}-${index}`" class="tile card">
       <header>
         <h3>{{ names.get(entry.member) }}<span v-if="roundOf(index) > 1" class="muted"> · {{ roundOf(index) }}. Einsatz</span></h3>
@@ -44,38 +45,41 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import StepperField from '@/components/operations/atoms/StepperField.vue'
-import type { AssetRef, CrewEntry, LoadItem, OperationPerson, RespiratoryEntry } from '@/types/operations'
+import type { AssetRef, CrewCandidate, CrewEntry, LoadItem, OperationPerson, RespiratoryEntry, Seat } from '@/types/operations'
 
 interface Props {
   entries: RespiratoryEntry[]
   crew: CrewEntry[]
-  seats: { key: string; label: string }[]
+  seats: Seat[]
+  candidates?: CrewCandidate[]
   names: Map<number, string>
   people: OperationPerson[]
   load: LoadItem[]
   assets: AssetRef[]
   disabled?: boolean
 }
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), { candidates: () => [] })
 const emit = defineEmits<{ change: [entries: RespiratoryEntry[]] }>()
 
 const EMPTY = { breathing_apparatus: null, mask: null, pressure_start: null, pressure_end: null, respiratory_minutes: null }
 /** Confirmed uses per person; the server keeps the entries of a person in order. */
 const confirmedCount = computed(() => {
   const counts = new Map<number, number>()
-  for (const person of props.people) if (person.confirmed_at) counts.set(person.member, (counts.get(person.member) ?? 0) + 1)
+  for (const person of props.people) if (person.confirmed_at && person.member !== null) counts.set(person.member, (counts.get(person.member) ?? 0) + 1)
   return counts
 })
-// Attack team first: they are the ones who usually wear breathing apparatus
+// Seats with a breathing apparatus first
+const hasApparatus = (key: string) => Number(props.seats.find((seat) => seat.key === key)?.respiratory ?? false)
 const people = computed(() =>
   [...props.crew]
-    .sort((a, b) => Number(b.seat.startsWith('attack')) - Number(a.seat.startsWith('attack')))
+    .sort((a, b) => hasApparatus(b.seat) - hasApparatus(a.seat))
     .map((entry) => ({
       member: entry.member,
       name: props.names.get(entry.member) ?? '',
       seat: props.seats.find((seat) => seat.key === entry.seat)?.label ?? '',
       on: props.entries.some((use) => use.member === entry.member),
       confirmed: confirmedCount.value.has(entry.member),
+      check: props.candidates.find((candidate) => candidate.id === entry.member)?.respiratory_ready === false,
     })),
 )
 /** Devices on this vehicle first. */
@@ -121,5 +125,6 @@ function remove(index: number) {
 select { width: 100%; min-height: 3.5rem; padding: 0 var(--jf-space-1-5); font-size: var(--jf-text-md); }
 .values { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); gap: var(--jf-space-1-5); }
 .small { justify-self: start; min-height: 3rem; padding: 0 var(--jf-space-2); font-size: var(--jf-text-md); font-weight: var(--jf-weight-semibold); }
+.check { color: var(--jf-color-warning); font-size: var(--jf-text-sm); font-weight: var(--jf-weight-semibold); }
 .warn { margin: 0; color: var(--jf-color-danger); font-weight: var(--jf-weight-semibold); }
 </style>

@@ -12,7 +12,7 @@ vi.mock('@/api/documents', () => ({ documentsApi }))
 vi.mock('@/api/members', () => ({ membersApi }))
 vi.mock('@/utils/downloadBlob', () => ({ downloadBlob }))
 
-const template = { id: 5, name: 'Urkunde', description: '', original_filename: 'urkunde.docx', is_active: true } as DocumentTemplate
+const template = { id: 5, name: 'Urkunde', description: '', original_filename: 'urkunde.docx', kind: 'member', is_active: true } as DocumentTemplate
 
 async function render(props = {}) {
   const wrapper = mount(DocumentGenerateDialog, {

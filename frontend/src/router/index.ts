@@ -431,6 +431,12 @@ const router = createRouter({
           meta: { requiresPerm: 'operations.view_operation', module: 'operations' }
         },
         {
+          path: 'einsaetze/sitzplaene',
+          name: 'seat-plans',
+          component: () => import('@/views/operations/SeatPlansView.vue'),
+          meta: { requiresPerm: 'operations.change_seatplan', module: 'operations' }
+        },
+        {
           path: 'einsaetze/vorlagen',
           name: 'report-templates',
           component: () => import('@/views/operations/ReportTemplatesView.vue'),

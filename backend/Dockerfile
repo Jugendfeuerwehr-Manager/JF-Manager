@@ -58,6 +58,7 @@ ENV PYTHONUNBUFFERED=1 \
     MEDIA_ROOT=/uploads \
     MEDIA_URL=/uploads/
 
+# LibreOffice turns Word files into PDF (documents/services/pdf.py).
 # Install runtime dependencies only. "apt-get upgrade" pulls every pending Debian security
 # update (e.g. libpam, libzstd) when the base image lags behind; tzdata stays listed (DLA-4854-1).
 RUN apt-get update && apt-get upgrade -y --no-install-recommends \
@@ -70,6 +71,8 @@ RUN apt-get update && apt-get upgrade -y --no-install-recommends \
     libsasl2-2 \
     curl \
     tzdata \
+    libreoffice-writer-nogui \
+    fonts-liberation \
     && rm -rf /var/lib/apt/lists/*
 
 # Upgrade the base-image installer before copying packages so its old metadata is removed.

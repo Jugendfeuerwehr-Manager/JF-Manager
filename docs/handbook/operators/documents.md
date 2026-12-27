@@ -73,3 +73,16 @@ Als Liste oder Tabelle gibt es Eltern, ausgeliehenes Material, Qualifikationen u
 - **PowerPoint:** Die ganze Vorlage wird je Mitglied wiederholt, auch bei mehreren Folien. Platzhalter gehören direkt auf die Folie, nicht in den Folienmaster. Diagramme und SmartArt fügst du als Bild ein, Links auf andere Folien sind nicht möglich. Notizen werden nicht übernommen.
 - Dateien mit Makros werden abgelehnt.
 - Gesundheitsangaben gibt es bewusst nicht als Platzhalter.
+
+## Einsatzbestätigung für den Arbeitgeber
+
+Nur mit dem Modul **Einsätze**. Die Bestätigung nennt Beginn, Ende und bis wann die Person nicht arbeitsfähig ist, also das Ende plus einen Aufschlag für Duschen und Umziehen.
+
+1. Öffne den Einsatz und wähle **Einsatzbestätigung**.
+2. Prüfe Aufschlag und Zeiten. Ist jemand früher gegangen, trägst du bei dieser Person ein anderes Ende ein. Den Bericht ändert das nicht.
+3. Wähle die Personen aus.
+4. **An … Personen senden (PDF)** schickt jeder Person ihr eigenes Blatt. Neben dem Namen steht, ob es gesendet wurde. **Als Word herunterladen** liefert eine Datei mit einer Seite je Person zum Unterschreiben und Stempeln.
+
+Wer keine E-Mail-Adresse hat, ist gekennzeichnet und bekommt nichts. Den üblichen Aufschlag legt die Systemverwaltung unter **Einstellungen → Dienste** fest.
+
+Für ein eigenes Blatt mit Wappen lädst du unter **Dokumentvorlagen** das Beispiel **Einsatzbestätigung** herunter, passt es in Word an und lädst es mit der Art **Einsatzbestätigung** wieder hoch.

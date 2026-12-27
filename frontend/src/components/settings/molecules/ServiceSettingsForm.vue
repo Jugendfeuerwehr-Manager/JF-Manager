@@ -101,6 +101,16 @@
             </div>
           </div>
         </div>
+        <div v-if="moduleEnabled('operations')" class="col-12 md:col-6">
+          <label for="confirmation_extra_minutes" class="block mb-2">Einsatzbestätigung: Aufschlag</label>
+          <InputNumber
+            v-model="formData.confirmation_extra_minutes" inputId="confirmation_extra_minutes" :min="0" :max="1440" suffix=" Minuten"
+            :disabled="!canEdit" class="w-full" aria-describedby="confirmation_extra_minutes_help"
+          />
+          <small id="confirmation_extra_minutes_help" class="text-color-secondary">
+            Zeit nach dem Einsatzende für Duschen, Umziehen und Heimweg. Beim Erstellen lässt sie sich ändern.
+          </small>
+        </div>
       </div>
 
       <div class="flex justify-content-end gap-2 mt-4">
@@ -129,6 +139,7 @@
 <script setup lang="ts">
 import { ref, reactive, computed, watch } from 'vue'
 import Button from 'primevue/button'
+import InputNumber from 'primevue/inputnumber'
 import Message from 'primevue/message'
 import Calendar from 'primevue/calendar'
 import ToggleSwitch from 'primevue/toggleswitch'
@@ -157,6 +168,7 @@ const formData = reactive<{
   push_show_title: boolean
   calendar_feed: boolean
   cross_department_crew: boolean
+  confirmation_extra_minutes: number
   qualification_reminders: boolean
 }>({
   service_start_time: null,
@@ -164,6 +176,7 @@ const formData = reactive<{
   push_show_title: true,
   calendar_feed: false,
   cross_department_crew: false,
+  confirmation_extra_minutes: 60,
   qualification_reminders: false,
 })
 
@@ -199,6 +212,7 @@ watch(() => props.settings, (newSettings) => {
     formData.push_show_title = newSettings.push_show_title
     formData.calendar_feed = newSettings.calendar_feed
     formData.cross_department_crew = newSettings.cross_department_crew
+    formData.confirmation_extra_minutes = newSettings.confirmation_extra_minutes
     formData.qualification_reminders = newSettings.qualification_reminders
     originalData.value = { ...newSettings }
   }
@@ -214,6 +228,7 @@ const hasChanges = computed(() => {
     formData.push_show_title !== originalData.value.push_show_title ||
     formData.calendar_feed !== originalData.value.calendar_feed ||
     formData.cross_department_crew !== originalData.value.cross_department_crew ||
+    formData.confirmation_extra_minutes !== originalData.value.confirmation_extra_minutes ||
     formData.qualification_reminders !== originalData.value.qualification_reminders
   )
 })
@@ -246,6 +261,9 @@ function handleSubmit() {
   if (formData.cross_department_crew !== originalData.value?.cross_department_crew) {
     changes.cross_department_crew = formData.cross_department_crew
   }
+  if (formData.confirmation_extra_minutes !== originalData.value?.confirmation_extra_minutes) {
+    changes.confirmation_extra_minutes = formData.confirmation_extra_minutes ?? 0
+  }
   if (formData.qualification_reminders !== originalData.value?.qualification_reminders) {
     changes.qualification_reminders = formData.qualification_reminders
   }
@@ -263,6 +281,7 @@ function handleCancel() {
     formData.push_show_title = originalData.value.push_show_title
     formData.calendar_feed = originalData.value.calendar_feed
     formData.cross_department_crew = originalData.value.cross_department_crew
+    formData.confirmation_extra_minutes = originalData.value.confirmation_extra_minutes
     formData.qualification_reminders = originalData.value.qualification_reminders
   }
   errorMessage.value = ''

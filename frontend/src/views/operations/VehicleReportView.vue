@@ -34,7 +34,7 @@
           />
           <VehicleTimesStep v-else-if="step === 1" :times="draft.times" :alarm-at="report.operation.alarm_at" @change="store.change({ times: $event })" />
           <VehicleRespiratoryStep
-            v-else-if="step === 2" :entries="draft.respiratory" :crew="draft.crew" :seats="report.seats" :names="store.names" :people="report.people" :load="report.load"
+            v-else-if="step === 2" :entries="draft.respiratory" :candidates="store.candidates" :crew="draft.crew" :seats="report.seats" :names="store.names" :people="report.people" :load="report.load"
             :assets="report.respiratory_assets" @change="store.change({ respiratory: $event })"
           />
           <section v-else-if="step === 3" class="activity" aria-labelledby="step-activity">

@@ -142,6 +142,18 @@ class CrossDepartmentCrew(BooleanPreference):
 
 # Email settings
 @global_preferences_registry.register
+class ConfirmationExtraMinutes(IntegerPreference):
+    section = service
+    name = "confirmation_extra_minutes"
+    verbose_name = "Einsatzbestätigung: Aufschlag in Minuten"
+    help_text = (
+        "Zeit nach dem Einsatzende für Duschen, Umziehen und Heimweg. Ende plus Aufschlag ist „nicht arbeitsfähig bis“."
+    )
+    default = 60
+    required = False
+
+
+@global_preferences_registry.register
 class EmailHost(StringPreference):
     section = email
     name = "email_host"

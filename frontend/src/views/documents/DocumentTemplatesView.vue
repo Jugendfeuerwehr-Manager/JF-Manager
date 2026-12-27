@@ -25,7 +25,7 @@
           <div class="templates__text">
             <strong>{{ template.name }}</strong>
             <span v-if="template.description">{{ template.description }}</span>
-            <small>{{ scopeName(template.department) }} · geändert am {{ formatDate(template.updated_at) }}</small>
+            <small>{{ template.kind === 'operation' ? 'Einsatzbestätigung · ' : '' }}{{ scopeName(template.department) }} · geändert am {{ formatDate(template.updated_at) }}</small>
           </div>
           <StatusBadge v-if="!template.is_active" label="Inaktiv" />
           <div class="templates__actions">
@@ -40,6 +40,7 @@
         <Button label="Serienbrief" icon="pi pi-download" size="small" text @click="store.downloadSample('letter')" />
         <Button label="Urkunde (Word)" icon="pi pi-download" size="small" text @click="store.downloadSample('certificate')" />
         <Button label="Urkunde (PowerPoint)" icon="pi pi-download" size="small" text @click="store.downloadSample('slides')" />
+        <Button v-if="moduleEnabled('operations')" label="Einsatzbestätigung" icon="pi pi-download" size="small" text @click="store.downloadSample('confirmation')" />
         <Button label="Demo mit allen Möglichkeiten" icon="pi pi-download" size="small" text @click="store.downloadSample('demo')" />
       </div>
     </PageSection>
@@ -70,6 +71,7 @@ import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 import PageSection from '@/components/layout/PageSection.vue'
 import DocumentTemplateDialog from '@/components/documents/molecules/DocumentTemplateDialog.vue'
 import PlaceholderReference from '@/components/documents/organisms/PlaceholderReference.vue'
+import { moduleEnabled } from '@/composables/useClientConfiguration'
 import { useAuthStore } from '@/stores/auth'
 import { useDepartmentsStore } from '@/stores/departments'
 import { useDocumentTemplatesStore } from '@/stores/documentTemplates'

@@ -1,9 +1,13 @@
 /** Word and PowerPoint templates for certificates and form letters (issue #71). */
 
+/** member: certificates and letters; operation: confirmation created inside an operation */
+export type DocumentTemplateKind = 'member' | 'operation'
+
 export interface DocumentTemplate {
   id: number
   name: string
   description: string
+  kind: DocumentTemplateKind
   /** null: template of the whole organisation */
   department: number | null
   original_filename: string
@@ -16,6 +20,7 @@ export interface DocumentTemplate {
 export interface DocumentTemplateInput {
   name: string
   description: string
+  kind: DocumentTemplateKind
   department: number | null
   is_active: boolean
   /** Missing when only the details change. */
@@ -35,8 +40,10 @@ export interface DocumentPlaceholderList extends DocumentPlaceholder {
 
 export interface DocumentPlaceholders {
   fields: DocumentPlaceholder[]
+  /** Only with the operations module */
+  operation_fields: DocumentPlaceholder[]
   extra_fields: DocumentPlaceholder[]
   lists: DocumentPlaceholderList[]
 }
 
-export type DocumentSampleKind = 'letter' | 'certificate' | 'slides' | 'demo'
+export type DocumentSampleKind = 'letter' | 'certificate' | 'slides' | 'demo' | 'confirmation'

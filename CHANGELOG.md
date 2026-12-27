@@ -6,7 +6,7 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ### Hinweise zum Update
 
-Datenbankmigrationen in `participation`, `training`, `servicebook`, `notifications`, `orders`, `settings_manager`, `users`, `membership`, `documents`, `equipment`, `operations`, `qualifications` und `accidents`. Neue Python-Abhängigkeiten `icalendar`, `docxtpl` und `python-pptx`. Als root vorher eine Sicherung anlegen.
+Datenbankmigrationen in `participation`, `training`, `servicebook`, `notifications`, `orders`, `settings_manager`, `users`, `membership`, `documents`, `equipment`, `operations`, `qualifications` und `accidents`. Neue Python-Abhängigkeiten `icalendar`, `docxtpl`, `python-pptx` und `pypdf`. Als root vorher eine Sicherung anlegen.
 
 **Rollenvorlagen** Jugendwart und Abteilungsjugendwart steigen auf Version 13: Bestehende Gruppen erhalten die Rechte für Dokumentvorlagen erst nach **Auf Standard zurücksetzen** und **Speichern** in den Rollenvorlagen.
 
@@ -33,8 +33,17 @@ jfctl admin check-memberships
 jfctl admin check-memberships --fix
 ```
 
+- **LibreOffice für PDF:** Das Backend-Image enthält jetzt LibreOffice und wird rund 400 MB größer. Bestehende native Installationen bekommen es nicht automatisch. Wer Einsatzbestätigungen als PDF verschicken will, installiert es einmalig als root; ohne LibreOffice gibt es die Word-Datei:
+
+  ```bash
+  apt-get install --no-install-recommends libreoffice-writer-nogui fonts-liberation
+  ```
+
 ### Neu
 
+- **Einsatzbestätigung (Erprobung):** Die Einsatzleitung schickt Teilnehmenden aus dem Einsatz heraus eine Bestätigung für den Arbeitgeber als PDF oder lädt sie als Word-Datei zum Unterschreiben und Stempeln herunter. Der Aufschlag nach dem Einsatzende und die Vorlage sind einstellbar.
+- **Sitzpläne (Erprobung):** Je Fahrzeug lässt sich festlegen, welche Plätze es gibt, mit Vorlagen für Löschgruppenfahrzeug, Staffellöschfahrzeug, Truppfahrzeug und MTW. Am Tablet erscheint ein Hinweis, wenn auf einem Atemschutzplatz Nachweise fehlen.
+- **Einsatzberichte bleiben mindestens zehn Jahre vollständig**, auch wenn ein Mitglied anonymisiert oder gelöscht wird.
 - **Feuerwehr-Module (Erprobung):** Geräte & PSA mit Werkstätten und Prüfungen, Einsätze, Einweisungen, Einsatzbereitschaft, Unfallmeldungen, Ehrungen, Adressbuch und die MPF-Anbindung sind nach dem Update aus. Die Systemverwaltung schaltet sie bei Bedarf einzeln unter Einstellungen → Module ein.
 - **Einsätze (Erprobung):** Die Fahrzeugführung schreibt den Fahrzeugbericht am Tablet mit Sitzplan, Atemschutz, Zeiten und Geräten. Die Einsatzleitung ergänzt den Gesamtbericht aus Vorlagen und Textbausteinen, die sich nach dem Stichwort richten. Mitglieder buchen sich nicht mehr selbst ein.
 - **Werkstatt (Erprobung):** Arbeitspakete, Prüfkalender über alle Werkstätten, Serienprüfung mit Messwerten, Rückruf, Ersatz während der Reparatur, fehlende Beladung und Füllprotokoll für Atemluftflaschen.

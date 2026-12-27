@@ -43,6 +43,7 @@ FIELD_LABELS = {
     "calendar_feed": "Kalender-Abos erlauben",
     "qualification_reminders": "An ablaufende Nachweise erinnern",
     "cross_department_crew": "Besatzung aus allen Einsatzabteilungen",
+    "confirmation_extra_minutes": "Einsatzbestätigung: Aufschlag (Minuten)",
     "training_start_time": "Standardbeginn neuer Übungen",
     "training_end_time": "Standardende neuer Übungen",
     "default_block_duration_minutes": "Bausteindauer (Minuten)",

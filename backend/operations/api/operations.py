@@ -20,6 +20,7 @@ from equipment.models import MissingItem
 from jf_manager_backend.csv_safety import safe_csv_row
 from notifications.operation_producers import remind_vehicle_report
 from operations import access, crew, reports, services, statistics
+from operations.api.confirmations import ConfirmationActionsMixin
 from operations.api.serializers import (
     DiarySerializer,
     EquipmentSerializer,
@@ -48,7 +49,7 @@ from qualifications.licences import drivers
 from qualifications.respiratory import respiratory_ready
 
 
-class OperationViewSet(viewsets.ModelViewSet):
+class OperationViewSet(ConfirmationActionsMixin, viewsets.ModelViewSet):
     """``/operations/``: Einsätze; Unterobjekte über ``people``/``vehicles``/``equipment``/``units``/``diary``."""
 
     # Rechte gelten je Abteilung des Einsatzes und werden in jeder Aktion über operations.access geprüft

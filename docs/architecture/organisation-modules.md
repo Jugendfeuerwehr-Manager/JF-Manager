@@ -92,6 +92,8 @@ stateDiagram-v2
 | `OperationPerson` | Abschnitt einer Person: Mitglied, Ort, Fahrzeug, Sitzplatz, Aufgabe, Zeiten (mehrere je Person möglich); Atemschutz: PA, Maske, Druck, Minuten, bestätigt von/am | `EIN_PERS` (`PER_MERKMAL_AS`) |
 | `OperationUnit` | Einheit einer anderen Wehr mit Stärke, ohne Personalien | – |
 | `ReportTemplate`, `ReportTemplateVersion`, `ReportTextBlock` | Berichtsvorlagen je Abteilung oder Organisation, eingefrorene Versionen, Textbausteine | – |
+| `SeatPlan`, `SeatPlanAssignment` | Sitzplan (Plätze mit Reihe und Atemschutz) je Abteilung oder Organisation und seine Fahrzeuge | – |
+| `OperationConfirmation` | versendete Einsatzbestätigung: Mitglied, Zeiten, Aufschlag, Versandstand; nicht das Dokument | – |
 | `OperationReport` | Fahrzeugbericht oder Gesamtbericht mit Vorlagenversion, Antworten und Text | (Berichtstext) |
 | `OperationEquipment` | eingesetztes Gerät, „nach Einsatz prüfen“ | `EIN_MAT` |
 | `DiaryEntry` | Einsatztagebuch | `EIN_TBUCH` |
@@ -100,18 +102,28 @@ stateDiagram-v2
 
 - **Rechte (je Abteilung):** `operations.view/add/change/delete_operation`; `operations.finalize_operation`
   (abschließen, Atemschutz bestätigen, nach Abschluss ändern); `operations.write_vehicle_report` (nur Fahrzeugberichte);
-  `operations.view/add/change_reporttemplate` und `…_reporttextblock` (Vorlagen); `operations.view/add/change/delete_briefing`.
+  `operations.view/add/change_reporttemplate` und `…_reporttextblock` (Vorlagen); `operations.add/change_seatplan`
+  (Sitzpläne, gelesen mit `view_operation`); `operations.view/add/change/delete_briefing`.
   Rückmeldung zur Einweisung: jedes Mitglied mit bestätigter Kontoverknüpfung, nur für sich. Mitglieder buchen sich
   nicht selbst in Einsätze ein.
 - **Besatzung:** `operations/access.py` bestimmt, wer am Einsatz stehen darf: Mitglieder der eigenen Abteilung und, mit der
   Einstellung `service__cross_department_crew` (ab Werk aus), die anderer Einsatzabteilungen. Jugend- und
   Kinderabteilungen kommen nie vor. `crew-candidates/?vehicle=` nennt dazu, ob ein Führerschein der Fahrzeugklasse
-  nachgewiesen ist.
+  nachgewiesen ist und ob alle Nachweise mit „Für Atemschutz nötig“ gültig sind (`respiratory_ready`). Was fehlt, steht nie
+  in der Antwort.
+- **Sitzpläne:** `operations/seats.py` hält Vorlagen und Regeln. Maschinist und Einheitsführung gehören in jeden Plan. Ohne
+  Zuordnung entscheidet die Besatzung in den Stammdaten des Fahrzeugs. Besetzte Plätze bleiben am Einsatz sichtbar, auch
+  wenn der Plan sie nicht mehr hat.
+- **Einsatzbestätigung:** `operations/confirmations.py`. Zeiten je Person: eigene, sonst Alarm bis Einrücken des Fahrzeugs,
+  sonst Einsatzende. Aufschlag aus `service__confirmation_extra_minutes` (60). Verlangt `change_operation`. Word entsteht im
+  Request, das PDF im RQ-Worker mit LibreOffice (`documents/services/pdf.py`); je Person geht eine Mail mit nur dem eigenen
+  Blatt an die Adresse des Mitglieds, sonst an die des bestätigten Kontos, nie an Eltern. Ohne LibreOffice bleibt Word.
 - **REST:** `/operations/` (+ `people/`, `vehicles/`, `units/`, `equipment/`, `diary/`, `confirm/`, `finalize/`,
   `crew-candidates/`, `vehicle-options/`, `vehicles/{id}/report/`, `report/`, `cost-export/`), `/operations/report-templates/`,
+  `/operations/{id}/confirmations/` (+ `download/`), `/operations/seat-plans/` (+ `options/`, `assign/`),
   `/operations/text-blocks/`, `/operations/briefings/` (+ `due/`, `{id}/answer/`).
 - **Oberfläche:** `/einsaetze` (Liste + Detail, „Einsatz anlegen“ in drei Feldern), Fahrzeugbericht
-  (Tablet), Druckansicht, `/einsaetze/auswertung`, `/einsaetze/vorlagen`, `/einweisungen` (Liste mit fälligen Wiederholungen, Dialog mit Teilnehmenden und Antworten).
+  (Tablet), Druckansicht, `/einsaetze/auswertung`, `/einsaetze/vorlagen`, `/einsaetze/sitzplaene`, `/einweisungen` (Liste mit fälligen Wiederholungen, Dialog mit Teilnehmenden und Antworten).
 - **MPF:** Einweisungen gehen vollständig nach MPF (`EIW_STAMM` mit `EIW_PERS` inkl. Rückmeldung und `EIW_MAT`;
   Objekttyp `briefing`; Teilnehmende/Geräte ohne MPF-Gegenstück werden ausgelassen). Einsätze: Das Zurückschreiben ist
   vorbereitet (Feldzuordnung oben), aber noch nicht gebaut: Für `EIN_STAMM` müssen die Codes von `EIN_KATEGORIE`/

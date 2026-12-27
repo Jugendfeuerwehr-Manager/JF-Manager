@@ -96,6 +96,7 @@ class SettingsViewSet(viewsets.ViewSet):
                 "push_show_title",
                 "calendar_feed",
                 "cross_department_crew",
+                "confirmation_extra_minutes",
                 "qualification_reminders",
             ],
         },

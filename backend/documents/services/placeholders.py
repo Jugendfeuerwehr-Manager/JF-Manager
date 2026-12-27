@@ -111,8 +111,28 @@ LISTS = (
     ),
 )
 
+# Confirmation that somebody took part in an operation (operations.confirmations). Deliberately without address, birthday
+# or anything about breathing apparatus: the paper goes to the employer.
+OPERATION_FIELDS = (
+    Placeholder("name", "Vor- und Nachname"),
+    Placeholder("vorname", "Vorname"),
+    Placeholder("nachname", "Nachname"),
+    Placeholder("teilnahme_von", "Beginn der Teilnahme, Datum und Uhrzeit"),
+    Placeholder("teilnahme_bis", "Ende der Teilnahme, Datum und Uhrzeit"),
+    Placeholder("nicht_arbeitsfaehig_bis", "Ende plus Aufschlag, Datum und Uhrzeit"),
+    Placeholder("aufschlag", "Aufschlag in Minuten"),
+    Placeholder("dauer", "Dauer der Teilnahme in Stunden und Minuten"),
+    Placeholder("einsatz_datum", "Datum des Einsatzes"),
+    Placeholder("einsatz_nummer", "Einsatznummer"),
+    Placeholder("stichwort", "Alarmstichwort"),
+    Placeholder("einsatzort", "Ort des Einsatzes"),
+    Placeholder("abteilung", "Abteilung, die den Einsatz führt"),
+    Placeholder("datum", "Heutiges Datum"),
+)
+
 FIELDS_BY_KEY = {field.key: field for field in FIELDS}
 LISTS_BY_KEY = {entry.key: entry for entry in LISTS}
+OPERATION_FIELDS_BY_KEY = {field.key: field for field in OPERATION_FIELDS}
 
 
 def extra_definitions(department_id):
@@ -124,8 +144,9 @@ def extra_definitions(department_id):
     return definitions_for([department_id])
 
 
-def catalog(extra_fields):
+def catalog(extra_fields, *, operations=False):
     return {
+        "operation_fields": [{"key": field.key, "label": field.label} for field in OPERATION_FIELDS if operations],
         "fields": [{"key": field.key, "label": field.label} for field in FIELDS],
         "extra_fields": [
             {"key": f"{EXTRA}.{definition.key}", "label": definition.label} for definition in extra_fields

@@ -14,13 +14,19 @@ App `documents`, Issue #71. Nutzung: [Handbuch](../handbook/operators/documents.
 
 Höchstens 200 Mitglieder je Dokument, weil im Request und nicht im Worker gerendert wird: So müssen fertige Dateien mit Personendaten nicht zwischengespeichert werden. Das kostet wenig (200 Exemplare dauerten auf einem Entwicklungsrechner 2 bis 4 Sekunden).
 
+## Einsatzbestätigung und PDF
+
+`DocumentTemplate.kind` trennt Vorlagen für Mitglieder (`member`) und Einsatzbestätigungen (`operation`). Letztere kennen nur `OPERATION_FIELDS`: Name, Zeiten, Stichwort, Ort und Abteilung, keine Anschrift, kein Geburtsdatum, keine Listen, kein Foto. `check_operation_template` lässt nur DOCX ohne Inhalte aus dem Netz und ohne eingebundene Dateien zu, weil der Server sie selbst öffnet. Ohne eigene Vorlage gilt das Beispiel `confirmation`.
+
+`services/pdf.py` wandelt Word mit LibreOffice in PDF um: eigenes Profil und Verzeichnis je Lauf, Makros und fremde Verweise gesperrt, keine Umgebungsvariablen der Anwendung, Abbruch nach 180 Sekunden. Es gehört in den Worker. Das Backend-Image und neue native Installationen bringen LibreOffice mit; fehlt es, meldet `is_available()` das und die Oberfläche bietet nur Word an. Gemessen im Container: 3 Blätter in 1,2 s, 60 in 3,0 s.
+
 ## API
 
 | Endpunkt | Zweck | Recht |
 | --- | --- | --- |
 | `GET/POST /api/v1/document-templates/`, `PATCH/DELETE …/{id}/` | Vorlagen verwalten (Upload als Multipart, Feld `file`) | `documents.*_documenttemplate` in der besitzenden Abteilung; Vorlagen der Organisation sind lesbar, Schreiben nur organisationsweit |
 | `GET …/{id}/download/` | Vorlagendatei | `view` |
-| `GET …/placeholders/`, `GET …/sample/?kind=letter\|certificate\|slides\|demo` | Platzhalter, Beispielvorlagen | `view` |
+| `GET …/placeholders/`, `GET …/sample/?kind=letter\|certificate\|slides\|demo\|confirmation` | Platzhalter, Beispielvorlagen | `view` |
 | `POST …/{id}/generate/` mit `{"member_ids": […]}` | gefüllte Datei im Format der Vorlage | `view` sowie `members.view_member` und `members.export_member` für jedes Mitglied, Step-up, Eintrag in `ExportAudit` |
 
 Neuer Platzhalter: Eintrag in `services/placeholders.py` und Wert in `services/context.py`; Oberfläche und Prüfung folgen daraus.

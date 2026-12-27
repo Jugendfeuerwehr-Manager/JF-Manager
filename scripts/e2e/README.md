@@ -18,7 +18,9 @@
 
 `documents.cjs` prüft Urkunden und Serienbriefe (#71): Beispiel laden, fehlerhafte und gültige Vorlage hochladen, Auswahl über Seiten, Dokument für Auswahl und alle Treffer, PowerPoint-Vorlage, fehlende Rechte und 390 px. Bilder zur Sichtprüfung landen in `JF_E2E_SHOTS` (Standard: `$TMPDIR/jf-e2e-documents`), die Handbuchbilder erzeugt `scripts/docs/capture-documents.cjs`. Die Beispieldateien erzeugt das Python aus `JF_DEMO_PYTHON`. Jeder Lauf braucht eine frische Demo.
 
-Das Skript läuft **nur gegen die isolierte Demo** aus `backend/demo.py` (prüft Demo-Verzeichnis, Einstellungen und `localhost`). Es legt bei jedem Lauf eigene Datensätze an; wiederholte Läufe sind möglich. Einladungsmails bleiben im Speicher der Demo, daher erzeugt das Skript den Link der offenen Einladung über `manage.py shell`; die Einladung selbst läuft über die echte API.
+`operations.cjs` prüft Sitzpläne, Atemschutzhinweis und Einsatzbestätigung. Die Demo braucht `--feuerwehr`. Ablauf: Plan aus der Vorlage anlegen, ablehnen lassen, einem Fahrzeug zuordnen, am Tablet besetzen; Hinweis nur auf Atemschutzplätzen; Rechte der Fahrzeugführung; Word-Datei mit geänderten Zeiten; Versand, bei dem jede Person nur ihr eigenes PDF bekommt; fehlendes Ende und fehlende Adresse; eigene Vorlage; 390 px. Den Versand prüft es nur, wenn die Demo `soffice` im `PATH` findet, sonst den Hinweis darauf (`OPS-8` sagt, was geprüft wurde). Die Mails der Demo liegen als Dateien in `mails` im Demo-Verzeichnis. Das Python aus `JF_DEMO_PYTHON` braucht `pypdf`. Jeder Lauf braucht eine frische Demo.
+
+Das Skript läuft **nur gegen die isolierte Demo** aus `backend/demo.py` (prüft Demo-Verzeichnis, Einstellungen und `localhost`). Es legt bei jedem Lauf eigene Datensätze an; wiederholte Läufe sind möglich. Einladungsmails verlassen die Demo nicht; das Skript erzeugt den Link der offenen Einladung über `manage.py shell`; die Einladung selbst läuft über die echte API.
 
 ## Ausführen
 

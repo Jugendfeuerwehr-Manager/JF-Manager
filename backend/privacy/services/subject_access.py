@@ -89,6 +89,7 @@ def member_data(member):
         "einsaetze": rows(
             member.operations.select_related("operation", "vehicle", "breathing_apparatus", "mask", "confirmed_by")
         ),
+        "einsatzbestaetigungen": rows(member.operation_confirmations.select_related("operation")),
         "ausruestung_geraete": rows(member.assets.select_related("group", "article")),
         "einweisungen": rows(member.briefings.select_related("briefing")),
         "sonderaufgaben": rows(SpecialTask.objects.filter(member=member)),

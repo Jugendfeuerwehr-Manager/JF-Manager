@@ -30,12 +30,15 @@ def _cutoff(name):
 
 def _email_history(cutoff, dry_run):
     from members.models import EmailMessage
+    from operations.models import OperationConfirmation
 
     # Delete row by row so attachment files go too (django_cleanup); never touch a send in progress.
     queryset = EmailMessage.objects.filter(created_at__lt=cutoff).exclude(status="sending")
+    # Who got a confirmation by e-mail; the operation itself stays.
+    confirmations = OperationConfirmation.objects.filter(created_at__lt=cutoff)
     if dry_run:
-        return queryset.count()
-    count = 0
+        return queryset.count() + confirmations.count()
+    count = confirmations.delete()[0]
     for message in queryset.iterator():
         message.delete()
         count += 1

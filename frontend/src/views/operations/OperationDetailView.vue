@@ -10,6 +10,7 @@
         <template #badge><StatusBadge :label="store.locked ? 'abgeschlossen' : 'läuft'" :severity="store.locked ? 'success' : 'warning'" /></template>
         <template #actions>
           <Button v-if="operation.may.finalize" label="Kostenersatz (CSV)" icon="pi pi-download" severity="secondary" text @click="store.exportCosts" />
+          <Button v-if="operation.may.change" label="Einsatzbestätigung" icon="pi pi-envelope" severity="secondary" outlined @click="confirmations = true" />
           <Button v-if="mayReportAccident" label="Unfall melden" icon="pi pi-heart" severity="secondary" outlined @click="router.push({ name: 'accident-new', query: { einsatz: String(operation.id) } })" />
           <Button label="Drucken" icon="pi pi-print" severity="secondary" outlined @click="router.push({ name: 'operation-print', params: { id: String(operation.id) } })" />
         </template>
@@ -37,6 +38,7 @@
       </div>
       <OperationBasicsCard :operation="operation" :editable="editable" />
       <OperationLogCards :operation="operation" :editable="editable" />
+      <ConfirmationsDialog v-if="confirmations" v-model:visible="confirmations" :operation="operation" />
     </template>
   </div>
 </template>
@@ -51,6 +53,7 @@ import { formatTime } from '@/api/operations'
 import StateView, { stateForError } from '@/components/common/StateView.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
 import OverviewHeader from '@/components/layout/OverviewHeader.vue'
+import ConfirmationsDialog from '@/components/operations/organisms/ConfirmationsDialog.vue'
 import OperationBasicsCard from '@/components/operations/organisms/OperationBasicsCard.vue'
 import OperationClosingCard from '@/components/operations/organisms/OperationClosingCard.vue'
 import OperationLogCards from '@/components/operations/organisms/OperationLogCards.vue'
@@ -64,6 +67,7 @@ const route = useRoute()
 const router = useRouter()
 const store = useOperationsStore()
 const { mayReportAccident } = useAccidentReporting()
+const confirmations = ref(false)
 const editor = ref<InstanceType<typeof TotalReportEditor> | null>(null)
 const operation = computed(() => store.current)
 const editable = computed(() => store.editable && (!store.locked || Boolean(store.reason.trim())))

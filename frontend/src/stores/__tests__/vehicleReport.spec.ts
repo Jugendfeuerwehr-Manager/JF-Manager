@@ -20,7 +20,7 @@ function report(extra: Partial<VehicleReport> = {}): VehicleReport {
     id: 1, kind: 'vehicle', status: 'draft', revision: 1, author_name: '', submitted_at: null, template_name: 'Allgemein', schema: { elements: [] }, answers: {}, text: '',
     problems: [], operation: { id: 3, keyword: 'B 3', alarm_at: '2026-12-23T17:42:00Z', place: '', locked: false },
     line: { id: 9, vehicle: 2, vehicle_ref: { id: 2, name: 'HLF 20', number: '', plate: '' }, departed_at: null, arrived_at: null, left_at: null, returned_at: null, kilometres: null, notes: '' },
-    seats: [], people: [], load: [], respiratory_assets: [], equipment: [], extra_equipment: [], missing: [], ...extra,
+    seats: [{ key: 'driver', label: 'Maschinist', row: 1, respiratory: false }], people: [], load: [], respiratory_assets: [], equipment: [], extra_equipment: [], missing: [], ...extra,
   }
 }
 
@@ -31,7 +31,7 @@ describe('vehicle report store', () => {
     setActivePinia(createPinia())
     vi.resetAllMocks()
     vi.mocked(operationsApi.vehicleReport).mockResolvedValue(response(report()))
-    vi.mocked(operationsApi.crewCandidates).mockResolvedValue(response({ other_departments: false, licence: '', results: [{ id: 4, name: 'Mia Muster', department: 'Mitte', on_vehicle: '', may_drive: null }] }))
+    vi.mocked(operationsApi.crewCandidates).mockResolvedValue(response({ other_departments: false, licence: '', results: [{ id: 4, name: 'Mia Muster', department: 'Mitte', on_vehicle: '', may_drive: null, respiratory_ready: null }] }))
   })
   afterEach(() => vi.useRealTimers())
 
@@ -59,6 +59,18 @@ describe('vehicle report store', () => {
     await vi.advanceTimersByTimeAsync(16_000)
     expect(store.state).toBe('saved')
     expect(readDraft(5, 9)).toBeNull()
+  })
+
+  it('drops seats from a restored draft that the seat plan no longer has', async () => {
+    const first = useVehicleReportStore()
+    await first.open(3, 9)
+    vi.mocked(operationsApi.saveVehicleReport).mockRejectedValue(NETWORK)
+    first.change({ crew: [{ seat: 'driver', member: 4 }, { seat: 'seat_1', member: 5 }] })
+    await vi.advanceTimersByTimeAsync(1000)
+    setActivePinia(createPinia())
+    const second = useVehicleReportStore()
+    await second.open(3, 9)
+    expect(second.draft?.crew).toEqual([{ seat: 'driver', member: 4 }])
   })
 
   it('restores an unsent draft after a reload and stores no names', async () => {

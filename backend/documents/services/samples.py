@@ -105,6 +105,40 @@ def _certificate(_extra_fields):
     return document
 
 
+def _confirmation(_extra_fields):
+    """Also the built-in template of the operations; most brigades sign and stamp it."""
+    document = _new_document(21, 29.7, 2.5)
+    document.add_paragraph("Freiwillige Feuerwehr\n{{ abteilung }}")
+    document.add_paragraph("{{ datum }}").alignment = WD_ALIGN_PARAGRAPH.RIGHT
+    title = document.add_paragraph()
+    title.paragraph_format.space_before = Pt(24)
+    title.paragraph_format.space_after = Pt(12)
+    run = title.add_run("Bestätigung über die Teilnahme an einem Feuerwehreinsatz")
+    run.bold, run.font.size = True, Pt(15)
+    document.add_paragraph("Hiermit bestätigen wir, dass")
+    person = document.add_paragraph().add_run("{{ name }}")
+    person.bold, person.font.size = True, Pt(13)
+    document.add_paragraph("als Mitglied der Freiwilligen Feuerwehr an einem Einsatz teilgenommen hat.")
+    table = document.add_table(rows=0, cols=2, style="Table Grid")
+    for label, value in (
+        ("Beginn", "{{ teilnahme_von }}"),
+        ("Ende", "{{ teilnahme_bis }}"),
+        ("Nicht arbeitsfähig bis", "{{ nicht_arbeitsfaehig_bis }}"),
+    ):
+        cells = table.add_row().cells
+        cells[0].text = label
+        cells[1].paragraphs[0].add_run(value).bold = True
+    note = document.add_paragraph()
+    note.paragraph_format.space_before = Pt(12)
+    note.add_run(
+        '{% if aufschlag != "0" %}Die Zeit nach dem Einsatzende ({{ aufschlag }} Minuten) ist für Körperreinigung, Umkleiden '
+        "und Erholung vorgesehen.{% endif %}"
+    )
+    signature = document.add_paragraph("______________________________\nUnterschrift, Stempel")
+    signature.paragraph_format.space_before = Pt(60)
+    return document
+
+
 def _table(document, header, rows):
     table = document.add_table(rows=1, cols=len(header), style="Table Grid")
     for cell, text in zip(table.rows[0].cells, header, strict=True):
@@ -277,5 +311,6 @@ SAMPLES = {
     "letter": Sample("Beispiel Serienbrief.docx", _letter),
     "certificate": Sample("Beispiel Urkunde.docx", _certificate),
     "slides": Sample("Beispiel Urkunde.pptx", _slide_certificate),
+    "confirmation": Sample("Einsatzbestätigung.docx", _confirmation),
     "demo": Sample("Alle Möglichkeiten.docx", _demo),
 }
