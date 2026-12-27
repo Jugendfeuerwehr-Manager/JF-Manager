@@ -233,6 +233,7 @@ class TrainingBlockDuration(IntegerPreference):
 
 for preference_name, preference_default in [
     ("member_label", "Mitglieder"),
+    ("staff_label", "Betreuende"),
     ("service_label", "Dienstbuch"),
     ("training_label", "Ausbildung"),
 ]:

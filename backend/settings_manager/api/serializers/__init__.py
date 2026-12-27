@@ -124,6 +124,7 @@ class TrainingSettingsSerializer(serializers.Serializer):
 
 class VocabularySettingsSerializer(serializers.Serializer):
     member_label = serializers.CharField(required=False, max_length=80)
+    staff_label = serializers.CharField(required=False, max_length=80)
     service_label = serializers.CharField(required=False, max_length=80)
     training_label = serializers.CharField(required=False, max_length=80)
 

@@ -9,7 +9,7 @@ Sobald du etwas änderst, erscheint unten eine Leiste mit **Speichern** und **Ve
 | Personen, Rollen, Abteilungen | Konten, Rechte und Teams | Siehe [Rollen und Berechtigungen](roles.md) |
 | Einrichtung → Schritt für Schritt | Geführter Überblick mit Links zu vorhandenen Webverwaltungen | Zeigt den echten Stand; Öffnen verändert nichts |
 | Auftritt → Name & Farbe | Anwendungsname, Organisationsbezeichnung, Logo, Farbe | Logo ist öffentlich; keine privaten Dokumente hochladen |
-| Auftritt → Bezeichnungen | Modulnamen für Mitglieder, Dienstbuch und Ausbildungsplanung | Ändert Navigationstexte, keine Daten oder Rechte |
+| Auftritt → Bezeichnungen | Modulnamen für Mitglieder, Dienstbuch und Ausbildungsplanung sowie der Begriff für Betreuende (z. B. Trainer oder Ausbilder) | Ändert Navigationstexte, Überschriften und Berichte, keine Daten oder Rechte |
 | Auftritt → Anmeldeseite | Überschrift, Einleitung, Kopf-/Fußzeile und Formularhinweis | Öffentlich sichtbarer reiner Text; leere Felder ausblenden |
 | Mitglieder | Gruppen (eine oder mehrere pro Mitglied), Mitgliedstatus (Stufen und ihre Kategorie für die Jahresmeldung), Zusatzfelder, Eintragstypen | Kategorie einer Stufe bestimmt die Jahresmeldung; benutzte Zusatzfelder lassen sich nur deaktivieren; „Nur eine Gruppe“ lässt sich erst speichern, wenn niemand mehr in mehreren Gruppen ist |
 | Dienste & Übungen → Dienste | Standardzeiten, Rückmeldung der Betreuenden, Erinnerungen, Personenkreise, Titel in Push, Kalender-Abo | Beginn muss vor Ende liegen; Rückmeldung, Erinnerungen und Kalender-Abo sind zunächst aus |

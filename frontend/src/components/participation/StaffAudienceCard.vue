@@ -1,6 +1,6 @@
 <template>
   <fieldset v-if="store.draft && store.config" class="part-card" :disabled="readonly">
-    <legend class="part-card__title">Betreuende</legend>
+    <legend class="part-card__title">{{ configuration.staff_label }}</legend>
     <div class="part-grid">
       <div class="part-field">
         <label for="part-staff-request">Um Zu- oder Absage bitten</label>
@@ -44,6 +44,9 @@ import { useParticipationStore } from '@/stores/participation'
 import type { AudienceSelection } from '@/types/staffAudience'
 import { toDateTimeLocal } from '@/utils/dateParsing'
 import { hoursLabel } from '@/utils/duties'
+import { useClientConfiguration } from '@/composables/useClientConfiguration'
+
+const { configuration } = useClientConfiguration()
 
 defineProps<{ department: number, readonly?: boolean }>()
 const store = useParticipationStore()

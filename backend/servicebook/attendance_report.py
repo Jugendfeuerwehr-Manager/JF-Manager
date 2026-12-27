@@ -1,10 +1,12 @@
-"""Attendance evaluation per period for members and team: rates, hours, monthly course, trend and warnings."""
+"""Attendance evaluation per period for members and team: rates, hours, monthly course, trend, warnings and entries."""
 
 from datetime import date
 
+from django.db.models import Q
 from django.utils import timezone
 
-from members.models import Member
+from departments.models import Department
+from members.models import Group, Member
 from servicebook.linked_people import drop_double_staff_rows
 from servicebook.models import Attendance, StaffAttendance
 from users.people import person_accounts
@@ -17,6 +19,7 @@ DECLINE_MIN_RECORDS_PER_HALF = 4
 MISSED_STREAK = 3
 
 STATE_KEYS = {"A": "present", "E": "excused", "F": "absent"}
+NO_ENTRY = "-"
 
 
 def default_period(today: date | None = None) -> tuple[date, date]:
@@ -48,6 +51,14 @@ def _counts() -> dict:
 def _add(counts: dict, state: str) -> None:
     counts[STATE_KEYS[state]] += 1
     counts["recorded"] += 1
+
+
+def _breakdown(rows) -> list[dict]:
+    """Rates per label (place, group, department); ``rows`` are (key, label, counts)."""
+    return [
+        {"id": key, "name": label, **counts, "rate": _rate(counts["present"], counts["recorded"])}
+        for key, label, counts in rows
+    ]
 
 
 def _person_row(person_id, full_name, records, months) -> dict:
@@ -100,30 +111,55 @@ def _person_row(person_id, full_name, records, months) -> dict:
     }
 
 
-def _group_report(rows, months, names, service_info) -> dict:
+def _group_report(rows, months, names, services, member_groups=None) -> dict:
     """Aggregate (person_id, service_id, state) rows into per-person results and a group summary."""
-    records_by_person = {}
+    member_groups = member_groups or {}
+    states_by_person = {}
     month_totals = {key: _counts() for key in months}
+    per_service = {service["id"]: _counts() for service in services}
+    per_place, per_group, per_department = {}, {}, {}
     totals = _counts()
+    by_id = {service["id"]: service for service in services}
     for person_id, service_id, state in rows:
         if state not in STATE_KEYS or person_id not in names:
             continue
-        start, service_hours, month = service_info[service_id]
-        records_by_person.setdefault(person_id, []).append((start, service_hours, month, state))
-        _add(month_totals[month], state)
-        _add(totals, state)
+        service = by_id[service_id]
+        states_by_person.setdefault(person_id, {})[service_id] = state
+        targets = [
+            totals,
+            month_totals[service["month"]],
+            per_service[service_id],
+            per_place.setdefault(service["place"], _counts()),
+            per_department.setdefault(service["department"], _counts()),
+        ]
+        # Someone in several groups counts in each of them.
+        targets += [per_group.setdefault(group, _counts()) for group in member_groups.get(person_id, ())]
+        for counts in targets:
+            _add(counts, state)
 
     people = []
-    for person_id, records in records_by_person.items():
-        records.sort(key=lambda record: record[0])
-        people.append(_person_row(person_id, names[person_id], records, months))
-    order = {person_id: index for index, person_id in enumerate(names)}
-    people.sort(key=lambda row: order[row["id"]])
+    for person_id, (full_name, list_name) in names.items():
+        states = states_by_person.get(person_id)
+        if not states:
+            continue
+        records = [
+            (service["start"], service["hours"], service["month"], states[service["id"]])
+            for service in services
+            if service["id"] in states
+        ]
+        row = _person_row(person_id, full_name, records, months)
+        row["list_name"] = list_name
+        row["groups"] = [name for _pk, name in member_groups.get(person_id, ())]
+        # One character per service, in the order of ``services.items``.
+        row["entries"] = "".join(states.get(service["id"], NO_ENTRY) for service in services)
+        people.append(row)
 
+    department_names = dict(Department.objects.filter(pk__in=per_department).values_list("pk", "name"))
     return {
         "summary": {
             **totals,
             "rate": _rate(totals["present"], totals["recorded"]),
+            "hours": round(sum(row["hours"] for row in people), 2),
             "people": len(people),
             "with_warnings": sum(1 for row in people if row["warnings"]),
         },
@@ -135,41 +171,98 @@ def _group_report(rows, months, names, service_info) -> dict:
             }
             for key in months
         ],
+        "services": [{"present": counts["present"], "recorded": counts["recorded"]} for counts in per_service.values()],
+        "places": _breakdown(
+            (place or None, place, counts)
+            for place, counts in sorted(per_place.items(), key=lambda item: (not item[0], item[0].casefold()))
+        ),
+        "groups": _breakdown(
+            (pk, name, counts)
+            for (pk, name), counts in sorted(per_group.items(), key=lambda item: item[0][1].casefold())
+        ),
+        "departments": _breakdown(
+            sorted(
+                ((pk, department_names.get(pk, ""), counts) for pk, counts in per_department.items()),
+                key=lambda row: (row[0] is None, row[1].casefold()),
+            )
+        ),
         "people": people,
     }
 
 
-def attendance_report(services, date_from: date, date_to: date) -> dict:
-    """Build the evaluation for already permission-scoped services within the period."""
-    services = services.filter(start__date__gte=date_from, start__date__lte=date_to)
-    months = month_keys(date_from, date_to)
-
-    service_info = {}
-    total_hours = 0.0
-    for service_id, start, end in services.values_list("pk", "start", "end"):
+def _service_items(services) -> list[dict]:
+    items = []
+    fields = ("pk", "start", "end", "topic", "place", "department_id", "restricted")
+    for pk, start, end, topic, place, department_id, restricted in services.order_by("start", "pk").values_list(
+        *fields
+    ):
         local_start = timezone.localtime(start)
-        service_hours = max(0.0, (end - start).total_seconds() / 3600)
-        service_info[service_id] = (local_start, service_hours, local_start.strftime("%Y-%m"))
-        total_hours += service_hours
+        items.append(
+            {
+                "id": pk,
+                "start": local_start,
+                "month": local_start.strftime("%Y-%m"),
+                "hours": max(0.0, (end - start).total_seconds() / 3600),
+                "topic": (topic or "").strip(),
+                "place": " ".join((place or "").split()),
+                "department": department_id,
+                "restricted": restricted,
+            }
+        )
+    return items
+
+
+def _member_groups(member_ids, services) -> dict[int, list[tuple[int, str]]]:
+    """Today's groups per member; there is no history. Groups of departments outside the report stay out."""
+    departments = {service["department"] for service in services}
+    rows = (
+        Group.objects.filter(members__in=member_ids)
+        .filter(Q(department_id__in=departments - {None}) | Q(department__isnull=True))
+        .order_by("name", "pk")
+        .values_list("members", "pk", "name")
+    )
+    result = {}
+    for member_id, group_id, name in rows:
+        result.setdefault(member_id, []).append((group_id, name))
+    return result
+
+
+def attendance_report(services, date_from: date, date_to: date, group_id: int | None = None) -> dict:
+    """Build the evaluation for already permission-scoped services within the period.
+
+    ``group_id`` limits the members to today's members of one group; the team has no groups.
+    """
+    items = _service_items(services.filter(start__date__gte=date_from, start__date__lte=date_to))
+    months = month_keys(date_from, date_to)
+    service_ids = [item["id"] for item in items]
 
     member_rows = list(
         # Hidden services are not meant for members and never lower or raise their rate (issue #57).
-        Attendance.objects.filter(service_id__in=service_info, service__restricted=False).values_list(
+        Attendance.objects.filter(service_id__in=service_ids, service__restricted=False).values_list(
             "person_id", "service_id", "state"
         )
     )
     staff_rows = list(
-        StaffAttendance.objects.filter(service_id__in=service_info).values_list("person_id", "service_id", "state")
+        StaffAttendance.objects.filter(service_id__in=service_ids).values_list("person_id", "service_id", "state")
     )
     # A linked person recorded in both lists for one service (older data) counts once, as participant.
     staff_rows = drop_double_staff_rows(member_rows, staff_rows)
+    member_ids = {row[0] for row in member_rows}
+    member_groups = _member_groups(member_ids, items)
+    group_options = sorted(
+        {group for groups in member_groups.values() for group in groups}, key=lambda g: g[1].casefold()
+    )
+    if group_id is not None:
+        member_ids = {pk for pk, groups in member_groups.items() if any(group[0] == group_id for group in groups)}
+        # Compare nothing but the chosen group, also for people in several groups.
+        member_groups = {pk: [g for g in member_groups[pk] if g[0] == group_id] for pk in member_ids}
     # Names in display order; inactive accounts keep their history, the system account never appears.
     member_names = {
-        member.pk: member.get_full_name()
-        for member in Member.objects.filter(pk__in={row[0] for row in member_rows}).order_by("lastname", "name")
+        member.pk: (member.get_full_name(), _list_name(member.lastname, member.name))
+        for member in Member.objects.filter(pk__in=member_ids).order_by("lastname", "name")
     }
     staff_names = {
-        user.pk: user.get_full_name() or user.username
+        user.pk: (user.get_full_name() or user.username, _list_name(user.last_name, user.first_name) or user.username)
         for user in person_accounts(active_only=False)
         .filter(pk__in={row[0] for row in staff_rows})
         .order_by("last_name", "first_name", "username")
@@ -180,13 +273,33 @@ def attendance_report(services, date_from: date, date_to: date) -> dict:
             "date_from": date_from.isoformat(),
             "date_to": date_to.isoformat(),
         },
-        "services": {"count": len(service_info), "hours": round(total_hours, 2)},
+        "groups": [{"id": pk, "name": name} for pk, name in group_options],
+        "services": {
+            "count": len(items),
+            "hours": round(sum(item["hours"] for item in items), 2),
+            "items": [
+                {
+                    "id": item["id"],
+                    "start": item["start"].isoformat(),
+                    "hours": round(item["hours"], 2),
+                    "topic": item["topic"],
+                    "place": item["place"],
+                    "department": item["department"],
+                    "restricted": item["restricted"],
+                }
+                for item in items
+            ],
+        },
         "thresholds": {
             "low_rate": round(LOW_RATE * 100),
             "low_rate_min_records": LOW_RATE_MIN_RECORDS,
             "decline_points": DECLINE_POINTS,
             "missed_in_a_row": MISSED_STREAK,
         },
-        "members": _group_report(member_rows, months, member_names, service_info),
-        "staff": _group_report(staff_rows, months, staff_names, service_info),
+        "members": _group_report(member_rows, months, member_names, items, member_groups),
+        "staff": _group_report(staff_rows, months, staff_names, items),
     }
+
+
+def _list_name(last_name, first_name) -> str:
+    return ", ".join(part for part in (last_name, first_name) if part)

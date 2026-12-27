@@ -4,7 +4,7 @@
       Standardwerte für neue Übungen und Bausteine. Bereits geplante Übungen bleiben erhalten.
     </p>
     <p v-if="kind === 'vocabulary'">
-      Passe die Modulnamen in der Navigation an deine Organisation an.
+      Passe die Modulnamen in der Navigation und die Bezeichnung für Betreuende an deine Organisation an.
     </p>
     <p v-if="kind === 'login'">
       Texte der öffentlichen Anmeldeseite. Nur reiner Text, Zeilenumbrüche bleiben erhalten; ein

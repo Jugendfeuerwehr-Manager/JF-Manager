@@ -22,7 +22,7 @@ const FIELDS: { page: SettingsPageId; label: string; words?: string }[] = [
   { page: 'general', label: 'Name der Anwendung', words: 'titel website' },
   { page: 'general', label: 'Logo', words: 'bild wappen' },
   { page: 'general', label: 'Farbe', words: 'farbschema design' },
-  { page: 'vocabulary', label: 'Modulnamen', words: 'bezeichnung mitglieder dienste umbenennen' },
+  { page: 'vocabulary', label: 'Modulnamen und Bezeichnungen', words: 'mitglieder dienste betreuende trainer ausbilder umbenennen' },
   { page: 'login', label: 'Texte der Anmeldeseite', words: 'login begrüßung' },
   { page: 'privacy', label: 'Impressum', words: 'rechtliches' },
   { page: 'privacy', label: 'Datenschutzerklärung', words: 'dsgvo' },

@@ -333,6 +333,12 @@ export interface AttendanceCounts {
 export interface AttendanceReportPerson extends AttendanceCounts {
   id: number
   full_name: string
+  /** "Nachname, Vorname", the order of the lists. */
+  list_name: string
+  /** Today's groups; always empty for staff. */
+  groups: string[]
+  /** One character per service in the order of `services.items`: A, E, F or - without an entry. */
+  entries: string
   rate: number | null
   hours: number
   /** Rate per month, aligned with the group's months; null without entries. */
@@ -342,15 +348,48 @@ export interface AttendanceReportPerson extends AttendanceCounts {
   warnings: AttendanceWarning[]
 }
 
+/** Rate of one place, group or department. */
+export interface AttendanceBreakdown extends AttendanceCounts {
+  id: number | string | null
+  name: string
+  rate: number | null
+}
+
 export interface AttendanceReportGroup {
-  summary: AttendanceCounts & { rate: number | null; people: number; with_warnings: number }
+  summary: AttendanceCounts & { rate: number | null; hours: number; people: number; with_warnings: number }
   months: (AttendanceCounts & { month: string; rate: number | null })[]
+  /** Counts per service in the order of `services.items`. */
+  services: { present: number; recorded: number }[]
+  places: AttendanceBreakdown[]
+  groups: AttendanceBreakdown[]
+  departments: AttendanceBreakdown[]
   people: AttendanceReportPerson[]
+}
+
+export interface AttendanceReportService {
+  id: number
+  /** ISO datetime in local time */
+  start: string
+  hours: number
+  topic: string
+  place: string
+  department: number | null
+  /** Hidden from everybody but selected staff; masked in every file that leaves the app. */
+  restricted: boolean
+}
+
+export interface AttendanceReportParams {
+  date_from: string
+  date_to: string
+  /** Limits the members, never the staff. */
+  group?: number
 }
 
 export interface AttendanceReport {
   period: { date_from: string; date_to: string }
-  services: { count: number; hours: number }
+  /** Groups to choose from, independent of the current choice. */
+  groups: { id: number; name: string }[]
+  services: { count: number; hours: number; items: AttendanceReportService[] }
   thresholds: { low_rate: number; low_rate_min_records: number; decline_points: number; missed_in_a_row: number }
   members: AttendanceReportGroup
   staff: AttendanceReportGroup

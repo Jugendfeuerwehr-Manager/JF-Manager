@@ -36,7 +36,7 @@
       </section>
 
       <section class="card" aria-labelledby="duty-people">
-        <h2 id="duty-people">Betreuende</h2>
+        <h2 id="duty-people">{{ configuration.staff_label }}</h2>
         <p class="counts">{{ countsText(duty.counts) }}</p>
         <ul v-if="duty.people?.length" class="people">
           <li v-for="person in duty.people" :key="person.id"><span>{{ person.name }}</span><StatusBadge v-bind="dutyStateMeta(person.state)" /></li>
@@ -72,6 +72,9 @@ import { useAuthStore } from '@/stores/auth'
 import { useDutiesStore } from '@/stores/duties'
 import { countsText, dutyReasonLabel, dutyStateMeta, dutyWhen } from '@/utils/duties'
 import { formatDeadline } from '@/utils/portalSessions'
+import { useClientConfiguration } from '@/composables/useClientConfiguration'
+
+const { configuration } = useClientConfiguration()
 
 const props = defineProps<{ id: number }>()
 const store = useDutiesStore()
