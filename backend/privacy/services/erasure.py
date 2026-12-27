@@ -72,6 +72,22 @@ def _scrub_traces(member):
     SyncBinding.objects.filter(content_type=ContentType.objects.get_for_model(member), object_id=member.pk).delete()
 
 
+def _release_operations(member):
+    """Operation reports and the breathing apparatus record are kept for ten years, with the name. It moves into the
+    operation and the link goes, so that it does not identify the anonymized row (``operation_name_days``)."""
+    from operations.models import OperationPerson
+
+    name = f"{member.name} {member.lastname}".strip()
+    for operation_id in member.operations.order_by().values_list("operation_id", flat=True).distinct():
+        sections = OperationPerson.objects.filter(operation_id=operation_id)
+        taken = set(sections.filter(member=None).values_list("person_name", flat=True))
+        label, number = name, 2
+        while label in taken:  # father and son with the same name are still two people
+            label, number = f"{name} ({number})", number + 1
+        sections.filter(member=member).update(person_name=label, member=None)
+    member.led_operations.update(leader_member=None)  # the name is in ``leader``
+
+
 def _release_parents(member):
     """Parents kept only for this child go as well; others just lose the link."""
     for parent in list(member.parent_set.all()):
@@ -95,6 +111,7 @@ def anonymize_member(member, *, by=None):
         raise ErasureError("Dieses Mitglied ist bereits anonymisiert.")
     _release_storage_locations(member)
     _scrub_traces(member)
+    _release_operations(member)
     _release_parents(member)
     for attachment in member.attachments.all():
         attachment.delete()  # one by one, so django_cleanup removes the files
@@ -147,10 +164,9 @@ def erase_member(member, *, keep_inventory_name=False):
     from members.models import Member
 
     member = Member.objects.select_for_update().get(pk=member.pk)
-    if member.operations.exists():  # the operation report and the breathing apparatus record have to stay complete
-        raise ErasureError("Diese Person steht in Einsatzberichten und kann nur anonymisiert werden.")
     _release_storage_locations(member, keep_name=keep_inventory_name)
     _scrub_traces(member)
+    _release_operations(member)
     _release_parents(member)
     member.delete()
 

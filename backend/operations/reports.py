@@ -247,7 +247,7 @@ def _save_respiratory(line, entries, usable):
     ids = [entry.get(key) for entry in entries for key in ("breathing_apparatus", "mask")]
     assets = _check_assets(ids, usable, field="respiratory", respiratory=True)
     sections = {}
-    for person in line.operation.people.filter(vehicle_id=line.vehicle_id).order_by("pk"):
+    for person in line.operation.people.filter(vehicle_id=line.vehicle_id, member__isnull=False).order_by("pk"):
         sections.setdefault(person.member_id, []).append(person)
     wanted = {}
     for entry in entries:
@@ -390,7 +390,7 @@ def _record_trip(line, user):
     trip.purpose = f"Einsatz {operation.keyword or operation.kind}".strip()[:120]
     trip.destination = ", ".join(filter(None, [operation.street, operation.city]))[:50]
     driver = operation.people.filter(vehicle_id=line.vehicle_id, seat="driver").select_related("member").first()
-    trip.driver = f"{driver.member.name} {driver.member.lastname}".strip()[:80] if driver else ""
+    trip.driver = crew.person_name(driver)[:80] if driver else ""
     if line.kilometres is not None:
         _set_odometer(trip, line)
     trip.save()
@@ -452,7 +452,7 @@ def text_values(operation, report):
         "alarm": _clock(operation.alarm_at),
         "ende": _clock(operation.ended_at),
         "fahrzeuge": ", ".join(line.vehicle.name for line in operation.vehicles.all()),
-        "atemschutz": str(len({person.member_id for person in people})),
+        "atemschutz": str(len({crew.person_key(person) for person in people})),
         "einsatzleitung": operation.leader,
     }
     for element, text in report_schema.visible_answers(schema_of(report), answers_of(report)):

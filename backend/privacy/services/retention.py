@@ -96,6 +96,23 @@ def _accident_reports(cutoff, dry_run):
     return queryset.count() if dry_run else queryset.delete()[0]
 
 
+def _operation_names(cutoff, dry_run):
+    """Names of former members in old operation reports; who was there how long stays without the name."""
+    from operations.crew import FORMER
+    from operations.models import OperationPerson
+
+    former = OperationPerson.objects.filter(member=None, operation__alarm_at__lt=cutoff)
+    named = former.exclude(person_name__startswith=f"{FORMER} ")
+    if dry_run:
+        return named.count()
+    count = 0
+    for operation_id, name in set(named.values_list("operation_id", "person_name")):
+        rows = former.filter(operation_id=operation_id)
+        number = rows.filter(person_name__startswith=f"{FORMER} ").values("person_name").distinct().count() + 1
+        count += rows.filter(person_name=name).update(person_name=f"{FORMER} {number}")
+    return count
+
+
 NOTICE_DAYS = 30
 
 
@@ -204,6 +221,7 @@ PURGES = {
     "portal_changelog_days": _portal_changelog,
     "absence_illness_days": _absence_illness,
     "accident_report_days": _accident_reports,
+    "operation_name_days": _operation_names,
 }
 
 

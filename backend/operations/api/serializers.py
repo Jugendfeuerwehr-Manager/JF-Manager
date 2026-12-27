@@ -22,7 +22,9 @@ from operations.models import (
     OperationVehicle,
     ReportTemplate,
     ReportTextBlock,
+    SeatPlan,
 )
+from operations.seats import clean_seats
 
 
 def asset_ref(asset):
@@ -90,12 +92,13 @@ class PersonSerializer(LineSerializer):
             "additional",
         ]
         read_only_fields = ["confirmed_at"]
+        extra_kwargs = {"member": {"required": True, "allow_null": False}}
 
     def get_member_name(self, obj):
-        return member_name(obj.member)
+        return crew.person_name(obj)
 
     def get_seat_label(self, obj):
-        return crew.SEAT_LABELS.get(obj.seat, "")
+        return crew.seat_label(obj)
 
     def get_vehicle_ref(self, obj):
         return asset_ref(obj.vehicle)
@@ -301,7 +304,7 @@ class OperationSerializer(serializers.ModelSerializer):
             rows.append(
                 {
                     **VehicleSerializer(line).data,
-                    "people_count": len({person.member_id for person in people}),
+                    "people_count": len({crew.person_key(person) for person in people}),
                     "respiratory_count": sum(1 for person in people if person.respiratory),
                     "report_status": report.status if report else "none",
                     "report_submitted_at": report.submitted_at if report else None,
@@ -320,6 +323,30 @@ class OperationSerializer(serializers.ModelSerializer):
             "finalize": may(user, FINALIZE, obj.department_id),
             "vehicle_report": may_write_vehicle_report(user, obj),
         }
+
+
+# --- Sitzpläne -------------------------------------------------------------------------------------------
+
+
+class SeatPlanSerializer(serializers.ModelSerializer):
+    vehicle_count = serializers.IntegerField(source="assignments.count", read_only=True)
+
+    class Meta:
+        model = SeatPlan
+        fields = ["id", "department", "name", "seats", "vehicle_count", "updated_at"]
+
+    def validate_seats(self, value):
+        return clean_seats(value)
+
+    def validate_department(self, value):
+        if self.instance is not None and value != self.instance.department:
+            raise ValidationError("Ein Sitzplan lässt sich keiner anderen Abteilung zuordnen.")
+        return value
+
+
+class SeatPlanAssignSerializer(serializers.Serializer):
+    vehicle = serializers.IntegerField()
+    plan = serializers.IntegerField(allow_null=True)
 
 
 # --- Berichte --------------------------------------------------------------------------------------------

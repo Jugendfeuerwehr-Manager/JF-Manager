@@ -45,6 +45,7 @@ from operations.models import (
     ReportKind,
 )
 from qualifications.licences import drivers
+from qualifications.respiratory import respiratory_ready
 
 
 class OperationViewSet(viewsets.ModelViewSet):
@@ -132,6 +133,9 @@ class OperationViewSet(viewsets.ModelViewSet):
         access.require(self.request.user, "operations.delete_operation", instance.department_id)
         if instance.is_locked:
             raise ValidationError("Abgeschlossene Einsätze werden nicht gelöscht.")
+        documented = instance.reports.filter(status=OperationReport.Status.SUBMITTED).exists()
+        if documented or instance.people.filter(confirmed_at__isnull=False).exists():
+            raise ValidationError("Zu diesem Einsatz gibt es schon einen Bericht oder Nachweis, er bleibt erhalten.")
         instance.delete()
 
     # --- Unterobjekte ------------------------------------------------------------------------------------
@@ -226,8 +230,8 @@ class OperationViewSet(viewsets.ModelViewSet):
     def crew_candidates(self, request, pk=None):
         """Wer an diesem Einsatz stehen darf: nur ID, Name, Abteilung und das Fahrzeug in diesem Einsatz.
 
-        Mit ``vehicle`` (Fahrzeug im Einsatz) zusätzlich, ob die Person es fahren darf. Mehr aus den Nachweisen erfährt
-        die Fahrzeugführung nicht; ``null`` heißt, dass Klasse oder Nachweise nicht gepflegt sind.
+        Mit ``vehicle`` (Fahrzeug im Einsatz) zusätzlich, ob die Person es fahren darf und ob alles für Atemschutz
+        vorliegt. Was fehlt, erfährt die Fahrzeugführung nicht; ``null`` heißt, dass die Angaben nicht gepflegt sind.
         """
         operation = self.get_object()
         self._require_crew_right(operation)
@@ -236,11 +240,12 @@ class OperationViewSet(viewsets.ModelViewSet):
         names = access.visible_department_names(operation, members)
         seated = operation.people.filter(vehicle__isnull=False, ended_at__isnull=True)
         vehicles = dict(seated.values_list("member_id", "vehicle__name"))  # für „sitzt schon auf …“
-        members = list(members.only("pk", "name", "lastname"))
+        members = list(members.only("pk", "name", "lastname", "fit_for_respiratory"))
         line_id = request.query_params.get("vehicle", "")
         line = self._vehicle_line(operation, line_id) if line_id.isdigit() else None
         day = timezone.localtime(operation.alarm_at).date()
         may_drive = drivers(members, line.vehicle, day) if line else None
+        breathing = respiratory_ready(members, day) if line else {}
         return Response(
             {
                 "other_departments": access.cross_department_crew(),
@@ -252,6 +257,7 @@ class OperationViewSet(viewsets.ModelViewSet):
                         "department": names.get(m.pk, ""),
                         "on_vehicle": vehicles.get(m.pk, ""),
                         "may_drive": None if may_drive is None else m.pk in may_drive,
+                        "respiratory_ready": breathing.get(m.pk),
                     }
                     for m in members
                 ],
@@ -299,7 +305,7 @@ class OperationViewSet(viewsets.ModelViewSet):
                 "locked": operation.is_locked,
             },
             "line": VehicleSerializer(line).data,
-            "seats": crew.seats_for(line.vehicle),
+            "seats": crew.seats_on(line),
             "people": PersonSerializer(people, many=True).data,
             "load": [
                 {**asset_ref(a), "compartment": a.compartment, "respiratory": access.is_respiratory(a)}

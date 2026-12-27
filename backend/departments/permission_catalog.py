@@ -89,6 +89,7 @@ OBJECTS = {
     "notifications.inboxitem": ("communication", "Eingang", "Hinweise und Aufgaben im Eingang"),
     "operations.operation": ("brigade", "Einsätze", "Einsätze mit Kräften, Fahrzeugen, Zeiten und Berichten"),
     "operations.reporttemplate": ("brigade", "Berichtsvorlagen", "Fragen im Fahrzeug- und Gesamtbericht je Einsatzart"),
+    "operations.seatplan": ("brigade", "Sitzpläne", "Plätze je Fahrzeugtyp für den Fahrzeugbericht"),
     "operations.reporttextblock": ("brigade", "Berichtsbausteine", "Vorgefertigte Sätze für Einsatzberichte"),
     "operations.briefing": ("brigade", "Einweisungen", "Unterweisungen mit Teilnehmenden und Wiederholung"),
     "accidents.accidentreport": ("brigade", "Unfallmeldungen", "Verletzungen aus Einsatz oder Dienst"),

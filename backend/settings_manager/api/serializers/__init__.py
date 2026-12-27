@@ -381,11 +381,11 @@ class PrivacySettingsSerializer(serializers.Serializer):
     texts have their own endpoints (privacy app)."""
 
     def get_fields(self):
-        from privacy.retention_settings import MAXIMUM_DAYS, RETENTIONS
+        from privacy.retention_settings import RETENTIONS
 
         fields = {
             retention.name: serializers.IntegerField(
-                required=False, min_value=retention.minimum, max_value=MAXIMUM_DAYS, help_text=retention.help_text
+                required=False, min_value=retention.minimum, max_value=retention.maximum, help_text=retention.help_text
             )
             for retention in RETENTIONS
         }

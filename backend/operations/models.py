@@ -130,14 +130,22 @@ class OperationPerson(models.Model):
         SCENE = "scene", "Einsatzstelle, ohne Fahrzeug"
 
     operation = models.ForeignKey(Operation, on_delete=models.CASCADE, related_name="people")
+    # Leer nur bei Ehemaligen: Beim Anonymisieren geht der Name an den Einsatz über (privacy.services.erasure)
     member = models.ForeignKey(
-        "members.Member", on_delete=models.PROTECT, related_name="operations", verbose_name="Mitglied"
+        "members.Member",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="operations",
+        verbose_name="Mitglied",
     )
+    person_name = models.CharField(max_length=200, blank=True, default="", verbose_name="Name (ehemaliges Mitglied)")
     vehicle = models.ForeignKey(
         "equipment.Asset", on_delete=models.SET_NULL, null=True, blank=True, related_name="+", verbose_name="Fahrzeug"
     )
     place = models.CharField(max_length=10, choices=Place.choices, default=Place.VEHICLE, verbose_name="Ort")
     seat = models.CharField(max_length=20, blank=True, default="", verbose_name="Sitzplatz")
+    seat_label = models.CharField(max_length=30, blank=True, default="", verbose_name="Bezeichnung des Platzes")
     task = models.CharField(max_length=30, blank=True, default="", verbose_name="Aufgabe")
     started_at = models.DateTimeField(null=True, blank=True, verbose_name="Von")
     ended_at = models.DateTimeField(null=True, blank=True, verbose_name="Bis")
@@ -327,6 +335,45 @@ class ReportTextBlock(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class SeatPlan(models.Model):
+    """Sitzplan eines Fahrzeugtyps, z. B. Löschgruppenfahrzeug. Ohne Abteilung gilt er für die ganze Organisation."""
+
+    department = models.ForeignKey(
+        "departments.Department",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="seat_plans",
+        verbose_name="Abteilung",
+    )
+    name = models.CharField(max_length=60, verbose_name="Name")
+    seats = models.JSONField(verbose_name="Plätze")  # geprüft in operations.seats.clean_seats
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Sitzplan"
+        verbose_name_plural = "Sitzpläne"
+        ordering = ["name", "pk"]
+        default_permissions = ("add", "change")
+
+    def __str__(self):
+        return self.name
+
+
+class SeatPlanAssignment(models.Model):
+    """Welcher Sitzplan für ein Fahrzeug gilt; ohne Eintrag entscheidet die Besatzung aus den Stammdaten."""
+
+    vehicle = models.OneToOneField(
+        "equipment.Asset", on_delete=models.CASCADE, related_name="seat_plan_assignment", verbose_name="Fahrzeug"
+    )
+    plan = models.ForeignKey(SeatPlan, on_delete=models.CASCADE, related_name="assignments", verbose_name="Sitzplan")
+
+    class Meta:
+        verbose_name = "Sitzplan am Fahrzeug"
+        verbose_name_plural = "Sitzpläne an Fahrzeugen"
+        default_permissions = ()
 
 
 class OperationReport(models.Model):

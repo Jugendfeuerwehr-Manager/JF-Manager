@@ -76,10 +76,10 @@ INSPECTION_TYPES = (
 )
 # (Name, Kürzel, Gültigkeit in Monaten oder None, weitere Angaben)
 QUALIFICATIONS = (
-    ("Atemschutzgeräteträger", "AGT", None, {"category": "course"}),
-    ("Belastungsübung Atemschutz", "BÜ", 12, {"needs_document": False}),
-    ("Unterweisung Atemschutz", "UW-A", 12, {"needs_document": False}),
-    ("Eignung Atemschutz (G26.3)", "G26.3", 36, {"category": "exam", "is_medical": True}),
+    ("Atemschutzgeräteträger", "AGT", None, {"category": "course", "for_respiratory": True}),
+    ("Belastungsübung Atemschutz", "BÜ", 12, {"needs_document": False, "for_respiratory": True}),
+    ("Unterweisung Atemschutz", "UW-A", 12, {"needs_document": False, "for_respiratory": True}),
+    ("Eignung Atemschutz (G26.3)", "G26.3", 36, {"category": "exam", "is_medical": True, "for_respiratory": True}),
     ("Maschinist", "MA", None, {"category": "course"}),
     ("Truppführer", "TF", None, {"category": "course"}),
     ("Gruppenführer", "GF", None, {"category": "course"}),
@@ -379,8 +379,8 @@ class BrigadeSeeder:
 
     def _vehicle(self, operation, vehicle, people, *, minutes=90):
         """Fahrzeug mit Besatzung und Zeiten; Plätze in der Reihenfolge des Sitzplans."""
-        from operations.crew import seats_for
         from operations.models import OperationPerson, OperationVehicle
+        from operations.seats import seats_for
 
         start = operation.alarm_at + timedelta(minutes=5)
         line = OperationVehicle.objects.create(

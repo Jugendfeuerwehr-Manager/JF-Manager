@@ -54,6 +54,7 @@ from operations.api import (
     OperationViewSet,
     ReportTemplateViewSet,
     ReportTextBlockViewSet,
+    SeatPlanViewSet,
 )
 from orders.api.viewsets import OrderableItemViewSet, OrderItemViewSet, OrderStatusViewSet, OrderViewSet
 from privacy.api.viewsets import ConsentKindViewSet, ConsentRecordViewSet, LegalPageViewSet
@@ -152,6 +153,7 @@ api.register(r"catalogs/values", ValueListViewSet, basename="catalog-values")
 api.register(r"operations/briefings", BriefingViewSet, basename="briefing")
 api.register(r"operations/report-templates", ReportTemplateViewSet, basename="report-template")
 api.register(r"operations/text-blocks", ReportTextBlockViewSet, basename="report-text-block")
+api.register(r"operations/seat-plans", SeatPlanViewSet, basename="seat-plan")
 api.register(r"operations", OperationViewSet, basename="operation")
 api.register(r"accidents", AccidentViewSet, basename="accident")
 api.register(r"awards/rules", RuleViewSet, basename="award-rule")

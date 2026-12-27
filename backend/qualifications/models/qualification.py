@@ -68,6 +68,12 @@ class QualificationType(models.Model):
         verbose_name="Führerscheinklassen",
         help_text="Welche Fahrzeugklassen dieser Nachweis abdeckt, z. B. „C, C1“; leer = kein Führerschein",
     )
+    for_respiratory = models.BooleanField(
+        default=False,
+        db_default=False,
+        verbose_name="Für Atemschutz nötig",
+        help_text="Fehlt ein so markierter Nachweis, erscheint im Fahrzeugbericht „Atemschutz prüfen“, ohne Grund",
+    )
     includes = models.ManyToManyField(
         "self",
         symmetrical=False,

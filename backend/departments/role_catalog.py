@@ -213,6 +213,8 @@ PERMISSION_BLOCKS = {
         "operations.view_reporttextblock",
         "operations.add_reporttextblock",
         "operations.change_reporttextblock",
+        "operations.add_seatplan",
+        "operations.change_seatplan",
     ),
     # Unfallmeldungen (Erprobung): melden dürfen alle, die im Einsatz führen; lesen nur die eigene Rolle dafür.
     "accident_reporter": ("accidents.add_accidentreport",),

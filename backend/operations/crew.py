@@ -4,39 +4,41 @@ from django.db import transaction
 from rest_framework.exceptions import ValidationError
 
 from operations.models import OperationPerson
+from operations.seats import STANDARD_LABELS, seats_for
 
-SEATS = (
-    ("driver", "Maschinist"),
-    ("leader", "Einheitsführung"),
-    ("messenger", "Melder"),
-    ("attack_1", "Angriff, Führung"),
-    ("attack_2", "Angriff, Mitglied"),
-    ("water_1", "Wasser, Führung"),
-    ("water_2", "Wasser, Mitglied"),
-    ("hose_1", "Schlauch, Führung"),
-    ("hose_2", "Schlauch, Mitglied"),
-)
-SEAT_LABELS = dict(SEATS)
-# Trupp, Staffel (ohne Melder und Schlauchtrupp), Gruppe
-LAYOUTS = {
-    3: ("driver", "leader", "attack_1"),
-    6: ("driver", "leader", "attack_1", "attack_2", "water_1", "water_2"),
-    9: tuple(key for key, _ in SEATS),
-}
+FORMER = "Ehemaliges Mitglied"
 
 
-def seats_for(vehicle):
-    """Sitzplätze nach der Besatzung am Fahrzeug (Stammdaten); ohne Angabe eine Gruppe."""
-    try:
-        crew = int((vehicle.details or {}).get("crew") or 9)
-    except (TypeError, ValueError):
-        crew = 9
-    size = next((size for size in sorted(LAYOUTS) if crew <= size), 9)
-    return [{"key": key, "label": SEAT_LABELS[key]} for key in LAYOUTS[size]]
+def seats_on(line):
+    """Plätze eines Fahrzeugs im Einsatz. Besetzte Plätze bleiben, auch wenn der Sitzplan sich inzwischen geändert hat."""
+    seats = [dict(seat) for seat in seats_for(line.vehicle)]
+    known = {seat["key"] for seat in seats}
+    last = max(seat["row"] for seat in seats) + 1
+    for person in line.operation.people.filter(vehicle_id=line.vehicle_id).exclude(seat="").order_by("pk"):
+        if person.seat in known:
+            continue
+        known.add(person.seat)
+        seats.append({"key": person.seat, "label": seat_label(person), "row": last, "respiratory": False})
+    return seats
+
+
+def seat_label(person):
+    return person.seat_label or STANDARD_LABELS.get(person.seat, "")
+
+
+def person_name(person):
+    """Name am Einsatz; er bleibt auch, wenn das Mitglied inzwischen anonymisiert ist."""
+    if person.member_id is None:
+        return person.person_name or FORMER
+    return f"{person.member.name} {person.member.lastname}".strip()
+
+
+def person_key(person):
+    return person.member_id or person.person_name
 
 
 def people_count(operation):
-    return len({person.member_id for person in operation.people.all()})
+    return len({person_key(person) for person in operation.people.all()})
 
 
 def ensure_new_section(operation, member, *, additional):
@@ -48,8 +50,7 @@ def ensure_new_section(operation, member, *, additional):
     )
 
 
-def _check_plan(operation_vehicle, plan, members):
-    seats = {seat["key"] for seat in seats_for(operation_vehicle.vehicle)}
+def _check_plan(seats, plan, members):
     used_seats, used_members = set(), set()
     for entry in plan:
         if entry["seat"] not in seats or entry["seat"] in used_seats:
@@ -69,7 +70,7 @@ def _check_other_vehicle(operation, operation_vehicle, plan):
     ).exclude(vehicle_id=operation_vehicle.vehicle_id)
     person = busy.select_related("member", "vehicle").first()
     if person is not None and not all(entry.get("switched") for entry in plan if entry["member"] == person.member_id):
-        name = f"{person.member.name} {person.member.lastname}".strip()
+        name = person_name(person)
         raise ValidationError({"crew": f"{name} sitzt schon auf {person.vehicle.name}. Fahrzeugwechsel bestätigen."})
 
 
@@ -79,14 +80,19 @@ def save_plan(operation, operation_vehicle, plan, members):
 
     Abschnitte mit bestätigtem Atemschutz bleiben immer stehen, sie sind ein Nachweis.
     """
-    _check_plan(operation_vehicle, plan, members)
+    labels = {seat["key"]: seat["label"] for seat in seats_on(operation_vehicle)}
+    _check_plan(labels, plan, members)
     _check_other_vehicle(operation, operation_vehicle, plan)
     current = {
         person.member_id: person
-        for person in operation.people.filter(vehicle_id=operation_vehicle.vehicle_id).order_by("-pk")
+        for person in operation.people.filter(vehicle_id=operation_vehicle.vehicle_id, member__isnull=False).order_by(
+            "-pk"
+        )
     }
     wanted = {entry["member"]: entry["seat"] for entry in plan}
-    leaving = operation.people.filter(vehicle_id=operation_vehicle.vehicle_id).exclude(member_id__in=wanted)
+    # Ehemalige (ohne Mitglied) kennt das Tablet nicht als Person; ihre Abschnitte bleiben stehen
+    linked = operation.people.filter(vehicle_id=operation_vehicle.vehicle_id, member__isnull=False)
+    leaving = linked.exclude(member_id__in=wanted)
     if leaving.filter(confirmed_at__isnull=False).exists():
         raise ValidationError({"crew": "Eine Person mit bestätigtem Atemschutz lässt sich nicht entfernen."})
     leaving.delete()
@@ -96,7 +102,7 @@ def save_plan(operation, operation_vehicle, plan, members):
         )
         person.seat = seat
         person.place = OperationPerson.Place.VEHICLE
-        person.task = SEAT_LABELS[seat][:30]
+        person.seat_label = person.task = labels[seat]
         person.save()
     for entry in plan:
         if entry.get("switched"):  # Fahrzeugwechsel: der alte Abschnitt endet, wenn das neue Fahrzeug ausrückt

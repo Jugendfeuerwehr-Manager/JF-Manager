@@ -6,6 +6,7 @@ from datetime import timedelta
 from django.db.models import Prefetch
 from django.utils import timezone
 
+from operations.crew import people_count, person_key
 from operations.models import Operation, OperationPerson
 
 
@@ -34,13 +35,13 @@ def _merged(spans):
 
 
 def person_hours(operation):
-    """``{Mitglied: Dauer}``; Abschnitte ohne Ende zählen nicht."""
+    """``{Person: Dauer}``; Abschnitte ohne Ende zählen nicht."""
     times, spans = _line_times(operation), {}
     for person in operation.people.all():
         start, stop = times.get(person.vehicle_id, (operation.alarm_at, operation.ended_at))
         start, stop = person.started_at or start, person.ended_at or stop
         if start and stop:
-            spans.setdefault(person.member_id, []).append((start, stop))
+            spans.setdefault(person_key(person), []).append((start, stop))
     return {member_id: _merged(rows) for member_id, rows in spans.items()}
 
 
@@ -74,7 +75,7 @@ def year_statistics(operations, year):
     }
 
 
-_PERSON_FIELDS = ("operation_id", "member_id", "vehicle_id", "started_at", "ended_at", "respiratory")
+_PERSON_FIELDS = ("operation_id", "member_id", "person_name", "vehicle_id", "started_at", "ended_at", "respiratory")
 
 
 def _stamp(value):
@@ -96,7 +97,7 @@ def cost_rows(operation: Operation):
             yield ["Strecke", line.vehicle.name, "", "", _number(line.kilometres), "km"]
     hours = person_hours(operation)
     total = _number(_hours(sum(hours.values(), timedelta(0))))
-    yield ["Einsatzkräfte", f"{len({p.member_id for p in operation.people.all()})} Personen", "", "", total, "Stunden"]
+    yield ["Einsatzkräfte", f"{people_count(operation)} Personen", "", "", total, "Stunden"]
     for unit in operation.units.all():
         yield ["Fremde Einheit", unit.name, "", "", unit.leaders + unit.crew, "Personen"]
     for used in operation.equipment.all():

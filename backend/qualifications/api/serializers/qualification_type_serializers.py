@@ -32,6 +32,7 @@ class QualificationTypeSerializer(serializers.ModelSerializer):
             "is_medical",
             "needs_document",
             "licence_classes",
+            "for_respiratory",
             "includes",
             "includes_detail",
         ]
@@ -74,6 +75,7 @@ class QualificationTypeListSerializer(QualificationTypeSerializer):
             "is_medical",
             "needs_document",
             "licence_classes",
+            "for_respiratory",
             "includes",
             "includes_detail",
         ]
