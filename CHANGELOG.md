@@ -4,6 +4,24 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+## [3.14.1] – 2026-12-27
+
+Fehlermeldungen nennen jetzt den Grund und bleiben lesbar, E-Mail-Vorlagen lassen sich wieder zuverlässig speichern. Außerdem öffnen sich Seiten schneller.
+
+### Hinweise zum Update
+
+Keine Datenbankmigration, keine Änderung an Rollenvorlagen oder vergebenen Rechten. Als root:
+
+```bash
+jfctl backup create
+jfctl update --version 3.14.1
+jfctl doctor
+```
+
+- Bereits geöffnete Browserfenster und die installierte App nach dem Update einmal neu laden.
+- Ließ sich eine E-Mail-Vorlage bisher wegen fehlender Pflichtlinks nicht speichern, ergänzt **Fußzeile einfügen** sie.
+- Wer von einer Version vor 3.12.0 aktualisiert, beachtet zusätzlich die Hinweise zu 3.12.0.
+
 ### Geändert
 
 - **Schnellere Seitenwechsel:** Listen und Übersichten, die du schon geöffnet hattest, stehen beim nächsten Mal sofort da. Der JF-Manager fragt im Hintergrund nach und übernimmt, was sich inzwischen geändert hat. Das gilt auch für die Mitgliedsseite.

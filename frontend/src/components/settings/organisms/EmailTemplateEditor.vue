@@ -113,7 +113,7 @@ import StatusBadge from '@/components/common/StatusBadge.vue'
 import EmailTemplateForm from '../molecules/EmailTemplateForm.vue'
 import EmailTemplatePreview from '../molecules/EmailTemplatePreview.vue'
 import TemplateVariablesList from '../molecules/TemplateVariablesList.vue'
-import { classifyApiError } from '@/utils/apiError'
+import { classifyApiError, getApiErrorMessage } from '@/utils/apiError'
 import type { EmailTemplateCreateUpdate, TemplatePreviewResponse, TemplateVariables } from '@/types/email-templates'
 
 const props = defineProps<{
@@ -223,7 +223,7 @@ async function handleSave() {
       toast.add({ severity: 'success', summary: 'Gespeichert', detail: 'Vorlage wurde gespeichert.', life: 3000 })
     }
   } catch {
-    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: 'Der Grund steht über dem Editor.', life: 5000 })
+    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: 'Der Grund steht über dem Editor.', life: 8000 })
     await nextTick()
     saveErrorBox.value?.scrollIntoView?.({ block: 'nearest' })
   }
@@ -293,7 +293,7 @@ async function updateLivePreview() {
     livePreviewError.value = null
   } catch (err) {
     livePreviewData.value = null
-    livePreviewError.value = err instanceof Error ? err.message : 'Vorschau konnte nicht geladen werden'
+    livePreviewError.value = getApiErrorMessage(err, 'Vorschau konnte nicht geladen werden')
   } finally {
     previewing.value = false
   }
