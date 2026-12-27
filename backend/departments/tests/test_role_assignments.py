@@ -173,6 +173,13 @@ class RoleAssignmentTests(APITestCase):
         self.assertEqual(len(response.data["roles"]), 3)
         self.assertEqual(self.client.get("/api/v1/role-assignments/explain/", {"user": self.other.pk}).status_code, 403)
 
+    def test_options_leave_out_portal_accounts(self):
+        User = get_user_model()
+        portal = User.objects.create_user("eltern", account_kind=User.AccountKind.PORTAL)
+        people = self.client.get("/api/v1/role-assignments/options/").data["people"]
+        self.assertTrue(people)
+        self.assertNotIn(portal.pk, [person["id"] for person in people])
+
     def test_options_include_only_approved_and_permitted_roles(self):
         response = self.client.get("/api/v1/role-assignments/options/")
         self.assertEqual(response.status_code, 200)

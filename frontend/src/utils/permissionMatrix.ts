@@ -1,4 +1,4 @@
-import type { CatalogArea, CatalogObject, CatalogRight, PermissionCatalog } from '@/types/permission-catalog'
+import type { CatalogArea, CatalogObject, CatalogRight, PermissionAction, PermissionCatalog } from '@/types/permission-catalog'
 import type { RoleExplanation } from '@/types/role-assignments'
 
 export interface IndexedRight {
@@ -85,4 +85,77 @@ export function effectiveRights(rows: RoleExplanation[]): { superuser: boolean; 
 
 export function roleCellKey(templateId: number, departmentId: number | null): string {
   return `${templateId}:${departmentId ?? ORGANIZATION}`
+}
+
+/**
+ * How far the rights for one object reach. Each level includes the previous one:
+ * view, edit (add and change), all (delete, too). "custom" is any other combination.
+ */
+export type RightsLevel = 'none' | 'view' | 'edit' | 'all'
+export type SelectedLevel = RightsLevel | 'custom'
+
+export const LEVEL_LABELS: Record<SelectedLevel, string> = {
+  none: 'Nichts',
+  view: 'Ansehen',
+  edit: 'Bearbeiten',
+  all: 'Alles',
+  custom: 'Eigene Auswahl',
+}
+
+const LEVEL_ACTIONS: Record<RightsLevel, PermissionAction[]> = {
+  none: [],
+  view: ['view'],
+  edit: ['view', 'add', 'change'],
+  all: ['view', 'add', 'change', 'delete'],
+}
+
+function levelNames(rights: CatalogRight[], level: RightsLevel): string[] {
+  return rights.filter(right => LEVEL_ACTIONS[level].includes(right.action)).map(right => right.name)
+}
+
+/** The levels that differ for this object; something that cannot be deleted has no "all". */
+export function levelsOf(rights: CatalogRight[]): RightsLevel[] {
+  const levels: RightsLevel[] = ['none']
+  if (rights.some(right => right.action === 'view')) levels.push('view')
+  if (rights.some(right => right.action === 'add' || right.action === 'change')) levels.push('edit')
+  if (rights.some(right => right.action === 'delete')) levels.push('all')
+  return levels
+}
+
+export function levelOf(rights: CatalogRight[], selected: Iterable<string>): SelectedLevel {
+  const chosen = new Set(selected)
+  const active = rights.filter(right => right.action !== 'extra' && chosen.has(right.name)).length
+  const match = levelsOf(rights).find(level => {
+    const names = levelNames(rights, level)
+    return names.length === active && names.every(name => chosen.has(name))
+  })
+  return match ?? 'custom'
+}
+
+/** Set an object to a level. "none" also removes the extra rights of the object. */
+export function applyLevel(selected: Iterable<string>, rights: CatalogRight[], level: RightsLevel, index: Map<string, IndexedRight>): Set<string> {
+  const wanted = new Set(levelNames(rights, level))
+  let next = new Set(selected)
+  for (const right of rights) {
+    const drop = right.action === 'extra' ? level === 'none' : !wanted.has(right.name)
+    if (drop && next.has(right.name)) next = toggleRight(next, right.name, false, index)
+  }
+  for (const name of wanted) next = toggleRight(next, name, true, index)
+  return next
+}
+
+/** Rights that count in one place: those given there and those of the whole organisation. */
+export function rightsAt(rows: RoleExplanation[], departmentId: number | null): Map<string, string[]> {
+  const rights = new Map<string, string[]>()
+  for (const row of rows) {
+    if (row.kind === 'superuser') continue
+    if (row.department_id !== null && row.department_id !== departmentId) continue
+    for (const name of row.permissions) {
+      const sources = rights.get(name) ?? []
+      const source = row.kind === 'individual' ? 'Ausnahme' : row.role
+      if (!sources.includes(source)) sources.push(source)
+      rights.set(name, sources)
+    }
+  }
+  return rights
 }

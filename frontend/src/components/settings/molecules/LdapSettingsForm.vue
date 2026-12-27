@@ -29,7 +29,7 @@
       </Panel>
     </div>
 
-    <form @submit.prevent="handleSubmit">
+    <form ref="form" @submit.prevent="handleSubmit">
       <SettingsCheckbox
         v-model="formData.enabled"
         label="LDAP Anmeldung aktivieren"
@@ -38,8 +38,6 @@
         :disabled="!canEdit"
       />
 
-      <div class="grid">
-        <div class="col-12 md:col-8">
           <SettingsTextField
             v-model="formData.server_uri"
             label="LDAP Server URI"
@@ -47,16 +45,13 @@
             placeholder="ldap://ldap.example.org"
             :disabled="!canEdit"
           />
-        </div>
-        <div class="col-12 md:col-4 flex align-items-center">
+
           <SettingsCheckbox
             v-model="formData.start_tls"
             label="STARTTLS"
             field-id="ldap_start_tls"
             :disabled="!canEdit"
           />
-        </div>
-      </div>
 
       <SettingsCheckbox
         v-model="formData.disable_cert_validation"
@@ -74,8 +69,8 @@
         :disabled="!canEdit || formData.disable_cert_validation"
       />
 
-      <div class="field">
-        <label for="ldap_ca_cert_content" class="block mb-2">CA Zertifikat Inhalt (PEM, optional)</label>
+      <SettingsRow label="CA Zertifikat Inhalt (PEM, optional)" field-id="ldap_ca_cert_content">
+        <template #help>Verwende entweder Dateipfad oder PEM-Inhalt. Ohne Angabe wird der System-Truststore genutzt.</template>
         <Textarea
           id="ldap_ca_cert_content"
           v-model="formData.ca_cert_content"
@@ -85,13 +80,8 @@
           placeholder="-----BEGIN CERTIFICATE-----"
           :disabled="!canEdit || formData.disable_cert_validation"
         />
-        <small class="text-color-secondary">
-          Verwende entweder Dateipfad oder PEM-Inhalt. Ohne Angabe wird der System-Truststore genutzt.
-        </small>
-      </div>
+      </SettingsRow>
 
-      <div class="grid">
-        <div class="col-12 md:col-6">
           <SettingsTextField
             v-model="formData.bind_dn"
             label="Bind DN"
@@ -99,10 +89,13 @@
             placeholder="cn=admin,dc=example,dc=org"
             :disabled="!canEdit"
           />
-        </div>
-        <div class="col-12 md:col-6">
-          <div class="field">
-            <label for="ldap_bind_password" class="block mb-2">Bind Passwort</label>
+
+          <SettingsRow label="Bind Passwort" field-id="ldap_bind_password">
+        <template #help>{{
+              formData.has_bind_password
+                ? 'Passwort gespeichert. Nur bei Änderung neu setzen.'
+                : 'Kein Passwort gespeichert.'
+            }}</template>
             <Password
               id="ldap_bind_password"
               v-model="formData.bind_password"
@@ -113,24 +106,16 @@
               :disabled="!canEdit"
               placeholder="********"
             />
-            <small class="text-color-secondary">{{
-              formData.has_bind_password
-                ? 'Passwort gespeichert. Nur bei Änderung neu setzen.'
-                : 'Kein Passwort gespeichert.'
-            }}</small>
-          </div>
-        </div>
-      </div>
+      </SettingsRow>
 
       <!-- User Base DN with browse -->
-      <div class="field">
-        <label for="ldap_user_search_base_dn" class="block mb-2">User Base DN</label>
-        <div class="flex gap-2">
+      <SettingsRow label="User Base DN" field-id="ldap_user_search_base_dn" stack>
+        <div class="browse">
           <InputText
             id="ldap_user_search_base_dn"
             v-model="formData.user_search_base_dn"
             placeholder="ou=users,dc=example,dc=org"
-            class="flex-1"
+            class="browse__field"
             :disabled="!canEdit"
           />
           <Button
@@ -142,7 +127,7 @@
             @click.prevent="openBrowseDialog('user_search_base_dn')"
           />
         </div>
-      </div>
+      </SettingsRow>
 
       <SettingsTextField
         v-model="formData.user_search_filter"
@@ -153,14 +138,13 @@
       />
 
       <!-- Group Base DN with browse -->
-      <div class="field">
-        <label for="ldap_group_search_base_dn" class="block mb-2">Group Base DN (OU)</label>
-        <div class="flex gap-2">
+      <SettingsRow label="Group Base DN (OU)" field-id="ldap_group_search_base_dn" stack>
+        <div class="browse">
           <InputText
             id="ldap_group_search_base_dn"
             v-model="formData.group_search_base_dn"
             placeholder="ou=groups,dc=example,dc=org"
-            class="flex-1"
+            class="browse__field"
             :disabled="!canEdit"
           />
           <Button
@@ -172,7 +156,7 @@
             @click.prevent="openBrowseDialog('group_search_base_dn')"
           />
         </div>
-      </div>
+      </SettingsRow>
 
       <SettingsTextField
         v-model="formData.group_search_filter"
@@ -182,8 +166,7 @@
         :disabled="!canEdit"
       />
 
-      <div class="field">
-        <label for="ldap_group_type" class="block mb-2">Group Type</label>
+      <SettingsRow label="Group Type" field-id="ldap_group_type">
         <Dropdown
           id="ldap_group_type"
           v-model="formData.group_type"
@@ -193,7 +176,7 @@
           class="w-full"
           :disabled="!canEdit"
         />
-      </div>
+      </SettingsRow>
 
       <SettingsCheckbox
         v-model="formData.mirror_groups"
@@ -204,14 +187,13 @@
       />
 
       <!-- Require Group with browse -->
-      <div class="field">
-        <label for="ldap_require_group" class="block mb-2">Require Group DN (optional)</label>
-        <div class="flex gap-2">
+      <SettingsRow label="Require Group DN (optional)" field-id="ldap_require_group" stack>
+        <div class="browse">
           <InputText
             id="ldap_require_group"
             v-model="formData.require_group"
             placeholder="cn=app-users,ou=groups,dc=example,dc=org"
-            class="flex-1"
+            class="browse__field"
             :disabled="!canEdit"
           />
           <Button
@@ -224,7 +206,7 @@
             @click.prevent="openBrowseDialog('require_group', formData.group_search_base_dn)"
           />
         </div>
-      </div>
+      </SettingsRow>
 
       <div class="flex justify-content-end gap-2 mt-4">
         <Button
@@ -236,8 +218,6 @@
           :loading="testingConn"
           :disabled="!canEdit || !formData.server_uri"
         />
-        <Button label="Abbrechen" severity="secondary" @click="handleCancel" :disabled="!hasChanges" />
-        <Button label="Speichern" type="submit" :loading="saving" :disabled="!canEdit || !hasChanges" />
       </div>
     </form>
 
@@ -394,7 +374,7 @@
       <div class="flex gap-2">
         <InputText
           v-model="newMapping.ldap_group_dn"
-          class="flex-1"
+          class="flex-1 min-w-0"
           placeholder="cn=jf-admins,ou=groups,dc=example,dc=org"
         />
         <Button
@@ -462,6 +442,7 @@
 </template>
 
 <script setup lang="ts">
+import { useSettingsForm } from '@/composables/useSettingsForms'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import Button from 'primevue/button'
 import Column from 'primevue/column'
@@ -477,6 +458,7 @@ import Tag from 'primevue/tag'
 import Textarea from 'primevue/textarea'
 import { useConfirm } from 'primevue/useconfirm'
 import SettingsCategoryCard from '../atoms/SettingsCategoryCard.vue'
+import SettingsRow from '../atoms/SettingsRow.vue'
 import SettingsTextField from '../atoms/SettingsTextField.vue'
 import SettingsCheckbox from '../atoms/SettingsCheckbox.vue'
 import { useSettingsStore } from '@/stores/settings'
@@ -846,4 +828,12 @@ function confirmDeleteMapping(mapping: LdapDepartmentRoleMapping) {
     accept: () => settingsStore.deleteDepartmentMapping(mapping.id),
   })
 }
+
+const form = ref<HTMLFormElement | null>(null)
+useSettingsForm({ title: 'LDAP', dirty: () => props.canEdit && hasChanges.value, saving: () => props.saving, form, reset: handleCancel })
 </script>
+
+<style scoped>
+.browse { display: flex; flex-wrap: wrap; gap: var(--jf-space-1); }
+.browse__field { flex: 1 1 14rem; min-width: 0; }
+</style>

@@ -195,11 +195,29 @@ export interface CategorySettingsUpdate {
 // Tab Configuration
 // ============================================================================
 
+/** People, roles and departments are settings pages without a settings category of their own. */
+export type SettingsPageId = SettingsCategory | 'people' | 'roles' | 'departments'
+
 export interface SettingsTab {
-  id: SettingsCategory
+  id: SettingsPageId
   title: string
   icon: string
   description: string
+}
+
+/** One entry of the settings navigation; several pages of a topic appear as tabs. */
+export interface SettingsTopic {
+  key: string
+  title: string
+  icon: string
+  description: string
+  to: string
+  pages: SettingsTab[]
+}
+
+export interface SettingsNavGroup {
+  label: string
+  topics: SettingsTopic[]
 }
 
 // ============================================================================

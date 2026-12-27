@@ -14,7 +14,7 @@ describe('Module navigation', () => {
   beforeEach(() => { duties.duties = []; duties.openCount = 0; inbox.counts.total = 0; inbox.counts.by_category = {}; auth.isOrgWide = true; auth.linkedPerson = { member: false, children: false }; auth.hasPerm.mockReset().mockReturnValue(true) })
   it('exposes every module without an overflow menu and highlights detail pages', () => {
     const wrapper = render()
-    for (const path of ['/members', '/servicebook', '/training', '/qualifications', '/inventory', '/emails/history', '/users', '/settings']) {
+    for (const path of ['/members', '/servicebook', '/training', '/qualifications', '/inventory', '/emails/history', '/settings']) {
       expect(wrapper.find(`a[href="${path}"]`).exists()).toBe(true)
     }
     expect(wrapper.find('a[href="/orders"]').exists()).toBe(false)
@@ -25,26 +25,32 @@ describe('Module navigation', () => {
     auth.isOrgWide = false
     auth.hasPerm.mockImplementation(permission => permission === 'view_member')
     const wrapper = render()
-    expect(wrapper.findAll('a').map(link => link.attributes('href'))).toEqual(['/', '/eingang', '/members', '/users'])
+    expect(wrapper.findAll('a').map(link => link.attributes('href'))).toEqual(['/', '/eingang', '/members', '/settings/people'])
   })
   it('organization visibility alone does not expose subject or administration modules', () => {
     auth.isOrgWide = true
     auth.hasPerm.mockReturnValue(false)
     const wrapper = render()
-    expect(wrapper.findAll('a').map(link => link.attributes('href'))).toEqual(['/', '/eingang', '/users'])
+    expect(wrapper.findAll('a').map(link => link.attributes('href'))).toEqual(['/', '/eingang', '/settings/people'])
+  })
+  it('names the entry "Meine Rechte" when there is nothing else to set', () => {
+    auth.hasPerm.mockReturnValue(false)
+    expect(render().get('a[href="/settings/people"]').text()).toBe('Meine Rechte')
+    auth.hasPerm.mockImplementation(permission => permission === 'departments.can_delegate_roles')
+    expect(render().get('a[href="/settings"]').text()).toBe('Einstellungen')
   })
   it('exposes configuration for a global category right without organization-wide subject access', () => {
     auth.isOrgWide = false
     auth.hasPerm.mockImplementation(permission => permission === 'settings_manager.view_email_settings')
     const wrapper = render()
-    expect(wrapper.findAll('a').map(link => link.attributes('href'))).toEqual(['/', '/eingang', '/users', '/settings'])
+    expect(wrapper.findAll('a').map(link => link.attributes('href'))).toEqual(['/', '/eingang', '/settings'])
   })
   it('shows the own area only for confirmed links (PORTAL-04.3)', () => {
     auth.hasPerm.mockReturnValue(false)
     expect(render().find('a[href="/ich/dienste"]').exists()).toBe(false)
     auth.linkedPerson = { member: true, children: false }
     let links = render().findAll('a').map(link => link.attributes('href'))
-    expect(links).toEqual(['/ich/dienste', '/ich/daten', '/', '/eingang', '/users'])
+    expect(links).toEqual(['/ich/dienste', '/ich/daten', '/', '/eingang', '/settings/people'])
     auth.linkedPerson = { member: false, children: true }
     links = render().findAll('a').map(link => link.attributes('href'))
     expect(links.slice(0, 1)).toEqual(['/ich/kinder'])

@@ -10,6 +10,8 @@ Tests cover:
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group, Permission
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from rest_framework import status
 from rest_framework.test import APIClient, APITestCase
 
@@ -53,6 +55,73 @@ class AdminUserViewSetTests(AdminUserManagementBaseTestCase):
         self.client.force_authenticate(user=self.regular_user)
         response = self.client.get("/api/v1/admin/users/")
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_list_shows_roles_per_place_to_role_viewers(self):
+        from departments.models import Department, PersonalPermissionSet, RoleTemplate, UserDepartmentRole
+
+        north = Department.objects.create(name="Jugend Nord", code="nord")
+        template = RoleTemplate.objects.create(
+            key="helper", name="Helferrolle", scope="department", group=Group.objects.create(name="helper-group")
+        )
+        private = Group.objects.create(name="private")
+        PersonalPermissionSet.objects.create(user=self.regular_user, department=north, group=private)
+        membership = UserDepartmentRole.objects.create(user=self.regular_user, department=north)
+        membership.groups.add(template.group, private)
+        self.regular_user.groups.add(self.test_group)
+        self.client.force_authenticate(user=self.admin_user)
+        rows = {row["id"]: row for row in self.client.get("/api/v1/admin/users/").data["results"]}
+        self.assertEqual(
+            rows[self.regular_user.pk]["roles"],
+            [
+                {"template_id": None, "name": "Betreuer", "department_id": None, "department": ""},
+                {
+                    "template_id": template.pk,
+                    "name": "Helferrolle",
+                    "department_id": north.pk,
+                    "department": "Jugend Nord",
+                },
+            ],
+        )
+        self.assertEqual(rows[self.staff_user.pk]["roles"], [])
+
+    def test_list_hides_roles_without_the_right_to_see_assignments(self):
+        self.regular_user.user_permissions.add(Permission.objects.get(codename="view_customuser"))
+        self.client.force_authenticate(user=User.objects.get(pk=self.regular_user.pk))
+        response = self.client.get("/api/v1/admin/users/")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertTrue(all(row["roles"] is None for row in response.data["results"]))
+
+    def test_list_roles_need_no_query_per_person(self):
+        from departments.models import Department, UserDepartmentRole
+
+        north = Department.objects.create(name="Jugend Nord", code="nord")
+        self.client.force_authenticate(user=self.admin_user)
+
+        def add(start, count):
+            for number in range(start, start + count):
+                user = User.objects.create_user(username=f"extra{number}")
+                UserDepartmentRole.objects.create(user=user, department=north)
+
+        def queries():
+            with CaptureQueriesContext(connection) as captured:
+                self.client.get("/api/v1/admin/users/")
+            return len(captured)
+
+        add(0, 1)
+        queries()  # fills caches of settings and content types
+        before = queries()
+        add(1, 5)
+        self.assertEqual(queries(), before)
+
+    def test_list_leaves_out_the_system_account_and_names_portal_accounts(self):
+        User.objects.get_or_create(username="AnonymousUser")
+        portal = User.objects.create_user(username="eltern", account_kind=User.AccountKind.PORTAL)
+        self.client.force_authenticate(user=self.admin_user)
+        rows = {row["username"]: row for row in self.client.get("/api/v1/admin/users/").data["results"]}
+        self.assertNotIn("AnonymousUser", rows)
+        self.assertEqual(rows["eltern"]["account_kind"], "portal")
+        self.assertEqual(rows["regular"]["account_kind"], "staff")
+        self.assertEqual(self.client.get(f"/api/v1/admin/users/{portal.pk}/").data["account_kind"], "portal")
 
     def test_list_users_unauthenticated(self):
         response = self.client.get("/api/v1/admin/users/")

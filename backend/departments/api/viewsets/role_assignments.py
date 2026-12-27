@@ -27,6 +27,7 @@ from departments.services.individual_permissions import (
     set_individual_permissions,
 )
 from users.mfa_policy import privileged_account
+from users.people import person_accounts
 from users.step_up import StepUpForWrites
 
 logger = logging.getLogger("security.roles")
@@ -90,8 +91,9 @@ class RoleAssignmentViewSet(viewsets.ViewSet):
                     }
                 )
         people = (
-            User.objects.filter(is_active=True)
-            .exclude(username="AnonymousUser")
+            person_accounts()
+            # Portal accounts never take roles, and leads need not see them here.
+            .exclude(account_kind=User.AccountKind.PORTAL)
             .exclude(pk=actor.pk)
             .order_by("username")
         )

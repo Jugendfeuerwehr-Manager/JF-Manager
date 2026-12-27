@@ -1,42 +1,27 @@
 <template>
   <SettingsCategoryCard
-    title="Mitglieder Einstellungen"
-    description="Einstellungen für Mitgliederverwaltung"
+    title="Hinweis bei Fehlzeiten"
+    description="Wann ein Ausrufezeichen am Mitglied erscheint."
     icon="pi pi-users"
   >
-    <form @submit.prevent="handleSubmit">
+    <form ref="form" @submit.prevent="handleSubmit">
       <SettingsNumberField
         v-model="formData.alert_threshold"
-        label="Alarm: Schwellenwert nicht Anwesend"
+        label="Ab so vielen Fehlzeiten"
         field-id="alert_threshold"
         :min="1"
-        help-text="Definiert den Schwellenwert wann ein Ausrufezeichen angezeigt wird"
+        help-text="Bei dieser Zahl oder mehr erscheint der Hinweis"
         :disabled="!canEdit"
       />
 
       <SettingsNumberField
         v-model="formData.alert_threshold_last_entries"
-        label="Alarm: Intervallgröße"
+        label="Betrachtete Dienste"
         field-id="alert_threshold_last_entries"
         :min="1"
-        help-text="Definiert die Anzahl an Diensten die rückwärtig betrachtet werden"
+        help-text="So viele der letzten Dienste zählen"
         :disabled="!canEdit"
       />
-
-      <div class="flex justify-content-end gap-2 mt-4">
-        <Button
-          label="Abbrechen"
-          severity="secondary"
-          @click="handleCancel"
-          :disabled="!hasChanges"
-        />
-        <Button
-          label="Speichern"
-          type="submit"
-          :loading="saving"
-          :disabled="!canEdit || !hasChanges"
-        />
-      </div>
     </form>
 
     <template #footer v-if="successMessage">
@@ -47,11 +32,11 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, watch } from 'vue'
-import Button from 'primevue/button'
 import Message from 'primevue/message'
 import SettingsCategoryCard from '../atoms/SettingsCategoryCard.vue'
 import SettingsNumberField from '../atoms/SettingsNumberField.vue'
 import type { MemberSettings } from '@/types/settings'
+import { useSettingsForm } from '@/composables/useSettingsForms'
 
 interface Props {
   settings: MemberSettings | null
@@ -113,4 +98,7 @@ function handleCancel() {
     formData.alert_threshold_last_entries = originalData.value.alert_threshold_last_entries || 10
   }
 }
+
+const form = ref<HTMLFormElement | null>(null)
+useSettingsForm({ title: 'Fehlzeiten-Hinweis', dirty: () => props.canEdit && hasChanges.value, saving: () => props.saving, form, reset: handleCancel })
 </script>

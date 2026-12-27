@@ -48,7 +48,7 @@ pipenv run python manage.py migrate
 pipenv run python manage.py createsuperuser
 ```
 
-Alle 16 Standardrollen werden nach der Migration automatisch angelegt. Vorhandene Rollenrechte bleiben erhalten. Neue Rollen und Kopien bestehender Vorlagen werden unter **Benutzer & Rechte → Rollenvorlagen** verwaltet; siehe [Rollenhandbuch](domains/roles-and-permissions.md).
+Alle 16 Standardrollen werden nach der Migration automatisch angelegt. Vorhandene Rollenrechte bleiben erhalten. Neue Rollen und Kopien bestehender Vorlagen werden unter **Einstellungen → Rollen** verwaltet; siehe [Rollenhandbuch](domains/roles-and-permissions.md).
 
 Administratorkonten müssen beim ersten Login einen Passkey oder eine Authenticator-App (TOTP) einrichten; die Oberfläche führt durch die Einrichtung und zeigt einmalige Wiederherstellungscodes. Mit Passkey ist danach die Anmeldung ohne Passwort möglich ([session-auth.md](operations/session-auth.md#anmeldung-mit-passkey-ohne-passwort)); unter `http://localhost` erlauben Browser Passkeys auch ohne HTTPS.
 
@@ -126,7 +126,7 @@ Vorführsystem ohne echte Daten: `python manage.py seed_demo --allow-non-debug`.
 
 ### Browsertests (E2E)
 
-`frontend/e2e/` prüft die Mitgliedertabelle im Browser, am Desktop und am Telefon. Der Lauf startet eine
+`frontend/e2e/` prüft Mitgliedertabelle, Einstellungen, Personen und Rollen im Browser, am Desktop und am Telefon. Der Lauf startet eine
 eigene Demo (`backend/demo.py`) mit neuer Datenbank; lokale Daten bleiben unberührt.
 
 ```bash
@@ -141,7 +141,7 @@ Die VS-Code-Konfigurationen verwenden denselben Schlüssel aus `backend/.env` un
 `DEV_ALLOW_UNREADABLE_SMTP=True` ausschließlich für den lokalen Backend-/Workerstart.
 Wenn **nur** das gespeicherte SMTP-Passwort nicht lesbar ist, startet Django im Debugmodus
 weiter; jeder E-Mail-Versand schlägt ausdrücklich fehl. Der gespeicherte Wert bleibt erhalten.
-Unter **Einstellungen → E-Mail** wird der Fehler angezeigt und das Passwort kann neu
+Unter **Einstellungen → E-Mail & Push** wird der Fehler angezeigt und das Passwort kann neu
 hinterlegt werden. Andere verschlüsselte Daten (MFA, LDAP/OIDC, Sync) bleiben strikt geprüft.
 
 Im Terminal ist dieser begrenzte Modus ebenfalls ausdrücklich einschaltbar:

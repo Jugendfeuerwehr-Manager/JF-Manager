@@ -1,7 +1,7 @@
 <template>
   <StateView v-if="loading" kind="loading" />
   <StateView v-else-if="!store.overview" kind="error" :message="store.error ?? undefined" @retry="load" />
-  <form v-else class="card-fields" @submit.prevent="save">
+  <form v-else ref="form" class="card-fields" @submit.prevent="save">
     <Message v-if="store.error" severity="error" :closable="false">{{ store.error }}</Message>
 
     <div class="card-fields__field">
@@ -40,10 +40,12 @@
     </figure>
     <small>Name, Bild, Status und Anrufen stehen immer auf der Karte. Wer für eine Angabe kein Recht hat, sieht sie auch hier nicht.</small>
 
-    <div class="card-fields__actions">
+    <div v-if="standalone || (saved && !dirty)" class="card-fields__actions">
       <span v-if="saved && !dirty" class="card-fields__saved" role="status"><i class="pi pi-check" aria-hidden="true"></i> Gespeichert</span>
-      <Button label="Verwerfen" severity="secondary" text :disabled="!dirty || store.saving" @click="reset" />
-      <Button type="submit" label="Speichern" :loading="store.saving" :disabled="!dirty" />
+      <template v-if="standalone">
+        <Button label="Verwerfen" severity="secondary" text :disabled="!dirty || store.saving" @click="reset" />
+        <Button type="submit" label="Speichern" :loading="store.saving" :disabled="!dirty" />
+      </template>
     </div>
   </form>
 </template>
@@ -54,6 +56,7 @@ import Button from 'primevue/button'
 import Checkbox from 'primevue/checkbox'
 import Message from 'primevue/message'
 import Select from 'primevue/select'
+import { useSettingsForm } from '@/composables/useSettingsForms'
 import StateView from '@/components/common/StateView.vue'
 import { useDepartmentsStore } from '@/stores/departments'
 import { useMemberCardFieldsStore } from '@/stores/memberCardFields'
@@ -63,6 +66,12 @@ import type { MemberCardFieldsTarget } from '@/types/memberTable'
 import { buildMemberColumns, CARD_INLINE_KEYS } from '@/utils/memberColumns'
 
 /** Choose the one or two fields below the name on the phone cards, per organisation and department. */
+interface Props {
+  /** Outside the settings there is no shared save bar, so the form brings its own buttons. */
+  standalone?: boolean
+}
+const props = withDefaults(defineProps<Props>(), { standalone: false })
+
 const NONE = { value: '', label: 'Keine' }
 
 const store = useMemberCardFieldsStore()
@@ -150,6 +159,9 @@ onMounted(async () => {
   else if (!overview.organization.editable) target.value = overview.departments.find((entry) => entry.editable)?.id ?? 'org'
   reset()
 })
+
+const form = ref<HTMLFormElement | null>(null)
+if (!props.standalone) useSettingsForm({ title: 'Handykarten', dirty: () => dirty.value, saving: () => store.saving, form, reset })
 
 async function save() {
   if (!dirty.value) return
