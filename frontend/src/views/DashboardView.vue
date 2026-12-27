@@ -130,6 +130,7 @@
       </section>
 
     </div>
+    <InstallGuideDialog />
   </AppPage>
 </template>
 
@@ -149,6 +150,7 @@ import StateView from '@/components/common/StateView.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
 import OpenDutiesCard from '@/components/duties/OpenDutiesCard.vue'
 import OwnAreaEntry from '@/components/own/OwnAreaEntry.vue'
+import InstallGuideDialog from '@/components/install/organisms/InstallGuideDialog.vue'
 
 type StatSource = 'summary' | 'service'
 

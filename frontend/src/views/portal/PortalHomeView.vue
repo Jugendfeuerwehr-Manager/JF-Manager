@@ -3,6 +3,7 @@ import { computed, onMounted } from 'vue'
 import Button from 'primevue/button'
 import Message from 'primevue/message'
 import ProgressSpinner from 'primevue/progressspinner'
+import InstallGuideDialog from '@/components/install/organisms/InstallGuideDialog.vue'
 import PortalSessionList from '@/components/portal/PortalSessionList.vue'
 import { usePortalStore } from '@/stores/portal'
 
@@ -45,6 +46,7 @@ onMounted(() => { void portal.fetchMe() })
         </template>
       </PortalSessionList>
     </template>
+    <InstallGuideDialog />
   </div>
 </template>
 

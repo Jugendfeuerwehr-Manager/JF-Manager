@@ -41,6 +41,10 @@ class UserInfoSerializer(serializers.ModelSerializer):
         queryset=Department.objects.all(), allow_null=True, required=False
     )
 
+    install_guide_seen = serializers.ListField(
+        child=serializers.ChoiceField(choices=User.INSTALL_GUIDE_DEVICES), required=False, max_length=10
+    )
+
     class Meta:
         model = User
         fields = [
@@ -64,6 +68,7 @@ class UserInfoSerializer(serializers.ModelSerializer):
             "avatar_url",
             "email_signature",
             "theme_mode",
+            "install_guide_seen",
             "auth_source",
             "groups",
             "permissions",
@@ -90,9 +95,9 @@ class UserInfoSerializer(serializers.ModelSerializer):
             "account_kind",
         ]
 
-    # Portal accounts (PORTAL-01.5) only choose their theme; contact data lives on the
+    # Portal accounts (PORTAL-01.5) only choose their theme and close the install guide; contact data lives on the
     # parent/member record and changes through reviewed change requests (E2, PORTAL-03).
-    PORTAL_WRITABLE_FIELDS = frozenset({"theme_mode"})
+    PORTAL_WRITABLE_FIELDS = frozenset({"theme_mode", "install_guide_seen"})
 
     def validate(self, attrs):
         if self.instance is not None and self.instance.is_portal_account:
@@ -102,6 +107,11 @@ class UserInfoSerializer(serializers.ModelSerializer):
                     {field: "Mit einem Portalzugang nicht änderbar." for field in blocked}
                 )
         return super().validate(attrs)
+
+    def validate_install_guide_seen(self, value):
+        """Devices are only added: a second device must not bring the guide back on the first."""
+        known = self.instance.install_guide_seen if self.instance else []
+        return sorted({*known, *value})
 
     def validate_email(self, value):
         if self.instance and self.instance.auth_source != "local" and value != self.instance.email:

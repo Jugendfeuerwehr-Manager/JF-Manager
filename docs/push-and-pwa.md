@@ -62,6 +62,20 @@ Anwesenheitsklicks lösen keine Push-Flut aus. Direkte Datenbankänderungen oder
 
 Erinnerungen verschickt derselbe Worker (`send_push --loop`), der höchstens einmal je Minute nach fälligen Zeitpunkten sieht; ein weiterer Zeitplan ist nicht nötig. Ohne laufenden Worker gibt es keine Erinnerungen, auch nicht per E-Mail. Nach einem Ausfall holt er höchstens zwölf Stunden nach und verschickt nur die jüngste verpasste Erinnerung. Jede Erinnerung geht je Person einmal hinaus; wird der Dienst verschoben, gelten die Zeitpunkte neu.
 
+## Zähler am App-Symbol
+
+Jede Push-Nachricht enthält im Feld `badge` die Zahl, die auch die Glocke zeigt: offene Aufgaben und ungelesene Hinweise, bei Portalkonten ungelesene Hinweise (`notifications.inbox.badge_count`). Der Service Worker setzt sie am App-Symbol. Die geöffnete App gleicht sie bei jedem Abruf der Glocke ab, und Abmelden entfernt sie.
+
+- iPhone und iPad: ab iOS/iPadOS 16.4, mit installierter App und erlaubten Mitteilungen.
+- Windows und macOS: mit einer über Chrome oder Edge installierten App.
+- Android: Das System zeigt selbst einen Punkt, solange eine Mitteilung ungelesen ist; eine Zahl lässt sich nicht setzen.
+
+Erledigt jemand anderes eine Aufgabe, sinkt die Zahl erst beim nächsten Öffnen oder mit der nächsten Mitteilung.
+
+## Anleitung zum Installieren
+
+Eine Website erfährt nur, ob sie gerade als App läuft, nicht ob die App auf dem Gerät schon installiert ist. Die Übersicht zeigt deshalb im Browser einmal je Konto und Geräteart (iPhone/iPad, Android, Computer) eine passende Anleitung. Startet die installierte App, wird ihre Geräteart am Konto vermerkt (`install_guide_seen`), damit der Browser dort nicht mehr nachfragt. Die Anleitung steht dauerhaft im Profil.
+
 ## Einrichtung durch Nutzer
 
 1. Im Browser installieren: Android/Desktop über das Browser-Menü; iPhone/iPad über Safari → Teilen → **Zum Home-Bildschirm**.

@@ -8,7 +8,7 @@ import router from '@/router'
 import { getApiErrorMessage } from '@/utils/apiError'
 import { getPasskeyAssertion, passkeyErrorMessage } from '@/utils/webauthn'
 import { hardNavigate } from '@/utils/navigation'
-import { disableDevicePush } from '@/utils/pwa'
+import { disableDevicePush, showAppBadge } from '@/utils/pwa'
 import { useDepartmentsStore } from '@/stores/departments'
 import { forgetRecentRecords } from '@/utils/recentRecords'
 
@@ -237,6 +237,7 @@ export const useAuthStore = defineStore('auth', () => {
       // The local state is discarded regardless; the session expires server-side.
     }
     clearLocalState()
+    showAppBadge(0)
     // `next` lets a signed link survive the switch to the right account.
     hardNavigate(typeof next === 'string' && next ? `/login?next=${encodeURIComponent(next)}` : '/login')
   }

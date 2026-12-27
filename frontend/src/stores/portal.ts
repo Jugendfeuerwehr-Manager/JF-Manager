@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { portalApi, type PortalAbsencePayload, type PortalAbsencePreviewRow, type PortalAbsenceResult, type PortalRegistrationPayload, type PortalSessionItem, type PortalMe, type PortalPersonData, type InvitationInfo, type PortalNotice, type AcceptInvitationPayload } from '@/api/portal'
 import { useDutiesStore } from '@/stores/duties'
 import { getApiErrorMessage } from '@/utils/apiError'
+import { showAppBadge } from '@/utils/pwa'
 
 export interface PortalActionError { status?: number, code: string, message: string, reasons: string[], sessionId?: number }
 
@@ -266,6 +267,7 @@ export const usePortalStore = defineStore('portal', () => {
       const { data } = await portalApi.notifications()
       notices.value = data.results
       unreadNotices.value = data.unread
+      showAppBadge(data.unread)
     } catch { /* the bell keeps its last state */ }
   }
   async function markNoticeRead(id: number) {
@@ -273,7 +275,10 @@ export const usePortalStore = defineStore('portal', () => {
     if (!notice || notice.read) return
     notice.read = true
     unreadNotices.value = Math.max(0, unreadNotices.value - 1)
-    try { await portalApi.markNotificationRead(id) } catch {
+    try {
+      await portalApi.markNotificationRead(id)
+      showAppBadge(unreadNotices.value)
+    } catch {
       notice.read = false
       unreadNotices.value += 1
     }

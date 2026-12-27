@@ -82,13 +82,17 @@ Der JF-Manager kann als Web-App vom Startbildschirm geöffnet werden. Die produk
 
 *Das Menü oben links öffnet die vollständige mobile Navigation, auch für selten verwendete Aufgaben.*
 
+Öffnest du den JF-Manager im Browser, zeigt die Übersicht einmal je Geräteart eine passende Anleitung. Später findest du sie unter **Mein Profil → App & Mitteilungen**, im Portal unter **Profil**.
+
+Sind Mitteilungen eingeschaltet, zeigt das App-Symbol auf iPhone und iPad dieselbe Zahl wie die Glocke. Am PC und Mac geht das mit Chrome oder Edge. Android zeigt stattdessen einen Punkt.
+
 ### Android und Desktop
 
 Öffne **Mein Profil → App & Mitteilungen**. Wird **App installieren** angeboten, wähle die Schaltfläche und bestätige den Browserdialog. Alternativ öffne das Browsermenü und suche nach **App installieren** beziehungsweise einer vergleichbaren Installationsfunktion.
 
 ### iPhone und iPad
 
-Öffne die Seite in Safari, wähle **Teilen → Zum Home-Bildschirm** und bestätige das Hinzufügen. Starte die Anwendung anschließend über das neue Symbol. Für Push-Mitteilungen auf unterstützten iPhones und iPads verwende diese installierte Web-App.
+Öffne die Seite in Safari, wähle **Teilen → Zum Home-Bildschirm** (**Teilen** liegt bei neueren Versionen hinter den drei Punkten neben der Adresse) und bestätige das Hinzufügen. Starte die Anwendung anschließend über das neue Symbol. Für Push-Mitteilungen auf unterstützten iPhones und iPads verwende diese installierte Web-App.
 
 Die Installation ersetzt keine Internetverbindung: Daten laden und Änderungen speichern erfordern eine Verbindung. Die App speichert keine Offline-Änderungen zum späteren Übertragen. Ausnahme sind Zählschritte bei einer [Inventur](stocktaking.md).
 

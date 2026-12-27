@@ -97,6 +97,20 @@ class PortalSessionAndProfileTests(TestCase):
         self.user.refresh_from_db()
         self.assertEqual((self.user.city, self.user.theme_mode, self.user.first_name), ("", "dark", ""))
 
+    def test_install_guide_devices_only_add_up(self):
+        def seen(devices):
+            return self.client.patch(
+                "/api/v1/users/me/", {"install_guide_seen": devices}, content_type="application/json"
+            )
+
+        self.assertEqual(seen(["ios"]).json()["install_guide_seen"], ["ios"])
+        self.assertEqual(seen(["desktop", "ios"]).json()["install_guide_seen"], ["desktop", "ios"])
+        self.assertEqual(seen(["toaster"]).status_code, 400)
+        self.client.logout()
+        self.assertIn(seen(["android"]).status_code, (401, 403))
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.install_guide_seen, ["desktop", "ios"])
+
     def test_staff_profile_unchanged(self):
         staff = User.objects.create_user("betreuer", password="x")
         self.client.force_login(staff)
