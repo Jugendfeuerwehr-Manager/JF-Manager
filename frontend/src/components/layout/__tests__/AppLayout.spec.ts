@@ -5,12 +5,12 @@ import AppLayout from '../AppLayout.vue'
 import { useWorkspaceNavigation } from '@/composables/useWorkspaceNavigation'
 
 const { auth, sessionTimeout } = vi.hoisted(() => ({
-  auth: { canAccessModule: vi.fn(() => true), logout: vi.fn() },
+  auth: { canAccessModule: vi.fn(() => true), hasPerm: vi.fn(() => true), logout: vi.fn() },
   sessionTimeout: vi.fn(),
 }))
 const { inbox } = vi.hoisted(() => ({ inbox: { counts: { total: 0 }, startPolling: vi.fn(), stopPolling: vi.fn() } }))
 vi.mock('@/stores/inbox', () => ({ useInboxStore: () => inbox }))
-const { duties } = vi.hoisted(() => ({ duties: { fetchDuties: vi.fn() } }))
+const { duties } = vi.hoisted(() => ({ duties: { duties: [], fetchDuties: vi.fn() } }))
 vi.mock('@/stores/duties', () => ({ useDutiesStore: () => duties }))
 const { search } = vi.hoisted(() => ({ search: { visible: false, open: vi.fn(), close: vi.fn() } }))
 vi.mock('@/stores/search', () => ({ useSearchStore: () => search }))
@@ -22,6 +22,7 @@ vi.mock('@/composables/useAppSettings', () => ({ useAppSettings: () => ({ websit
 vi.mock('@/composables/useTheme', () => ({ useTheme: () => ({ themeMode: { value: 'light' }, setMode: vi.fn() }) }))
 vi.mock('@/composables/useSessionTimeout', () => ({ useSessionTimeout: sessionTimeout }))
 const route = vi.hoisted(() => ({ path: '/members', params: {} as Record<string, string>, meta: {} as Record<string, unknown> }))
+vi.mock('@/router/preload', () => ({ preloadModules: vi.fn() }))
 vi.mock('vue-router', () => ({ useRoute: () => reactive(route), useRouter: () => ({ push: vi.fn() }) }))
 
 const stubs = {

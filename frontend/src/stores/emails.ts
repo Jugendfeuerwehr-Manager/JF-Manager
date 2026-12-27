@@ -17,6 +17,7 @@ import type {
   EmailRecipientCheckResponse,
 } from '@/types/emails'
 import { getApiErrorMessage } from '@/utils/apiError'
+import { cachedLoader } from '@/utils/responseCache'
 
 export const useEmailsStore = defineStore('emails', () => {
   // State
@@ -35,25 +36,25 @@ export const useEmailsStore = defineStore('emails', () => {
   const hasEmails = computed(() => emails.value.length > 0)
 
   // Actions
-  async function fetchEmails(params?: EmailListParams) {
-    loading.value = true
-    error.value = null
-
-    try {
-      const response = await emailsApi.list(params)
-      emails.value = response.data.results
+  const loadEmails = cachedLoader({
+    name: 'emails',
+    request: (params?: EmailListParams) => emailsApi.list(params),
+    apply: (data) => {
+      emails.value = data.results
       pagination.value = {
-        count: response.data.count,
-        next: response.data.next,
-        previous: response.data.previous
+        count: data.count,
+        next: data.next,
+        previous: data.previous
       }
-      return emails.value
-    } catch (err) {
-      error.value = getApiErrorMessage(err, 'Fehler beim Laden der E-Mails')
-      throw err
-    } finally {
-      loading.value = false
-    }
+    },
+    loading,
+    error,
+    message: 'Fehler beim Laden der E-Mails',
+  })
+
+  async function fetchEmails(params?: EmailListParams) {
+    await loadEmails(params)
+    return emails.value
   }
 
   async function fetchEmailById(id: number) {

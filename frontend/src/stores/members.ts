@@ -3,6 +3,7 @@ import { ref, computed } from 'vue'
 import { membersApi, type MemberListParams, statusesApi, groupsApi, eventsApi, eventTypesApi } from '@/api/members'
 import type { Member, Status, Group, Event, EventCreate, EventType, MemberCreate } from '@/types/api'
 import { getApiErrorMessage } from '@/utils/apiError'
+import { cachedLoader } from '@/utils/responseCache'
 import type { LeavePayload } from '@/types/membership'
 
 export const useMembersStore = defineStore('members', () => {
@@ -45,29 +46,26 @@ export const useMembersStore = defineStore('members', () => {
   )
 
   // Actions
-  let latestFetch = 0
+
+  // A slow answer to an earlier filter must not replace the current one (cachedLoader).
+  const loadMembers = cachedLoader({
+    name: 'members',
+    request: (params?: MemberListParams) => membersApi.list(params),
+    apply: (data) => {
+      members.value = data.results
+      pagination.value = {
+        count: data.count,
+        next: data.next,
+        previous: data.previous
+      }
+    },
+    loading,
+    error,
+    message: 'Mitglieder konnten nicht geladen werden',
+  })
 
   async function fetchMembers(params?: MemberListParams) {
-    const fetchId = ++latestFetch
-    loading.value = true
-    error.value = null
-    try {
-      const response = await membersApi.list(params)
-      // A slow answer to an earlier filter must not replace the current one.
-      if (fetchId !== latestFetch) return
-      members.value = response.data.results
-      pagination.value = {
-        count: response.data.count,
-        next: response.data.next,
-        previous: response.data.previous
-      }
-    } catch (err) {
-      if (fetchId !== latestFetch) return
-      error.value = getApiErrorMessage(err, 'Mitglieder konnten nicht geladen werden')
-      throw err
-    } finally {
-      if (fetchId === latestFetch) loading.value = false
-    }
+    await loadMembers(params)
   }
 
   async function fetchMemberById(id: number) {
@@ -212,20 +210,30 @@ export const useMembersStore = defineStore('members', () => {
     }
   }
 
+  const loadStatuses = cachedLoader({
+    name: 'statuses',
+    request: () => statusesApi.list(),
+    apply: (data) => { statuses.value = data.results || [] },
+  })
+
   async function fetchStatuses() {
     try {
-      const response = await statusesApi.list()
-      statuses.value = response.data.results || []
+      await loadStatuses()
     } catch (err) {
       console.error('Failed to fetch statuses:', err)
       statuses.value = []
     }
   }
 
+  const loadGroups = cachedLoader({
+    name: 'groups',
+    request: () => groupsApi.list(),
+    apply: (data) => { groups.value = data.results || [] },
+  })
+
   async function fetchGroups() {
     try {
-      const response = await groupsApi.list()
-      groups.value = response.data.results || []
+      await loadGroups()
     } catch (err) {
       console.error('Failed to fetch groups:', err)
       groups.value = []
@@ -315,6 +323,7 @@ export const useMembersStore = defineStore('members', () => {
     groupOptions,
     // Actions
     fetchMembers,
+    prefetchMembers: loadMembers.prefetch,
     fetchMemberById,
     createMember,
     updateMember,

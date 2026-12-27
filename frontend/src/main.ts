@@ -7,6 +7,7 @@ import Tooltip from 'primevue/tooltip'
 
 import App from './App.vue'
 import router from './router'
+import { preloadRoute } from './router/preload'
 import { JfPreset } from './theme/preset'
 import { applyBrandColor, applyRememberedBrandColor } from './theme/applyBrand'
 import { brandingApi } from './api/branding'
@@ -14,6 +15,7 @@ import { brandingApi } from './api/branding'
 import 'primeicons/primeicons.css'
 import './assets/tokens.css'
 import './assets/styles.css'
+import './assets/transitions.css'
 
 // Import German locale for PrimeVue
 const deLocale = {
@@ -142,6 +144,8 @@ registerPwa()
 const app = createApp(App)
 
 app.use(createPinia())
+// Fetch the first page's files while the session is still being checked, not afterwards.
+void preloadRoute(router, window.location.pathname + window.location.search)
 app.use(router)
 app.use(PrimeVue, {
   theme: {

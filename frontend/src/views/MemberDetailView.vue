@@ -326,6 +326,7 @@ import HealthNotesCard from '@/components/members/organisms/HealthNotesCard.vue'
 import ConsentPanel from '@/components/privacy/organisms/ConsentPanel.vue'
 import QualificationDuplicatesPanel from '@/components/members/organisms/QualificationDuplicatesPanel.vue'
 import StateView, { stateForError } from '@/components/common/StateView.vue'
+import { cachedLoader } from '@/utils/responseCache'
 import StatusBadge, { type StatusSeverity } from '@/components/common/StatusBadge.vue'
 import MemberStatusBadge from '@/components/members/atoms/MemberStatusBadge.vue'
 import EventsManager from '@/components/members/profile/EventsManager.vue'
@@ -425,36 +426,39 @@ onMounted(async () => {
   await loadMember()
 })
 
-const loadMember = async () => {
-  try {
-    loading.value = true
-    const response = await membersApi.get(memberId)
-    member.value = response.data
-    void loadOverview()
-    await loadParents()
-  } catch {
-    toast.add({
-      severity: 'error',
-      summary: 'Fehler',
-      detail: 'Mitglied konnte nicht geladen werden',
-      life: 3000
-    })
-    router.push('/members')
-  } finally {
-    loading.value = false
-  }
+function leaveMissingMember() {
+  toast.add({
+    severity: 'error',
+    summary: 'Fehler',
+    detail: 'Mitglied konnte nicht geladen werden',
+    life: 3000
+  })
+  router.push('/members')
 }
 
-const loadParents = async () => {
-  try {
-    loadingParents.value = true
-    const response = await membersApi.getParents(memberId)
-    parents.value = response.data
-  } catch {
-  } finally {
-    loadingParents.value = false
-  }
+const fetchMember = cachedLoader({
+  name: 'member',
+  request: (id: number) => membersApi.get(id),
+  apply: (data) => { member.value = data },
+  loading,
+  refreshFailed: leaveMissingMember,
+})
+
+const fetchParents = cachedLoader({
+  name: 'memberParents',
+  request: (id: number) => membersApi.getParents(id),
+  apply: (data) => { parents.value = data },
+  loading: loadingParents,
+})
+
+/** Every part appears as soon as it is there; none waits for another. */
+const loadMember = async () => {
+  void loadOverview()
+  void loadParents()
+  await fetchMember(memberId).catch(leaveMissingMember)
 }
+
+const loadParents = () => fetchParents(memberId).catch(() => undefined)
 
 /** Each overview source loads and fails on its own, so one outage never blanks the page. */
 async function loadSource(key: keyof typeof sources, load: () => Promise<void>) {
@@ -468,21 +472,29 @@ async function loadSource(key: keyof typeof sources, load: () => Promise<void>) 
   }
 }
 
-const loadAttendance = () => loadSource('attendance', async () => {
-  const response = await servicebookApi.attendance.getByMember({ member_id: memberId, limit: RECENT_SERVICES })
-  attendances.value = response.data.attendances
-  attendanceSummary.value = response.data.summary
+const fetchAttendance = cachedLoader({
+  name: 'memberAttendance',
+  request: (id: number) => servicebookApi.attendance.getByMember({ member_id: id, limit: RECENT_SERVICES }),
+  apply: (data) => {
+    attendances.value = data.attendances
+    attendanceSummary.value = data.summary
+  },
 })
+const loadAttendance = () => loadSource('attendance', () => fetchAttendance(memberId))
 
-const loadQualifications = () => loadSource('qualifications', async () => {
-  const response = await qualificationsApi.list({ member: memberId, page_size: 50 })
-  qualifications.value = response.data.results
+const fetchQualifications = cachedLoader({
+  name: 'qualifications',
+  request: (params: { member: number; page_size: number }) => qualificationsApi.list(params),
+  apply: (data) => { qualifications.value = data.results },
 })
+const loadQualifications = () => loadSource('qualifications', () => fetchQualifications({ member: memberId, page_size: 50 }))
 
-const loadEvents = () => loadSource('events', async () => {
-  const response = await membersApi.getEvents(memberId)
-  events.value = [...response.data].sort((a, b) => b.datetime.localeCompare(a.datetime))
+const fetchEvents = cachedLoader({
+  name: 'memberEvents',
+  request: (id: number) => membersApi.getEvents(id),
+  apply: (data) => { events.value = [...data].sort((a, b) => b.datetime.localeCompare(a.datetime)) },
 })
+const loadEvents = () => loadSource('events', () => fetchEvents(memberId))
 
 function loadOverview() {
   return Promise.all([loadAttendance(), loadQualifications(), loadEvents()])

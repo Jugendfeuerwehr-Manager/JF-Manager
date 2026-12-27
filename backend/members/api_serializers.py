@@ -61,6 +61,17 @@ class ParentSerializer(serializers.ModelSerializer):
         read_only_fields = ["id", "full_name"]
 
 
+def members_in_response(root_instance):
+    """All members a response shows, for lookups that run once instead of per member."""
+    from members.models import MemberList
+
+    if isinstance(root_instance, Member):
+        return [root_instance]
+    if isinstance(root_instance, MemberList):
+        return list(Member.objects.filter(list_entries__member_list=root_instance).distinct())
+    return list(root_instance)
+
+
 def visible_parent_data(member, context, root_instance):
     """Serialize visible contacts once for all members in the response."""
     request = context.get("request")
@@ -71,14 +82,8 @@ def visible_parent_data(member, context, root_instance):
         from rest_framework.request import clone_request
 
         from members.api.viewsets.parent_viewsets import ParentViewSet
-        from members.models import MemberList
 
-        if isinstance(root_instance, Member):
-            members = [root_instance]
-        elif isinstance(root_instance, MemberList):
-            members = list(Member.objects.filter(list_entries__member_list=root_instance).distinct())
-        else:
-            members = list(root_instance)
+        members = members_in_response(root_instance)
         parent_data = {item.pk: [] for item in members}
         parent_view = ParentViewSet()
         parent_view.request = clone_request(request, "GET")
@@ -208,9 +213,14 @@ class MemberListSerializer(MemberFieldAccessMixin, serializers.ModelSerializer):
     @extend_schema_field(serializers.BooleanField())
     def get_has_alert(self, obj):
         try:
-            from servicebook.selectors import get_attandance_alert_by_member
+            alerts = self.context.get("_attendance_alerts")
+            if alerts is None:
+                from servicebook.selectors import attendance_alert_member_ids
 
-            return get_attandance_alert_by_member(obj)
+                members = members_in_response(self.root.instance)
+                alerts = attendance_alert_member_ids([member.pk for member in members])
+                self.context["_attendance_alerts"] = alerts
+            return obj.pk in alerts
         except Exception:
             return False
 

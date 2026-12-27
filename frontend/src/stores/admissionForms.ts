@@ -12,6 +12,7 @@ import type {
   FormSchema
 } from '@/types/admissions'
 import { getApiErrorMessage } from '@/utils/apiError'
+import { cachedLoader } from '@/utils/responseCache'
 import { cloneSchema } from '@/utils/admissionSchema'
 
 const HISTORY_LIMIT = 100
@@ -35,16 +36,17 @@ export const useAdmissionFormsStore = defineStore('admissionForms', () => {
   const canUndo = computed(() => past.value.length > 0)
   const canRedo = computed(() => future.value.length > 0)
 
+  const loadForms = cachedLoader({
+    name: 'admissionForms',
+    request: (params?: { department?: number }) => admissionFormsApi.list({ ...params, limit: 200 }),
+    apply: (data) => { forms.value = data.results },
+    loading,
+    error,
+    message: 'Formulare konnten nicht geladen werden',
+  })
+
   async function fetchForms(params?: { department?: number }) {
-    loading.value = true
-    error.value = null
-    try {
-      forms.value = (await admissionFormsApi.list({ ...params, limit: 200 })).data.results
-    } catch (e) {
-      error.value = getApiErrorMessage(e, 'Formulare konnten nicht geladen werden')
-    } finally {
-      loading.value = false
-    }
+    await loadForms(params).catch(() => undefined)
   }
 
   function adopt(form: AdmissionForm) {
@@ -193,16 +195,17 @@ export const useAdmissionFormsStore = defineStore('admissionForms', () => {
     }
   }
 
+  const loadTextBlocks = cachedLoader({
+    name: 'admissionTextBlocks',
+    request: () => admissionTextBlocksApi.list(),
+    apply: (data) => { textBlocks.value = data.results },
+    loading,
+    error,
+    message: 'Textbausteine konnten nicht geladen werden',
+  })
+
   async function fetchTextBlocks() {
-    loading.value = true
-    error.value = null
-    try {
-      textBlocks.value = (await admissionTextBlocksApi.list()).data.results
-    } catch (e) {
-      error.value = getApiErrorMessage(e, 'Textbausteine konnten nicht geladen werden')
-    } finally {
-      loading.value = false
-    }
+    await loadTextBlocks().catch(() => undefined)
   }
 
   async function saveTextBlock(data: Pick<AdmissionTextBlock, 'title' | 'body' | 'department'>, id?: number) {

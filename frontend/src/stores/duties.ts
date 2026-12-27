@@ -5,6 +5,7 @@ import { dutiesApi } from '@/api/duties'
 import type { ReasonCategory } from '@/api/participation'
 import type { Duty, DutyAnswer, DutyDetail, OpenMemberSession } from '@/types/duties'
 import { classifyApiError, getApiErrorMessage, type ApiErrorKind } from '@/utils/apiError'
+import { cachedLoader } from '@/utils/responseCache'
 
 export interface DutyAnswerResult { ok: boolean, code?: string, message?: string }
 
@@ -25,19 +26,21 @@ export const useDutiesStore = defineStore('duties', () => {
   /** Everything the person still has to answer, as staff and as a member. */
   const openCount = computed(() => openDuties.value.length + memberOpen.value.length)
 
-  async function fetchDuties() {
-    loading.value = true
-    error.value = null
-    try {
-      const { data } = await dutiesApi.list()
+  const loadDuties = cachedLoader({
+    name: 'duties',
+    request: () => dutiesApi.list(),
+    apply: (data) => {
       duties.value = data.duties
       memberOpen.value = data.member_open
       loaded.value = true
-    } catch (err) {
-      error.value = getApiErrorMessage(err, 'Deine Dienste konnten nicht geladen werden.')
-    } finally {
-      loading.value = false
-    }
+    },
+    loading,
+    error,
+    message: 'Deine Dienste konnten nicht geladen werden.',
+  })
+
+  async function fetchDuties() {
+    await loadDuties().catch(() => undefined)
   }
 
   let detailSeq = 0

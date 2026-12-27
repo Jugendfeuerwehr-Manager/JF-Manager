@@ -5,7 +5,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { groupsApi, membersApi } from '@/api/members'
-import { getApiErrorMessage } from '@/utils/apiError'
+import { cachedLoader } from '@/utils/responseCache'
 import type { Group, Member } from '@/types/members'
 
 export type { Group }
@@ -19,24 +19,28 @@ export const useGroupsStore = defineStore('groups', () => {
   const error = ref<string | null>(null)
 
   // Actions
+  const loadGroups = cachedLoader({
+    name: 'groups',
+    request: () => groupsApi.list(),
+    apply: (data) => { groups.value = data.results },
+    loading,
+    error,
+    message: 'Fehler beim Laden der Gruppen',
+  })
+
   async function fetchGroups() {
-    loading.value = true
-    error.value = null
-    try {
-      const response = await groupsApi.list()
-      groups.value = response.data.results
-      return groups.value
-    } catch (err) {
-      error.value = getApiErrorMessage(err, 'Fehler beim Laden der Gruppen')
-      throw err
-    } finally {
-      loading.value = false
-    }
+    await loadGroups()
+    return groups.value
   }
 
+  const loadAllMembers = cachedLoader({
+    name: 'members',
+    request: (params: { limit: number; ordering: string }) => membersApi.list(params),
+    apply: (data) => { members.value = data.results },
+  })
+
   async function fetchAllMembers() {
-    const response = await membersApi.list({ limit: 1000, ordering: 'lastname,name' })
-    members.value = response.data.results
+    await loadAllMembers({ limit: 1000, ordering: 'lastname,name' })
     return members.value
   }
 
