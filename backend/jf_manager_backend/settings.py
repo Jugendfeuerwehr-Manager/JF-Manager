@@ -79,6 +79,7 @@ CORS_ALLOW_ALL_ORIGINS = DEBUG
 
 env = environ.Env(
     REDIS_URL=(str, "none"),
+    PDF_SERVICE_URL=(str, ""),
 )
 
 # Application definition
@@ -436,6 +437,9 @@ USE_TZ = True
 
 TEST_RUNNER = "jf_manager_backend.test_runner.CacheIsolatedRunner"
 
+
+# Word to PDF in its own container (documents/services/pdf.py); empty: local LibreOffice, if there is one
+PDF_SERVICE_URL = env("PDF_SERVICE_URL")
 
 # Cache configuration
 # Default to local memory cache for development

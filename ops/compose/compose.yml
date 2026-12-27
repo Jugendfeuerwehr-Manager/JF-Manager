@@ -17,6 +17,7 @@ x-backend: &backend
     DATABASE_URL: postgres://jf_manager:${POSTGRES_PASSWORD:?set by jfctl}@db:5432/jf_manager
     REDIS_URL: redis://redis:6379/0
     OPS_STATUS_FILE: /ops-public/ops-status.json
+    PDF_SERVICE_URL: ${JF_PDF_SERVICE_URL:-}
   depends_on:
     db:
       condition: service_healthy
@@ -98,6 +99,10 @@ services:
   worker:
     <<: *backend
     entrypoint: ["python", "manage.py", "rqworker", "default"]
+    networks:
+      - internal
+      - edge
+      - pdf
     volumes:
       - ${JF_DATA_DIR:-/var/lib/jf-manager}/uploads:/uploads
     tmpfs:
@@ -108,6 +113,47 @@ services:
     entrypoint: ["python", "manage.py", "send_push", "--loop"]
     tmpfs:
       - /tmp
+
+  # Word to PDF (Gotenberg with LibreOffice), only with JF_PDF=on. It opens
+  # documents, so it gets nothing else: no database, no Redis, no secrets, no
+  # volumes and no way out. Only the worker shares its network.
+  pdf:
+    image: gotenberg/gotenberg:8.40.0-libreoffice@sha256:ce2fc1d0a43de0ecc6bbaa2d1ec7b3df06384408dd74f5826c33eedfa4dec7ab
+    profiles: ["pdf"]
+    command:
+      - gotenberg
+      - --api-timeout=170s
+      - --api-body-limit=20MB
+      - --api-disable-download-from
+      - --webhook-disable
+      - --pdfengines-disable-routes
+      - --prometheus-disable-collect
+      - --libreoffice-deny-private-ips
+      - --libreoffice-deny-public-ips
+      - --libreoffice-restart-after=100
+      - --libreoffice-idle-shutdown-timeout=5m
+      - --log-level=warn
+    environment:
+      HOME: /tmp
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    restart: unless-stopped
+    networks:
+      - pdf
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp:size=512m
+    mem_limit: 1g
+    pids_limit: 256
+    logging: *logging
 
   frontend:
     image: ${JF_FRONTEND_IMAGE:?set by jfctl}:${JF_VERSION:?set by jfctl}
@@ -158,6 +204,9 @@ services:
 
 networks:
   internal:
+    internal: true
+  # Worker and PDF conversion only.
+  pdf:
     internal: true
   # Fixed subnet: nginx trusts X-Forwarded-Proto from it (Caddy, and a
   # reverse proxy on this host whose traffic arrives via the gateway).

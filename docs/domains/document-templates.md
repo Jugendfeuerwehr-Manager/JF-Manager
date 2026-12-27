@@ -18,7 +18,12 @@ Höchstens 200 Mitglieder je Dokument, weil im Request und nicht im Worker geren
 
 `DocumentTemplate.kind` trennt Vorlagen für Mitglieder (`member`) und Einsatzbestätigungen (`operation`). Letztere kennen nur `OPERATION_FIELDS`: Name, Zeiten, Stichwort, Ort und Abteilung, keine Anschrift, kein Geburtsdatum, keine Listen, kein Foto. `check_operation_template` lässt nur DOCX ohne Inhalte aus dem Netz und ohne eingebundene Dateien zu, weil der Server sie selbst öffnet. Ohne eigene Vorlage gilt das Beispiel `confirmation`.
 
-`services/pdf.py` wandelt Word mit LibreOffice in PDF um: eigenes Profil und Verzeichnis je Lauf, Makros und fremde Verweise gesperrt, keine Umgebungsvariablen der Anwendung, Abbruch nach 180 Sekunden. Es gehört in den Worker. Das Backend-Image und neue native Installationen bringen LibreOffice mit; fehlt es, meldet `is_available()` das und die Oberfläche bietet nur Word an. Gemessen im Container: 3 Blätter in 1,2 s, 60 in 3,0 s.
+`services/pdf.py` wandelt Word mit LibreOffice in PDF um und gehört in den Worker. Es gibt zwei Wege:
+
+- **Docker Compose:** `PDF_SERVICE_URL` zeigt auf den Container `pdf` (Gotenberg mit LibreOffice). Nur der Worker erreicht ihn. Aufbau und Abschottung: [ops-overview.md](../operations/ops-overview.md#pdf-umwandlung).
+- **Native Installation und Entwicklung:** Ohne `PDF_SERVICE_URL` startet der Worker das lokale `soffice` mit eigenem Profil und Verzeichnis je Lauf, gesperrten Makros und fremden Verweisen und ohne die Umgebungsvariablen der Anwendung.
+
+Beide brechen nach 180 Sekunden ab. Fehlt beides, meldet `is_available()` das und die Oberfläche bietet nur Word an. Ist der Container eingerichtet, aber gerade nicht erreichbar, steht der Fehler bei jeder betroffenen Person und der Versand lässt sich wiederholen.
 
 ## API
 

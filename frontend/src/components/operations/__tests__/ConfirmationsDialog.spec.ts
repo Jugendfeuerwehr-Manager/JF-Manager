@@ -60,7 +60,7 @@ describe('ConfirmationsDialog', () => {
 
   it('offers Word alone when the server cannot make a PDF', async () => {
     const wrapper = await open(options([person({})], { pdf_available: false }))
-    expect(wrapper.text()).toContain('LibreOffice')
+    expect(wrapper.text()).toContain('nicht eingerichtet')
     expect(wrapper.findAll('button').some((button) => button.text().includes('senden'))).toBe(false)
   })
 })

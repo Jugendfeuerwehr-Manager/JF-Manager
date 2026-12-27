@@ -157,7 +157,7 @@ def request_sending(operation, people, extra, template, user):
     """Versand vormerken und starten; ein laufender Versand an dieselbe Person wird nicht verdoppelt."""
     if not pdf.is_available():
         raise ValidationError(
-            "Auf dem Server fehlt LibreOffice, deshalb gibt es kein PDF. Die Word-Datei kannst du herunterladen."
+            "Der Versand als PDF ist auf diesem Server nicht eingerichtet. Die Word-Datei kannst du herunterladen."
         )
     missing = [f"{p.member.name} {p.member.lastname}" for p in people if not address_of(p.member)]
     if missing:

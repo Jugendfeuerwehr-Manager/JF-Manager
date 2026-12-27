@@ -117,7 +117,7 @@ stateDiagram-v2
 - **Einsatzbestätigung:** `operations/confirmations.py`. Zeiten je Person: eigene, sonst Alarm bis Einrücken des Fahrzeugs,
   sonst Einsatzende. Aufschlag aus `service__confirmation_extra_minutes` (60). Verlangt `change_operation`. Word entsteht im
   Request, das PDF im RQ-Worker mit LibreOffice (`documents/services/pdf.py`); je Person geht eine Mail mit nur dem eigenen
-  Blatt an die Adresse des Mitglieds, sonst an die des bestätigten Kontos, nie an Eltern. Ohne LibreOffice bleibt Word.
+  Blatt an die Adresse des Mitglieds, sonst an die des bestätigten Kontos, nie an Eltern. Ohne PDF-Umwandlung (`JF_PDF=off`, Standard) bleibt Word.
 - **REST:** `/operations/` (+ `people/`, `vehicles/`, `units/`, `equipment/`, `diary/`, `confirm/`, `finalize/`,
   `crew-candidates/`, `vehicle-options/`, `vehicles/{id}/report/`, `report/`, `cost-export/`), `/operations/report-templates/`,
   `/operations/{id}/confirmations/` (+ `download/`), `/operations/seat-plans/` (+ `options/`, `assign/`),

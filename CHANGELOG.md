@@ -33,10 +33,11 @@ jfctl admin check-memberships
 jfctl admin check-memberships --fix
 ```
 
-- **LibreOffice für PDF:** Das Backend-Image enthält jetzt LibreOffice und wird rund 400 MB größer. Bestehende native Installationen bekommen es nicht automatisch. Wer Einsatzbestätigungen als PDF verschicken will, installiert es einmalig als root; ohne LibreOffice gibt es die Word-Datei:
+- **PDF-Umwandlung ist ab Werk aus:** Nur wer Einsatzbestätigungen als PDF verschicken will, braucht sie; die Word-Datei gibt es immer. Unter Docker Compose lädt der Schalter einen eigenen Container ohne Zugang zu Datenbank, Geheimnissen und Internet (rund 390 MB Download, 1 GB auf der Platte). In einer nativen Installation installiert er LibreOffice:
 
   ```bash
-  apt-get install --no-install-recommends libreoffice-writer-nogui fonts-liberation
+  sudo jfctl config set JF_PDF on
+  sudo jfctl restart
   ```
 
 ### Neu

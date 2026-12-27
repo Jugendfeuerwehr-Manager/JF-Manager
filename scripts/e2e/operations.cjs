@@ -286,10 +286,10 @@ const touchable = async (area) => {
         assert(await dialog.getByLabel(people[2], { exact: true }).isChecked(), 'andere Person fehlt');
       });
     } else {
-      await check('OPS-8', 'Ohne LibreOffice: Hinweis statt Versand', async () => {
-        await dialog.getByText('dafür fehlt LibreOffice').waitFor();
+      await check('OPS-8', 'Ohne PDF-Umwandlung: Hinweis statt Versand', async () => {
+        await dialog.getByText('auf diesem Server nicht eingerichtet').waitFor();
         assert(!(await dialog.getByRole('button', { name: /senden \(PDF\)/ }).count()), 'Versand angeboten');
-        return 'PDF-Versand NICHT geprüft, soffice fehlt';
+        return 'PDF-Versand NICHT geprüft, weder PDF_SERVICE_URL noch soffice';
       });
     }
 

@@ -250,7 +250,7 @@ jobs:
         run: |
           printf '%s\n' JF_VERSION=0.0.0 JF_BACKEND_IMAGE=b JF_FRONTEND_IMAGE=f POSTGRES_PASSWORD=x \
             JF_DOMAIN=example.org JF_ACME_EMAIL=a@example.org JF_APP_ENV=/dev/null JF_TRUSTED_PROXIES_FILE=/dev/null >/tmp/compose.env
-          docker compose -f ops/compose/compose.yml --env-file /tmp/compose.env --profile tls config -q
+          docker compose -f ops/compose/compose.yml --env-file /tmp/compose.env --profile tls --profile pdf config -q
 
       - name: Nginx configuration
         run: |

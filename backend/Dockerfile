@@ -71,8 +71,6 @@ RUN apt-get update && apt-get upgrade -y --no-install-recommends \
     libsasl2-2 \
     curl \
     tzdata \
-    libreoffice-writer-nogui \
-    fonts-liberation \
     && rm -rf /var/lib/apt/lists/*
 
 # Upgrade the base-image installer before copying packages so its old metadata is removed.

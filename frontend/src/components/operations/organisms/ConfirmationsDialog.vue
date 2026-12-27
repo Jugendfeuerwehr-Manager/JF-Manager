@@ -30,7 +30,7 @@
         </li>
       </ul>
       <Message v-if="missingEnd" severity="warn" :closable="false">Bei {{ missingEnd }} fehlt das Ende. Trage es hier ein oder zuerst im Einsatz.</Message>
-      <Message v-if="!store.options?.pdf_available" severity="info" :closable="false">Der Versand als PDF ist auf diesem Server nicht eingerichtet, dafür fehlt LibreOffice. Die Word-Datei gibt es trotzdem.</Message>
+      <Message v-if="!store.options?.pdf_available" severity="info" :closable="false">Der Versand als PDF ist auf diesem Server nicht eingerichtet. Die Word-Datei gibt es trotzdem.</Message>
       <Message v-else-if="withoutEmail.length" severity="info" :closable="false">Ohne E-Mail-Adresse: {{ withoutEmail.join(', ') }}. Für sie nimmst du die Word-Datei.</Message>
       <Message v-if="store.error" severity="error" :closable="false">{{ store.error }}</Message>
     </div>
