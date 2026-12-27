@@ -29,6 +29,14 @@ export interface AuthGroupWrite {
   permission_ids: number[]
 }
 
+/** One role of a person and where it applies (null: the whole organisation). */
+export interface AdminUserRole {
+  template_id: number | null
+  name: string
+  department_id: number | null
+  department: string
+}
+
 export interface AdminUser {
   id: number
   username: string
@@ -44,6 +52,8 @@ export interface AdminUser {
   is_staff: boolean
   is_active: boolean
   is_superuser: boolean
+  /** Portal accounts (parents, members) use the portal only and take no roles. */
+  account_kind?: 'staff' | 'portal'
   email_signature: string
   theme_mode: string
   auth_source: 'local' | 'ldap' | 'oidc'
@@ -52,6 +62,8 @@ export interface AdminUser {
   groups: AuthGroup[]
   /** Authenticator app or passkey set up (list view). */
   mfa_enabled?: boolean
+  /** List view only; null when the account may not see role assignments. */
+  roles?: AdminUserRole[] | null
 }
 
 export interface AdminUserMfa {

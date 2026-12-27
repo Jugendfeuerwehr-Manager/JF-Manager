@@ -44,10 +44,15 @@ const allSections: { label: string; items: NavItem[] }[] = [
   ] },
   { label: 'Verwaltung', items: [
     { label: 'Protokoll', icon: 'pi pi-list', to: '/log', permission: 'members.view_event' },
-    { label: 'Benutzer & Rechte', icon: 'pi pi-shield', to: '/users' },
-    { label: 'Einstellungen', icon: 'pi pi-cog', to: '/settings', permission: 'settings_manager.view_all_settings' },
+    { label: 'Einstellungen', icon: 'pi pi-cog', to: '/settings' },
   ] },
 ]
+
+/** Shown instead of the settings to accounts that only find their own rights there. */
+const OWN_RIGHTS: NavItem = { label: 'Meine Rechte', icon: 'pi pi-shield', to: '/settings/people' }
+
+/** Rights that open more in the settings than the own rights. */
+const accessRights = ['users.view_customuser', 'departments.view_roletemplate', 'departments.can_assign_roles', 'departments.can_delegate_roles']
 
 /** The modules this account may open; used by the navigation and the global search. */
 export function useModuleNavigation() {
@@ -73,14 +78,19 @@ export function useModuleNavigation() {
   function mayOpen(item: NavItem): boolean {
     if (item.own && !ownVisible(item.own)) return false
     if (!item.permission) return true
-    if (item.to === '/settings') return settingsRights.some(permission => auth.hasPerm(permission))
     return auth.hasPerm(item.permission)
+  }
+
+  function opensSettings(): boolean {
+    return [...settingsRights, ...accessRights].some(permission => auth.hasPerm(permission))
   }
 
   const sections = computed(() => allSections
     .map(section => ({
       ...section,
-      items: section.items.filter(mayOpen).map(item => ({ ...item, label: labelOf(item) })),
+      items: section.items.filter(mayOpen).map(item => (
+        item.to === '/settings' && !opensSettings() ? OWN_RIGHTS : { ...item, label: labelOf(item) }
+      )),
     }))
     .filter(section => section.items.length))
 

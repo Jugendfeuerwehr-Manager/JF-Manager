@@ -56,7 +56,7 @@ const login = JSON.parse(fs.readFileSync(path.join(demoDir, 'login.json'), 'utf8
     await page.waitForURL(base + '/');
     await capture('dashboard', '/', 'Dashboard');
     await capture('setup', '/settings/setup', 'Einrichtung');
-    // Benutzer & Rechte (roles, individual rights, role templates): capture-rights.cjs
+    // People and roles: capture-rights.cjs
     await capture('report', '/servicebook/report', 'Anwesenheitsauswertung');
     await capture('profile', '/profile', 'Profil');
     await page.locator('#device-heading').evaluate(node => node.scrollIntoView({block:'start'}));

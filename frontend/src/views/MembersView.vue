@@ -128,7 +128,7 @@
     />
 
     <Dialog v-model:visible="showCardFields" modal :draggable="false" header="Handykarten einstellen" :style="{ width: 'min(34rem, 94vw)' }">
-      <MemberCardFieldsForm />
+      <MemberCardFieldsForm standalone />
     </Dialog>
 
     <MembersSearchOverlay

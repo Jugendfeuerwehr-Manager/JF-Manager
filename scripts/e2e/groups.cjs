@@ -295,11 +295,11 @@ async function groupsOf(page, memberId) {
   await check('E2', 'Einstellung: Organisationsstandard speichern, bleibt nach Neuladen', async () => {
     const p = admin.page;
     await p.goto(base + '/settings/member'); await settle(p, 2000);
-    const cardEl = p.locator('.settings-category-card', { hasText: 'Standard der Organisation' });
+    const cardEl = p.locator('.settings-block', { hasText: 'Standard der Organisation' });
     await cardEl.scrollIntoViewIfNeeded();
     await p.screenshot({ path: path.join(shots, 'settings-groups.png'), fullPage: false });
     await p.locator('#group-policy-org').click();
-    await cardEl.getByRole('button', { name: 'Speichern' }).click();
+    await p.locator('.save-bar').getByRole('button', { name: 'Speichern' }).click();
     await settle(p);
     assert(await cardEl.getByText('Gespeichert').count(), '„Gespeichert“ fehlt');
     await p.reload(); await settle(p, 2000);
@@ -315,8 +315,8 @@ async function groupsOf(page, memberId) {
     await p.goto(base + '/settings/member'); await settle(p, 2000);
     await p.getByRole('combobox', { name: /Gruppen-Einstellung für Jugendfeuerwehr Musterstadt-Mitte/ }).click();
     await p.getByRole('option', { name: 'Nur eine Gruppe' }).click();
-    const cardEl = p.locator('.settings-category-card', { hasText: 'Standard der Organisation' });
-    await cardEl.getByRole('button', { name: 'Speichern' }).click();
+    const cardEl = p.locator('.settings-block', { hasText: 'Standard der Organisation' });
+    await p.locator('.save-bar').getByRole('button', { name: 'Speichern' }).click();
     await settle(p);
     const dialog = p.locator('.p-dialog');
     await dialog.waitFor();

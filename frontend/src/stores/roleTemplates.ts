@@ -44,7 +44,6 @@ export const useRoleTemplatesStore = defineStore('roleTemplates', () => {
 
   const dirty = computed(() => {
     if (!draft.value || !saved.value) return false
-    if (creating.value) return true
     return JSON.stringify({ ...draft.value, permissions: [...draft.value.permissions].sort() }) !== JSON.stringify(saved.value)
   })
 
@@ -62,10 +61,8 @@ export const useRoleTemplatesStore = defineStore('roleTemplates', () => {
         offset += page.length
       }
       templates.value = rows.sort((a, b) => a.name.localeCompare(b.name, 'de'))
-      const first = templates.value.find(row => !row.is_archived)
-      if (selectedId.value === null && first) await select(first.id)
     } catch (e) {
-      error.value = getApiErrorMessage(e, 'Rollenvorlagen konnten nicht geladen werden.')
+      error.value = getApiErrorMessage(e, 'Rollen konnten nicht geladen werden.')
     } finally {
       loading.value = false
     }
@@ -73,13 +70,20 @@ export const useRoleTemplatesStore = defineStore('roleTemplates', () => {
 
   async function select(id: number) {
     creating.value = false
+    if (selectedId.value !== id) {
+      comparison.value = null
+      draft.value = null
+    }
     selectedId.value = id
     error.value = null
     try {
-      comparison.value = (await roleTemplatesApi.compare(id)).data
-      draft.value = draftFrom(comparison.value)
+      const loaded = (await roleTemplatesApi.compare(id)).data
+      // Another role may have been opened in the meantime.
+      if (selectedId.value !== id) return
+      comparison.value = loaded
+      draft.value = draftFrom(loaded)
     } catch (e) {
-      error.value = getApiErrorMessage(e, 'Die Rollenvorlage konnte nicht geladen werden.')
+      if (selectedId.value === id) error.value = getApiErrorMessage(e, 'Die Rolle konnte nicht geladen werden.')
     }
   }
 
@@ -87,7 +91,16 @@ export const useRoleTemplatesStore = defineStore('roleTemplates', () => {
     creating.value = true
     selectedId.value = null
     comparison.value = null
-    draft.value = { name: 'Neue Rollenvorlage', description: '', scope: 'department', is_delegable: false, permissions: [] }
+    draft.value = { name: '', description: '', scope: 'department', is_delegable: false, permissions: [] }
+  }
+
+  /** Nothing chosen: only the list is shown. */
+  function close() {
+    creating.value = false
+    selectedId.value = null
+    comparison.value = null
+    draft.value = null
+    error.value = null
   }
 
   function updateDraft(patch: Partial<TemplateDraft>) {
@@ -98,10 +111,7 @@ export const useRoleTemplatesStore = defineStore('roleTemplates', () => {
 
   function discard() {
     if (creating.value) {
-      creating.value = false
-      draft.value = null
-      const first = templates.value.find(row => !row.is_archived)
-      if (first) void select(first.id)
+      startNew()
       return
     }
     if (comparison.value) draft.value = draftFrom(comparison.value)
@@ -155,7 +165,7 @@ export const useRoleTemplatesStore = defineStore('roleTemplates', () => {
       await select(id)
       return true
     } catch (e) {
-      error.value = getApiErrorMessage(e, 'Die Rollenvorlage konnte nicht gespeichert werden.')
+      error.value = getApiErrorMessage(e, 'Die Rolle konnte nicht gespeichert werden.')
       return false
     } finally {
       saving.value = false
@@ -176,7 +186,7 @@ export const useRoleTemplatesStore = defineStore('roleTemplates', () => {
       await select(copy.id)
       return true
     } catch (e) {
-      error.value = getApiErrorMessage(e, 'Die Rollenvorlage konnte nicht kopiert werden.')
+      error.value = getApiErrorMessage(e, 'Die Rolle konnte nicht kopiert werden.')
       return false
     } finally {
       saving.value = false
@@ -193,7 +203,7 @@ export const useRoleTemplatesStore = defineStore('roleTemplates', () => {
       await select(selectedId.value)
       return true
     } catch (e) {
-      error.value = getApiErrorMessage(e, 'Die Rollenvorlage konnte nicht archiviert werden.')
+      error.value = getApiErrorMessage(e, 'Die Rolle konnte nicht archiviert werden.')
       return false
     } finally {
       saving.value = false
@@ -218,6 +228,6 @@ export const useRoleTemplatesStore = defineStore('roleTemplates', () => {
 
   return {
     templates, selectedId, comparison, draft, saved, creating, loading, saving, error, dirty,
-    load, select, startNew, updateDraft, discard, resetToStandard, save, copy, archive, setDelegation,
+    load, select, startNew, close, updateDraft, discard, resetToStandard, save, copy, archive, setDelegation,
   }
 })

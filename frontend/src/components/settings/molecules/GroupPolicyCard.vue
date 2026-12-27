@@ -11,7 +11,7 @@
       :message="store.error ?? undefined"
       @retry="store.fetchPolicies()"
     />
-    <form v-else class="group-policy" @submit.prevent="save">
+    <form v-else ref="form" class="group-policy" @submit.prevent="save">
       <Message v-if="store.error" severity="error" :closable="false">{{ store.error }}</Message>
 
       <SettingsCheckbox
@@ -50,10 +50,8 @@
         </p>
       </section>
 
-      <div class="group-policy__actions">
-        <span v-if="saved" class="group-policy__saved" role="status"><i class="pi pi-check" aria-hidden="true"></i> Gespeichert</span>
-        <Button label="Abbrechen" severity="secondary" :disabled="!changes.length || store.saving" @click="reset" />
-        <Button label="Speichern" type="submit" :loading="store.saving" :disabled="!changes.length" />
+      <div v-if="saved" class="group-policy__actions">
+        <span class="group-policy__saved" role="status"><i class="pi pi-check" aria-hidden="true"></i> Gespeichert</span>
       </div>
     </form>
 
@@ -63,9 +61,9 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
-import Button from 'primevue/button'
 import Message from 'primevue/message'
 import Select from 'primevue/select'
+import { useSettingsForm } from '@/composables/useSettingsForms'
 import StateView from '@/components/common/StateView.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
 import SettingsCategoryCard from '../atoms/SettingsCategoryCard.vue'
@@ -136,6 +134,9 @@ watch(changes, (pending) => { if (pending.length) saved.value = false })
 const readOnlyRows = computed(() => store.overview?.departments.filter((row) => !row.editable) ?? [])
 const readOnlyCount = computed(() => readOnlyRows.value.length)
 const readOnlyNames = computed(() => readOnlyRows.value.map((row) => row.name).join(', '))
+
+const form = ref<HTMLFormElement | null>(null)
+useSettingsForm({ title: 'Gruppen', dirty: () => changes.value.length > 0, saving: () => store.saving, form, reset })
 
 async function save() {
   if (!changes.value.length) return

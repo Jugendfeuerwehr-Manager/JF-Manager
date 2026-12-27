@@ -3,13 +3,15 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { dutiesApi } from '@/api/duties'
 import type { ReasonCategory } from '@/api/participation'
-import type { Duty, DutyAnswer, DutyDetail } from '@/types/duties'
+import type { Duty, DutyAnswer, DutyDetail, OpenMemberSession } from '@/types/duties'
 import { classifyApiError, getApiErrorMessage, type ApiErrorKind } from '@/utils/apiError'
 
 export interface DutyAnswerResult { ok: boolean, code?: string, message?: string }
 
 export const useDutiesStore = defineStore('duties', () => {
   const duties = ref<Duty[]>([])
+  /** Open answers as a linked member; the answer itself is given in the portal list below "Meine Dienste". */
+  const memberOpen = ref<OpenMemberSession[]>([])
   const loading = ref(false)
   const loaded = ref(false)
   const error = ref<string | null>(null)
@@ -19,13 +21,17 @@ export const useDutiesStore = defineStore('duties', () => {
   const currentError = ref<ApiErrorKind | null>(null)
   const saving = ref(false)
 
-  const openCount = computed(() => duties.value.filter(duty => duty.state === 'open' && duty.may_answer).length)
+  const openDuties = computed(() => duties.value.filter(duty => duty.state === 'open' && duty.may_answer))
+  /** Everything the person still has to answer, as staff and as a member. */
+  const openCount = computed(() => openDuties.value.length + memberOpen.value.length)
 
   async function fetchDuties() {
     loading.value = true
     error.value = null
     try {
-      duties.value = (await dutiesApi.list()).data.duties
+      const { data } = await dutiesApi.list()
+      duties.value = data.duties
+      memberOpen.value = data.member_open
       loaded.value = true
     } catch (err) {
       error.value = getApiErrorMessage(err, 'Deine Dienste konnten nicht geladen werden.')
@@ -78,5 +84,5 @@ export const useDutiesStore = defineStore('duties', () => {
     }
   }
 
-  return { duties, loading, loaded, error, current, currentLoading, currentError, saving, openCount, fetchDuties, fetchDuty, respond }
+  return { duties, memberOpen, openDuties, loading, loaded, error, current, currentLoading, currentError, saving, openCount, fetchDuties, fetchDuty, respond }
 })

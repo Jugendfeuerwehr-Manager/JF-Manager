@@ -9,7 +9,13 @@ auch ohne Abteilungen arbeiten.
 
 ## Organisation und Standards
 
-**Allgemein** verwaltet Anwendungsname, Organisationsbezeichnung, öffentliches Logo und Farbe.
+Die Einstellungen sind nach Themen geordnet: **Zugang**, **Organisation**, **Arbeitsbereiche**,
+**Kommunikation** und **System**. Verwandte Seiten liegen als Reiter in einem Thema, etwa
+**Name & Farbe**, **Bezeichnungen** und **Anmeldeseite** unter **Auftritt**. Die Suche auf der
+Übersicht findet einzelne Felder. Sobald etwas geändert ist, erscheint unten eine Leiste mit
+**Speichern** und **Verwerfen**; wer die Seite vorher verlässt, wird gefragt.
+
+**Name & Farbe** verwaltet Anwendungsname, Organisationsbezeichnung, öffentliches Logo und Farbe.
 **Bezeichnungen** passt die drei Modulnamen für Mitglieder, Dienstbuch und Ausbildungsplanung
 in der Navigation an. Änderungen an Bezeichnungen ändern keine Daten oder Berechtigungen.
 
@@ -18,7 +24,7 @@ Einleitung, Fußzeile und den Hinweis unter dem Formular (etwa, wen man um einen
 Standard sind die bisherigen Texte. Erlaubt ist nur reiner Text (Kopfzeile und Fußzeile höchstens
 80 bzw. 120 Zeichen, Überschrift 120, Einleitung 400, Hinweis 300); Zeilenumbrüche bleiben
 erhalten, HTML wird als Text angezeigt. Ein leeres Feld blendet den Text aus. Die Änderung gilt
-beim nächsten Aufruf der Anmeldeseite; nötig ist dasselbe Recht wie für **Allgemein**.
+beim nächsten Aufruf der Anmeldeseite; nötig ist dasselbe Recht wie für **Name & Farbe**.
 
 **Dienste** und **Übungsstandards** verwalten die Start-/Endzeiten neuer Termine;
 Übungsstandards zusätzlich die Dauer neuer Bausteine (1–480 Minuten). Vorhandene Termine,
@@ -30,8 +36,8 @@ Ungültige Teiländerungen werden insgesamt abgewiesen; Eingaben bleiben erhalte
 Die übrigen Stammdaten werden aus dem Assistenten in ihren bestehenden Webverwaltungen
 geöffnet: Gruppen, Anwesenheitsstatus, Ereignisarten, Qualifikations-/Aufgabenarten,
 Übungsvorlagen, Inventar, Bestellartikel und Statusabläufe. Der jeweilige Fachbereich benötigt
-weiterhin seine eigenen Rechte. **Benutzer & Rechte** zeigt je Person Rollen, Einzelrechte und was sie konkret dürfen;
-der Reiter **Rollenvorlagen** unterstützt Neuerstellung und Kopien. Siehe [Rollenhandbuch](roles-and-permissions.md).
+weiterhin seine eigenen Rechte. **Personen** zeigt je Person Rollen, Ausnahmen und was sie konkret darf;
+unter **Rollen** legst du neue Rollen an oder kopierst bestehende. Siehe [Rollenhandbuch](roles-and-permissions.md).
 
 ## E-Mail und externe Anmeldung
 

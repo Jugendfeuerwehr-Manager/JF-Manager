@@ -72,10 +72,11 @@ async function test(send: boolean) {
 </script>
 <style scoped>
 .smtp-test-panel {
-  margin-top: 1.5rem;
-  padding: 1.5rem;
-  border: 1px solid var(--p-content-border-color);
-  border-radius: 8px;
+  padding: var(--jf-space-2) var(--jf-space-3);
+  border: 1px solid var(--jf-color-border);
+  border-radius: var(--jf-radius-lg);
+  background: var(--jf-color-card);
+  box-shadow: var(--jf-shadow-sm);
 }
 p {
   line-height: 1.6;

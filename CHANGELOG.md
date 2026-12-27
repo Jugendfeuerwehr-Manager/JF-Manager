@@ -4,14 +4,38 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+## [3.14.0] – 2026-12-27
+
+Einstellungen, Personen und Rollen sind neu gestaltet. Dazu kommen ein Zähler am App-Symbol, eine Anleitung zum Installieren der App und das Kalender-Abo direkt unter „Meine Dienste“.
+
+### Hinweise zum Update
+
+Eine Datenbankmigration in `users`, keine Änderung an Rollenvorlagen oder vergebenen Rechten. Als root:
+
+```bash
+jfctl backup create
+jfctl update --version 3.14.0
+jfctl doctor
+```
+
+- Bereits geöffnete Browserfenster und die installierte App nach dem Update einmal neu laden.
+- **Personen, Rollen und Abteilungen** findet ihr jetzt unter **Einstellungen → Zugang**. Gespeicherte Adressen leiten weiter.
+- Wer die App schon installiert hat, sieht die neue Installationsanleitung im Browser möglicherweise noch einmal. Sie lässt sich schließen und bleibt dann weg.
+- Wer von einer Version vor 3.12.0 aktualisiert, beachtet zusätzlich die Hinweise zu 3.12.0.
+
 ### Neu
 
 - **Zähler am App-Symbol:** Die installierte App zeigt an ihrem Symbol dieselbe Zahl wie die Glocke, also offene Aufgaben und ungelesene Hinweise, im Portal ungelesene Hinweise. Das klappt auf iPhone und iPad, wenn Mitteilungen erlaubt sind, und am PC oder Mac mit Chrome oder Edge. Android zeigt stattdessen einen Punkt.
 - **Anleitung zum Installieren:** Wer den JF-Manager im Browser öffnet, sieht auf der Übersicht einmal je Geräteart eine passende Anleitung für iPhone und iPad, Android oder den Computer. Im Profil lässt sie sich jederzeit nachlesen, jetzt auch im Portal.
+- **Kalender-Abo unter „Meine Dienste“:** Ist das Kalender-Abo freigeschaltet, lässt es sich jetzt direkt dort anlegen und verwalten. Im Profil bleibt es ebenfalls erreichbar.
 
-### Hinweise zum Update
+### Geändert
 
-- Eine Datenbankmigration (`users`), keine Änderung an Rollenvorlagen.
+- **Einstellungen neu geordnet:** 13 Themen in fünf Gruppen, mit Suche nach einzelnen Feldern. Am Computer ersetzt die Themenliste die Modulnavigation, am Handy beginnst du auf der Übersicht. Änderungen speicherst oder verwirfst du in einer Leiste am unteren Rand; wer die Seite vorher verlässt, wird gefragt.
+- **Personen, Rollen und Abteilungen** stehen jetzt in den Einstellungen unter **Zugang** statt unter „Benutzer & Rechte“. Je Person siehst du ihre Rollen Ort für Ort und was sie damit darf. Vor dem Übernehmen einer Rolle steht, welche Rechte dazukommen oder wegfallen.
+- **Rechte als Stufen:** Nichts, Ansehen, Bearbeiten, Alles, mit Auge, Stift und Papierkorb. Sonderrechte wie Exportieren oder Gesundheit schaltest du einzeln dazu. „Einzelrechte“ heißen jetzt **Ausnahmen**, „Rollenvorlagen“ einfach **Rollen**. Vergebene Rollen und Rechte bleiben unverändert.
+- **Portalzugänge** von Eltern und Mitgliedern sind in der Personenliste gekennzeichnet und stehen bei der Rollenvergabe nicht mehr zur Auswahl. Leitungen, die Rollen vergeben dürfen, sehen dort damit auch keine Namen von Eltern mehr.
+- **Offene Rückmeldungen auf der Übersicht:** Der Hinweis steht jetzt ganz oben. Er zählt auch Dienste mit, bei denen du dich als verknüpftes Mitglied noch an- oder abmelden musst, ebenso die Zahl neben **Meine Dienste** in der Navigation.
 
 ## [3.13.1] – 2026-12-26
 

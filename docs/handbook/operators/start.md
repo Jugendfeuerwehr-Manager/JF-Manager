@@ -57,7 +57,7 @@ Ansehen, Anlegen, Bearbeiten und Löschen können unterschiedliche Rechte erford
 
 ## Zu Diensten zu- oder absagen
 
-Fragt eure Abteilung nach Rückmeldungen, zeigt die Übersicht unter **Meine Dienste**, wo deine Antwort fehlt. Im Dienst wählst du **Zusagen** oder **Absagen**; bis zum Beginn kannst du die Antwort ändern. Den Absagegrund sehen nur Planende; der ausgewählte Grund steht auch in ihrer Benachrichtigung per E-Mail, dein freier Text nicht.
+Fragt eure Abteilung nach Rückmeldungen, steht oben auf der Übersicht, für welche Dienste deine Antwort fehlt. Ist dein Konto mit deinem Mitgliedsdatensatz verknüpft, zählen auch Dienste dazu, zu denen du dich als Mitglied anmelden kannst. Alle Dienste findest du unter **Meine Dienste**. Im Dienst wählst du **Zusagen** oder **Absagen**; bis zum Beginn kannst du die Antwort ändern. Den Absagegrund sehen nur Planende; der ausgewählte Grund steht auch in ihrer Benachrichtigung per E-Mail, dein freier Text nicht.
 
 ![Dienst auf dem Smartphone mit den Knöpfen Zusagen und Absagen](../images/duty-answer.png)
 
@@ -65,7 +65,7 @@ Welche Mitteilungen und Erinnerungen du per Push oder E-Mail bekommst, stellst d
 
 ### Dienste in der Kalender-App
 
-Hat eure Organisation das **Kalender-Abo** freigeschaltet, legst du unter **Mein Profil → Kalender-Abo** für jedes Gerät eine eigene Adresse an und fügst sie in der Kalender-App als Abonnement hinzu.
+Hat eure Organisation das **Kalender-Abo** freigeschaltet, wählst du unter **Meine Dienste** die Schaltfläche **Kalender abonnieren**. Dort (oder unter **Mein Profil → Kalender-Abo**) legst du für jedes Gerät eine eigene Adresse an und fügst sie in der Kalender-App als Abonnement hinzu.
 
 ![Kalender-Abo im Profil mit angelegtem Gerät](../images/calendar-subscription.png)
 

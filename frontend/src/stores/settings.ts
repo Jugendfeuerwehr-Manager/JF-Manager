@@ -20,9 +20,38 @@ import type {
   LdapDepartmentRoleMapping,
   LdapDepartmentRoleMappingCreate,
   SettingsPermissions,
-  SettingsCategory
+  SettingsCategory,
+  SettingsNavGroup,
+  SettingsPageId,
+  SettingsTab,
+  SettingsTopic,
 } from '@/types/settings'
 import type { OIDCSettings } from '@/types/oidc'
+
+/** Which pages belong together; a topic with several pages shows them as tabs. */
+const SETTINGS_GROUPS: { label: string; topics: { key: string; pages: SettingsPageId[]; title?: string; icon?: string; description?: string }[] }[] = [
+  { label: 'Zugang', topics: [
+    { key: 'people', pages: ['people'] },
+    { key: 'roles', pages: ['roles'] },
+    { key: 'departments', pages: ['departments'] },
+    { key: 'sign-in', pages: ['security', 'ldap', 'oidc'], title: 'Anmeldung & Sicherheit', icon: 'pi pi-shield', description: 'Sitzungen, Single Sign-On, LDAP' },
+  ] },
+  { label: 'Organisation', topics: [
+    { key: 'appearance', pages: ['general', 'vocabulary', 'login'], title: 'Auftritt', icon: 'pi pi-palette', description: 'Name, Logo, Farbe, Anmeldeseite, Bezeichnungen' },
+    { key: 'privacy', pages: ['privacy'] },
+    { key: 'setup', pages: ['setup', 'catalog'], title: 'Einrichtung', icon: 'pi pi-compass', description: 'Organisation Schritt für Schritt einrichten' },
+  ] },
+  { label: 'Arbeitsbereiche', topics: [
+    { key: 'members', pages: ['member'], icon: 'pi pi-user', description: 'Status, Zusatzfelder, Gruppen, Abgleich' },
+    { key: 'services', pages: ['service', 'training'], title: 'Dienste & Übungen', icon: 'pi pi-calendar', description: 'Zeiten, Rückmeldungen, Personenkreise' },
+    { key: 'orders', pages: ['order'], description: 'Benachrichtigung an den Gerätewart' },
+  ] },
+  { label: 'Kommunikation', topics: [
+    { key: 'messages', pages: ['email', 'push'], title: 'E-Mail & Push', icon: 'pi pi-envelope', description: 'Versand einrichten und testen' },
+    { key: 'email-templates', pages: ['email-templates'], icon: 'pi pi-file-edit' },
+  ] },
+  { label: 'System', topics: [{ key: 'operations', pages: ['operations'] }] },
+]
 
 export const useSettingsStore = defineStore('settings', () => {
   // ============================================================================
@@ -87,14 +116,14 @@ export const useSettingsStore = defineStore('settings', () => {
   const availableTabs = computed(() => {
     if (!permissions.value) return []
     
-    const tabs: Array<{ id: SettingsCategory; title: string; icon: string; description: string }> = []
+    const tabs: SettingsTab[] = []
     
     if (canViewCategory.value('general')) {
       tabs.push({
         id: 'general',
-        title: 'Allgemein',
-        icon: 'pi pi-cog',
-        description: 'Allgemeine Anwendungseinstellungen'
+        title: 'Name & Farbe',
+        icon: 'pi pi-palette',
+        description: 'Name, Logo und Farbe der Organisation'
       })
     }
     
@@ -146,7 +175,7 @@ export const useSettingsStore = defineStore('settings', () => {
     if (canViewCategory.value('oidc')) {
       tabs.push({
         id: 'oidc',
-        title: 'OIDC / SSO',
+        title: 'Single Sign-On',
         icon: 'pi pi-sign-in',
         description: 'Single Sign-On via OpenID Connect'
       })
@@ -163,44 +192,63 @@ export const useSettingsStore = defineStore('settings', () => {
     }
     
     for (const tab of [
-      { id: 'setup' as const, title: 'Einrichtung', icon: 'pi pi-compass', description: 'Organisation Schritt für Schritt einrichten' },
+      { id: 'setup' as const, title: 'Schritt für Schritt', icon: 'pi pi-compass', description: 'Organisation Schritt für Schritt einrichten' },
       { id: 'vocabulary' as const, title: 'Bezeichnungen', icon: 'pi pi-language', description: 'Modulnamen anpassen' },
       { id: 'login' as const, title: 'Anmeldeseite', icon: 'pi pi-sign-in', description: 'Texte der Anmeldeseite anpassen' },
       { id: 'training' as const, title: 'Übungsstandards', icon: 'pi pi-calendar', description: 'Zeiten und Bausteindauer für neue Übungen' },
       { id: 'security' as const, title: 'Sitzungen', icon: 'pi pi-shield', description: 'Wirksame Sicherheitsrichtlinien' },
       { id: 'push' as const, title: 'Push', icon: 'pi pi-bell', description: 'Push aktivieren und Versandschlüssel einrichten' },
       { id: 'privacy' as const, title: 'Datenschutz', icon: 'pi pi-lock', description: 'Impressum, Datenschutzerklärung und Fristen' },
-      { id: 'catalog' as const, title: 'Einstellungsübersicht', icon: 'pi pi-list', description: 'Herkunft, Regeln und Speicherorte' },
+      { id: 'catalog' as const, title: 'Alle Felder', icon: 'pi pi-list', description: 'Herkunft, Regeln und Speicherorte' },
     ]) {
       if (canViewCategory.value(tab.id) || (tab.id === 'catalog' && hasSettingsRight.value)) tabs.push(tab)
     }
     // Host status written by jfctl; read-only and reserved for system administration.
     if (permissions.value.can_view_all) {
-      tabs.push({ id: 'operations', title: 'Betriebsstatus', icon: 'pi pi-server', description: 'Version, Sicherung und Hintergrundaufgaben' })
+      tabs.push({ id: 'operations', title: 'Betrieb', icon: 'pi pi-server', description: 'Version, Sicherung und Hintergrundaufgaben' })
     }
     return tabs
   })
 
-  const navGroups = computed(() => {
-    const tabMap = new Map(availableTabs.value.map((t) => [t.id, t]))
+  /** People, roles and departments. Everybody finds at least the own rights here. */
+  const accessTabs = computed<SettingsTab[]>(() => {
+    const auth = useAuthStore()
+    const seesAccounts = auth.hasPerm('users.view_customuser')
+    const assignsRoles = auth.hasPerm('departments.can_assign_roles') || auth.hasPerm('departments.can_delegate_roles')
+    const tabs: SettingsTab[] = [seesAccounts || assignsRoles
+      ? { id: 'people', title: 'Personen', icon: 'pi pi-users', description: 'Konten, Rollen und Rechte je Person' }
+      : { id: 'people', title: 'Meine Rechte', icon: 'pi pi-shield', description: 'Was du in welcher Abteilung darfst' }]
+    if (auth.hasPerm('departments.view_roletemplate')) {
+      tabs.push({ id: 'roles', title: 'Rollen', icon: 'pi pi-id-card', description: 'Was Betreuer, Jugendleiter und andere dürfen' })
+    }
+    if (seesAccounts) {
+      tabs.push({ id: 'departments', title: 'Abteilungen', icon: 'pi pi-building', description: 'Abteilungen und ihre Teams' })
+    }
+    return tabs
+  })
 
-    const groupDefs: Array<{ label: string; icon: string; ids: SettingsCategory[] }> = [
-      { label: 'Organisation', icon: 'pi pi-building', ids: ['setup', 'general', 'vocabulary', 'login', 'catalog'] },
-      { label: 'Kommunikation', icon: 'pi pi-envelope', ids: ['email', 'email-templates', 'push'] },
-      { label: 'Mitglieder', icon: 'pi pi-users', ids: ['member'] },
-      { label: 'Betrieb', icon: 'pi pi-briefcase', ids: ['service', 'training', 'order'] },
-      { label: 'Sicherheit', icon: 'pi pi-shield', ids: ['security', 'ldap', 'oidc'] },
-      { label: 'Datenschutz', icon: 'pi pi-lock', ids: ['privacy'] },
-      { label: 'System', icon: 'pi pi-server', ids: ['operations'] },
-    ]
-
-    return groupDefs
-      .map((g) => ({
-        label: g.label,
-        icon: g.icon,
-        items: g.ids.flatMap((id) => (tabMap.has(id) ? [tabMap.get(id)!] : [])),
+  /** Navigation of the settings area: topics in groups, only what this account may open. */
+  const navGroups = computed<SettingsNavGroup[]>(() => {
+    const tabs = new Map<SettingsPageId, SettingsTab>([...accessTabs.value, ...availableTabs.value].map(tab => [tab.id, tab]))
+    return SETTINGS_GROUPS
+      .map(group => ({
+        label: group.label,
+        topics: group.topics.flatMap((topic): SettingsTopic[] => {
+          const pages = topic.pages.flatMap(id => tabs.get(id) ?? [])
+          const first = pages[0]
+          if (!first) return []
+          // A topic with one page takes over its texts unless the topic brings its own.
+          return [{
+            key: topic.key,
+            title: topic.title ?? first.title,
+            icon: topic.icon ?? first.icon,
+            description: topic.description ?? first.description,
+            to: `/settings/${first.id}`,
+            pages,
+          }]
+        }),
       }))
-      .filter((g) => g.items.length > 0)
+      .filter(group => group.topics.length)
   })
 
   // ============================================================================
@@ -507,6 +555,7 @@ export const useSettingsStore = defineStore('settings', () => {
     canViewCategory,
     canChangeCategory,
     availableTabs,
+    accessTabs,
     navGroups,
     equipmentManagerEmail,
     

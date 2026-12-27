@@ -1,6 +1,6 @@
 """Own answers of staff accounts, mounted at ``/api/v1/my/duties/`` (issue #57).
 
-GET my/duties/                    upcoming services the account is asked for
+GET my/duties/                    upcoming services the account is asked for, and open ones as a linked member
 GET my/duties/<id>/               one of them with numbers (and names, if the account may see the exercise)
 PUT my/duties/<id>/response/      {state: yes|no, reason_category, reason_note, version}
 """
@@ -16,7 +16,7 @@ from rest_framework.views import APIView
 
 from portal.permissions import StaffAccountRequired
 
-from .duties import duty_detail, duty_or_none, duty_payload, upcoming_duties
+from .duties import duty_detail, duty_or_none, duty_payload, open_member_sessions, upcoming_duties
 from .models import StaffResponse
 from .service import ParticipationError
 from .staff_responses import set_staff_response
@@ -50,9 +50,10 @@ class DutyListView(DutyView):
         now = timezone.now()
         duties = upcoming_duties(request.user, timezone.localdate() + timedelta(days=WINDOW_DAYS), now)
         rows = [duty_payload(duty, now) for duty in duties]
-        return Response(
-            {"duties": rows, "open_count": sum(row["state"] == "open" and row["may_answer"] for row in rows)}
-        )
+        # Own services as a linked member that need an answer; empty without a confirmed link.
+        member_open = open_member_sessions(request.user, duties, now)
+        open_as_staff = sum(row["state"] == "open" and row["may_answer"] for row in rows)
+        return Response({"duties": rows, "member_open": member_open, "open_count": open_as_staff + len(member_open)})
 
 
 class DutyDetailView(DutyView):
