@@ -4,6 +4,17 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+### Geändert
+
+- **Mitglieder öffnen sofort:** Die App holt nach dem Start im Hintergrund die Mitglieder der Abteilung. Name, Status, Gruppen, Notfallkontakte und Anschrift stehen damit beim Öffnen gleich da. Bemerkungen, Gesundheitsangaben und Ausweisnummern werden weiterhin erst mit dem einzelnen Mitglied geladen.
+- **Laden, was man sieht:** Am Handy fragt die Mitgliedsseite Teilnahme, Qualifikationen und Einträge erst ab, wenn der Abschnitt ins Bild kommt. Für Änderungsverlauf, Einwilligungen und Kontoverknüpfung gilt das auf allen Geräten.
+- **Mehr im Voraus geladen:** Übungen des Monats, Listen und Bestellungen stehen beim ersten Öffnen meist schon bereit, ebenso die nächste Seite bei Mitgliedern, Eltern und Diensten und die Nachbarmonate im Übungskalender. Ein Dienst zeigt Thema und Zeit sofort. Bei eingeschaltetem Datensparmodus unterbleibt das Vorausladen.
+
+### Behoben
+
+- **Zurück zur selben Stelle, auch über die Links der App:** „Mitglieder“, „Dienstbuch“ und die anderen Zurück-Links führten immer an den Anfang der Liste und auf Seite 1. Sie führen jetzt zur selben Stelle, Seite und Filterung zurück, auch nach dem Bearbeiten.
+- **Schwimmen ohne Leserecht:** Wer die Angabe nicht sehen darf, las auf der Mitgliedsseite „Kann nicht schwimmen“. Die Zeile fehlt jetzt.
+
 ## [3.15.0] – 2026-12-27
 
 Die Navigation ist nach Bereichen geordnet, am Computer und am Handy gleich. Am Handy gibt es ein neues Menü und eine frei wählbare mittlere Taste.

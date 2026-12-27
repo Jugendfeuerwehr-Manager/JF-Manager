@@ -312,6 +312,7 @@ export const useMemberListsStore = defineStore('memberLists', () => {
     error,
     listAttachments,
     fetchLists,
+    prefetchLists: loadLists.prefetch,
     fetchList,
     createList,
     updateList,

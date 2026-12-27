@@ -21,7 +21,7 @@ import type {
 import servicebookApi from '@/api/servicebook'
 import { useDepartmentsStore } from '@/stores/departments'
 import { getApiErrorMessage } from '@/utils/apiError'
-import { cachedLoader } from '@/utils/responseCache'
+import { cachedLoader, nextPage } from '@/utils/responseCache'
 
 export const useServicebookStore = defineStore('servicebook', () => {
   // ============================================================================
@@ -78,6 +78,7 @@ export const useServicebookStore = defineStore('servicebook', () => {
     loading: servicesLoading,
     error: servicesError,
     message: 'Fehler beim Laden der Dienste',
+    next: nextPage,
     // "Kommend" and "Vergangen" carry the current time; the question stays the same.
     key: (params) => ({ ...params, end__gte: params?.end__gte && 'now', end__lte: params?.end__lte && 'now' }),
   })

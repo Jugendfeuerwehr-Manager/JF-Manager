@@ -1,8 +1,8 @@
 <template>
   <AppPage class="service-attendance">
     <OverviewHeader
-      :title="service && !state ? service.topic || 'Dienst ohne Thema' : 'Dienst'"
-      :eyebrow="service && !state ? dateLine : undefined"
+      :title="head && !state ? head.topic || 'Dienst ohne Thema' : 'Dienst'"
+      :eyebrow="head && !state ? dateLine : undefined"
       :subtitle="service && !state ? service.place || undefined : undefined"
       :back-to="{ name: 'servicebook' }"
       back-label="Dienstbuch"
@@ -243,10 +243,13 @@ async function onApplied() {
   await Promise.all([loadRegistrations(true), manager.value?.refresh()])
 }
 
+/** The list the service was opened from already knows what it is about; the rest follows. */
+const head = computed(() => service.value ?? [...servicebookStore.services, ...Object.values(store.overview).flat()].find((entry) => entry.id === serviceId.value) ?? null)
+
 const dateLine = computed(() => {
-  if (!service.value) return ''
-  const start = new Date(service.value.start)
-  const end = new Date(service.value.end)
+  if (!head.value) return ''
+  const start = new Date(head.value.start)
+  const end = new Date(head.value.end)
   const day = start.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' })
   const time = (d: Date) => d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })
   return `${day} · ${time(start)}–${time(end)}`

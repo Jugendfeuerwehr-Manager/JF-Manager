@@ -7,8 +7,8 @@ const m = vi.hoisted(() => ({
   route: { name: 'service-detail', params: { id: '11' } as Record<string, string>, query: {} as Record<string, string> },
   replace: vi.fn(),
   user: null as unknown,
-  store: { currentService: null, fetchService: vi.fn(), updateService: vi.fn() },
-  registrations: { registrations: null, registrationsLoading: false, registrationsError: null, reset: vi.fn(), fetchRegistrations: vi.fn() },
+  store: { services: [] as object[], currentService: null, fetchService: vi.fn(), updateService: vi.fn() },
+  registrations: { overview: { today: [], upcoming: [], open: [] } as Record<string, object[]>, registrations: null, registrationsLoading: false, registrationsError: null, reset: vi.fn(), fetchRegistrations: vi.fn() },
 }))
 vi.mock('@/api/servicebook', () => ({ servicesApi: { get: m.get } }))
 vi.mock('vue-router', () => ({ useRoute: () => m.route, useRouter: () => ({ push: vi.fn(), replace: m.replace }) }))
@@ -47,6 +47,15 @@ describe('ServiceAttendanceView (one service page, FIX-05)', () => {
     m.route.name = 'service-detail'
     m.route.query = {}
     m.user = { is_superuser: false, permissions: [], department_roles: [{ department_id: 1, permissions: ['servicebook.change_service'] }] }
+  })
+
+  it('says at once which service it is when the list knows it', () => {
+    m.get.mockReturnValueOnce(new Promise(() => {}))
+    m.registrations.overview.open = [{ id: 11, start: service.start, end: service.end, topic: 'Stationsausbildung' }]
+    const wrapper = render()
+    m.registrations.overview.open = []
+    expect(wrapper.get('h1').text()).toBe('Stationsausbildung')
+    expect(wrapper.text()).toContain('16.10.2026')
   })
 
   it('opens on the service data with the edit form for editors', async () => {

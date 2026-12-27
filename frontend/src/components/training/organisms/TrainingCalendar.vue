@@ -216,6 +216,9 @@ import {
   calendarSessionsForRange,
   type TrainingCalendarSession,
 } from '../utils/recurrence'
+import { calendarRequest } from '../utils/calendarRequest'
+import { savesData, whenIdle } from '@/utils/idle'
+import { toIsoDateLocal } from '@/utils/dateParsing'
 import { trainingStatusMeta } from '../utils/trainingStatus'
 import { DEFAULT_SESSIONS_PER_CELL, sessionCapacity, visibleSessionCount } from '../utils/calendarLayout'
 
@@ -308,14 +311,8 @@ const loading = computed(() => trainingStore.loading)
 const sessions = computed(() => trainingStore.sessions)
 
 const visibleDateRange = computed(() => {
-  const from = new Date(currentYear.value, currentMonth.value - 1, 1)
-  const to = new Date(currentYear.value, currentMonth.value + 2, 0)
-  return {
-    from,
-    to,
-    fromIso: toIsoDate(from),
-    toIso: toIsoDate(to),
-  }
+  const { date_from, date_to } = calendarRequest(currentYear.value, currentMonth.value)
+  return { fromIso: date_from, toIso: date_to }
 })
 
 const displaySessions = computed(() =>
@@ -374,7 +371,7 @@ const calendarCells = computed<CalendarCell[]>(() => {
 })
 
 function makeCell(date: Date, inMonth: boolean): CalendarCell {
-  const dateStr = toIsoDate(date)
+  const dateStr = toIsoDateLocal(date)
   const isToday =
     date.getFullYear() === today.getFullYear() &&
     date.getMonth() === today.getMonth() &&
@@ -415,23 +412,16 @@ function sessionLabel(session: TrainingCalendarSession): string {
 }
 
 async function loadSessions() {
-  const from = visibleDateRange.value.fromIso
-  const to = visibleDateRange.value.toIso
-  try { await trainingStore.fetchSessions({
-    date_from: from,
-    date_to: to,
-    limit: 200,
-  }) } catch { /* visible store error, retry button */ return }
-  const today = toIsoDate(new Date())
+  const [year, month] = [currentYear.value, currentMonth.value]
+  try { await trainingStore.fetchSessions(calendarRequest(year, month)) } catch { /* visible store error, retry button */ return }
+  // Turning the page is the most likely next step; other months follow from there.
+  whenIdle(() => {
+    if (savesData() || year !== currentYear.value || month !== currentMonth.value) return
+    for (const step of [1, -1]) void trainingStore.prefetchSessions(calendarRequest(year, month + step))
+  })
+  const today = toIsoDateLocal(new Date())
   const upcoming = trainingStore.sessions.filter((s) => s.date >= today && s.status !== 'draft').map((s) => s.id)
   void participationStore.loadNewResponses([...new Set(upcoming)])
-}
-
-function toIsoDate(date: Date): string {
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
 }
 
 function prevMonth() {
