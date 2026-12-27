@@ -4,10 +4,23 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+## [3.15.0] – 2026-12-27
+
+Die Navigation ist nach Bereichen geordnet, am Computer und am Handy gleich. Am Handy gibt es ein neues Menü und eine frei wählbare mittlere Taste.
+
 ### Hinweise zum Update
 
-- Eine Datenbankmigration in `users` für die gewählte mittlere Taste am Handy, keine Änderung an Rechten.
+Eine Datenbankmigration in `users` für die gewählte mittlere Taste am Handy, keine Änderung an Rollenvorlagen oder vergebenen Rechten. Als root:
+
+```bash
+jfctl backup create
+jfctl update --version 3.15.0
+jfctl doctor
+```
+
+- Bereits geöffnete Browserfenster und die installierte App nach dem Update einmal neu laden.
 - **Protokoll** steht jetzt unter **Einstellungen → System**. Gespeicherte Adressen leiten weiter.
+- Wer von einer Version vor 3.12.0 aktualisiert, beachtet zusätzlich die Hinweise zu 3.12.0.
 
 ### Neu
 
