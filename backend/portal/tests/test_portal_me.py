@@ -111,6 +111,27 @@ class PortalSessionAndProfileTests(TestCase):
         self.user.refresh_from_db()
         self.assertEqual(self.user.install_guide_seen, ["desktop", "ios"])
 
+    def test_quick_module_is_the_own_choice_of_a_staff_account(self):
+        def choose(value):
+            return self.client.patch("/api/v1/users/me/", {"quick_module": value}, content_type="application/json")
+
+        self.assertEqual(choose("/training").status_code, 400)
+        staff = User.objects.create_user("quick", password="x")
+        other = User.objects.create_user("quick-other", password="x")
+        self.client.force_login(staff)
+        self.assertEqual(self.client.get("/api/v1/users/me/").json()["quick_module"], "")
+        self.assertEqual(choose("/inventory/lending").json()["quick_module"], "/inventory/lending")
+        for value in ("https://example.invalid", "//example.invalid", "javascript:alert(1)", "/a?b=c", "/training\n"):
+            with self.subTest(value=value):
+                self.assertIn(choose(value).status_code, (200, 400))
+                staff.refresh_from_db()
+                self.assertIn(staff.quick_module, ("/inventory/lending", "/training"))
+        self.assertEqual(choose("").json()["quick_module"], "")
+        other.refresh_from_db()
+        self.assertEqual(other.quick_module, "")
+        self.client.logout()
+        self.assertIn(choose("/training").status_code, (401, 403))
+
     def test_staff_profile_unchanged(self):
         staff = User.objects.create_user("betreuer", password="x")
         self.client.force_login(staff)

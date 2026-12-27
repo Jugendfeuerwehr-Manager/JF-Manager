@@ -1,7 +1,7 @@
 <template>
   <nav class="settings-navigation" aria-label="Einstellungen">
     <button type="button" class="modules" @click="emit('modules')">
-      <i class="pi pi-arrow-left" aria-hidden="true"></i><span>Alle Module</span>
+      <i class="pi pi-arrow-left" aria-hidden="true"></i><span>Alle Bereiche</span>
     </button>
     <router-link to="/settings" class="home" :aria-current="pageId ? undefined : 'page'">
       <i class="pi pi-cog" aria-hidden="true"></i><span>Einstellungen</span>

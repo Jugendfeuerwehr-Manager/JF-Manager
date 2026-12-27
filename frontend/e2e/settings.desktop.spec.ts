@@ -14,9 +14,9 @@ test.describe('Einstellungen', () => {
     await navigation(page).getByRole('link', { name: 'Rollen' }).click()
     await expect(page.getByRole('heading', { name: 'Rollen', level: 1 })).toBeVisible()
     await expect(navigation(page).getByRole('link', { name: 'Rollen' })).toHaveAttribute('aria-current', 'page')
-    await page.getByRole('button', { name: 'Alle Module' }).click()
+    await page.getByRole('button', { name: 'Alle Bereiche' }).click()
     await expect(navigation(page)).toBeHidden()
-    await expect(page.getByRole('link', { name: 'Dienstbuch' }).first()).toBeVisible()
+    await expect(page.getByRole('navigation', { name: 'Bereiche' }).getByRole('link', { name: 'Dienste', exact: true })).toBeVisible()
   })
 
   test('finds a single setting', async ({ page }) => {
@@ -57,7 +57,7 @@ test.describe('Einstellungen', () => {
   })
 
   test('keeps old addresses working', async ({ page }) => {
-    for (const [before, after] of [['/users', '/settings/people'], ['/role-templates', '/settings/roles'], ['/departments', '/settings/departments']] as const) {
+    for (const [before, after] of [['/users', '/settings/people'], ['/role-templates', '/settings/roles'], ['/departments', '/settings/departments'], ['/log', '/settings/log']] as const) {
       await page.goto(before)
       await expect(page).toHaveURL(new RegExp(`${after}$`))
     }

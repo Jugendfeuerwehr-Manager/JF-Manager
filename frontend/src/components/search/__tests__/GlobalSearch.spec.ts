@@ -275,7 +275,7 @@ describe('global search', () => {
       expect(dialogText()).toContain('Einsatzhose')
     })
 
-    it.each([['/members/1/edit', {}], ['/inventory', { tab: 'lending' }]])('does not leave a page with input: %s', async (path, query) => {
+    it.each([['/members/1/edit', {}], ['/inventory/lending', {}]])('does not leave a page with input: %s', async (path, query) => {
       Object.assign(route, { path, query })
       api.byCode.mockResolvedValue({ data: { results: [jacket] } })
       api.search.mockResolvedValue(answer([jacket]))

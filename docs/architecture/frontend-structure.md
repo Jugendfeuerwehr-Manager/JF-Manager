@@ -142,6 +142,19 @@ const loadOrders = cachedLoader({
 - Answers live in memory only, for at most 15 minutes. Never write them to `localStorage`, IndexedDB or the service worker: they contain data of minors.
 - The router guard must not wait for a request on every page change; each one delays every click by a full round trip.
 
+## Navigation: Areas and Pages
+
+One list describes the navigation for the desktop bar, the phone menu, the bottom bar and the page hits of the search: `ALL_AREAS` in `composables/useModuleNavigation.ts`.
+
+- A **new module** is a page (`NavItem`) in an existing area. A new area is only worth it for several pages of a topic of its own; keep areas at seven pages or fewer.
+- Pages with closely related content share one entry through `tabs`; each of them shows `AreaTabs` below its header (Vorlagen, Stammdaten). No other tabs between pages: they hide what the navigation should show.
+- `permission` hides entries the account may not open. It is no protection; route guard and backend check on their own.
+- The longest matching address decides which entry is marked. Pages at an unrelated address are named in `also`.
+- Numbers behind entries come from `useNavigationCounts`.
+- **Desktop** (`ModuleNavigation`): one line per area, pages below the open one. The menu beside the bar (`useHoverFlyout`) is a shortcut for the mouse only; everything in it is also reachable by clicking.
+- **Phones** (`MobileMenu`, `MobileBottomBar`): one level, no second step. `AreaLine` above the title names the area and opens the menu there.
+- The module in the middle of the bottom bar is stored on the account (`quick_module`). Without a choice `useQuickModule` suggests one from the rights. Once the equipment module exists, it belongs there for the Gerätewart instead of the inventory.
+
 ## Page Frame
 
 Every page inside the app shell uses the same frame, so lists, detail pages, forms and the settings line up and nothing jumps when navigating between them.

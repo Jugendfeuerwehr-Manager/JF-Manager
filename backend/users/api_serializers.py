@@ -69,6 +69,7 @@ class UserInfoSerializer(serializers.ModelSerializer):
             "email_signature",
             "theme_mode",
             "install_guide_seen",
+            "quick_module",
             "auth_source",
             "groups",
             "permissions",

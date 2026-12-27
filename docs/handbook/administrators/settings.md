@@ -1,6 +1,6 @@
 # Einstellungen und Stammdaten
 
-Die Einstellungen sind nach Themen geordnet: **Zugang**, **Organisation**, **Arbeitsbereiche**, **Kommunikation** und **System**. Du siehst nur Themen, für die du Rechte hast. Am Computer ersetzt ihre Liste die Modulnavigation, **Alle Module** führt zurück; am Handy beginnst du auf der Übersicht. Die Suche dort findet auch einzelne Felder, etwa „Logo“ oder „Erinnerung“.
+Die Einstellungen sind nach Themen geordnet: **Zugang**, **Organisation**, **Arbeitsbereiche**, **Kommunikation** und **System**. Du siehst nur Themen, für die du Rechte hast. Am Computer ersetzt ihre Liste die Modulnavigation, **Alle Bereiche** führt zurück; am Handy beginnst du auf der Übersicht. Die Suche dort findet auch einzelne Felder, etwa „Logo“ oder „Erinnerung“.
 
 Sobald du etwas änderst, erscheint unten eine Leiste mit **Speichern** und **Verwerfen**. Verlässt du die Seite vorher, fragt die Anwendung nach. Eine geänderte Standardeinstellung bearbeitet normalerweise keine vorhandenen Datensätze rückwirkend.
 

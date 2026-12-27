@@ -208,7 +208,7 @@ async function openCode(input: string, fromWindow: boolean) {
   if (store.visible !== fromWindow) return
   scanning.value = false
   const only = results?.length === 1 ? results[0] : undefined
-  const mayLeave = fromWindow || !(INPUT_PAGES.test(route.path) || route.query.tab === 'lending')
+  const mayLeave = fromWindow || !INPUT_PAGES.test(route.path)
   if (only && mayLeave) {
     openRecord(only, only.to)
     return

@@ -1,6 +1,8 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { sessionFile } from './demo'
 import { openMembers, useDepartment } from './members'
+
+const areas = (page: Page) => page.getByRole('navigation', { name: 'Bereiche' })
 
 /** A server that does not answer until the test says so. */
 function held() {
@@ -42,7 +44,7 @@ test.describe('Wechsel zwischen Seiten', () => {
     await openMembers(page)
     const rows = page.locator('.p-datatable-tbody tr')
     await expect(rows).toHaveCount(20)
-    await page.getByRole('link', { name: 'Dienstbuch' }).first().click()
+    await areas(page).getByRole('link', { name: 'Dienste', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Dienstbuch', level: 1 })).toBeVisible()
 
     await page.route(/\/api\/v1\/members\/\?/, async (route) => {
@@ -51,7 +53,7 @@ test.describe('Wechsel zwischen Seiten', () => {
       body.results[0]!.full_name = 'Neu Hinzugekommen'
       await route.fulfill({ response, json: body })
     })
-    await page.getByRole('link', { name: 'Mitglieder' }).first().click()
+    await areas(page).getByRole('link', { name: 'Mitglieder', exact: true }).click()
     await expect(rows).toHaveCount(20)
     await expect(page.getByText('Neu Hinzugekommen')).toBeVisible()
   })
@@ -60,8 +62,57 @@ test.describe('Wechsel zwischen Seiten', () => {
     const server = held()
     await page.route('**/api/v1/settings/permissions/**', async (route) => { await server.released; await route.continue() })
     await page.goto('/eingang')
-    await page.getByRole('link', { name: 'Dienstbuch' }).first().click()
+    await areas(page).getByRole('link', { name: 'Dienste', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Dienstbuch', level: 1 })).toBeVisible()
     server.release()
+  })
+})
+
+test.describe('Seitenleiste', () => {
+  test.use({ storageState: async ({}, use) => { await use(sessionFile('admin')) } })
+  test.beforeEach(async ({ page }) => { await useDepartment(page, 'Mitte') })
+
+  test('shows only the pages of the open area', async ({ page }) => {
+    await page.goto('/eingang')
+    await expect(areas(page).getByRole('link', { name: 'Bestellungen' })).toBeHidden()
+    await areas(page).getByRole('link', { name: 'Material' }).click()
+    await expect(page.getByRole('heading', { name: 'Inventar', level: 1 })).toBeVisible()
+    await areas(page).getByRole('link', { name: 'Stammdaten' }).click()
+    await page.getByRole('navigation', { name: 'Seiten in Stammdaten' }).getByRole('link', { name: 'Lagerorte' }).click()
+    await expect(page).toHaveURL(/\/inventory\/locations$/)
+    await expect(areas(page).getByRole('link', { name: 'Stammdaten' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  test('opens the pages of another area beside the bar when the mouse rests there', async ({ page }) => {
+    await page.goto('/eingang')
+    await areas(page).getByRole('link', { name: 'Dienste', exact: true }).hover()
+    await areas(page).getByRole('link', { name: 'Ausbildung' }).click()
+    await expect(page).toHaveURL(/\/training$/)
+    await page.mouse.move(900, 500)
+    await areas(page).getByRole('link', { name: 'Material' }).hover()
+    await expect(areas(page).getByRole('link', { name: 'Bestellungen' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(areas(page).getByRole('link', { name: 'Bestellungen' })).toBeHidden()
+  })
+
+  test('stays narrow after a reload and still leads everywhere', async ({ page }) => {
+    await page.goto('/eingang')
+    await areas(page).getByRole('button', { name: 'Leiste schmal machen' }).click()
+    await page.reload()
+    expect((await areas(page).boundingBox())!.width).toBeLessThan(80)
+    // The name also says how much is waiting as soon as the numbers are loaded.
+    await areas(page).getByRole('link', { name: /^Mitglieder/ }).click()
+    // The page transition covers the bar for a moment; the menu stays while the mouse rests there.
+    await expect(page.getByRole('heading', { name: 'Mitglieder', level: 1 })).toBeVisible()
+    await page.waitForTimeout(1500)
+    await areas(page).getByRole('link', { name: 'Eltern' }).click()
+    await expect(page.getByRole('heading', { name: 'Eltern', level: 1 })).toBeVisible()
+  })
+
+  test('keeps old addresses of the inventory', async ({ page }) => {
+    await page.goto('/inventory?tab=orders')
+    await expect(page).toHaveURL(/\/orders$/)
+    await page.goto('/inventory?tab=history')
+    await expect(page).toHaveURL(/\/inventory\/history$/)
   })
 })

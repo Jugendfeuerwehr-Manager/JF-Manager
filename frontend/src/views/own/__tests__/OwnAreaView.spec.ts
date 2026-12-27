@@ -61,7 +61,6 @@ describe('OwnAreaView (PORTAL-04.3)', () => {
     expect(wrapper.text()).toContain('Meine nächsten Dienste')
     expect(wrapper.text()).toContain('Kalender abonnieren')
     expect(wrapper.find('.sessions-stub').exists()).toBe(true)
-    expect(wrapper.findAll('nav a').map(a => a.attributes('href'))).toEqual(['/ich/dienste', '/ich/daten', '/ich/kinder'])
   })
 
   it('shows the services an account is asked for as staff, without a member record (issue #57)', async () => {

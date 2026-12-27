@@ -4,6 +4,34 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+## [3.15.0] – 2026-12-27
+
+Die Navigation ist nach Bereichen geordnet, am Computer und am Handy gleich. Am Handy gibt es ein neues Menü und eine frei wählbare mittlere Taste.
+
+### Hinweise zum Update
+
+Eine Datenbankmigration in `users` für die gewählte mittlere Taste am Handy, keine Änderung an Rollenvorlagen oder vergebenen Rechten. Als root:
+
+```bash
+jfctl backup create
+jfctl update --version 3.15.0
+jfctl doctor
+```
+
+- Bereits geöffnete Browserfenster und die installierte App nach dem Update einmal neu laden.
+- **Protokoll** steht jetzt unter **Einstellungen → System**. Gespeicherte Adressen leiten weiter.
+- Wer von einer Version vor 3.12.0 aktualisiert, beachtet zusätzlich die Hinweise zu 3.12.0.
+
+### Neu
+
+- **Übersichtliche Seitenleiste:** Statt einer langen Liste zeigt die Leiste einen Eintrag je Bereich. Ein Klick öffnet die erste Seite des Bereichs, die übrigen Seiten stehen darunter. Bleibt die Maus auf einem anderen Bereich stehen, erscheinen dessen Seiten daneben. Die Leiste lässt sich schmal stellen und zeigt dann nur Symbole.
+- **Menü am Handy:** Das Menü füllt den Bildschirm und zeigt alle Module nach Bereichen geordnet auf einer Ebene. Es öffnet sich beim aktuellen Bereich, und über jeder Seite steht, wozu sie gehört. Start, Eingang, Suche und Menü bleiben unten immer erreichbar.
+- **Mittlere Taste am Handy wählen:** Im Menü unter „Mittlere Taste wählen“ legst du dein wichtigstes Modul in die Mitte der unteren Leiste. Ohne eigene Wahl stehen dort die Mitglieder, bei Konten für die Materialverwaltung das Inventar.
+
+### Geändert
+
+- **Inventar ohne Reiter:** Ausgabe, Ausgegeben, Bestand und Bestellungen sind eigene Seiten im Bereich Material. Artikel, Lagerorte, Kategorien und Buchungsverlauf liegen gemeinsam unter „Stammdaten“, Formulare und Textbausteine der Aufnahme unter „Vorlagen“. Alte Adressen führen weiter zur richtigen Seite.
+
 ## [3.14.1] – 2026-12-27
 
 Fehlermeldungen nennen jetzt den Grund und bleiben lesbar, E-Mail-Vorlagen lassen sich wieder zuverlässig speichern. Außerdem öffnen sich Seiten schneller.

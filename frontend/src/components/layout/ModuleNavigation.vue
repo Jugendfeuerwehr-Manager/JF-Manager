@@ -1,70 +1,139 @@
 <template>
-  <nav aria-label="Alle Module" class="module-navigation">
-    <label class="nav-search"><i class="pi pi-search" aria-hidden="true"></i><input v-model="search" type="search" placeholder="Modul finden …" aria-label="Module durchsuchen" /></label>
-    <section v-for="section in visibleSections" :key="section.label" class="nav-section">
-      <h2>{{ section.label }}</h2>
-      <router-link v-for="item in section.items" :key="item.to" :to="item.to" class="nav-link" :class="{ active: isActive(item.to) }" :aria-current="isActive(item.to) ? 'page' : undefined" @click="$emit('navigate')">
-        <!-- The number is shown visually; screen readers hear the sentence inside the label, so the
-             name reads "Portal, 1 offener Antrag" without a gap before the comma. -->
-        <i :class="item.icon" aria-hidden="true"></i><span>{{ item.label }}<span v-if="countSentence(item.to)" class="sr-only">{{ countSentence(item.to) }}</span></span>
-        <span v-if="item.to === '/eingang' && inbox.counts.total > 0" class="nav-badge" aria-hidden="true">{{ inbox.counts.total }}</span>
-        <span v-if="item.to === '/ich/dienste' && duties.openCount > 0" class="nav-badge" aria-hidden="true">{{ duties.openCount }}</span>
-        <span v-if="item.to === '/portal-verwaltung' && requestCount > 0" class="nav-badge" aria-hidden="true">{{ requestCount }}</span>
+  <nav aria-label="Bereiche" class="module-navigation" :class="{ 'module-navigation--narrow': narrow }" @pointermove="flyout.track" @pointerleave="flyout.leave">
+    <div ref="list" class="areas">
+      <template v-for="(area, index) in areas" :key="area.id">
+        <div v-if="index === firstWork" class="divider"></div>
+        <router-link
+          :to="area.items[0]!.to"
+          class="area"
+          :class="{ 'area--open': isOpen(area), 'area--active': area.id === activeArea?.id && !isOpen(area), 'area--peek': flyoutOpen === area.id }"
+          :aria-current="area.id === activeArea?.id && area.items.length === 1 ? 'page' : undefined"
+          :title="narrow ? nameOf(area) : undefined"
+          @click="onArea(area)"
+          @pointerenter="flyout.enter($event, hasFlyout(area) ? area.id : '')"
+        >
+          <!-- The number is shown visually; screen readers hear the sentence inside the label, so the
+               name reads "Eingang, 1 offen" without a gap before the comma. -->
+          <i :class="area.icon" aria-hidden="true"></i><span class="area__label">{{ nameOf(area) }}<span v-if="!isOpen(area) && countOfArea(area.items).value" class="sr-only">{{ countOfArea(area.items).text }}</span></span>
+          <span v-if="!isOpen(area) && countOfArea(area.items).value" class="nav-badge" aria-hidden="true">{{ countOfArea(area.items).value }}</span>
+        </router-link>
+        <NavigationPages v-if="isOpen(area)" class="pages" :items="area.items" :active="activeItem" />
+      </template>
+    </div>
+    <div class="footer">
+      <router-link :to="settingsItem.to" class="area" :class="{ 'area--active': inSettings }" :aria-current="inSettings ? 'page' : undefined" :title="narrow ? settingsItem.label : undefined" @click="flyout.close(); emit('navigate')">
+        <i :class="settingsItem.icon" aria-hidden="true"></i><span class="area__label">{{ settingsItem.label }}</span>
       </router-link>
-    </section>
-    <p v-if="!visibleSections.length" class="nav-empty">Kein passendes Modul gefunden.</p>
+      <button type="button" class="width-toggle" :aria-label="narrow ? 'Leiste breit machen' : 'Leiste schmal machen'" @click="toggleWidth">
+        <i :class="narrow ? 'pi pi-angle-double-right' : 'pi pi-angle-double-left'" aria-hidden="true"></i>
+      </button>
+    </div>
+    <div v-if="flyoutArea" ref="panel" class="flyout" :style="{ top: `${flyoutTop}px` }" @pointerenter="flyout.stay">
+      <p class="flyout__title">{{ flyoutArea.label }}</p>
+      <NavigationPages :items="flyoutArea.items" :active="activeItem" @navigate="flyout.close(); emit('navigate')" />
+    </div>
   </nav>
 </template>
+
 <script setup lang="ts">
-import { computed, ref, onMounted } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { useDutiesStore } from '@/stores/duties'
-import { useInboxStore } from '@/stores/inbox'
-import { openAnswersText } from '@/utils/duties'
+import NavigationPages from './NavigationPages.vue'
 import { useClientConfiguration } from '@/composables/useClientConfiguration'
-import { useModuleNavigation } from '@/composables/useModuleNavigation'
-defineEmits<{ navigate: [] }>()
+import { useHoverFlyout } from '@/composables/useHoverFlyout'
+import { useModuleNavigation, type NavArea } from '@/composables/useModuleNavigation'
+import { useNavigationCounts } from '@/composables/useNavigationCounts'
+import { useSidebarWidth } from '@/composables/useSidebarWidth'
+
+/** Desktop navigation: one line per area; the pages of the open area stand below it. */
+const emit = defineEmits<{ navigate: [] }>()
 const { refresh } = useClientConfiguration()
 onMounted(() => { void refresh().catch(() => { /* Existing labels remain usable when offline. */ }) })
 const route = useRoute()
-const { sections } = useModuleNavigation()
-const inbox = useInboxStore()
-const duties = useDutiesStore()
-const search = ref('')
-const requestCount = computed(() => inbox.counts.by_category?.requests ?? 0)
-const visibleSections = computed(() => sections.value
-  .map(section => ({ ...section, items: section.items.filter(item => item.label.toLocaleLowerCase('de').includes(search.value.trim().toLocaleLowerCase('de'))) }))
-  .filter(section => section.items.length))
+const { areas, settingsItem, activeItem, activeArea } = useModuleNavigation()
+const { countOfArea } = useNavigationCounts()
+const { narrow, setNarrow } = useSidebarWidth()
+const flyout = useHoverFlyout()
+const flyoutOpen = flyout.open
 
-function isActive(target: string) { return route.path === target || (target !== '/' && route.path.startsWith(`${target}/`)) }
+const list = ref<HTMLElement | null>(null)
+const panel = ref<HTMLElement | null>(null)
+const flyoutTop = ref(0)
 
-function countSentence(to: string): string {
-  if (to === '/eingang' && inbox.counts.total > 0) return `, ${inbox.counts.total} offen`
-  if (to === '/ich/dienste' && duties.openCount > 0) return `, ${openAnswersText(duties.openCount)}`
-  if (to === '/portal-verwaltung' && requestCount.value > 0) {
-    return `, ${requestCount.value} ${requestCount.value === 1 ? 'offener Antrag' : 'offene Anträge'}`
-  }
-  return ''
+/** A line separates start, inbox and the own area from the work areas. */
+const firstWork = computed(() => areas.value.findIndex(area => !['start', 'inbox', 'own'].includes(area.id)))
+const inSettings = computed(() => route.path === '/settings' || route.path.startsWith('/settings/'))
+const flyoutArea = computed(() => areas.value.find(area => area.id === flyoutOpen.value && hasFlyout(area)) ?? null)
+
+function nameOf(area: NavArea) { return area.items.length === 1 ? area.items[0]!.label : area.label }
+function isOpen(area: NavArea) { return !narrow.value && area.items.length > 1 && area.id === activeArea.value?.id }
+function hasFlyout(area: NavArea) { return area.items.length > 1 && !isOpen(area) }
+
+function onArea(area: NavArea) {
+  emit('navigate')
+  if (narrow.value && area.items.length > 1) flyout.show(area.id)
+  else flyout.close()
 }
+
+function toggleWidth() {
+  flyout.close()
+  setNarrow(!narrow.value)
+}
+
+/** Beside its entry, but never below the lower edge. */
+watch([flyoutArea, panel], () => {
+  const index = areas.value.findIndex(area => area.id === flyoutArea.value?.id)
+  const entry = list.value?.querySelectorAll<HTMLElement>('.area')[index]
+  if (!entry || !panel.value || !list.value) return
+  const box = list.value.parentElement!.getBoundingClientRect()
+  const top = entry.getBoundingClientRect().top - box.top - 4
+  flyoutTop.value = Math.max(8, Math.min(top, box.height - panel.value.offsetHeight - 8))
+}, { flush: 'post' })
+
+/** On low windows the pages of the open area could start below the edge. */
+watch(() => activeArea.value?.id, async () => {
+  await nextTick()
+  list.value?.querySelector('.pages')?.scrollIntoView?.({ block: 'nearest' })
+}, { immediate: true, flush: 'post' })
+
+function onOutside(event: PointerEvent) {
+  if (event.target instanceof Node && !list.value?.parentElement?.contains(event.target)) flyout.close()
+}
+onMounted(() => document.addEventListener('pointerdown', onOutside))
+onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutside))
 </script>
+
 <style scoped>
-.module-navigation { padding: var(--jf-space-2) var(--jf-space-1-5); }
-.nav-search { display: flex; align-items: center; gap: var(--jf-space-1); min-height: var(--jf-touch-target); padding: 0 var(--jf-space-1-5); border: 1px solid var(--p-form-field-border-color); border-radius: var(--jf-radius-md); background: var(--p-form-field-background); color: var(--jf-color-text-muted); margin-bottom: var(--jf-space-3); }
-.nav-search input { background: transparent; border: 0; color: var(--jf-color-text); width: 100%; min-width: 0; font: inherit; font-size: var(--jf-text-sm); }
-.nav-search input::placeholder { color: var(--p-form-field-placeholder-color); }
-.nav-search:focus-within { outline: var(--jf-focus-ring); outline-offset: 2px; }
-.nav-search input:focus { outline: 0; }
-.nav-section + .nav-section { margin-top: var(--jf-space-3); }
-h2 { margin: 0 var(--jf-space-1-5) var(--jf-space-1); color: var(--jf-color-text-muted); text-transform: uppercase; font-size: var(--jf-text-xs); letter-spacing: 0.08em; font-weight: var(--jf-weight-bold); }
-.nav-link { position: relative; display: flex; align-items: center; gap: var(--jf-space-1-5); min-height: var(--jf-touch-target); padding: 0 var(--jf-space-1-5); border-radius: var(--jf-radius-md); text-decoration: none; color: var(--jf-color-text); font-size: var(--jf-text-sm); font-weight: var(--jf-weight-medium); transition: background-color var(--jf-duration); }
-.nav-link + .nav-link { margin-top: 2px; }
-.nav-link i { width: 18px; text-align: center; color: var(--jf-color-text-muted); }
-.nav-link:hover { background: var(--surface-hover); }
-.nav-link.active { background: var(--jf-color-selected); color: var(--jf-color-selected-text); font-weight: var(--jf-weight-semibold); }
-.nav-link.active::before { content: ''; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 0 3px 3px 0; background: var(--jf-color-primary); }
-.nav-link.active i { color: var(--jf-color-primary); }
-.nav-link:focus-visible { outline: var(--jf-focus-ring); outline-offset: -2px; }
-.nav-badge { margin-left: auto; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center; background: var(--jf-color-primary); color: var(--jf-color-on-primary); font-size: var(--jf-text-xs); font-weight: var(--jf-weight-bold); }
+.module-navigation { position: relative; display: flex; flex-direction: column; height: 100%; }
+.areas { flex: 1; min-height: 0; overflow-y: auto; padding: var(--jf-space-1-5); }
+.divider { height: 1px; margin: var(--jf-space-1) var(--jf-space-1-5); background: var(--jf-color-border); }
+.area { position: relative; display: flex; align-items: center; gap: var(--jf-space-1-5); min-height: var(--jf-touch-target); padding: 0 var(--jf-space-1-5); border-radius: var(--jf-radius-md); color: var(--jf-color-text); font-size: var(--jf-text-sm); font-weight: var(--jf-weight-medium); text-decoration: none; transition: background-color var(--jf-duration); }
+.area + .area, .pages + .area { margin-top: 2px; }
+.area i { flex: none; width: 18px; text-align: center; color: var(--jf-color-text-muted); }
+.area__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.area:hover, .area--peek, .width-toggle:hover { background: var(--surface-hover); }
+.area--open { font-weight: var(--jf-weight-bold); }
+.area--active { background: var(--jf-color-selected); color: var(--jf-color-selected-text); font-weight: var(--jf-weight-semibold); }
+.area--open i, .area--active i { color: var(--jf-color-primary); }
+.area:focus-visible, .width-toggle:focus-visible { outline: var(--jf-focus-ring); outline-offset: -2px; }
+.pages { margin: 0 0 var(--jf-space-0-5) 20px; padding-left: 9px; border-left: 1px solid var(--jf-color-border); animation: pages-in var(--jf-duration) var(--jf-ease-out); }
+.footer { display: flex; flex: none; align-items: center; gap: var(--jf-space-0-5); padding: var(--jf-space-1) var(--jf-space-1-5); border-top: 1px solid var(--jf-color-border); }
+.footer .area { flex: 1; min-width: 0; }
+.width-toggle { flex: none; width: var(--jf-touch-target); height: var(--jf-touch-target); border: 0; border-radius: var(--jf-radius-md); background: transparent; color: var(--jf-color-text-muted); cursor: pointer; }
+.nav-badge { flex: none; margin-left: auto; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center; background: var(--jf-color-primary); color: var(--jf-color-on-primary); font-size: var(--jf-text-xs); font-weight: var(--jf-weight-bold); }
+.flyout { position: absolute; left: calc(100% - 4px); z-index: 1; width: 220px; padding: var(--jf-space-1); border: 1px solid var(--jf-color-border); border-radius: var(--jf-radius-lg); background: var(--jf-color-card); box-shadow: var(--jf-shadow-lg); animation: pages-in var(--jf-duration) var(--jf-ease-out); }
+.flyout__title { margin: 0; padding: var(--jf-space-0-5) var(--jf-space-1-5) var(--jf-space-1); font-size: var(--jf-text-sm); font-weight: var(--jf-weight-bold); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.nav-empty { color: var(--jf-color-text-muted); font-size: var(--jf-text-sm); padding: var(--jf-space-1); }
+
+.module-navigation--narrow .areas { scrollbar-width: none; }
+.module-navigation--narrow .area { justify-content: center; padding: 0; }
+.module-navigation--narrow .area i { width: auto; font-size: 1.125rem; }
+.module-navigation--narrow .area__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.module-navigation--narrow .nav-badge { position: absolute; top: 1px; right: 0; min-width: 18px; height: 18px; padding: 0 4px; }
+.module-navigation--narrow .divider { margin-inline: 6px; }
+.module-navigation--narrow .footer { flex-direction: column; align-items: stretch; }
+.module-navigation--narrow .footer .area { flex: none; }
+
+@keyframes pages-in { from { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .pages, .flyout { animation: none; } }
 </style>

@@ -8,6 +8,7 @@
         <AdmButton variant="primary" icon="pi pi-plus" @click="createDialog?.showModal()">Neues Formular</AdmButton>
       </template>
     </OverviewHeader>
+    <AreaTabs />
 
     <p v-if="contextHint" class="forms__context" role="note">{{ contextHint }}</p>
     <p v-if="store.error && !removing" class="forms__error" role="alert">{{ store.error }}</p>
@@ -87,6 +88,7 @@
 
 <script setup lang="ts">
 import AppPage from '@/components/layout/AppPage.vue'
+import AreaTabs from '@/components/layout/AreaTabs.vue'
 import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
