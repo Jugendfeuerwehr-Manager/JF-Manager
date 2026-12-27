@@ -89,6 +89,11 @@ class AttendanceCountsTests(ResponseTestBase):
 
         self.assertEqual(self.counts(make_staff("ohne-recht", self.dept), self.session), {})
 
+    def test_people_who_do_not_meet_the_requirements_are_not_open(self):
+        rule = {"v": 1, "match": "all", "rules": [{"kind": "age", "op": "min", "min": 99}]}
+        configure(self.session, mode="opt_in", eligibility=rule)
+        self.assertEqual(self.counts(self.planner, self.session)[str(self.session.pk)]["open"], 0)
+
     def test_new_member_is_open(self):
         configure(self.session, mode="opt_in")
         make_member(self.dept, "Neu", self.group)

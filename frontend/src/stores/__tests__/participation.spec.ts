@@ -5,7 +5,7 @@ import { participationApi, type ParticipationConfig, type Rule } from '@/api/par
 
 vi.mock('@/api/participation', () => ({
   participationApi: {
-    config: vi.fn(), saveConfig: vi.fn(), registrations: vi.fn(), setRegistration: vi.fn(), validate: vi.fn(), preview: vi.fn(),
+    config: vi.fn(), saveConfig: vi.fn(), registrations: vi.fn(), setRegistration: vi.fn(), validate: vi.fn(), preview: vi.fn(), counts: vi.fn(),
   },
 }))
 const api = vi.mocked(participationApi)
@@ -209,5 +209,23 @@ describe('participation store', () => {
     await store.loadConfig(7)
     const result = await store.setRegistration(4, 'registered')
     expect(result).toEqual({ ok: false, code: 'mode_forbidden', message: 'Nicht möglich' })
+  })
+})
+
+describe('participation store: numbers for lists', () => {
+  beforeEach(() => { setActivePinia(createPinia()); vi.resetAllMocks() })
+  const counts = { mode: 'opt_out' as const, coming: 16, open: 7, waiting: 0, places: null }
+
+  it('asks in portions, forgets services without an answer and survives a failure', async () => {
+    const store = useParticipationStore()
+    store.attendance = { 2: counts }
+    api.counts.mockImplementation(async ids => ({ data: { sessions: ids.includes(1) ? { 1: counts } : { 61: counts } } }) as never)
+    const ids = Array.from({ length: 61 }, (_, index) => index + 1)
+    await store.loadAttendance(ids)
+    expect(api.counts.mock.calls.map(([chunk]) => chunk.length)).toEqual([60, 1])
+    expect(Object.keys(store.attendance)).toEqual(['1', '61'])
+    api.counts.mockRejectedValue(new Error('x'))
+    await store.loadAttendance([1])
+    expect(store.attendance[1]).toEqual(counts)
   })
 })

@@ -50,7 +50,7 @@ beforeEach(() => {
 })
 
 const headerStubs = {
-  WorkspaceHeader: { props: ['title', 'eyebrow'], template: '<header class="ws-stub"><h1>{{ title }}</h1><p class="eyebrow">{{ eyebrow }}</p><slot name="meta" /><slot name="status" /><div class="actions"><slot name="actions" /></div></header>' },
+  WorkspaceHeader: { props: ['title', 'eyebrow'], template: '<header class="ws-stub"><h1>{{ title }}</h1><p class="eyebrow">{{ eyebrow }}</p><slot name="meta" /><slot name="switch" /><slot name="status" /><div class="actions"><slot name="actions" /></div></header>' },
   Button: { props: ['label', 'ariaLabel', 'disabled'], emits: ['click'], template: '<button type="button" :aria-label="ariaLabel" :disabled="disabled" @click="$emit(\'click\', $event)">{{ label }}</button>' },
   Menu: { props: ['model'], template: '<ul class="menu-stub"><li v-for="item in model" :key="item.key" :data-disabled="item.disabled" @click="item.command()">{{ item.label }}</li></ul>' },
 }
@@ -75,7 +75,7 @@ describe('planner header', () => {
     expect(buttons.map((b) => b.attributes('aria-label') ?? b.text())).toEqual(['Weitere Aktionen', 'Speichern'])
     expect(wrapper.get('[role="status"]').text()).toBe('Gespeichert')
     const menu = wrapper.findAll('.menu-stub li').map((li) => li.text())
-    expect(menu).toEqual(expect.arrayContaining(['Rückgängig', 'Wiederholen', 'Bibliothek', 'Baustein', 'Rotation', 'Planaktion', 'Teilnahme', 'Handout', 'Einstellungen der Übung', 'Auf anderes Datum kopieren', 'Absagen']))
+    expect(menu).toEqual(expect.arrayContaining(['Rückgängig', 'Wiederholen', 'Bibliothek', 'Baustein', 'Rotation', 'Planaktion', 'Handout', 'Einstellungen der Übung', 'Auf anderes Datum kopieren', 'Absagen']))
     expect(wrapper.get('h1').text()).toBe('Testplan')
 
     useTrainingPlannerStore().stageMove(1, { start_offset_minutes: 30 })
@@ -89,7 +89,7 @@ describe('planner header', () => {
     const wrapper = mountAt(1700)
     await flushPromises()
     const labels = wrapper.findAll('.actions > button').map((b) => b.attributes('aria-label') ?? b.text())
-    expect(labels).toEqual(expect.arrayContaining(['Rückgängig', 'Bibliothek schließen', 'Baustein', 'Rotation', 'Planaktion', 'Teilnahme', 'Speichern']))
+    expect(labels).toEqual(expect.arrayContaining(['Rückgängig', 'Bibliothek schließen', 'Baustein', 'Rotation', 'Planaktion', 'Speichern']))
     expect(labels).not.toContain('Absagen')
     expect(wrapper.findAll('.menu-stub li').map((li) => li.text())).toContain('Absagen')
     expect(wrapper.get('[role="status"]').text()).toBe('Alles gespeichert')
@@ -126,12 +126,11 @@ describe('planner deletion and new responses', () => {
     wrapper.unmount()
   })
 
-  it('announces new responses with a way to the registrations', async () => {
-    mocks.news.mockResolvedValue({ data: { sessions: { 1: 3 } } })
+  it('switches to the participants at a fixed place and loads the number of new responses', async () => {
     const wrapper = mountAt(1700)
     await flushPromises()
     expect(mocks.news).toHaveBeenCalledWith([1])
-    expect(wrapper.get('.planner-news').text()).toContain('3 neue Rückmeldungen')
+    expect(wrapper.findComponent({ name: 'TrainingViewSwitch' }).props()).toEqual({ sessionId: 1, view: 'plan' })
     wrapper.unmount()
   })
 })

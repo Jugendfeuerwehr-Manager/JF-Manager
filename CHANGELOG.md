@@ -4,8 +4,17 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+### Neu
+
+- **Teilnahme als eigene Seite:** Jede Übung hat oben einen festen Umschalter „Ablauf | Teilnahme“, am Handy und am Computer. Die Seite zeigt Teilnehmende und Betreuende mit Zusagen, offenen Antworten und Gründen. Offene Antworten werden mit einem Tipp erfasst, der Grund lässt sich danach ergänzen, und ein Versehen ist direkt korrigierbar.
+- **Teilnahme schon in der Übersicht:** Die Liste der Übungen und die Tagesansicht im Kalender zeigen, wie viele dabei sind und wie viele Antworten fehlen. Ein Tipp darauf öffnet die Teilnahme.
+
 ### Geändert
 
+- **Zuteilung:** Am Handy stehen Positionen und Bewerbungen nacheinander, „Platz besetzen“ zeigt passende Personen zuerst. Am Computer geht es weiter mit der Maus oder per Klick. Der Entwurf speichert sich selbst, sichtbar wird er wie bisher erst mit „Veröffentlichen“.
+- **„Um Rückmeldung bitten“ fragt vorher nach**, weil sofort Nachrichten verschickt werden.
+- **Einstellungen der Teilnahme** haben eine eigene Seite. Am Handy ist jedes Thema eine Zeile mit dem aktuellen Wert und klappt beim Antippen auf.
+- **Ablauf am Handy:** Die Seite behält die Navigation der App, weitere Aktionen liegen hinter den drei Punkten.
 - **Rückfragen einheitlich:** Rückfragen wie „Löschen?“ oder „Seite verlassen?“ sehen überall gleich aus. Am Handy kommen sie von unten mit großen Tasten. Die Abfragen des Browsers, die manche Handys unterdrücken, gibt es nicht mehr.
 - **Fenster im Ausbildungsmodul am Handy:** Formulare füllen den Bildschirm und haben oben einen Zurück-Pfeil, kurze Eingaben kommen von unten. Die Zurück-Taste schließt zuerst das offene Fenster, statt die Seite zu verlassen.
 

@@ -167,6 +167,9 @@ export interface RegistrationInput {
 /** Result of "Um Rückmeldung bitten": people asked through the portal and people without an account. */
 export interface ResponseRequestResult { asked: number, without_account: number, response_requested_at: string }
 
+/** People of one service in short: `coming` includes silent people where everybody is expected. */
+export interface AttendanceCounts { mode: ParticipationMode, coming: number, open: number, waiting: number, places: number | null }
+
 export interface RuleValidation { summary: string, errors: RuleErrors, audience_notice: string | null }
 export interface RulePreviewResult extends RuleValidation {
   total: number
@@ -308,6 +311,10 @@ export const participationApi = {
   /** New responses by others per service, `{ "12": 3 }` (only services with news). */
   newResponses(ids: number[]) {
     return apiClient.get<{ sessions: Record<string, number> }>('/participation/sessions/news/', { params: { ids: ids.join(',') } })
+  },
+  /** Expected people per service for lists (only services the account may see). */
+  counts(ids: number[]) {
+    return apiClient.get<{ sessions: Record<string, AttendanceCounts> }>('/participation/sessions/counts/', { params: { ids: ids.join(',') } })
   },
   markSeen(sessionId: number) {
     return apiClient.post<{ seen_at: string }>(`/participation/sessions/${sessionId}/registrations/seen/`)

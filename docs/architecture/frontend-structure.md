@@ -201,6 +201,16 @@ if (!confirmed) return
 - On a phone "back" closes the topmost window instead of leaving the page (`composables/useBackToClose.ts`, `router/backToClose.ts`). A page opened directly as the first one of a tab has no earlier entry to intercept; there "back" leaves the app.
 - `theme/__tests__/singletons.spec.ts` fails for `window.confirm`, for a separate `ConfirmDialog` and for new direct uses of `primevue/dialog` or `<dialog>`. Older windows are listed there; remove a file from the list when it moves to `AppDialog`.
 - Content that people work in for a longer time, e.g. a list with answers, is a page with its own route, not a window.
+- A list of further actions on a phone is an `ActionSheet` (`components/common/`); on a computer use PrimeVue's `Menu` with the same entries.
+
+### Example: plan and participants of an exercise
+
+The plan (`training-planner`, on touch devices `training-mobile`) and the participants (`training-participation`) are two pages of the same exercise. `TrainingViewSwitch` sits in both headers and replaces the history entry, so "back" leaves the exercise instead of repeating every switch.
+
+- `components/participation/answerRows.ts` turns members and staff into the same rows; `AnswerList` shows both. New kinds of answers belong there, not in a second list.
+- `composables/useAnswerRecording.ts` records an answer and offers the correction. It says "Rückgängig" only where the server can restore the earlier state exactly.
+- `stores/assignment.ts` saves the draft by itself, one request after the other, because each needs the revision of the one before. After a conflict it stops until the person has chosen a version.
+- Each topic of the settings is a `SettingsSection`: an open card on a computer, a row with its current value on a phone.
 
 ## Pagination Pattern
 

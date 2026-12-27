@@ -8,7 +8,7 @@ from servicebook.linked_people import staff_for_members
 
 from .audience import asked_ids
 from .models import Mode, Registration, SessionParticipation
-from .service import SEATED, participation_for
+from .service import SEATED, eligibility_for, participation_for
 from .targeting import target_queryset
 from .views import MAX_TARGET
 
@@ -33,7 +33,8 @@ def attendance_counts(sessions):
     """``{session_id: {mode, coming, open, waiting, places}}``.
 
     ``coming`` includes people without an answer where everybody is expected (opt-out); ``open``
-    is the number of people without an answer in every mode.
+    is the number of people without an answer who meet the requirements, as "Um Rückmeldung bitten"
+    asks only them.
     """
     sessions = list(sessions)
     targets = _targets(sessions)
@@ -53,11 +54,14 @@ def attendance_counts(sessions):
         if any(member_id in links for member_id in silent):
             asked = asked_ids(session, participation)
             silent = [member_id for member_id in silent if links.get(member_id) not in asked]
+        unfit = {
+            member_id for member_id, result in eligibility_for(session, participation, silent).items() if not result.ok
+        }
         seated = sum(state in SEATED for state in answers.values())
         counts[session.pk] = {
             "mode": participation.mode,
             "coming": seated + (len(silent) if participation.mode == Mode.OPT_OUT else 0),
-            "open": len(silent),
+            "open": len(silent) - len(unfit),
             "waiting": sum(state in WAITING for state in answers.values()),
             "places": participation.max_participants,
         }

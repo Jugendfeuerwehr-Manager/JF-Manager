@@ -1,6 +1,5 @@
 <template>
-  <fieldset v-if="store.draft && store.config" class="part-card" :disabled="readonly">
-    <legend class="part-card__title">Erinnerungen</legend>
+  <SettingsSection v-if="store.draft && store.config" id="reminders" title="Erinnerungen" :summary="summary" :disabled="readonly" :invalid="!!store.fieldErrors.reminders">
     <div class="reminder-choice">
       <label class="part-check"><input type="radio" name="reminder-mode" :checked="!own" @change="setOwn(false)">Wie Abteilung</label>
       <label class="part-check"><input type="radio" name="reminder-mode" :checked="own" @change="setOwn(true)">Eigene Zeitpunkte</label>
@@ -17,18 +16,25 @@
     </p>
     <p class="part-hint">In der Nachtruhe wird nicht erinnert, sondern am Abend davor.</p>
     <span v-if="store.fieldErrors.reminders" class="part-error" role="alert"><i class="pi pi-exclamation-circle" aria-hidden="true"></i>{{ store.fieldErrors.reminders }}</span>
-  </fieldset>
+  </SettingsSection>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
 import ReminderTimes from './ReminderTimes.vue'
+import SettingsSection from './SettingsSection.vue'
+import { remindersSummary } from './participationSummary'
 import { useParticipationStore } from '@/stores/participation'
 import { remindersText } from '@/utils/duties'
 
 defineProps<{ readonly?: boolean }>()
 const store = useParticipationStore()
 const own = computed(() => !!store.draft?.reminders)
+const summary = computed(() => {
+  const defaults = store.config?.defaults
+  const { open, start } = store.draft?.reminders ?? { open: defaults?.reminders_open ?? [], start: defaults?.reminders_start ?? [] }
+  return `${own.value ? '' : 'Wie Abteilung: '}${remindersSummary(open, start)}`
+})
 
 /** Own times start from those of the department. */
 function setOwn(value: boolean) {

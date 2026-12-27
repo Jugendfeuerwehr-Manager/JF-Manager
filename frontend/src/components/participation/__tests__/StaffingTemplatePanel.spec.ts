@@ -5,8 +5,10 @@ import { createPinia, setActivePinia } from 'pinia'
 import StaffingTemplatePanel from '../StaffingTemplatePanel.vue'
 import TemplateStaffingPicker from '../TemplateStaffingPicker.vue'
 import { participationApi, staffingTemplatesApi, type ParticipationConfig, type StaffingTemplate } from '@/api/participation'
+import { askConfirmation } from '@/utils/confirmation'
 import { useParticipationStore } from '@/stores/participation'
 
+vi.mock('@/utils/confirmation', () => ({ askConfirmation: vi.fn() }))
 vi.mock('@/api/participation', () => ({
   participationApi: { config: vi.fn(), saveConfig: vi.fn(), registrations: vi.fn(), preview: vi.fn() },
   staffingTemplatesApi: { list: vi.fn(), create: vi.fn(), archive: vi.fn(), apply: vi.fn(), trainingTemplate: vi.fn(), setTrainingTemplate: vi.fn() },
@@ -43,15 +45,13 @@ describe('StaffingTemplatePanel', () => {
     const { wrapper, store } = await mountPanel()
     expect(tplApi.list).toHaveBeenCalledWith({ department: 2, archived: false })
     expect(wrapper.text()).toContain('Org (Organisation)')
+    vi.mocked(askConfirmation).mockResolvedValue(true)
     await wrapper.get('#tpl-select').setValue('5')
     expect(wrapper.text()).toContain('Wachführung (1/1)')
     tplApi.apply.mockResolvedValue({ data: { ...config({ revision: 4, template_source: { id: 5, name: 'Brandsicherheitswache' } }), warnings: ['Qualifikation #9 gibt es nicht mehr und wurde entfernt.'] } } as never)
     await wrapper.findAll('button').find(b => b.text() === 'Anwenden')!.trigger('click')
     await flushPromises()
-    const confirm = document.body.querySelectorAll('button')
-    const apply = Array.from(confirm).filter(b => b.textContent?.includes('Anwenden')).at(-1) as HTMLButtonElement
-    apply.click()
-    await flushPromises()
+    expect(askConfirmation).toHaveBeenCalledWith(expect.objectContaining({ header: 'Vorlage anwenden?', message: expect.stringContaining('Brandsicherheitswache') }))
     expect(tplApi.apply).toHaveBeenCalledWith(7, 5, 3)
     expect(store.config?.revision).toBe(4)
     expect(wrapper.text()).toContain('gibt es nicht mehr')

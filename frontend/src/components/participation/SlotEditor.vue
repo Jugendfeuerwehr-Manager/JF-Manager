@@ -1,7 +1,6 @@
 <template>
-  <fieldset class="slot-editor" :disabled="readonly || disabled" aria-describedby="slot-editor-hint">
-    <legend class="slot-editor__title">Positionen und Mindestbesetzung</legend>
-    <p id="slot-editor-hint" class="slot-hint">
+  <SettingsSection id="slots" title="Positionen und Mindestbesetzung" :summary="summary" :disabled="readonly || disabled" :invalid="Object.keys(store.fieldErrors).some(key => key.startsWith('slots'))">
+    <p class="slot-hint">
       <template v-if="disabled"><i class="pi pi-lock" aria-hidden="true"></i>Positionen gibt es nur bei Anmeldung oder Zuteilung.</template>
       <template v-else>Benannte Funktionen mit Mindestzahl (für die Mindestbesetzung) und Plätzen. Ohne Positionen gilt nur die Höchstzahl.</template>
     </p>
@@ -62,21 +61,26 @@
     <p v-if="staffing && staffing.required" class="slot-summary" :class="staffing.met ? 'slot-summary--ok' : 'slot-summary--warn'">
       <i :class="staffing.met ? 'pi pi-check-circle' : 'pi pi-exclamation-triangle'" aria-hidden="true"></i>{{ staffing.text }}
     </p>
-  </fieldset>
+  </SettingsSection>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
 import Button from 'primevue/button'
 import RuleBuilder from './RuleBuilder.vue'
+import SettingsSection from './SettingsSection.vue'
 import type { RuleOption } from '@/composables/useRuleOptions'
 import { draftCapacity, useParticipationStore } from '@/stores/participation'
 import type { RuleErrors } from '@/api/participation'
 
-defineProps<{ readonly?: boolean, disabled?: boolean, options: Record<string, RuleOption[]>, optionsLoading?: boolean }>()
+const props = defineProps<{ readonly?: boolean, disabled?: boolean, options: Record<string, RuleOption[]>, optionsLoading?: boolean }>()
 const store = useParticipationStore()
 
 const slots = computed(() => store.draft?.slots ?? [])
+const summary = computed(() => {
+  if (props.disabled) return 'nur bei Anmeldung oder Zuteilung'
+  return slots.value.map(slot => slot.label).filter(Boolean).join(', ') || 'keine'
+})
 const extraPlaces = computed(() => store.draft?.extra_places ?? null)
 const capacity = computed(() => (store.draft ? draftCapacity(store.draft) : null))
 const staffing = computed(() => store.config?.staffing ?? null)
@@ -102,8 +106,6 @@ function setExtra(event: Event) {
 </script>
 
 <style scoped>
-.slot-editor { display: grid; gap: var(--jf-space-1-5); margin: 0; padding: var(--jf-space-2); border: 1px solid var(--jf-color-border); border-radius: var(--jf-radius-lg); background: var(--jf-color-card); min-width: 0; }
-.slot-editor__title { margin: 0; padding: 0 var(--jf-space-0-5); font-size: var(--jf-text-lg); font-weight: var(--jf-weight-bold); }
 .slot-list { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--jf-space-1-5); }
 .slot-row { display: grid; gap: var(--jf-space-1); padding: var(--jf-space-1-5); border: 1px solid var(--jf-color-border); border-radius: var(--jf-radius-md); }
 .slot-row__fields { display: flex; flex-wrap: wrap; gap: var(--jf-space-1-5); align-items: flex-end; }

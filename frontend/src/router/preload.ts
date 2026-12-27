@@ -6,7 +6,7 @@ import { whenIdle } from '@/utils/idle'
 const FOLLOW_UPS: Record<string, string[]> = {
   '/members': ['member-detail', 'member-edit'],
   '/servicebook': ['service-attendance'],
-  '/training': ['training-planner'],
+  '/training': ['training-planner', 'training-participation'],
   '/lists': ['list-detail'],
 }
 
