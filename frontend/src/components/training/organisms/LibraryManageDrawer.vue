@@ -134,7 +134,7 @@ async function saveCategory() {
     showCategory.value = false
     emit('changed')
   } catch (e) {
-    toast.add({ severity: 'error', summary: getApiErrorMessage(e, 'Kategorie konnte nicht gespeichert werden'), life: 5000 })
+    toast.add({ severity: 'error', summary: getApiErrorMessage(e, 'Kategorie konnte nicht gespeichert werden'), life: 8000 })
   } finally {
     savingCategory.value = false
   }
@@ -152,7 +152,7 @@ function removeCategory(category: LibraryBlockCategory) {
         await libraryStore.deleteCategory(category.id)
         emit('changed')
       } catch (e) {
-        toast.add({ severity: 'error', summary: getApiErrorMessage(e, 'Kategorie konnte nicht gelöscht werden'), life: 5000 })
+        toast.add({ severity: 'error', summary: getApiErrorMessage(e, 'Kategorie konnte nicht gelöscht werden'), life: 8000 })
       }
     },
   })
@@ -166,7 +166,7 @@ async function addTag() {
     await libraryStore.createTag(name)
     newTag.value = ''
   } catch (e) {
-    toast.add({ severity: 'error', summary: getApiErrorMessage(e, 'Tag konnte nicht angelegt werden'), life: 5000 })
+    toast.add({ severity: 'error', summary: getApiErrorMessage(e, 'Tag konnte nicht angelegt werden'), life: 8000 })
   } finally {
     savingTag.value = false
   }
@@ -184,7 +184,7 @@ function removeTag(tag: LibraryBlockTag) {
         await libraryStore.deleteTag(tag.id)
         emit('changed')
       } catch (e) {
-        toast.add({ severity: 'error', summary: getApiErrorMessage(e, 'Tag konnte nicht gelöscht werden'), life: 5000 })
+        toast.add({ severity: 'error', summary: getApiErrorMessage(e, 'Tag konnte nicht gelöscht werden'), life: 8000 })
       }
     },
   })

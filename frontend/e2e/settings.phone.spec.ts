@@ -46,6 +46,8 @@ test.describe('Einstellungen am Handy', () => {
   })
 
   test('keeps every page as wide as the screen', async ({ page }) => {
+    // 21 pages, each until the network is idle: close to the usual 30 seconds on the CI machines.
+    test.slow()
     for (const id of ['', 'people', 'roles', 'departments', 'general', 'vocabulary', 'login', 'privacy', 'setup', 'catalog', 'member', 'service', 'training', 'order', 'email', 'push', 'email-templates', 'security', 'ldap', 'oidc', 'operations']) {
       await page.goto(`/settings/${id}`)
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()

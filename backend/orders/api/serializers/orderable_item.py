@@ -58,5 +58,5 @@ class OrderableItemCreateUpdateSerializer(serializers.ModelSerializer):
         if value:
             sizes = [s.strip() for s in value.split(",")]
             if not all(sizes):
-                raise serializers.ValidationError("Sizes must be comma-separated non-empty strings")
+                raise serializers.ValidationError("Größen bitte durch Kommas trennen, ohne leere Einträge.")
         return value

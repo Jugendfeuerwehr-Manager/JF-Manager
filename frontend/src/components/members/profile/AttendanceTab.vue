@@ -78,6 +78,7 @@ const attendanceLabel = (record: Attendance) => AttendanceStateLabels[record.sta
 import Button from 'primevue/button'
 import Tag from 'primevue/tag'
 import ProgressSpinner from 'primevue/progressspinner'
+import { getApiErrorMessage } from '@/utils/apiError'
 
 interface Props {
   memberId: number
@@ -143,8 +144,8 @@ const loadAttendance = async () => {
     toast.add({
       severity: 'error',
       summary: 'Fehler',
-      detail: 'Einträge konnten nicht geladen werden',
-      life: 3000
+      detail: getApiErrorMessage(_error, 'Einträge konnten nicht geladen werden'),
+      life: 8000
     })
   } finally {
     loading.value = false
@@ -168,8 +169,8 @@ const loadMore = async () => {
     toast.add({
       severity: 'error',
       summary: 'Fehler',
-      detail: 'Weitere Einträge konnten nicht geladen werden',
-      life: 3000
+      detail: getApiErrorMessage(_error, 'Weitere Einträge konnten nicht geladen werden'),
+      life: 8000
     })
   } finally {
     loadingMore.value = false

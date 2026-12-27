@@ -455,7 +455,7 @@ async function apply(member: Member, gesture: GroupGesture) {
       severity: 'error',
       summary: 'Nicht gespeichert',
       detail: getApiErrorMessage(error, `Die Gruppen von ${member.full_name} bleiben unverändert.`),
-      life: 5000,
+      life: 8000,
     })
   }
 }
@@ -555,7 +555,7 @@ async function deleteGroup(group: Group) {
     await store.deleteGroup(group.id)
     toast.add({ severity: 'success', summary: 'Gelöscht', detail: `Gruppe „${group.name}" entfernt.`, life: 2500 })
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Nicht gelöscht', detail: getApiErrorMessage(error, 'Gruppe konnte nicht gelöscht werden.'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Nicht gelöscht', detail: getApiErrorMessage(error, 'Gruppe konnte nicht gelöscht werden.'), life: 8000 })
   }
 }
 

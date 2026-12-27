@@ -56,7 +56,7 @@ export const useParentsStore = defineStore('parents', () => {
     },
     loading,
     error,
-    message: 'Failed to fetch parents',
+    message: 'Elternteile konnten nicht geladen werden',
   })
 
   async function fetchParents(params?: MemberListParams) {
@@ -83,7 +83,7 @@ export const useParentsStore = defineStore('parents', () => {
       currentParent.value = response.data
       return response.data
     } catch (err) {
-      error.value = getApiErrorMessage(err, 'Failed to fetch parent')
+      error.value = getApiErrorMessage(err, 'Elternteil konnte nicht geladen werden')
       throw err
     } finally {
       loading.value = false
@@ -99,7 +99,7 @@ export const useParentsStore = defineStore('parents', () => {
       parents.value.unshift(response.data)
       return response.data
     } catch (err) {
-      error.value = getApiErrorMessage(err, 'Failed to create parent')
+      error.value = getApiErrorMessage(err, 'Elternteil konnte nicht angelegt werden')
       throw err
     } finally {
       loading.value = false
@@ -121,7 +121,7 @@ export const useParentsStore = defineStore('parents', () => {
       }
       return response.data
     } catch (err) {
-      error.value = getApiErrorMessage(err, 'Failed to update parent')
+      error.value = getApiErrorMessage(err, 'Elternteil konnte nicht gespeichert werden')
       throw err
     } finally {
       loading.value = false
@@ -136,7 +136,7 @@ export const useParentsStore = defineStore('parents', () => {
       await parentsApi.delete(id)
       parents.value = parents.value.filter((p) => p.id !== id)
     } catch (err) {
-      error.value = getApiErrorMessage(err, 'Failed to delete parent')
+      error.value = getApiErrorMessage(err, 'Elternteil konnte nicht gelöscht werden')
       throw err
     } finally {
       loading.value = false

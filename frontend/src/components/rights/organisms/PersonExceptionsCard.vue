@@ -105,7 +105,7 @@ async function persist(area: string, names: string[]) {
   const ok = await store.saveIndividual(area === ORGANIZATION ? null : Number(area), names)
   toast.add(ok
     ? { severity: 'success', summary: 'Ausnahmen gespeichert', life: 3000 }
-    : { severity: 'error', summary: 'Ausnahmen nicht gespeichert', detail: store.error ?? undefined, life: 6000 })
+    : { severity: 'error', summary: 'Ausnahmen nicht gespeichert', detail: store.error ?? undefined, life: 8000 })
   return ok
 }
 

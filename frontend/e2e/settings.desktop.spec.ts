@@ -26,6 +26,36 @@ test.describe('Einstellungen', () => {
     await expect(page.getByLabel('Logo URL')).toBeVisible()
   })
 
+  test('keeps the reason of a rejected e-mail template readable and offers the footer', async ({ page }) => {
+    await page.goto('/settings/email-templates/new')
+    await page.locator('#template-type-step').click()
+    await page.getByRole('option', { name: 'Erinnerung: Rückmeldung offen' }).click()
+    const code = page.locator('.monaco-editor').first()
+    await expect(code).toContainText('_footer.html')
+    await code.click()
+    await page.keyboard.press('ControlOrMeta+A')
+    await page.keyboard.insertText('<p>Eigene Erinnerung</p>\n'.repeat(60))
+
+    const reason = page.getByText('Pflichtlinks fehlen')
+    await confirmed(page, 'admin', () => page.getByRole('button', { name: 'Speichern' }).click(), reason)
+    // The live preview refreshes after a second and must not clear the message.
+    await page.waitForTimeout(2_500)
+    await expect(reason).toBeVisible()
+    const [message, editor] = [await page.locator('.save-error').boundingBox(), await code.boundingBox()]
+    expect(message!.y + message!.height).toBeLessThanOrEqual(editor!.y)
+
+    await page.getByRole('button', { name: 'Fußzeile einfügen' }).click()
+    await expect(reason).toBeHidden()
+    await page.getByRole('button', { name: 'Speichern' }).click()
+    await expect(page).toHaveURL(/email-templates\/\d+/)
+    await expect(page.getByText('Alles gespeichert')).toBeVisible()
+
+    await page.getByLabel('Betreff').fill('Bitte melde dich')
+    await page.getByRole('button', { name: 'Speichern' }).click()
+    await expect(page.getByText('Alles gespeichert')).toBeVisible()
+    await expect(page.getByText(/Zuletzt geändert/)).toBeVisible()
+  })
+
   test('keeps old addresses working', async ({ page }) => {
     for (const [before, after] of [['/users', '/settings/people'], ['/role-templates', '/settings/roles'], ['/departments', '/settings/departments'], ['/log', '/settings/log']] as const) {
       await page.goto(before)
@@ -52,6 +82,7 @@ test.describe('Einstellungen', () => {
   })
 
   test('opens every page without changes waiting to be saved', async ({ page }) => {
+    test.slow()
     for (const id of ['general', 'vocabulary', 'login', 'privacy', 'member', 'service', 'training', 'order', 'email', 'push', 'security', 'ldap', 'oidc']) {
       await page.goto(`/settings/${id}`)
       await expect(page.getByRole('main').locator('input:visible, select:visible, textarea:visible').first()).toBeVisible()

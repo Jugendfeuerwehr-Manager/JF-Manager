@@ -36,6 +36,8 @@ export interface LayoutChoice {
 export interface TemplateVariables {
   variables: TemplateVariable[]
   sample_data: Record<string, unknown>
+  /** Shared footer with all required links; empty or missing where it does not apply. */
+  footer?: string
   warning?: string  // Warning message for legacy/unknown template types
 }
 

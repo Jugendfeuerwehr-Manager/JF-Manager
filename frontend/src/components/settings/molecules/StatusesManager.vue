@@ -178,6 +178,7 @@ import { statusesApi } from '@/api/members'
 import type { Status, StatusCategory } from '@/types/members'
 import { STATUS_CATEGORY_LABELS } from '@/types/membership'
 import { useDepartmentsStore } from '@/stores/departments'
+import { getApiErrorMessage } from '@/utils/apiError'
 
 interface Props {
   canEdit: boolean
@@ -207,8 +208,8 @@ async function loadStatuses() {
   try {
     const response = await statusesApi.list()
     statuses.value = response.data.results || []
-  } catch {
-    toast.add({ severity: 'error', summary: 'Fehler', detail: 'Status konnten nicht geladen werden', life: 3000 })
+  } catch (err) {
+    toast.add({ severity: 'error', summary: 'Fehler', detail: getApiErrorMessage(err, 'Status konnten nicht geladen werden'), life: 8000 })
   } finally {
     loading.value = false
   }
@@ -233,8 +234,8 @@ async function saveNewStatus() {
     statuses.value.push(response.data)
     cancelAdd()
     toast.add({ severity: 'success', summary: 'Erfolgreich', detail: 'Status erstellt', life: 3000 })
-  } catch {
-    toast.add({ severity: 'error', summary: 'Fehler', detail: 'Fehler beim Erstellen des Status', life: 3000 })
+  } catch (err) {
+    toast.add({ severity: 'error', summary: 'Fehler', detail: getApiErrorMessage(err, 'Fehler beim Erstellen des Status'), life: 8000 })
   } finally {
     saving.value = false
   }
@@ -271,8 +272,8 @@ async function saveEdit(id: number) {
     if (idx !== -1) statuses.value[idx] = response.data
     cancelEdit()
     toast.add({ severity: 'success', summary: 'Erfolgreich', detail: 'Status gespeichert', life: 3000 })
-  } catch {
-    toast.add({ severity: 'error', summary: 'Fehler', detail: 'Fehler beim Speichern', life: 3000 })
+  } catch (err) {
+    toast.add({ severity: 'error', summary: 'Fehler', detail: getApiErrorMessage(err, 'Fehler beim Speichern'), life: 8000 })
   } finally {
     saving.value = false
   }
@@ -295,8 +296,8 @@ async function deleteStatus(id: number) {
     await statusesApi.delete(id)
     statuses.value = statuses.value.filter(s => s.id !== id)
     toast.add({ severity: 'success', summary: 'Erfolgreich', detail: 'Status gelöscht', life: 3000 })
-  } catch {
-    toast.add({ severity: 'error', summary: 'Fehler', detail: 'Fehler beim Löschen', life: 3000 })
+  } catch (err) {
+    toast.add({ severity: 'error', summary: 'Fehler', detail: getApiErrorMessage(err, 'Fehler beim Löschen'), life: 8000 })
   }
 }
 
@@ -319,9 +320,9 @@ async function move(from: number, to: number) {
   try {
     await Promise.all(changed.map((status) => statusesApi.update(status.id, { sort_order: reordered.indexOf(status) })))
     statuses.value = reordered.map((status, position) => ({ ...status, sort_order: position }))
-  } catch {
+  } catch (err) {
     statuses.value = previous
-    toast.add({ severity: 'error', summary: 'Fehler', detail: 'Reihenfolge konnte nicht gespeichert werden', life: 3000 })
+    toast.add({ severity: 'error', summary: 'Fehler', detail: getApiErrorMessage(err, 'Reihenfolge konnte nicht gespeichert werden'), life: 8000 })
   }
 }
 

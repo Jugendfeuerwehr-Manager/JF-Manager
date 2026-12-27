@@ -27,6 +27,7 @@ import type {
   SettingsTopic,
 } from '@/types/settings'
 import type { OIDCSettings } from '@/types/oidc'
+import { getApiErrorMessage } from '@/utils/apiError'
 
 /** Which pages belong together; a topic with several pages shows them as tabs. */
 const SETTINGS_GROUPS: { label: string; topics: { key: string; pages: SettingsPageId[]; title?: string; icon?: string; description?: string }[] }[] = [
@@ -271,7 +272,7 @@ export const useSettingsStore = defineStore('settings', () => {
       
       return permissions.value
     } catch (err: unknown) {
-      const errorMessage = err instanceof Error ? err.message : 'Failed to fetch permissions'
+      const errorMessage = getApiErrorMessage(err, 'Berechtigungen konnten nicht geladen werden')
       error.value = errorMessage
       console.error('Error fetching permissions:', err)
       throw err
@@ -301,7 +302,7 @@ export const useSettingsStore = defineStore('settings', () => {
       
       return data
     } catch (err: unknown) {
-      const errorMessage = err instanceof Error ? err.message : 'Failed to fetch settings'
+      const errorMessage = getApiErrorMessage(err, 'Einstellungen konnten nicht geladen werden')
       error.value = errorMessage
       console.error('Error fetching settings:', err)
       throw err
@@ -349,7 +350,7 @@ export const useSettingsStore = defineStore('settings', () => {
       
       return response.data
     } catch (err: unknown) {
-      const errorMessage = err instanceof Error ? err.message : `Failed to fetch ${category} settings`
+      const errorMessage = getApiErrorMessage(err, 'Einstellungen konnten nicht geladen werden')
       error.value = errorMessage
       console.error(`Error fetching ${category} settings:`, err)
       throw err
@@ -396,7 +397,7 @@ export const useSettingsStore = defineStore('settings', () => {
       
       return response.data
     } catch (err: unknown) {
-      const errorMessage = err instanceof Error ? err.message : `Failed to update ${category} settings`
+      const errorMessage = getApiErrorMessage(err, 'Einstellungen konnten nicht gespeichert werden')
       error.value = errorMessage
       console.error(`Error updating ${category} settings:`, err)
       throw err
@@ -461,7 +462,7 @@ export const useSettingsStore = defineStore('settings', () => {
       const response = await settingsApi.testLdapConnection()
       return response.data
     } catch (err: unknown) {
-      const errorMessage = err instanceof Error ? err.message : 'Failed to test LDAP connection'
+      const errorMessage = getApiErrorMessage(err, 'LDAP-Verbindung konnte nicht geprüft werden')
       error.value = errorMessage
       throw err
     } finally {
@@ -485,7 +486,7 @@ export const useSettingsStore = defineStore('settings', () => {
       const response = await settingsApi.listDepartmentMappings()
       departmentMappings.value = response.data
     } catch (err: unknown) {
-      const errorMessage = err instanceof Error ? err.message : 'Failed to fetch department mappings'
+      const errorMessage = getApiErrorMessage(err, 'Abteilungszuordnungen konnten nicht geladen werden')
       error.value = errorMessage
       throw err
     }

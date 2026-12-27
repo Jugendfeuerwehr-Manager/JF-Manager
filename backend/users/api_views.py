@@ -257,7 +257,10 @@ class UserViewSet(
 
             # Verify token
             if not password_reset_token.check_token(user, serializer.validated_data["token"]):
-                return Response({"error": "Invalid or expired reset token."}, status=status.HTTP_400_BAD_REQUEST)
+                return Response(
+                    {"error": "Der Link ist ungültig oder abgelaufen. Bitte fordere einen neuen an."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
 
             try:
                 validate_password(serializer.validated_data["new_password"], user=user)
@@ -270,7 +273,9 @@ class UserViewSet(
             return Response({"message": "Password has been reset successfully."}, status=status.HTTP_200_OK)
 
         except (TypeError, ValueError, OverflowError, User.DoesNotExist):
-            return Response({"error": "Invalid reset link."}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"error": "Der Link ist ungültig. Bitte fordere einen neuen an."}, status=status.HTTP_400_BAD_REQUEST
+            )
 
     @extend_schema(
         summary="Change password",

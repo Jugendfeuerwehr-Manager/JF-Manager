@@ -57,7 +57,7 @@ export const useOrderableItemsStore = defineStore('orderableItems', () => {
       items.value = response.data.results
       return items.value
     } catch (err) {
-      error.value = getApiErrorMessage(err, 'Failed to fetch items')
+      error.value = getApiErrorMessage(err, 'Artikel konnten nicht geladen werden')
       throw err
     } finally {
       loading.value = false
@@ -72,7 +72,7 @@ export const useOrderableItemsStore = defineStore('orderableItems', () => {
       const response = await orderableItemsApi.get(id)
       return response.data
     } catch (err) {
-      error.value = getApiErrorMessage(err, 'Failed to fetch item')
+      error.value = getApiErrorMessage(err, 'Artikel konnte nicht geladen werden')
       throw err
     } finally {
       loading.value = false
@@ -88,7 +88,7 @@ export const useOrderableItemsStore = defineStore('orderableItems', () => {
       items.value.push(response.data)
       return response.data
     } catch (err) {
-      error.value = getApiErrorMessage(err, 'Failed to create item')
+      error.value = getApiErrorMessage(err, 'Artikel konnte nicht angelegt werden')
       throw err
     } finally {
       loading.value = false
@@ -107,7 +107,7 @@ export const useOrderableItemsStore = defineStore('orderableItems', () => {
       }
       return response.data
     } catch (err) {
-      error.value = getApiErrorMessage(err, 'Failed to update item')
+      error.value = getApiErrorMessage(err, 'Artikel konnte nicht gespeichert werden')
       throw err
     } finally {
       loading.value = false
@@ -122,7 +122,7 @@ export const useOrderableItemsStore = defineStore('orderableItems', () => {
       await orderableItemsApi.delete(id)
       items.value = items.value.filter(item => item.id !== id)
     } catch (err) {
-      error.value = getApiErrorMessage(err, 'Failed to delete item')
+      error.value = getApiErrorMessage(err, 'Artikel konnte nicht gelöscht werden')
       throw err
     } finally {
       loading.value = false
@@ -138,7 +138,7 @@ export const useOrderableItemsStore = defineStore('orderableItems', () => {
       categories.value = response.data
       return categories.value
     } catch (err) {
-      error.value = getApiErrorMessage(err, 'Failed to fetch categories')
+      error.value = getApiErrorMessage(err, 'Kategorien konnten nicht geladen werden')
       throw err
     } finally {
       loading.value = false
@@ -153,7 +153,7 @@ export const useOrderableItemsStore = defineStore('orderableItems', () => {
       const response = await orderableItemsApi.getSizes(id)
       return response.data
     } catch (err) {
-      error.value = getApiErrorMessage(err, 'Failed to fetch sizes')
+      error.value = getApiErrorMessage(err, 'Größen konnten nicht geladen werden')
       throw err
     } finally {
       loading.value = false
@@ -169,7 +169,7 @@ export const useOrderableItemsStore = defineStore('orderableItems', () => {
       popularItems.value = response.data
       return popularItems.value
     } catch (err) {
-      error.value = getApiErrorMessage(err, 'Failed to fetch popular items')
+      error.value = getApiErrorMessage(err, 'Beliebte Artikel konnten nicht geladen werden')
       throw err
     } finally {
       loading.value = false
@@ -184,7 +184,7 @@ export const useOrderableItemsStore = defineStore('orderableItems', () => {
       const response = await orderableItemsApi.getByCategory(category)
       return response.data
     } catch (err) {
-      error.value = getApiErrorMessage(err, 'Failed to fetch items by category')
+      error.value = getApiErrorMessage(err, 'Artikel der Kategorie konnten nicht geladen werden')
       throw err
     } finally {
       loading.value = false

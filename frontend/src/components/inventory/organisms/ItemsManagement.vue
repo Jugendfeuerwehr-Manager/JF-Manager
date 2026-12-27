@@ -149,6 +149,7 @@ import StockBadge from '../atoms/StockBadge.vue'
 import ItemFormDialog from '../molecules/ItemFormDialog.vue'
 import { useInventoryStore } from '@/stores/inventory'
 import type { Item } from '@/types/inventory'
+import { getApiErrorMessage } from '@/utils/apiError'
 
 const inventoryStore = useInventoryStore()
 const confirm = useConfirm()
@@ -244,12 +245,12 @@ function confirmDelete(item: Item) {
           detail: 'Artikel wurde gelöscht',
           life: 3000
         })
-      } catch {
+      } catch (err) {
         toast.add({
           severity: 'error',
           summary: 'Fehler',
-          detail: 'Artikel konnte nicht gelöscht werden',
-          life: 5000
+          detail: getApiErrorMessage(err, 'Artikel konnte nicht gelöscht werden'),
+          life: 8000
         })
       }
     }

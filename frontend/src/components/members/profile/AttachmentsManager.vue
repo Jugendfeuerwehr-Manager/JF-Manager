@@ -193,7 +193,7 @@ import Textarea from 'primevue/textarea'
 import FileUpload from 'primevue/fileupload'
 import Card from 'primevue/card'
 import ProgressSpinner from 'primevue/progressspinner'
-import { getApiErrorMessage } from '@/utils/apiError'
+import { getApiErrorMessage, readBlobError } from '@/utils/apiError'
 
 interface Props {
   memberId: number
@@ -229,12 +229,12 @@ onMounted(() => {
 const loadAttachments = async () => {
   try {
     await attachmentsStore.fetchAttachmentsForMember(props.memberId)
-  } catch {
+  } catch (err) {
     toast.add({
       severity: 'error',
       summary: 'Fehler',
-      detail: 'Anhänge konnten nicht geladen werden',
-      life: 3000
+      detail: getApiErrorMessage(err, 'Anhänge konnten nicht geladen werden'),
+      life: 8000
     })
   }
 }
@@ -310,7 +310,7 @@ const uploadAttachment = async () => {
       severity: 'error',
       summary: 'Fehler',
       detail: getApiErrorMessage(error, 'Fehler beim Hochladen'),
-      life: 3000
+      life: 8000
     })
   } finally {
     uploading.value = false
@@ -355,12 +355,12 @@ const downloadAttachment = async (attachment: Attachment) => {
     link.click()
     link.remove()
     window.URL.revokeObjectURL(url)
-  } catch {
+  } catch (err) {
     toast.add({
       severity: 'error',
       summary: 'Fehler',
-      detail: 'Datei konnte nicht heruntergeladen werden',
-      life: 3000
+      detail: getApiErrorMessage(await readBlobError(err), 'Datei konnte nicht heruntergeladen werden'),
+      life: 8000
     })
   }
 }
@@ -386,12 +386,12 @@ const deleteAttachment = async (id: number) => {
       detail: 'Anhang wurde gelöscht',
       life: 3000
     })
-  } catch {
+  } catch (err) {
     toast.add({
       severity: 'error',
       summary: 'Fehler',
-      detail: 'Anhang konnte nicht gelöscht werden',
-      life: 3000
+      detail: getApiErrorMessage(err, 'Anhang konnte nicht gelöscht werden'),
+      life: 8000
     })
   }
 }

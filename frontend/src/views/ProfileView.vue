@@ -193,6 +193,7 @@ import MfaSettings from '@/components/MfaSettings.vue'
 import CalendarSubscriptions from '@/components/CalendarSubscriptions.vue'
 import SessionDevices from '@/components/security/SessionDevices.vue'
 import { useRoute } from 'vue-router'
+import { getApiErrorMessage } from '@/utils/apiError'
 
 const route = useRoute()
 const toast = useToast()
@@ -257,12 +258,12 @@ const saveSignature = async () => {
       detail: 'Signatur erfolgreich gespeichert',
       life: 3000
     })
-  } catch {
+  } catch (err) {
     toast.add({
       severity: 'error',
       summary: 'Fehler',
-      detail: 'Signatur konnte nicht gespeichert werden',
-      life: 3000
+      detail: getApiErrorMessage(err, 'Signatur konnte nicht gespeichert werden'),
+      life: 8000
     })
   } finally {
     saving.value = false
@@ -284,12 +285,12 @@ const saveFavDepartment = async () => {
       detail: 'Standard-Abteilung gespeichert',
       life: 3000,
     })
-  } catch {
+  } catch (err) {
     toast.add({
       severity: 'error',
       summary: 'Fehler',
-      detail: 'Standard-Abteilung konnte nicht gespeichert werden',
-      life: 3000,
+      detail: getApiErrorMessage(err, 'Standard-Abteilung konnte nicht gespeichert werden'),
+      life: 8000,
     })
   } finally {
     savingFavDept.value = false

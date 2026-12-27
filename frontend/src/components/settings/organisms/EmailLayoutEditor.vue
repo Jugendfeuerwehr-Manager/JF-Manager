@@ -80,7 +80,7 @@ import MonacoEditor from '@/components/common/MonacoEditor.vue'
 import StateView, { stateForError, type StateKind } from '@/components/common/StateView.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
 import PhoneMockup from '../atoms/PhoneMockup.vue'
-import { classifyApiError } from '@/utils/apiError'
+import { classifyApiError, getApiErrorMessage } from '@/utils/apiError'
 
 const props = defineProps<{ layoutType: string }>()
 
@@ -133,8 +133,8 @@ async function handleSave() {
   try {
     await store.updateTemplate(props.layoutType, { html_content: editHtml.value })
     toast.add({ severity: 'success', summary: 'Gespeichert', detail: 'Layout-Vorlage wurde gespeichert.', life: 3000 })
-  } catch {
-    toast.add({ severity: 'error', summary: 'Fehler', detail: 'Layout-Vorlage konnte nicht gespeichert werden.', life: 5000 })
+  } catch (err) {
+    toast.add({ severity: 'error', summary: 'Fehler', detail: getApiErrorMessage(err, 'Layout-Vorlage konnte nicht gespeichert werden.'), life: 8000 })
   }
 }
 
@@ -151,8 +151,8 @@ function confirmReset() {
         const result = await store.resetTemplate(props.layoutType)
         editHtml.value = result.html_content
         toast.add({ severity: 'success', summary: 'Zurückgesetzt', detail: 'Standardvorlage wiederhergestellt.', life: 3000 })
-      } catch {
-        toast.add({ severity: 'error', summary: 'Fehler', detail: 'Layout konnte nicht zurückgesetzt werden.', life: 5000 })
+      } catch (err) {
+        toast.add({ severity: 'error', summary: 'Fehler', detail: getApiErrorMessage(err, 'Layout konnte nicht zurückgesetzt werden.'), life: 8000 })
       }
     },
   })

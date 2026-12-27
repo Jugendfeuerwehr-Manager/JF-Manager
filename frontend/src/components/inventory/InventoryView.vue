@@ -65,6 +65,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useInventoryStore } from '@/stores/inventory'
 import { inventoryPath, isInventoryTab, type InventoryTab } from '@/utils/inventoryPages'
 import { useToast } from 'primevue/usetoast'
+import { getApiErrorMessage } from '@/utils/apiError'
 
 const router = useRouter()
 const toast = useToast()
@@ -124,12 +125,12 @@ onMounted(async () => {
   if (!mayViewItems.value) return
   try {
     await inventoryStore.loadEssentialData()
-  } catch {
+  } catch (err) {
     toast.add({
       severity: 'error',
       summary: 'Fehler',
-      detail: 'Inventardaten konnten nicht geladen werden',
-      life: 5000
+      detail: getApiErrorMessage(err, 'Inventardaten konnten nicht geladen werden'),
+      life: 8000
     })
   }
 })

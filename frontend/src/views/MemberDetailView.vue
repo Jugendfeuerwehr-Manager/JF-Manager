@@ -303,7 +303,7 @@ import { servicebookApi } from '@/api/servicebook'
 import { useAuthStore } from '@/stores/auth'
 import { useMemberFieldsStore } from '@/stores/memberFields'
 import { extraFieldText, memberDepartmentIds } from '@/utils/extraFields'
-import { classifyApiError } from '@/utils/apiError'
+import { classifyApiError, getApiErrorMessage } from '@/utils/apiError'
 import type { Member, Parent } from '@/types/api'
 import type { Event } from '@/types/events'
 import type { Qualification } from '@/types/qualifications'
@@ -431,7 +431,7 @@ function leaveMissingMember() {
     severity: 'error',
     summary: 'Fehler',
     detail: 'Mitglied konnte nicht geladen werden',
-    life: 3000
+    life: 8000
   })
   router.push('/members')
 }
@@ -663,8 +663,8 @@ const confirmDelete = () => {
           toast.add({
             severity: 'error',
             summary: 'Fehler',
-            detail: 'Mitglied konnte nicht gelöscht werden',
-            life: 3000
+            detail: getApiErrorMessage(err, 'Mitglied konnte nicht gelöscht werden'),
+            life: 8000
           })
         }
       }
@@ -687,7 +687,7 @@ async function handleLeave(payload: LeavePayload & { left_at: string }) {
     const due = member.value.anonymize_due ? ` Anonymisierung am ${formatDate(member.value.anonymize_due)}.` : ''
     toast.add({ severity: 'success', summary: 'Austritt erfasst', detail: `Ausgetreten am ${formatDate(payload.left_at)}.${due}`, life: 5000 })
   } catch {
-    toast.add({ severity: 'error', summary: 'Fehler', detail: membersStore.error ?? 'Austritt konnte nicht gespeichert werden', life: 5000 })
+    toast.add({ severity: 'error', summary: 'Fehler', detail: membersStore.error ?? 'Austritt konnte nicht gespeichert werden', life: 8000 })
   }
 }
 
@@ -704,7 +704,7 @@ const confirmWithdrawLeave = () => {
         membershipKey.value++
         toast.add({ severity: 'success', summary: 'Austritt zurückgenommen', life: 3000 })
       } catch {
-        toast.add({ severity: 'error', summary: 'Fehler', detail: membersStore.error ?? 'Austritt konnte nicht zurückgenommen werden', life: 5000 })
+        toast.add({ severity: 'error', summary: 'Fehler', detail: membersStore.error ?? 'Austritt konnte nicht zurückgenommen werden', life: 8000 })
       }
     }
   })
@@ -724,7 +724,7 @@ const confirmAnonymize = () => {
         member.value = await membersStore.anonymizeMember(memberId)
         toast.add({ severity: 'success', summary: 'Anonymisiert', detail: 'Personenbezogene Daten wurden entfernt', life: 3000 })
       } catch {
-        toast.add({ severity: 'error', summary: 'Fehler', detail: membersStore.error ?? 'Anonymisieren fehlgeschlagen', life: 5000 })
+        toast.add({ severity: 'error', summary: 'Fehler', detail: membersStore.error ?? 'Anonymisieren fehlgeschlagen', life: 8000 })
       }
     }
   })
@@ -738,8 +738,7 @@ async function handleDeletionStrategy(strategy: MemberDeletionStrategy) {
     toast.add({ severity: 'success', summary: 'Erfolg', detail: 'Mitglied wurde gelöscht', life: 3000 })
     router.push('/members')
   } catch (error) {
-    const response = error as { response?: { data?: { detail?: string } } }
-    toast.add({ severity: 'error', summary: 'Fehler', detail: response.response?.data?.detail ?? 'Mitglied konnte nicht gelöscht werden', life: 5000 })
+    toast.add({ severity: 'error', summary: 'Fehler', detail: getApiErrorMessage(error, 'Mitglied konnte nicht gelöscht werden'), life: 8000 })
   } finally {
     deletionLoading.value = false
   }

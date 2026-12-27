@@ -198,7 +198,7 @@ const handleDelete = (type: SpecialTaskType) => {
           severity: 'error',
           summary: 'Fehler',
           detail: getApiErrorMessage(error, 'Fehler beim Löschen'),
-          life: 3000
+          life: 8000
         })
       }
     }

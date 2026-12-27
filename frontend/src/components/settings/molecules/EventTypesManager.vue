@@ -161,7 +161,7 @@ async function toggleParents(et: EventType, value: boolean) {
     if (idx !== -1) eventTypes.value[idx] = updated
     eventsStore.invalidateEventTypesCache()
   } catch (err) {
-    toast.add({ severity: 'error', summary: 'Fehler', detail: getApiErrorMessage(err, 'Fehler beim Speichern'), life: 4000 })
+    toast.add({ severity: 'error', summary: 'Fehler', detail: getApiErrorMessage(err, 'Fehler beim Speichern'), life: 8000 })
   } finally {
     saving.value = false
   }
@@ -181,8 +181,8 @@ async function loadEventTypes() {
   try {
     const response = await eventTypesApi.list()
     eventTypes.value = response.data.results || []
-  } catch {
-    toast.add({ severity: 'error', summary: 'Fehler', detail: 'Eintragstypen konnten nicht geladen werden', life: 3000 })
+  } catch (err) {
+    toast.add({ severity: 'error', summary: 'Fehler', detail: getApiErrorMessage(err, 'Eintragstypen konnten nicht geladen werden'), life: 8000 })
   } finally {
     loading.value = false
   }
@@ -200,8 +200,8 @@ async function saveNew() {
     eventTypes.value.push(response.data)
     cancelAdd()
     toast.add({ severity: 'success', summary: 'Erfolgreich', detail: 'Eintragstyp erstellt', life: 3000 })
-  } catch {
-    toast.add({ severity: 'error', summary: 'Fehler', detail: 'Fehler beim Erstellen', life: 3000 })
+  } catch (err) {
+    toast.add({ severity: 'error', summary: 'Fehler', detail: getApiErrorMessage(err, 'Fehler beim Erstellen'), life: 8000 })
   } finally {
     saving.value = false
   }
@@ -230,8 +230,8 @@ async function saveEdit(id: number) {
     if (idx !== -1) eventTypes.value[idx] = response.data
     cancelEdit()
     toast.add({ severity: 'success', summary: 'Erfolgreich', detail: 'Eintragstyp gespeichert', life: 3000 })
-  } catch {
-    toast.add({ severity: 'error', summary: 'Fehler', detail: 'Fehler beim Speichern', life: 3000 })
+  } catch (err) {
+    toast.add({ severity: 'error', summary: 'Fehler', detail: getApiErrorMessage(err, 'Fehler beim Speichern'), life: 8000 })
   } finally {
     saving.value = false
   }
@@ -254,8 +254,8 @@ async function deleteEventType(id: number) {
     await eventTypesApi.delete(id)
     eventTypes.value = eventTypes.value.filter(t => t.id !== id)
     toast.add({ severity: 'success', summary: 'Erfolgreich', detail: 'Eintragstyp gelöscht', life: 3000 })
-  } catch {
-    toast.add({ severity: 'error', summary: 'Fehler', detail: 'Fehler beim Löschen', life: 3000 })
+  } catch (err) {
+    toast.add({ severity: 'error', summary: 'Fehler', detail: getApiErrorMessage(err, 'Fehler beim Löschen'), life: 8000 })
   }
 }
 

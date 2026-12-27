@@ -90,10 +90,6 @@
         />
       </div>
     </section>
-
-    <Message v-if="error" severity="error" :closable="false">
-      {{ error }}
-    </Message>
   </div>
 </template>
 
@@ -102,7 +98,6 @@ import { ref } from 'vue'
 import Select from 'primevue/select'
 import ToggleSwitch from 'primevue/toggleswitch'
 import InputText from 'primevue/inputtext'
-import Message from 'primevue/message'
 import MonacoEditor from '@/components/common/MonacoEditor.vue'
 import SegmentedControl, { type SegmentedOption } from '@/components/common/SegmentedControl.vue'
 import type { EmailTemplateCreateUpdate, TemplateType } from '@/types/email-templates'
@@ -124,7 +119,6 @@ interface Props {
   formData: EmailTemplateCreateUpdate
   availableTypes: TemplateType[]
   isCreating: boolean
-  error?: string | null
   monacoTheme?: 'vs' | 'vs-dark'
 }
 
@@ -133,7 +127,7 @@ interface Emits {
   (e: 'typeChange', value: string): void
 }
 
-const props = withDefaults(defineProps<Props>(), { error: null, monacoTheme: 'vs' })
+const props = withDefaults(defineProps<Props>(), { monacoTheme: 'vs' })
 const emit = defineEmits<Emits>()
 
 const bodyMode = ref<BodyMode>('html')
@@ -203,7 +197,6 @@ function updateField(field: keyof EmailTemplateCreateUpdate, value: EmailTemplat
   flex-direction: column;
   gap: var(--jf-space-1);
   flex: 1;
-  min-height: 0;
 }
 
 .template-form__body-head {

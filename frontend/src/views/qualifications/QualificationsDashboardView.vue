@@ -136,6 +136,7 @@ import SpecialTasksTable from '@/components/qualifications/organisms/SpecialTask
 import QualificationsMobileList from '@/components/qualifications/organisms/QualificationsMobileList.vue'
 import SpecialTasksMobileList from '@/components/qualifications/organisms/SpecialTasksMobileList.vue'
 import { EXPIRY_WINDOWS, type ExpiryWindow, type QualificationListParams, type SpecialTaskListParams } from '@/types/qualifications'
+import { getApiErrorMessage } from '@/utils/apiError'
 
 type Area = 'qualifications' | 'tasks'
 type View = 'expiring' | 'expired' | 'missing' | 'all'
@@ -330,12 +331,12 @@ function handleDeleteQualification(id: number) {
           detail: 'Die Qualifikation wurde entfernt.',
           life: 3000
         })
-      } catch {
+      } catch (err) {
         toast.add({
           severity: 'error',
           summary: 'Fehler',
-          detail: 'Qualifikation konnte nicht gelöscht werden.',
-          life: 4000
+          detail: getApiErrorMessage(err, 'Qualifikation konnte nicht gelöscht werden.'),
+          life: 8000
         })
       }
     }
@@ -369,12 +370,12 @@ function handleEndSpecialTask(id: number) {
           detail: 'Die Sonderaufgabe wurde erfolgreich beendet.',
           life: 3000
         })
-      } catch {
+      } catch (err) {
         toast.add({
           severity: 'error',
           summary: 'Fehler',
-          detail: 'Sonderaufgabe konnte nicht beendet werden.',
-          life: 4000
+          detail: getApiErrorMessage(err, 'Sonderaufgabe konnte nicht beendet werden.'),
+          life: 8000
         })
       }
     }
@@ -400,12 +401,12 @@ function handleDeleteSpecialTask(id: number) {
           detail: 'Die Sonderaufgabe wurde entfernt.',
           life: 3000
         })
-      } catch {
+      } catch (err) {
         toast.add({
           severity: 'error',
           summary: 'Fehler',
-          detail: 'Sonderaufgabe konnte nicht gelöscht werden.',
-          life: 4000
+          detail: getApiErrorMessage(err, 'Sonderaufgabe konnte nicht gelöscht werden.'),
+          life: 8000
         })
       }
     }

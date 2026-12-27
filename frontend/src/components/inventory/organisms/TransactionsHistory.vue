@@ -172,6 +172,7 @@ import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
 import { TRANSACTION_TYPES } from '@/types/inventory'
 import type { TransactionType } from '@/types/inventory'
+import { getApiErrorMessage } from '@/utils/apiError'
 
 const inventoryStore = useInventoryStore()
 const authStore = useAuthStore()
@@ -277,8 +278,8 @@ function confirmClearFormerMemberNames() {
           life: 4000
         })
         await inventoryStore.fetchTransactions({ limit: 100 })
-      } catch {
-        toast.add({ severity: 'error', summary: 'Fehler', detail: 'Bereinigung fehlgeschlagen', life: 3000 })
+      } catch (err) {
+        toast.add({ severity: 'error', summary: 'Fehler', detail: getApiErrorMessage(err, 'Bereinigung fehlgeschlagen'), life: 8000 })
       } finally {
         clearingNames.value = false
       }

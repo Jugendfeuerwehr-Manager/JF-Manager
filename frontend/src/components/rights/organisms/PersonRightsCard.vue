@@ -134,7 +134,7 @@ async function allow(name: string) {
   const ok = await store.saveIndividual(departmentId.value, needed.sort())
   toast.add(ok
     ? { severity: 'success', summary: 'Ausnahme gespeichert', detail: catalog.title(name), life: 3000 }
-    : { severity: 'error', summary: 'Ausnahme nicht gespeichert', detail: store.error ?? undefined, life: 6000 })
+    : { severity: 'error', summary: 'Ausnahme nicht gespeichert', detail: store.error ?? undefined, life: 8000 })
 }
 </script>
 

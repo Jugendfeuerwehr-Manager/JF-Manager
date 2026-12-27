@@ -529,7 +529,7 @@ class EmailTemplateViewSet(viewsets.ModelViewSet):
 
         template_type = request.query_params.get("template_type")
         if not template_type:
-            return Response({"error": "template_type parameter is required"}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"error": "Der Vorlagentyp fehlt."}, status=status.HTTP_400_BAD_REQUEST)
 
         # Map template types to template file paths
         template_files = {

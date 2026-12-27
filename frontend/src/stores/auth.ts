@@ -196,7 +196,7 @@ export const useAuthStore = defineStore('auth', () => {
         watchDepartmentChanges()
       })
     } catch (err) {
-      error.value = 'Failed to fetch user data'
+      error.value = getApiErrorMessage(err, 'Benutzerdaten konnten nicht geladen werden')
       throw err
     }
   }
@@ -207,7 +207,7 @@ export const useAuthStore = defineStore('auth', () => {
       user.value = response.data
       return response.data
     } catch (err) {
-      error.value = 'Failed to update profile'
+      error.value = getApiErrorMessage(err, 'Profil konnte nicht gespeichert werden')
       throw err
     }
   }

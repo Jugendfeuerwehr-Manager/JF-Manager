@@ -74,7 +74,7 @@ class EmailSettingsSerializer(serializers.Serializer):
     def validate(self, data):
         """Validate that TLS and SSL are not both enabled"""
         if data.get("email_use_tls") and data.get("email_use_ssl"):
-            raise serializers.ValidationError("TLS and SSL cannot be enabled at the same time")
+            raise serializers.ValidationError("TLS und SSL können nicht gleichzeitig aktiv sein.")
         return data
 
 
@@ -107,7 +107,7 @@ class ServiceSettingsSerializer(serializers.Serializer):
         end_time = data.get("service_end_time")
 
         if start_time and end_time and start_time >= end_time:
-            raise serializers.ValidationError("Start time must be before end time")
+            raise serializers.ValidationError("Der Beginn muss vor dem Ende liegen.")
         return data
 
 

@@ -304,6 +304,7 @@ import { useInventoryStore } from '@/stores/inventory'
 import { useDepartmentsStore } from '@/stores/departments'
 import type { StorageLocation, Stock, TransactionType } from '@/types/inventory'
 import type { TreeNode as PrimeTreeNode } from 'primevue/treenode'
+import { getApiErrorMessage } from '@/utils/apiError'
 
 interface TreeNodeData extends StorageLocation {
   stockCount: number
@@ -506,12 +507,12 @@ function confirmDeleteLocation(location: StorageLocation) {
           detail: 'Lagerort wurde gelöscht',
           life: 3000
         })
-      } catch {
+      } catch (err) {
         toast.add({
           severity: 'error',
           summary: 'Fehler',
-          detail: 'Lagerort konnte nicht gelöscht werden',
-          life: 5000
+          detail: getApiErrorMessage(err, 'Lagerort konnte nicht gelöscht werden'),
+          life: 8000
         })
       }
     }
@@ -619,12 +620,12 @@ async function onDropOnLocation(event: DragEvent, node: PrimeTreeNode | { key: s
       life: 3000
     })
   } catch (err) {
-    const errorMessage = (err as { response?: { data?: { detail?: string } } }).response?.data?.detail || 'Verschieben fehlgeschlagen'
+    const errorMessage = getApiErrorMessage(err, 'Verschieben fehlgeschlagen')
     toast.add({
       severity: 'error',
       summary: 'Fehler',
       detail: errorMessage,
-      life: 5000
+      life: 8000
     })
   }
 

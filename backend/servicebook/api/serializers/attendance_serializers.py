@@ -83,7 +83,7 @@ class AttendanceCreateSerializer(AttendanceSerializer):
             # Check if attendance already exists
             existing = Attendance.objects.filter(person=person, service=service).first()
             if existing:
-                raise serializers.ValidationError("Attendance record already exists for this member and service.")
+                raise serializers.ValidationError("Für dieses Mitglied gibt es in diesem Dienst schon einen Eintrag.")
 
         return data
 
@@ -98,11 +98,11 @@ class AttendanceBulkUpdateSerializer(serializers.Serializer):
         """Validate attendance data structure."""
         for item in value:
             if "person_id" not in item:
-                raise serializers.ValidationError("Each attendance must have person_id")
+                raise serializers.ValidationError("Bei einer Anwesenheit fehlt die Person.")
             if "state" not in item:
-                raise serializers.ValidationError("Each attendance must have state")
+                raise serializers.ValidationError("Bei einer Anwesenheit fehlt der Status.")
             if item["state"] not in ["A", "E", "F", None]:
-                raise serializers.ValidationError("Invalid state value")
+                raise serializers.ValidationError("Der Anwesenheitsstatus ist ungültig.")
         return value
 
     def validate(self, data):

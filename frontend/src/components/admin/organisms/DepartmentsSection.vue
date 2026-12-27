@@ -187,7 +187,7 @@ async function openRoles(userId: number, name: string) {
   await rights.load(userId)
   opening.value = false
   if (rights.error) {
-    toast.add({ severity: 'error', summary: 'Rollen nicht geladen', detail: rights.error, life: 6000 })
+    toast.add({ severity: 'error', summary: 'Rollen nicht geladen', detail: rights.error, life: 8000 })
     return
   }
   rolesOpen.value = true

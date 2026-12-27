@@ -110,6 +110,7 @@ import { useLibraryStore } from '@/stores/library'
 import {
   BLOCK_KIND_LABELS, type BlockFormValue, type BlockKind, type InstructorMini, type LibraryBlockCreate, type PlannerBlock,
 } from '@/types/training'
+import { getApiErrorMessage } from '@/utils/apiError'
 
 interface Props {
   visible: boolean
@@ -186,7 +187,7 @@ async function save() {
     emit('saved', props.block.id)
     emit('update:visible', false)
   } catch {
-    toast.add({ severity: 'error', summary: 'Nicht übernommen', detail: 'Bitte warte, bis der Plan gespeichert ist.', life: 4000 })
+    toast.add({ severity: 'error', summary: 'Nicht übernommen', detail: 'Bitte warte, bis der Plan gespeichert ist.', life: 8000 })
   } finally {
     saving.value = false
   }
@@ -208,8 +209,8 @@ async function saveToLibrary() {
   try {
     await libraryStore.createBlock(libraryPayload())
     toast.add({ severity: 'success', summary: 'In Bibliothek gespeichert', detail: `"${content.value.title}" wurde zur Bibliothek hinzugefügt.`, life: 3500 })
-  } catch {
-    toast.add({ severity: 'error', summary: 'Fehler', detail: 'Baustein konnte nicht in die Bibliothek gespeichert werden.', life: 4000 })
+  } catch (err) {
+    toast.add({ severity: 'error', summary: 'Fehler', detail: getApiErrorMessage(err, 'Baustein konnte nicht in die Bibliothek gespeichert werden.'), life: 8000 })
   } finally {
     savingToLibrary.value = false
   }
@@ -221,8 +222,8 @@ async function updateLibraryBlock() {
   try {
     await libraryStore.updateBlock(props.block.library_block, libraryPayload())
     toast.add({ severity: 'success', summary: 'Vorlage aktualisiert', detail: `"${content.value.title}" wurde in der Bibliothek aktualisiert.`, life: 3500 })
-  } catch {
-    toast.add({ severity: 'error', summary: 'Fehler', detail: 'Vorlage konnte nicht aktualisiert werden.', life: 4000 })
+  } catch (err) {
+    toast.add({ severity: 'error', summary: 'Fehler', detail: getApiErrorMessage(err, 'Vorlage konnte nicht aktualisiert werden.'), life: 8000 })
   } finally {
     savingToLibrary.value = false
   }

@@ -33,7 +33,7 @@ import Button from 'primevue/button'
 import { useEmailTemplatesStore } from '@/stores/email-templates'
 import StateView, { stateForError, type StateKind } from '@/components/common/StateView.vue'
 import EmailTemplatesList from '../molecules/EmailTemplatesList.vue'
-import { classifyApiError } from '@/utils/apiError'
+import { classifyApiError, getApiErrorMessage } from '@/utils/apiError'
 
 const store = useEmailTemplatesStore()
 const router = useRouter()
@@ -78,8 +78,8 @@ function handleDeleteConfirm(id: number) {
       try {
         await store.deleteTemplate(id)
         toast.add({ severity: 'success', summary: 'Gelöscht', detail: 'Vorlage wurde gelöscht.', life: 3000 })
-      } catch {
-        toast.add({ severity: 'error', summary: 'Fehler', detail: 'Vorlage konnte nicht gelöscht werden.', life: 5000 })
+      } catch (err) {
+        toast.add({ severity: 'error', summary: 'Fehler', detail: getApiErrorMessage(err, 'Vorlage konnte nicht gelöscht werden.'), life: 8000 })
       }
     },
   })

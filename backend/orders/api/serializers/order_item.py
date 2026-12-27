@@ -100,7 +100,7 @@ class OrderItemCreateSerializer(serializers.ModelSerializer):
     def validate_quantity(self, value):
         """Ensure quantity is positive"""
         if value < 1:
-            raise serializers.ValidationError("Quantity must be at least 1")
+            raise serializers.ValidationError("Die Menge muss mindestens 1 sein.")
         return value
 
     def validate(self, attrs):
@@ -109,7 +109,7 @@ class OrderItemCreateSerializer(serializers.ModelSerializer):
         size = attrs.get("size", "")
 
         if item and item.has_sizes and not size:
-            raise serializers.ValidationError({"size": "Size is required for this item"})
+            raise serializers.ValidationError({"size": "Für diesen Artikel ist eine Größe nötig."})
 
         return attrs
 
@@ -138,7 +138,9 @@ class OrderItemUpdateSerializer(serializers.ModelSerializer):
             new_status = value
 
             if old_status != new_status and not OrderWorkflowService.can_transition_to(old_status, new_status):
-                raise serializers.ValidationError(f'Cannot transition from "{old_status.name}" to "{new_status.name}"')
+                raise serializers.ValidationError(
+                    f"Der Wechsel von „{old_status.name}“ zu „{new_status.name}“ ist nicht möglich."
+                )
 
         return value
 
