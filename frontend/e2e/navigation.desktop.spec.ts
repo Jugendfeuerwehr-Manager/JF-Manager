@@ -14,7 +14,8 @@ test.describe('Wechsel zwischen Seiten', () => {
   test.beforeEach(async ({ page }) => { await useDepartment(page, 'Mitte') })
 
   test('returns to the list at once and to the same place', async ({ page }) => {
-    await openMembers(page)
+    // Named columns stay in the address. Without them, going back shows what an earlier test saved for this account.
+    await openMembers(page, { columns: 'age,status' })
     const rows = page.locator('.p-datatable-tbody tr')
     await expect(rows).toHaveCount(20)
     const wanted = rows.nth(15)

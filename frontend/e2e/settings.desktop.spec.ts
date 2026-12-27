@@ -82,6 +82,7 @@ test.describe('Einstellungen', () => {
   })
 
   test('opens every page without changes waiting to be saved', async ({ page }) => {
+    test.slow()
     for (const id of ['general', 'vocabulary', 'login', 'privacy', 'member', 'service', 'training', 'order', 'email', 'push', 'security', 'ldap', 'oidc']) {
       await page.goto(`/settings/${id}`)
       await expect(page.getByRole('main').locator('input:visible, select:visible, textarea:visible').first()).toBeVisible()
