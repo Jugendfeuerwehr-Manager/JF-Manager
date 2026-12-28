@@ -36,7 +36,7 @@
       </template>
     </div>
 
-    <Dialog v-model:visible="open" modal :header="editing ? 'Personenkreis bearbeiten' : 'Personenkreis anlegen'" :style="{ width: '34rem', maxWidth: 'calc(100vw - 24px)' }">
+    <AppDialog v-model:visible="open" :header="editing ? 'Personenkreis bearbeiten' : 'Personenkreis anlegen'" :style="{ width: '34rem', maxWidth: 'calc(100vw - 24px)' }">
       <form v-if="choices" id="circle-form" class="circles__form" @submit.prevent="save">
         <div class="part-field"><label for="circle-name">Name</label><input id="circle-name" v-model="form.name" class="part-input" maxlength="80" required placeholder="z. B. Führung"></div>
         <div class="part-field">
@@ -56,14 +56,14 @@
         <Button label="Abbrechen" severity="secondary" text @click="open = false" />
         <Button label="Speichern" type="submit" form="circle-form" :loading="store.saving" />
       </template>
-    </Dialog>
+    </AppDialog>
   </SettingsCategoryCard>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import MultiSelect from 'primevue/multiselect'
 import StateView from '@/components/common/StateView.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'

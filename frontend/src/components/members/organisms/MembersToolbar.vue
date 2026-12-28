@@ -52,7 +52,7 @@
     </Popover>
 
     <!-- Phone: all filters as a list, one filter per screen, the number of matches always in view. -->
-    <Drawer v-model:visible="sheetOpen" position="bottom" role="dialog" aria-label="Filter und Sortierung" class="member-filter-sheet">
+    <AppDrawer v-model:visible="sheetOpen" position="bottom" role="dialog" aria-label="Filter und Sortierung" class="member-filter-sheet">
       <template #header>
         <div class="sheet__header">
           <Button v-if="sheetColumn" icon="pi pi-arrow-left" text severity="secondary" aria-label="Alle Filter" class="toolbar__button" @click="sheetKey = null" />
@@ -95,14 +95,14 @@
           <Button :label="resultLabel" :loading="loading" class="sheet__done" @click="sheetOpen = false" />
         </div>
       </template>
-    </Drawer>
+    </AppDrawer>
   </section>
 </template>
 
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
 import Button from 'primevue/button'
-import Drawer from 'primevue/drawer'
+import AppDrawer from '@/components/common/AppDrawer.vue'
 import IconField from 'primevue/iconfield'
 import InputIcon from 'primevue/inputicon'
 import InputText from 'primevue/inputtext'

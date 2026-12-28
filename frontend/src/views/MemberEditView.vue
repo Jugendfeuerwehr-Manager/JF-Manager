@@ -474,9 +474,8 @@
       </div>
     </template>
 
-    <Dialog
+    <AppDialog
       v-model:visible="cameraVisible"
-      modal
       header="Profilbild aufnehmen"
       :style="{ width: 'min(32rem, 95vw)' }"
       @hide="closeCamera"
@@ -501,7 +500,7 @@
           />
         </template>
       </div>
-    </Dialog>
+    </AppDialog>
   </AppPage>
 </template>
 
@@ -541,7 +540,7 @@ import {
   type JoinKind
 } from '@/types/membership'
 import { plannedMovements, type MovementFormState } from '@/utils/membershipMovements'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import { getApiErrorMessage } from '@/utils/apiError'
 import { parseFlexibleDate, formatDateGerman, toIsoDateLocal } from '@/utils/dateParsing'
 import { useMemberDuplicates } from '@/composables/useMemberDuplicates'

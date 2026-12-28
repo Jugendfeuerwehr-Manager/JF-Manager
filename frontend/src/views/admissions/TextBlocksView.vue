@@ -44,9 +44,9 @@
       </table>
     </div>
 
-    <dialog ref="editDialog" class="adm-dialog" aria-labelledby="block-title">
-      <form class="adm-dialog__body" @submit.prevent="save">
-        <h2 id="block-title">{{ editing ? 'Textbaustein bearbeiten' : 'Textbaustein anlegen' }}</h2>
+    <AppDialog v-model:visible="editOpen" :header="editing ? 'Textbaustein bearbeiten' : 'Textbaustein anlegen'" :style="{ width: '34rem' }">
+      <form id="text-block-form" class="adm-form" @submit.prevent="save">
+        <p v-if="store.error" class="adm-page__error" role="alert">{{ store.error }}</p>
         <AdmField v-if="!editing" input-id="tb-department" label="Gilt für" required>
           <select id="tb-department" v-model="draft.department" class="adm-input">
             <option v-if="auth.isOrgWide" :value="null">Ganze Organisation (alle Abteilungen)</option>
@@ -64,14 +64,14 @@
         <p v-if="editing" class="blocks__hint">
           Veröffentlichte Formularversionen behalten ihren Text; die Änderung gilt ab der nächsten Veröffentlichung.
         </p>
-        <div class="adm-dialog__actions">
-          <AdmButton variant="ghost" @click="editDialog?.close()">Abbrechen</AdmButton>
-          <AdmButton variant="primary" type="submit" icon="pi pi-check" :loading="store.saving">
-            {{ editing ? 'Speichern' : 'Anlegen' }}
-          </AdmButton>
-        </div>
       </form>
-    </dialog>
+      <template #footer>
+        <AdmButton variant="ghost" @click="editOpen = false">Abbrechen</AdmButton>
+        <AdmButton variant="primary" type="submit" form="text-block-form" icon="pi pi-check" :loading="store.saving">
+          {{ editing ? 'Speichern' : 'Anlegen' }}
+        </AdmButton>
+      </template>
+    </AppDialog>
 
     <AdmConfirmDialog
       :open="removing !== null"
@@ -107,6 +107,7 @@ import { onMounted, reactive, ref, computed } from 'vue'
 import AppPage from '@/components/layout/AppPage.vue'
 import AreaTabs from '@/components/layout/AreaTabs.vue'
 import OverviewHeader from '@/components/layout/OverviewHeader.vue'
+import AppDialog from '@/components/common/AppDialog.vue'
 import AdmButton from '@/components/admissions/atoms/AdmButton.vue'
 import AdmField from '@/components/admissions/atoms/AdmField.vue'
 import AdmConfirmDialog from '@/components/admissions/molecules/AdmConfirmDialog.vue'
@@ -121,7 +122,7 @@ const store = useAdmissionFormsStore()
 const auth = useAuthStore()
 const departments = useDepartmentsStore()
 
-const editDialog = ref<HTMLDialogElement | null>(null)
+const editOpen = ref(false)
 const editing = ref<AdmissionTextBlock | null>(null)
 const removing = ref<AdmissionTextBlock | null>(null)
 const impact = ref<TextBlockDeletionImpact | null>(null)
@@ -141,21 +142,21 @@ function openCreate() {
     body: '',
     department: departments.activeDepartmentId ?? departments.departments[0]?.id ?? null
   })
-  editDialog.value?.showModal()
+  editOpen.value = true
 }
 
 function openEdit(block: AdmissionTextBlock) {
   editing.value = block
   Object.assign(draft, { title: block.title, body: block.body, department: block.department })
-  editDialog.value?.showModal()
+  editOpen.value = true
 }
 
 async function save() {
   try {
     await store.saveTextBlock({ ...draft }, editing.value?.id)
-    editDialog.value?.close()
+    editOpen.value = false
   } catch {
-    // store.error is shown on the page
+    // store.error is shown in the dialog
   }
 }
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import InputText from 'primevue/inputtext'
 import Message from 'primevue/message'
 import Password from 'primevue/password'
@@ -68,9 +68,9 @@ onUnmounted(() => setStepUpHandler(null))
 </script>
 
 <template>
-  <Dialog
+  <AppDialog
+    kind="short"
     :visible="stepUpState.visible"
-    modal
     :header="repeatsFactor ? 'Zweiten Faktor bestätigen' : 'Aktion bestätigen'"
     :style="{ width: 'min(28rem, 92vw)' }"
     @update:visible="onVisibleChange"
@@ -154,7 +154,7 @@ onUnmounted(() => setStepUpHandler(null))
         <Button label="Abbrechen" severity="secondary" text :disabled="stepUpState.busy" @click="cancelStepUp" />
       </div>
     </div>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <style scoped>

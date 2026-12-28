@@ -1,5 +1,5 @@
 <template>
-  <Dialog v-model:visible="visible" modal header="Mittlere Taste wählen" :style="{ width: 'min(28rem, calc(100vw - 2rem))' }" @show="reset">
+  <AppDialog kind="short" v-model:visible="visible" header="Mittlere Taste wählen" :style="{ width: 'min(28rem, calc(100vw - 2rem))' }" @show="reset">
     <p class="hint">Dieses Modul liegt in der unteren Leiste immer in der Mitte. Die Auswahl gilt für dein Konto auf allen Geräten.</p>
     <fieldset class="group" :disabled="saving">
       <legend class="sr-only">Vorschlag</legend>
@@ -14,13 +14,13 @@
       <Button label="Abbrechen" severity="secondary" text @click="visible = false" />
       <Button label="Übernehmen" :loading="saving" @click="save" />
     </template>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
 import { ref } from 'vue'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import { useQuickModule } from '@/composables/useQuickModule'
 import { getApiErrorMessage } from '@/utils/apiError'
 

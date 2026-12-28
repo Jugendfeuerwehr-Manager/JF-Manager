@@ -210,9 +210,8 @@
     </div>
 
     <!-- Create List Dialog -->
-    <Dialog
+    <AppDialog
       v-model:visible="showCreateListDialog"
-      modal
       header="Liste aus Protokollfilter erstellen"
       style="width: min(500px, 95vw)"
     >
@@ -229,12 +228,12 @@
 
         <div class="field">
           <label class="font-semibold block mb-2">Datumsbereich (optional)</label>
-          <div class="flex gap-2">
+          <div class="date-range">
             <DatePicker
               v-model="dateFrom"
               date-format="dd.mm.yy"
               placeholder="Von"
-              class="flex-1"
+              fluid
               show-clear
               update-model-type="date"
             />
@@ -242,7 +241,7 @@
               v-model="dateTo"
               date-format="dd.mm.yy"
               placeholder="Bis"
-              class="flex-1"
+              fluid
               show-clear
               update-model-type="date"
             />
@@ -274,7 +273,7 @@
           @click="submitCreateList"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
   </div>
   </AppPage>
@@ -302,7 +301,7 @@ import Card from 'primevue/card'
 import InputText from 'primevue/inputtext'
 import Select from 'primevue/select'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import DatePicker from 'primevue/datepicker'
 import ToggleSwitch from 'primevue/toggleswitch'
 import type { DataTablePageEvent, DataTableSortEvent } from 'primevue/datatable'
@@ -722,4 +721,6 @@ watch(() => departmentsStore.activeDepartmentId, async () => {
     gap: 0.5rem;
   }
 }
+
+.date-range { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--jf-space-1); }
 </style>

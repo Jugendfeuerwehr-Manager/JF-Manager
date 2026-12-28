@@ -1,11 +1,6 @@
 <template>
-  <dialog ref="dialog" class="adm-dialog" aria-labelledby="consent-title" @close="emit('close')">
-    <form class="adm-dialog__body" @submit.prevent="submit">
-      <div>
-        <p class="consent__eyebrow">Einwilligung einfügen</p>
-        <h2 id="consent-title">{{ mode === 'new' ? 'Neue Einwilligungsart' : 'Einwilligungsart wählen' }}</h2>
-      </div>
-
+  <AppDialog :visible="open" header="Einwilligung einfügen" :style="{ width: '34rem' }" @update:visible="emit('close')">
+    <form id="consent-kind-form" class="adm-form" @submit.prevent="submit">
       <div v-if="canCreate" class="consent__tabs" role="tablist" aria-label="Quelle">
         <button type="button" role="tab" class="consent__tab" :aria-selected="mode === 'existing'" @click="mode = 'existing'">
           Vorhandene wählen ({{ kinds.length }})
@@ -54,18 +49,19 @@
       </p>
       <p v-if="mode === 'new' && privacy.kindsError" class="consent__error" role="alert">{{ privacy.kindsError }}</p>
 
-      <div class="adm-dialog__actions">
-        <AdmButton variant="ghost" @click="close">Abbrechen</AdmButton>
-        <AdmButton variant="primary" type="submit" :loading="privacy.kindsSaving" :disabled="!canSubmit">
-          {{ mode === 'new' ? 'Anlegen und einfügen' : 'Einfügen' }}
-        </AdmButton>
-      </div>
     </form>
-  </dialog>
+    <template #footer>
+      <AdmButton variant="ghost" @click="emit('close')">Abbrechen</AdmButton>
+      <AdmButton variant="primary" type="submit" form="consent-kind-form" :loading="privacy.kindsSaving" :disabled="!canSubmit">
+        {{ mode === 'new' ? 'Anlegen und einfügen' : 'Einfügen' }}
+      </AdmButton>
+    </template>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import AppDialog from '@/components/common/AppDialog.vue'
 import AdmButton from '../atoms/AdmButton.vue'
 import AdmField from '../atoms/AdmField.vue'
 import { usePrivacyStore } from '@/stores/privacy'
@@ -85,7 +81,6 @@ const emit = defineEmits<{
 }>()
 
 const privacy = usePrivacyStore()
-const dialog = ref<HTMLDialogElement | null>(null)
 const mode = ref<'existing' | 'new'>('existing')
 const chosen = ref('')
 const label = ref('')
@@ -118,28 +113,22 @@ function slugFor(text: string) {
 watch(
   () => props.open,
   (open) => {
-    if (!dialog.value) return
-    if (!open) return dialog.value.open && dialog.value.close()
+    if (!open) return
     mode.value = kinds.value.length || !props.canCreate ? 'existing' : 'new'
     chosen.value = ''
     label.value = ''
     description.value = ''
     inPortal.value = true
     person.value = 'guardians'
-    dialog.value.showModal()
   }
 )
-
-function close() {
-  dialog.value?.close()
-}
 
 async function submit() {
   if (mode.value === 'existing') {
     const kind = kinds.value.find((entry) => entry.slug === chosen.value)
     if (!kind) return
     emit('chosen', { slug: kind.slug, label: kind.label, person: person.value, created: false })
-    return close()
+    return emit('close')
   }
   const slug = slugFor(label.value)
   const saved = await privacy.saveConsentKind({
@@ -153,45 +142,11 @@ async function submit() {
   // On failure privacy.kindsError is shown in the dialog.
   if (!saved) return
   emit('chosen', { slug, label: label.value.trim(), person: person.value, created: true })
-  close()
+  emit('close')
 }
 </script>
 
 <style scoped>
-.adm-dialog {
-  width: min(34rem, calc(100vw - 2rem));
-  padding: 0;
-  border: 1px solid var(--jf-color-border);
-  border-radius: var(--jf-radius-lg);
-  background: var(--jf-color-card);
-  color: var(--jf-color-text);
-}
-
-.adm-dialog::backdrop {
-  background: var(--jf-color-backdrop);
-}
-
-.adm-dialog__body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--jf-space-1-5);
-  padding: var(--jf-space-3);
-}
-
-.adm-dialog__body h2 {
-  margin: var(--jf-space-0-5) 0 0;
-  font-size: var(--jf-text-lg);
-}
-
-.consent__eyebrow {
-  margin: 0;
-  font-size: var(--jf-text-xs);
-  font-weight: var(--jf-weight-semibold);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--jf-color-primary);
-}
-
 .consent__tabs {
   display: flex;
   gap: var(--jf-space-0-5);
@@ -281,12 +236,6 @@ async function submit() {
 .consent__error {
   margin: 0;
   color: var(--jf-color-danger);
-}
-
-.adm-dialog__actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--jf-space-1);
 }
 
 .sr-only {

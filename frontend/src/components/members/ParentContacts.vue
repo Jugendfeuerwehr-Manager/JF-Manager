@@ -102,12 +102,11 @@
       </div>
     </div>
 
-    <Dialog
+    <AppDialog
+      kind="short"
       v-model:visible="showContactDialog"
-      :header="selectedParent ? `${selectedParent.full_name} kontaktieren` : 'Kontakt'
-      "
-      :modal="true"
-      :style="{ width: '90vw', maxWidth: '400px' }"
+      :header="selectedParent ? `${selectedParent.full_name} kontaktieren` : 'Kontakt'"
+      :style="{ width: '400px' }"
     >
       <div v-if="selectedParent" class="contact-options">
         <Button
@@ -143,7 +142,7 @@
           @click="openEmail(selectedParent.email2)"
         />
       </div>
-    </Dialog>
+    </AppDialog>
   </div>
 </template>
 
@@ -155,7 +154,7 @@ import type { Parent, Member } from '@/types/api'
 import Button from 'primevue/button'
 import Card from 'primevue/card'
 import Divider from 'primevue/divider'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 
 interface Props {
   member?: Member | null

@@ -7,7 +7,7 @@ import { useMemberListsStore } from '@/stores/lists'
 import type { Attachment } from '@/types/qualifications'
 import Card from 'primevue/card'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import InputText from 'primevue/inputtext'
 import Textarea from 'primevue/textarea'
 import FileUpload, { type FileUploadSelectEvent } from 'primevue/fileupload'
@@ -377,9 +377,8 @@ function formatDate(dateString: string): string {
   </Card>
 
   <!-- Upload Dialog -->
-  <Dialog
+  <AppDialog
     v-model:visible="showUploadDialog"
-    modal
     header="Anhang hochladen"
     :style="{ width: '28rem' }"
     @hide="closeUploadDialog"
@@ -426,23 +425,23 @@ function formatDate(dateString: string): string {
         {{ formError }}
       </div>
 
-      <div class="dialog-actions">
-        <Button
-          label="Abbrechen"
-          icon="pi pi-times"
-          severity="secondary"
-          outlined
-          @click="closeUploadDialog"
-        />
-        <Button
-          label="Hochladen"
-          icon="pi pi-upload"
-          :loading="loadingAttachments"
-          @click="submitUpload"
-        />
-      </div>
     </div>
-  </Dialog>
+    <template #footer>
+      <Button
+        label="Abbrechen"
+        icon="pi pi-times"
+        severity="secondary"
+        outlined
+        @click="closeUploadDialog"
+      />
+      <Button
+        label="Hochladen"
+        icon="pi pi-upload"
+        :loading="loadingAttachments"
+        @click="submitUpload"
+      />
+    </template>
+  </AppDialog>
 
 </template>
 
@@ -643,13 +642,6 @@ function formatDate(dateString: string): string {
   font-size: 0.875rem;
 }
 
-.dialog-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.75rem;
-  margin-top: 0.5rem;
-}
-
 /* Preview */
 .preview-content {
   padding: 1rem;
@@ -678,15 +670,6 @@ function formatDate(dateString: string): string {
 
   .attachments-grid {
     grid-template-columns: 1fr;
-  }
-
-  .dialog-actions {
-    flex-direction: column-reverse;
-  }
-
-  .dialog-actions :deep(.p-button) {
-    width: 100%;
-    justify-content: center;
   }
 }
 </style>

@@ -25,8 +25,8 @@
       </li>
     </ul>
 
-    <Dialog v-model:visible="createOpen" modal header="Inventur starten" :style="{ width: 'min(34rem, 96vw)' }">
-      <form class="create" @submit.prevent="create">
+    <AppDialog v-model:visible="createOpen" header="Inventur starten" :style="{ width: 'min(34rem, 96vw)' }">
+      <form id="stock-count-form" class="create" @submit.prevent="create">
         <label class="field">
           <span>Titel</span>
           <InputText v-model="form.title" required maxlength="200" />
@@ -63,12 +63,12 @@
             <small class="muted">Die Soll-Menge sieht man erst nach dem Zählen eines Lagerorts oder Artikels. So wird gezählt statt nur bestätigt.</small>
           </span>
         </label>
-        <div class="actions">
-          <Button type="button" label="Abbrechen" severity="secondary" text @click="createOpen = false" />
-          <Button type="submit" label="Starten" icon="pi pi-play" :loading="store.saving" :disabled="!canSubmit" />
-        </div>
       </form>
-    </Dialog>
+      <template #footer>
+        <Button label="Abbrechen" severity="secondary" text @click="createOpen = false" />
+        <Button type="submit" form="stock-count-form" label="Starten" icon="pi pi-play" :loading="store.saving" :disabled="!canSubmit" />
+      </template>
+    </AppDialog>
   </AppPage>
 </template>
 
@@ -78,7 +78,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import Checkbox from 'primevue/checkbox'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import InputText from 'primevue/inputtext'
 import Message from 'primevue/message'
 import MultiSelect from 'primevue/multiselect'
@@ -162,5 +162,4 @@ onMounted(() => void store.fetchCounts())
 .field > span { font-weight: var(--jf-weight-semibold); font-size: var(--jf-text-sm); }
 .check { display: flex; align-items: flex-start; gap: var(--jf-space-1); }
 .muted { color: var(--jf-color-text-muted); margin: 0; }
-.actions { display: flex; justify-content: flex-end; gap: var(--jf-space-1); }
 </style>

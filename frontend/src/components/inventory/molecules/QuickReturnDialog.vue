@@ -1,9 +1,8 @@
 <template>
-  <Dialog
+  <AppDialog
     v-model:visible="visible"
     header="Artikel zurückgeben"
     :style="{ width: '500px' }"
-    modal
     :closable="!loading"
   >
     <div class="quick-return-form">
@@ -99,12 +98,12 @@
         :disabled="!isValid"
       />
     </template>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import Dropdown from 'primevue/dropdown'
 import InputNumber from 'primevue/inputnumber'
 import InputText from 'primevue/inputtext'

@@ -1,8 +1,7 @@
 <template>
-  <Dialog
+  <AppDialog
     :visible="visible"
     header="Bestellübersicht an Gerätewart senden"
-    :modal="true"
     :style="{ width: '600px' }"
     @update:visible="$emit('update:visible', $event)"
   >
@@ -105,13 +104,13 @@
         :disabled="!canSend"
       />
     </template>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue'
 import { useToast } from 'primevue/usetoast'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
 import Textarea from 'primevue/textarea'
@@ -238,10 +237,3 @@ async function handleSend() {
   }
 }
 </script>
-
-<style scoped>
-.p-dialog :deep(.p-dialog-header) {
-  background: var(--primary-color);
-  color: white;
-}
-</style>

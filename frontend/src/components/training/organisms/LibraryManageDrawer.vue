@@ -1,5 +1,5 @@
 <template>
-  <Drawer
+  <AppDrawer
     :visible="visible"
     position="right"
     header="Bibliothek verwalten"
@@ -75,13 +75,13 @@
     </AppDialog>
 
     <LibraryImportExportDialog v-model:visible="showExchange" @imported="emit('changed')" />
-  </Drawer>
+  </AppDrawer>
 </template>
 
 <script setup lang="ts">
 import { ref } from 'vue'
 import { storeToRefs } from 'pinia'
-import Drawer from 'primevue/drawer'
+import AppDrawer from '@/components/common/AppDrawer.vue'
 import AppDialog from '@/components/common/AppDialog.vue'
 import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'

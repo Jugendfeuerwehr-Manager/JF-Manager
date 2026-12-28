@@ -1,12 +1,10 @@
 <template>
-  <Dialog
+  <AppDialog
     :visible="fileViewer.open"
-    modal
     maximizable
     :header="fileViewer.name"
     class="file-viewer"
     :style="{ width: 'min(1100px, 96vw)' }"
-    :breakpoints="{ '640px': '100vw' }"
     @update:visible="(v: boolean) => { if (!v) closeFileViewer() }"
   >
     <p v-if="fileViewer.loading" class="state" role="status"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i> Datei wird geladen …</p>
@@ -24,12 +22,12 @@
         <i class="pi pi-download" aria-hidden="true"></i> Herunterladen
       </a>
     </template>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import Message from 'primevue/message'
 import PdfPages from '@/components/common/PdfPages.vue'
 import { closeFileViewer, fileViewer } from '@/utils/openFile'
@@ -47,4 +45,5 @@ const downloadName = computed(() => {
 .state { display: flex; align-items: center; gap: var(--jf-space-1); color: var(--jf-color-text-muted); }
 .link { display: inline-flex; align-items: center; gap: var(--jf-space-1); text-decoration: none; }
 :global(.file-viewer.p-dialog-maximized .frame) { height: calc(100vh - 10rem); }
+:global(.file-viewer.app-dialog--page .frame) { height: 100%; }
 </style>

@@ -175,11 +175,10 @@
     </div>
 
     <!-- Email Detail Dialog -->
-    <Dialog
+    <AppDialog
       v-model:visible="showDetailDialog"
       :header="currentEmail?.subject"
-      :modal="true"
-      :style="{ width: isMobile ? '95vw' : '70vw' }"
+      :style="{ width: '70vw' }"
     >
       <div v-if="currentEmail" class="email-detail">
         <div class="detail-section">
@@ -269,7 +268,7 @@
         />
         <Button label="Schließen" @click="showDetailDialog = false" />
       </template>
-    </Dialog>
+    </AppDialog>
   </AppPage>
 </template>
 
@@ -293,7 +292,7 @@ import IconField from 'primevue/iconfield'
 import InputIcon from 'primevue/inputicon'
 import Dropdown from 'primevue/dropdown'
 import Tag from 'primevue/tag'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import Divider from 'primevue/divider'
 import ProgressSpinner from 'primevue/progressspinner'
 import OverviewHeader from '@/components/layout/OverviewHeader.vue'

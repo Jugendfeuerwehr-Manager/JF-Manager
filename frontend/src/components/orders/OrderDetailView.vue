@@ -155,32 +155,14 @@
       @success="handleStatusUpdated"
     />
 
-    <Dialog v-model:visible="receiptDialogVisible" modal header="Wareneingang buchen" :style="{ width: '26rem' }">
-      <label for="order-receipt-location">Lagerort für die Lieferung *</label>
-      <p v-if="legacyReceiptCount" class="text-sm">
-        {{ legacyReceiptCount }} Altartikel ohne Inventarverknüpfung: Für diese wird kein Bestand gebucht.
-      </p>
-      <Dropdown id="order-receipt-location" v-model="receiptLocationId" :options="receiptLocations"
-        optionLabel="name" optionValue="id" placeholder="Lagerort wählen" class="w-full mt-2" />
-      <template #footer>
-        <Button label="Abbrechen" severity="secondary" text @click="receiptDialogVisible = false; quickStatusId = null" />
-        <Button label="Eingang buchen" :disabled="!receiptLocationId" @click="submitQuickStatus(receiptLocationId!)" />
-      </template>
-    </Dialog>
-    <Dialog v-model:visible="loanDialogVisible" modal header="Ausleihe anlegen?" :style="{ width: '29rem' }">
-      <p>Sollen die ausgegebenen Artikel als Ausleihe für das Mitglied gebucht werden?</p>
-      <p v-if="legacyLoanCount" class="text-sm">
-        {{ legacyLoanCount }} Altartikel ohne Inventarverknüpfung können nicht automatisch ausgeliehen werden.
-      </p>
-      <p v-if="missingReceiptCount" class="text-sm">
-        Für {{ missingReceiptCount }} Artikel fehlt ein gebuchter Wareneingang. Die automatische Ausleihe ist für diese Artikel nicht möglich.
-      </p>
-      <template #footer>
-        <Button label="Abbrechen" severity="secondary" text @click="loanDialogVisible = false; quickStatusId = null" />
-        <Button label="Nur Status ändern" severity="secondary" outlined @click="submitQuickDelivery(false)" />
-        <Button label="Ausleihe anlegen" :disabled="missingReceiptCount > 0" @click="submitQuickDelivery(true)" />
-      </template>
-    </Dialog>
+    <OrderReceiptDialog v-model:visible="receiptDialogVisible" :legacy-count="legacyItemCount" @confirm="submitQuickStatus" @cancel="quickStatusId = null" />
+    <OrderLoanDialog
+      v-model:visible="loanDialogVisible"
+      :legacy-count="legacyItemCount"
+      :missing-receipt-count="missingReceiptCount"
+      @confirm="submitQuickDelivery"
+      @cancel="quickStatusId = null"
+    />
 
     <!-- Send Summary Dialog -->
     
@@ -204,7 +186,8 @@ import Column from 'primevue/column'
 import Tag from 'primevue/tag'
 import Badge from 'primevue/badge'
 import Dropdown from 'primevue/dropdown'
-import Dialog from 'primevue/dialog'
+import OrderLoanDialog from '@/components/orders/molecules/OrderLoanDialog.vue'
+import OrderReceiptDialog from '@/components/orders/molecules/OrderReceiptDialog.vue'
 import { useOrdersStore } from '@/stores/orders'
 import { useOrderStatusStore } from '@/stores/orderStatus'
 import { useInventoryStore } from '@/stores/inventory'
@@ -230,18 +213,15 @@ const statusStore = useOrderStatusStore()
 const inventoryStore = useInventoryStore()
 const receiptDialogVisible = ref(false)
 const loanDialogVisible = ref(false)
-const receiptLocationId = ref<number | null>(null)
-const receiptLocations = computed(() => inventoryStore.locations.filter(location => !location.is_member))
 const confirm = useConfirm()
 const toast = useToast()
 
 const loading = ref(false)
 const error = ref<string | null>(null)
 const order = computed(() => ordersStore.currentOrder)
-const legacyReceiptCount = computed(() =>
+const legacyItemCount = computed(() =>
   order.value?.items.filter(item => item.status !== quickStatusId.value && !item.item_details?.inventory_item).length || 0
 )
-const legacyLoanCount = legacyReceiptCount
 const missingReceiptCount = computed(() =>
   order.value?.items.filter(item => item.status !== quickStatusId.value && item.item_details?.inventory_item && !item.receipt_transaction).length || 0
 )
@@ -318,7 +298,6 @@ async function handleQuickStatusChange() {
   if (!quickStatusId.value || !order.value) return
   const statusCode = statusOptions.value.find(status => status.id === quickStatusId.value)?.code.toUpperCase()
   if (statusCode === 'RECEIVED' && order.value.items.some(item => item.item_details?.inventory_item)) {
-    receiptLocationId.value = null
     await inventoryStore.fetchLocations({ limit: 1000 })
     receiptDialogVisible.value = true
     return
@@ -376,7 +355,6 @@ function confirmQuickStatus() {
 
 async function submitQuickStatus(locationId: number) {
   if (!order.value || !quickStatusId.value) return
-  receiptDialogVisible.value = false
   try {
     await orderItemsApi.bulkUpdateStatus({
       item_ids: order.value.items.filter(item => item.status !== quickStatusId.value).map(item => item.id),
@@ -393,7 +371,6 @@ async function submitQuickStatus(locationId: number) {
 
 async function submitQuickDelivery(createLoan: boolean) {
   if (!order.value || !quickStatusId.value) return
-  loanDialogVisible.value = false
   try {
     await orderItemsApi.bulkUpdateStatus({
       item_ids: order.value.items.filter(item => item.status !== quickStatusId.value).map(item => item.id),

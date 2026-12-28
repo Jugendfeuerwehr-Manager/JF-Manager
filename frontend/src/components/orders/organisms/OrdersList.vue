@@ -189,6 +189,7 @@
 import StateView from '@/components/common/StateView.vue'
 import { ref, onMounted, onUnmounted } from 'vue'
 import Button from 'primevue/button'
+import Tag from 'primevue/tag'
 import InputText from 'primevue/inputtext'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'

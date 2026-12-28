@@ -1,5 +1,5 @@
 <template>
-  <Dialog :visible="visible" modal :header="store.detail?.name ?? 'Portalzugang'" :style="{ width: '40rem', maxWidth: '96vw' }" @update:visible="$emit('update:visible', $event)">
+  <AppDialog :visible="visible" :header="store.detail?.name ?? 'Portalzugang'" :style="{ width: '40rem', maxWidth: '96vw' }" @update:visible="$emit('update:visible', $event)">
     <StateView v-if="store.detailLoading" kind="loading" />
     <StateView v-else-if="store.detailError" kind="error" :message="store.detailError" @retry="$emit('reload')" />
     <div v-else-if="store.detail" class="detail">
@@ -51,12 +51,12 @@
     <template #footer>
       <Button label="Schließen" severity="secondary" outlined @click="$emit('update:visible', false)" />
     </template>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import StateView from '@/components/common/StateView.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
 import ContactLink from '@/components/common/ContactLink.vue'

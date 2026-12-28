@@ -1,7 +1,6 @@
 <template>
-  <Dialog
+  <AppDialog
     :visible="true"
-    modal
     :header="`Konto verknüpfen: ${recordName}`"
     :closable="!store.busy"
     class="account-link-dialog"
@@ -43,14 +42,14 @@
       <Button label="Abbrechen" severity="secondary" outlined :disabled="store.busy" @click="emit('close')" />
       <Button label="Verknüpfen" icon="pi pi-link" :disabled="selected === null" :loading="store.busy" @click="submit" />
     </template>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
 import { defineComponent, h, ref, watch } from 'vue'
 import Button from 'primevue/button'
 import Checkbox from 'primevue/checkbox'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import InputText from 'primevue/inputtext'
 import Message from 'primevue/message'
 import StatusBadge from '@/components/common/StatusBadge.vue'

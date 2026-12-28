@@ -1,13 +1,11 @@
 <template>
-  <Dialog
+  <AppDialog
     v-model:visible="visible"
     :header="`Austritt erfassen: ${memberName}`"
-    :modal="true"
     :closable="!loading"
-    :close-on-escape="!loading"
     style="max-width: 560px; width: 95vw"
   >
-    <form class="leave-form" novalidate @submit.prevent="submit">
+    <form id="member-leave-form" class="leave-form" novalidate @submit.prevent="submit">
       <div class="leave-form__field">
         <label for="leave-date">Austrittsdatum</label>
         <DatePicker
@@ -72,18 +70,17 @@
           <li>Der Austritt lässt sich bis zur Anonymisierung zurücknehmen.</li>
         </ul>
       </section>
-
-      <div class="leave-form__actions">
-        <Button type="button" label="Abbrechen" severity="secondary" text :disabled="loading" @click="visible = false" />
-        <Button type="submit" label="Austritt erfassen" icon="pi pi-sign-out" :loading="loading" />
-      </div>
     </form>
-  </Dialog>
+    <template #footer>
+      <Button label="Abbrechen" severity="secondary" text :disabled="loading" @click="visible = false" />
+      <Button type="submit" form="member-leave-form" label="Austritt erfassen" icon="pi pi-sign-out" :loading="loading" />
+    </template>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import DatePicker from 'primevue/datepicker'
 import Select from 'primevue/select'
 import Button from 'primevue/button'
@@ -232,11 +229,5 @@ function submit() {
   padding-left: 1.1rem;
   font-size: 0.875rem;
   color: var(--jf-color-text-muted);
-}
-
-.leave-form__actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--jf-space-1);
 }
 </style>

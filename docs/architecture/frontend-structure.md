@@ -202,8 +202,11 @@ if (!confirmed) return
 
 - `askConfirmation` also works in route guards: `onBeforeRouteLeave(() => !isDirty.value || askConfirmation(…))`. Existing `confirm.require` calls end up in the same dialog.
 - `AppDialog` accepts every prop, event and slot of PrimeVue's `Dialog`. Set the width for the computer with `:style`; the phone ignores it.
+- Side panels use `AppDrawer`, a `Drawer` that closes with "back" on a phone.
 - On a phone "back" closes the topmost window instead of leaving the page (`composables/useBackToClose.ts`, `router/backToClose.ts`). A page opened directly as the first one of a tab has no earlier entry to intercept; there "back" leaves the app.
-- `theme/__tests__/singletons.spec.ts` fails for `window.confirm`, for a separate `ConfirmDialog` and for new direct uses of `primevue/dialog` or `<dialog>`. Older windows are listed there; remove a file from the list when it moves to `AppDialog`.
+- Buttons belong in the `#footer` slot, where a phone keeps them in reach. A form above them gets an `id`, the submit button `type="submit" form="…"`.
+- A result that is shown only once, e.g. a new code, sets `:closable="false"`: then neither "back" nor Escape closes it.
+- `theme/__tests__/singletons.spec.ts` fails for `window.confirm`, for a separate `ConfirmDialog` and for direct uses of `primevue/dialog`, `primevue/drawer` or `<dialog>`. The only exception is the global search, which has a frame of its own.
 - Content that people work in for a longer time, e.g. a list with answers, is a page with its own route, not a window.
 - A list of further actions on a phone is an `ActionSheet` (`components/common/`); on a computer use PrimeVue's `Menu` with the same entries.
 

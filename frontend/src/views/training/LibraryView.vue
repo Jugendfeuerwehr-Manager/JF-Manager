@@ -149,7 +149,7 @@
       </main>
     </div>
 
-    <Drawer v-model:visible="showFilters" position="bottom" header="Filter" class="library__filter-drawer">
+    <AppDrawer v-model:visible="showFilters" position="bottom" header="Filter" class="library__filter-drawer">
       <LibraryFacetPanel
         v-model:tags="tags"
         v-model:duration="duration"
@@ -161,7 +161,7 @@
       <template #footer>
         <Button :label="`${libraryStore.totalCount} Bausteine anzeigen`" class="w-full" @click="showFilters = false" />
       </template>
-    </Drawer>
+    </AppDrawer>
 
     <LibraryBlockDrawer
       :block-id="openBlockId"
@@ -177,7 +177,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
-import Drawer from 'primevue/drawer'
+import AppDrawer from '@/components/common/AppDrawer.vue'
 import Message from 'primevue/message'
 import Paginator from 'primevue/paginator'
 import ProgressSpinner from 'primevue/progressspinner'
