@@ -3,6 +3,7 @@ import { ref, computed, onMounted, watch, onBeforeUnmount } from 'vue'
 import { useQualificationsStore } from '@/stores/qualifications'
 import { useMembersStore } from '@/stores/members'
 import { useUsersStore } from '@/stores/users'
+import { useAuthStore } from '@/stores/auth'
 import type { Qualification, QualificationListParams } from '@/types/qualifications'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
@@ -44,6 +45,9 @@ const emit = defineEmits<{
 const qualificationsStore = useQualificationsStore()
 const membersStore = useMembersStore()
 const usersStore = useUsersStore()
+const authStore = useAuthStore()
+const mayChange = computed(() => authStore.hasPerm('qualifications.change_qualification'))
+const mayDelete = computed(() => authStore.hasPerm('qualifications.delete_qualification'))
 
 // Filter state
 const filters = ref({
@@ -100,12 +104,15 @@ const userOptions = computed(() => {
 
 // Load data
 onMounted(async () => {
+  // The filter lists are optional: some roles may read evidence, but neither members nor users.
   await Promise.all([
-    qualificationsStore.fetchQualificationTypes(),
-    membersStore.fetchMembers({ limit: 1000 }),
-    usersStore.fetchUsers({ limit: 1000, is_active: true })
+    fetchQualifications(),
+    Promise.allSettled([
+      qualificationsStore.fetchQualificationTypes(),
+      membersStore.fetchMembers({ limit: 1000 }),
+      usersStore.fetchUsers({ limit: 1000, is_active: true })
+    ])
   ])
-  await fetchQualifications()
 })
 
 async function fetchQualifications() {
@@ -267,7 +274,7 @@ function handleDelete(qualification: Qualification) {
           />
         </div>
 
-        <div class="filter-field">
+        <div v-if="memberOptions.length > 1" class="filter-field">
           <label for="member">Person</label>
           <Select
             id="member"
@@ -281,7 +288,7 @@ function handleDelete(qualification: Qualification) {
           />
         </div>
 
-        <div class="filter-field">
+        <div v-if="userOptions.length > 1" class="filter-field">
           <label for="user">Benutzer</label>
           <Select
             id="user"
@@ -378,8 +385,8 @@ function handleDelete(qualification: Qualification) {
         <template #body="{ data }">
           <div class="action-buttons">
             <Button icon="pi pi-eye" severity="secondary" size="small" text rounded :aria-label="`${data.type_name} von ${data.person_name} ansehen`" v-tooltip.top="'Ansehen'" @click="handleView(data)" />
-            <Button icon="pi pi-pencil" severity="secondary" size="small" text rounded :aria-label="`${data.type_name} von ${data.person_name} bearbeiten`" v-tooltip.top="'Bearbeiten'" @click="handleEdit(data)" />
-            <Button icon="pi pi-trash" severity="danger" size="small" text rounded :aria-label="`${data.type_name} von ${data.person_name} löschen`" v-tooltip.top="'Löschen'" @click="handleDelete(data)" />
+            <Button v-if="mayChange" icon="pi pi-pencil" severity="secondary" size="small" text rounded :aria-label="`${data.type_name} von ${data.person_name} bearbeiten`" v-tooltip.top="'Bearbeiten'" @click="handleEdit(data)" />
+            <Button v-if="mayDelete" icon="pi pi-trash" severity="danger" size="small" text rounded :aria-label="`${data.type_name} von ${data.person_name} löschen`" v-tooltip.top="'Löschen'" @click="handleDelete(data)" />
           </div>
         </template>
       </Column>
