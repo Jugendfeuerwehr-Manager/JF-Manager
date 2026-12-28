@@ -193,6 +193,7 @@ export const useTrainingStore = defineStore('training', () => {
     hasSessions,
     sessionsByDate,
     fetchSessions,
+    prefetchSessions: loadSessions.prefetch,
     fetchSession,
     fetchHandout,
     createSession,

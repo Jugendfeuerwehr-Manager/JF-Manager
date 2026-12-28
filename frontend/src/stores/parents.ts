@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { membersApi, parentsApi, type Parent, type ParentCreate, type MemberListParams } from '@/api/members'
 import { getApiErrorMessage } from '@/utils/apiError'
-import { cachedLoader } from '@/utils/responseCache'
+import { cachedLoader, nextPage } from '@/utils/responseCache'
 
 export const useParentsStore = defineStore('parents', () => {
   // State
@@ -57,6 +57,7 @@ export const useParentsStore = defineStore('parents', () => {
     loading,
     error,
     message: 'Elternteile konnten nicht geladen werden',
+    next: nextPage,
   })
 
   async function fetchParents(params?: MemberListParams) {

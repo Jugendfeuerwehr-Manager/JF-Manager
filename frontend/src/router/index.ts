@@ -3,6 +3,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useSettingsStore } from '@/stores/settings'
 import { installBackToClose } from '@/router/backToClose'
 import { installPageTransitions } from '@/router/pageTransitions'
+import { installReturnPlace } from '@/router/returnPlace'
 import { installNavigationProgress } from '@/router/navigationProgress'
 import { reloadOnMissingChunk } from '@/router/preload'
 import { scrollBehavior } from '@/router/scroll'
@@ -765,6 +766,7 @@ router.beforeEach(async (to, from, next) => {
   }
 })
 
+installReturnPlace(router)
 installNavigationProgress(router)
 installPageTransitions(router)
 reloadOnMissingChunk(router)

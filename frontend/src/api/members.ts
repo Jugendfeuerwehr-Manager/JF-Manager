@@ -27,7 +27,7 @@ export interface MemberListParams {
   limit?: number
   offset?: number
   search?: string
-  /** Optional fields per member, comma-separated: canSwimm, extra_fields, qualifications. */
+  /** Optional fields per member, comma-separated: street, zip_code, canSwimm, extra_fields, qualifications. */
   include?: string
   /** Exact birthday, YYYY-MM-DD (UX-02.2 duplicate check). */
   birthday?: string

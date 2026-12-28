@@ -3,8 +3,12 @@ import { ref, computed } from 'vue'
 import { membersApi, type MemberListParams, statusesApi, groupsApi, eventsApi, eventTypesApi } from '@/api/members'
 import type { Member, Status, Group, Event, EventCreate, EventType, MemberCreate } from '@/types/api'
 import { getApiErrorMessage } from '@/utils/apiError'
-import { cachedLoader } from '@/utils/responseCache'
+import { cachedLoader, nextPage } from '@/utils/responseCache'
+import { savesData } from '@/utils/idle'
 import type { LeavePayload } from '@/types/membership'
+
+/** Notes, health and card number are left out on purpose: they only travel with the opened member. */
+const ALL_MEMBERS: MemberListParams = { limit: 1000, ordering: 'lastname', include: 'canSwimm,qualifications,street,zip_code' }
 
 export const useMembersStore = defineStore('members', () => {
   // State
@@ -62,7 +66,29 @@ export const useMembersStore = defineStore('members', () => {
     loading,
     error,
     message: 'Mitglieder konnten nicht geladen werden',
+    next: nextPage,
   })
+
+  /**
+   * All members of the department, asked ahead in the background, so the page of every one of
+   * them opens at once. Like every kept answer in memory only, and gone after a change.
+   */
+  const allMembers = cachedLoader({
+    name: 'members',
+    request: (params?: MemberListParams) => membersApi.list(params),
+    apply: () => undefined,
+  })
+
+  async function preloadAllMembers() {
+    if (!savesData()) await allMembers.prefetch(ALL_MEMBERS)
+  }
+
+  /** What is already known about a member; the detail request brings the rest. */
+  function knownMember(id: number): Member | null {
+    // Rows changed by a form have another shape (no `has_alert`).
+    const complete = (row: Member) => row.id === id && typeof row.has_alert === 'boolean'
+    return allMembers.kept(ALL_MEMBERS)?.results.find(complete) ?? members.value.find(complete) ?? null
+  }
 
   async function fetchMembers(params?: MemberListParams) {
     await loadMembers(params)
@@ -324,6 +350,8 @@ export const useMembersStore = defineStore('members', () => {
     // Actions
     fetchMembers,
     prefetchMembers: loadMembers.prefetch,
+    preloadAllMembers,
+    knownMember,
     fetchMemberById,
     createMember,
     updateMember,

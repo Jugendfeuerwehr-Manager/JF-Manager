@@ -69,15 +69,26 @@ export const useOrdersStore = defineStore('orders', () => {
     return orders.value
   }
 
+  /** The order page only shows the order, so the kept answer may open it. Forms use fetchOrder. */
+  const loadOrder = cachedLoader({
+    name: 'order',
+    request: (id: number) => ordersApi.getWithHistory(id),
+    apply: (data) => { currentOrder.value = data },
+    loading,
+    error,
+    message: 'Bestellung konnte nicht geladen werden',
+  })
+
   async function fetchOrder(id: number, withHistory: boolean = false) {
+    if (withHistory) {
+      await loadOrder(id)
+      return currentOrder.value
+    }
     loading.value = true
     error.value = null
     
     try {
-      const response = withHistory 
-        ? await ordersApi.getWithHistory(id)
-        : await ordersApi.get(id)
-      
+      const response = await ordersApi.get(id)
       currentOrder.value = response.data
       return currentOrder.value
     } catch (err) {
@@ -319,6 +330,7 @@ export const useOrdersStore = defineStore('orders', () => {
     
     // Actions
     fetchOrders,
+    prefetchOrders: loadOrders.prefetch,
     fetchOrder,
     createOrder,
     quickCreateOrder,
