@@ -8,7 +8,7 @@ from django.db.models import Count
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import serializers, status
-from rest_framework.exceptions import NotFound, PermissionDenied
+from rest_framework.exceptions import NotFound, ParseError, PermissionDenied
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -21,6 +21,7 @@ from training.models import TrainingSession
 from training.visibility import visible_sessions
 
 from . import assignment, audience, changes, service, signals, slots, states
+from .attendance_counts import attendance_counts
 from .defaults import clean_reminders
 from .eligibility import neutral_audience_notice
 from .models import Mode, Registration, RegistrationEvent, RegistrationSeen, Slot, StaffResponse, WaitlistMode
@@ -715,6 +716,8 @@ class ResponseRequestView(StaffView):
 # ---------------------------------------------------------------- new responses (NOTIF-02.3)
 
 MAX_NEWS_IDS = 500
+# Counting needs a few queries per service; the calendar asks in portions.
+MAX_COUNT_IDS = 60
 NOTICE_KINDS = ("reg_received", "reg_cancelled", "staff_response")
 
 
@@ -739,17 +742,35 @@ def new_responses(user, sessions):
     return counts
 
 
+def session_ids(request, limit):
+    """``?ids=1,2,3`` of a list endpoint."""
+    try:
+        ids = sorted({int(value) for value in request.query_params.get("ids", "").split(",") if value.strip()})
+    except ValueError as error:
+        raise ParseError("Ungültige Dienstliste.") from error
+    if len(ids) > limit:
+        raise ParseError(f"Höchstens {limit} Dienste.")
+    return ids
+
+
+class AttendanceCountsView(StaffView):
+    """Expected participants and missing answers per service for the exercise list (``?ids=1,2,3``).
+
+    Services the account may not view are left out, like in the list of new responses.
+    """
+
+    def get(self, request):
+        ids = session_ids(request, MAX_COUNT_IDS)
+        sessions = visible_sessions(request.user, TrainingSession.objects.filter(pk__in=ids, restricted=False))
+        sessions = [s for s in sessions.prefetch_related("groups") if can_view(request.user, s)]
+        return Response({"sessions": {str(pk): body for pk, body in attendance_counts(sessions).items()}})
+
+
 class NewResponsesView(StaffView):
     """Number of new responses per service for the calendar and the planner (``?ids=1,2,3``)."""
 
     def get(self, request):
-        raw = request.query_params.get("ids", "")
-        try:
-            ids = sorted({int(value) for value in raw.split(",") if value.strip()})
-        except ValueError:
-            return Response({"detail": "Ungültige Dienstliste."}, status=status.HTTP_400_BAD_REQUEST)
-        if len(ids) > MAX_NEWS_IDS:
-            return Response({"detail": f"Höchstens {MAX_NEWS_IDS} Dienste."}, status=status.HTTP_400_BAD_REQUEST)
+        ids = session_ids(request, MAX_NEWS_IDS)
         today = timezone.localdate()
         sessions = [
             session

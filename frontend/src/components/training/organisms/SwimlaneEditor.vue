@@ -22,6 +22,7 @@
         <router-link v-if="session && mayReportAccident" :to="{ name: 'accident-new', query: { dienst: String(session.id) } }">Unfall melden</router-link>
         <span v-if="session.location || laneSummary">{{ [laneSummary, session.location].filter(Boolean).join(' · ') }}</span>
       </template>
+      <template #switch><TrainingViewSwitch :session-id="sessionId" view="plan" /></template>
       <template #status>
         <span class="save-hint" :class="{ 'save-hint--dirty': isDirty, 'save-hint--error': saveFailed }" role="status">
           <template v-if="plannerStore.loading">Plan lädt …</template>
@@ -91,11 +92,6 @@
       <i class="pi pi-ban" aria-hidden="true"></i>
       <span>Diese Übung ist abgesagt. Wird sie nicht mehr gebraucht, kann sie gelöscht werden.</span>
       <Button label="Übung löschen" icon="pi pi-trash" size="small" severity="danger" outlined @click="confirmDelete" />
-    </p>
-    <p v-if="session && newResponseCount" class="planner-news" role="status">
-      <i class="pi pi-inbox" aria-hidden="true"></i>
-      <span>{{ newResponseCount === 1 ? 'Eine neue Rückmeldung' : `${newResponseCount} neue Rückmeldungen` }}</span>
-      <Button label="Meldungen ansehen" size="small" severity="secondary" text @click="openRegistrations" />
     </p>
     <PlanWarningsPanel v-if="canManage && session" @focus-block="focusBlock" />
     <PublishJustificationDialog
@@ -245,7 +241,6 @@
     <RotationDialog v-if="canManage" v-model:visible="showRotation" :duration="sessionDuration" />
     <DebriefDialog v-if="canManage && session && showDebrief" v-model:visible="showDebrief" :session="session" @saved="onDebriefSaved" />
     <SessionCopyDialog v-if="canManage" v-model:visible="showCopy" :mode="copyMode" :session="session" @copied="onCopied" @saved="onTemplateSaved" />
-    <ParticipationDialog v-if="session" v-model:visible="showParticipation" :session-id="session.id" :can-manage="canManage" :initial-tab="participationTab" />
     <SeriesDialog v-if="canManage" v-model:visible="showSeries" :session-id="session?.id ?? null" :can-propagate="!!session?.series_uuid" />
 
     <!-- Session settings dialog -->
@@ -293,7 +288,7 @@ import DebriefDialog from '../molecules/DebriefDialog.vue'
 import SessionCopyDialog from '../molecules/SessionCopyDialog.vue'
 import PlanWarningsPanel from '../molecules/PlanWarningsPanel.vue'
 import PublishJustificationDialog from '../molecules/PublishJustificationDialog.vue'
-import ParticipationDialog from '@/components/participation/ParticipationDialog.vue'
+import TrainingViewSwitch from '../molecules/TrainingViewSwitch.vue'
 import Menu from 'primevue/menu'
 import type { MenuItem } from 'primevue/menuitem'
 import { useToast } from 'primevue/usetoast'
@@ -351,15 +346,7 @@ const showPlanAction = ref(false)
 const showSeries = ref(false)
 const showRotation = ref(false)
 const showDebrief = ref(false)
-const showParticipation = ref(false)
-const participationTab = ref<'settings' | 'registrations'>('settings')
 const participationStore = useParticipationStore()
-// NOTIF-02.3: responses by others since the registrations were last opened.
-const newResponseCount = computed(() => (session.value ? participationStore.newResponses[session.value.id] ?? 0 : 0))
-function openRegistrations() {
-  participationTab.value = 'registrations'
-  showParticipation.value = true
-}
 // Follow-up once the exercise has begun (device time); the server checks again.
 const canDebrief = computed(() => {
   const s = plannerStore.session
@@ -420,8 +407,6 @@ const allHeaderActions = computed<HeaderAction[]>(() => {
     { key: 'rotation', label: 'Rotation', icon: 'pi pi-th-large', tier: 'xl', visible: manage, disabled: busy.value, command: () => { showRotation.value = true } },
     { key: 'plan-action', label: 'Planaktion', icon: 'pi pi-arrows-h', tier: 'xl', visible: manage, disabled: busy.value || blocks.value.length < 1,
       command: () => { showPlanAction.value = true } },
-    { key: 'participation', label: 'Teilnahme', icon: 'pi pi-users', tier: manage ? 'xl' : 'lg', text: true, visible: !!s && (manage || s.status !== 'draft'),
-      hint: 'Anmeldemodus, Fristen, Voraussetzungen und Meldungen', command: () => { participationTab.value = 'settings'; showParticipation.value = true } },
     { key: 'handout', label: 'Handout', icon: 'pi pi-file-pdf', tier: manage ? 'menu' : 'lg', text: true, visible: true, command: goHandout },
     { key: 'series', label: 'Serie', icon: 'pi pi-sync', tier: 'menu', visible: manage && isSeries.value,
       disabled: busy.value || isDirty.value, disabledReason: 'zuerst speichern',

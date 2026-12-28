@@ -16,7 +16,9 @@ const trainingStore = reactive({
   deleteSession: vi.fn(),
 })
 vi.mock('@/stores/training', () => ({ useTrainingStore: () => trainingStore }))
-const participationStore = reactive({ newResponses: {} as Record<number, number>, loadNewResponses: vi.fn() })
+const participationStore = reactive({
+  newResponses: {} as Record<number, number>, attendance: {} as Record<number, unknown>, loadNewResponses: vi.fn(), loadAttendance: vi.fn(),
+})
 vi.mock('@/stores/participation', () => ({ useParticipationStore: () => participationStore }))
 vi.mock('@/stores/auth', () => ({ useAuthStore: () => ({ hasPerm: () => true }) }))
 vi.mock('@/stores/departments', () => ({
@@ -58,7 +60,9 @@ describe('TrainingCalendar', () => {
     trainingStore.fetchSessions.mockReset().mockResolvedValue(undefined)
     trainingStore.error = null
     participationStore.newResponses = {}
+    participationStore.attendance = {}
     participationStore.loadNewResponses.mockReset()
+    participationStore.loadAttendance.mockReset()
     trainingStore.sessions = [
       session({ id: 1 }),
       session({ id: 2, title: 'Abgesagte Übung', status: 'cancelled', date: '2026-10-17', start_time: '10:00:00' }),
@@ -116,6 +120,7 @@ describe('TrainingCalendar', () => {
 
   it('marks upcoming services with new responses on the chip, in its label and in the list', async () => {
     participationStore.newResponses = { 1: 2 }
+    participationStore.attendance = { 1: { mode: 'opt_out', coming: 16, open: 7, waiting: 0, places: null } }
     const wrapper = mountCalendar()
     await flushPromises()
     expect(participationStore.loadNewResponses).toHaveBeenCalledWith([1, 2])
@@ -126,6 +131,8 @@ describe('TrainingCalendar', () => {
     await wrapper.findAll('.segmented button').find((b) => b.text() === 'Liste')!.trigger('click')
     await flushPromises()
     expect(wrapper.get('.list-session-item .news-chip').text()).toBe('2 neu')
+    expect(participationStore.loadAttendance).toHaveBeenCalledWith([1, 2])
+    expect(wrapper.findAll('.attendance-link').map(link => link.text())).toEqual(['16 dabei · 7 ohne Antwort'])
   })
 
   it('keeps three entries per day plus "+N weitere" when the cell height is not fixed', async () => {

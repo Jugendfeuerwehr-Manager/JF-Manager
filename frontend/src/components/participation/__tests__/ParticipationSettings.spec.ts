@@ -102,7 +102,7 @@ describe('ParticipationSettings', () => {
 
     await wrapper.find('input[type="radio"][value="assignment"]').setValue()
     expect(max().element.disabled).toBe(false)
-    expect(wrapper.text()).toContain('im Reiter „Zuteilung“')
+    expect(wrapper.text()).toContain('auf der Seite „Teilnahme“')
   })
 
   it('shows the live preview count and enables saving only with changes', async () => {

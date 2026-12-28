@@ -1038,7 +1038,7 @@ class Command(BaseCommand):
     def seed_staff_responses(self):
         """PART-05: Mitte asks its staff, reminds twice and has one service for selected people only."""
         from participation.models import ParticipationDefaults, StaffCircle
-        from participation.service import participation_for
+        from participation.service import participation_for, set_registration
         from participation.staff_responses import set_staff_response
         from training.models import TrainingSession
         from training.workflow import sync_linked_service
@@ -1070,6 +1070,11 @@ class Command(BaseCommand):
 
         exercise = TrainingSession.objects.get(title="Stationsausbildung Wasserförderung", department=mitte)
         set_staff_response(exercise.pk, carer.pk, "yes", actor=carer)
+        # Some answers with and without a reason; the others have not answered yet.
+        for member, reason in zip(self.members["mitte"][:3], ("krankheit", "urlaub", ""), strict=True):
+            set_registration(exercise.pk, member.pk, "cancelled", actor=carer, source="staff", reason_category=reason)
+        for member in self.members["mitte"][3:6]:
+            set_registration(exercise.pk, member.pk, "registered", actor=carer, source="staff")
         set_staff_response(meeting.pk, leader.pk, "yes", actor=leader)
 
     def attendance(self, service, code, attendance_model, staff_model):

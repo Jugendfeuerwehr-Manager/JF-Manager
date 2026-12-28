@@ -1,74 +1,7 @@
 <template>
   <div class="mobile-planner">
 
-    <!-- ── Session header ──────────────────────────────────────────── -->
-    <div class="mobile-header">
-      <div class="header-main">
-        <div v-if="session"><TrainingStatusBadge :status="session.status" /> <RestrictedBadge v-if="session.restricted" /> · Version {{ session.revision }}</div>
-        <h1 class="session-title">{{ session?.title ?? 'Trainingsplanung' }}</h1>
-        <div v-if="session" class="session-meta">
-          <span class="meta-item">
-            <i class="pi pi-calendar" />
-            {{ formatDate(session.date) }}
-          </span>
-          <span v-if="session.start_time" class="meta-item">
-            <i class="pi pi-clock" />
-            {{ session.start_time }} – {{ session.end_time }} Uhr
-          </span>
-          <span v-if="session.location" class="meta-item">
-            <i class="pi pi-map-marker" />
-            {{ session.location }}
-          </span>
-        </div>
-      </div>
-      <div class="header-buttons">
-        <Button
-          v-if="session && (session.status === 'published' || session.status === 'completed') && plannerStore.blocks.length"
-          label="Durchführen"
-          icon="pi pi-play"
-          @click="router.push({ name: 'training-run', params: { id: sessionId } })"
-        />
-        <Button
-          v-if="session && (canManage || session.status !== 'draft')"
-          :label="newResponseCount ? `Meldungen · ${newResponseCount} neu` : 'Meldungen'"
-          icon="pi pi-users"
-          :severity="newResponseCount ? undefined : 'secondary'"
-          :outlined="!newResponseCount"
-          :aria-label="newResponseCount ? `Meldungen, ${newResponseCount} neue Rückmeldung${newResponseCount === 1 ? '' : 'en'}` : 'Meldungen'"
-          @click="showParticipation = true"
-        />
-        <Button v-if="session?.can_manage_plan" label="Plan bearbeiten" icon="pi pi-pencil" severity="secondary" outlined @click="router.push({ name: 'training-planner', params: { id: sessionId }, query: { edit: '1' } })" />
-        <router-link v-if="session?.linked_service_id" :to="`/servicebook/${session.linked_service_id}`">Dienst im Dienstbuch</router-link>
-        <router-link v-if="session?.linked_service_id && session?.awards_type" :to="{ name: 'qualification-bulk', query: { dienst: session.linked_service_id } }">Lehrgangsergebnis erfassen</router-link>
-        <router-link v-if="session && mayReportAccident" :to="{ name: 'accident-new', query: { dienst: String(session.id) } }">Unfall melden</router-link>
-        <Button
-          v-if="session?.can_manage_plan"
-          label="Löschen"
-          icon="pi pi-trash"
-          size="small"
-          severity="danger"
-          outlined
-          :aria-label="`${session.title} löschen`"
-          @click="confirmDelete"
-        />
-        <Button
-          icon="pi pi-file-pdf"
-          label="Handout"
-          size="small"
-          severity="secondary"
-          outlined
-          @click="router.push(`/training/sessions/${sessionId}/handout`)"
-        />
-        <Button
-          icon="pi pi-arrow-left"
-          label="Zurück"
-          size="small"
-          severity="secondary"
-          outlined
-          @click="router.push('/training')"
-        />
-      </div>
-    </div>
+    <TrainingSessionHeader :session-id="sessionId" :session="session" view="plan" @deleted="onDeleted" />
 
     <!-- ── Loading ─────────────────────────────────────────────────── -->
     <div v-if="plannerStore.loading" class="loading-state">
@@ -145,21 +78,16 @@
     :session-start-min="sessionStartMin"
     @close="selectedBlock = null"
   />
-  <ParticipationDialog v-if="session" v-model:visible="showParticipation" :session-id="session.id" :can-manage="canManage" initial-tab="registrations" />
 </template>
 
 <script setup lang="ts">
 import { ref, computed, watch, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import Button from 'primevue/button'
-import TrainingStatusBadge from '../atoms/TrainingStatusBadge.vue'
-import RestrictedBadge from '@/components/common/RestrictedBadge.vue'
+import TrainingSessionHeader from './TrainingSessionHeader.vue'
 import MobileBlockDetailSheet from '@/components/training/molecules/MobileBlockDetailSheet.vue'
 import { useTrainingPlannerStore } from '@/stores/trainingPlanner'
 import { useParticipationStore } from '@/stores/participation'
-import ParticipationDialog from '@/components/participation/ParticipationDialog.vue'
-import { useTrainingSessionDelete } from '@/composables/useTrainingSessionDelete'
-import { useAccidentReporting } from '@/composables/useAccidentReporting'
 import type { PlannerBlock } from '@/types/training'
 
 interface Props {
@@ -167,7 +95,6 @@ interface Props {
 }
 const props = defineProps<Props>()
 const router = useRouter()
-const { mayReportAccident } = useAccidentReporting()
 
 const plannerStore = useTrainingPlannerStore()
 
@@ -177,12 +104,11 @@ const selectedBlock = ref<PlannerBlock | null>(null)
 
 // ── Session & blocks ────────────────────────────────────────────────────────
 const session = computed(() => plannerStore.session)
-const { confirmDelete } = useTrainingSessionDelete(session, () => plannerStore.reset())
-// NOTIF-02: registrations and new responses on phones, e.g. for quick entry from paper.
+function onDeleted() {
+  plannerStore.reset()
+  void router.push('/training')
+}
 const participationStore = useParticipationStore()
-const showParticipation = ref(false)
-const canManage = computed(() => session.value?.can_manage_plan !== false)
-const newResponseCount = computed(() => (session.value ? participationStore.newResponses[session.value.id] ?? 0 : 0))
 
 const sessionStartMin = computed(() => {
   const t = session.value?.start_time
@@ -253,13 +179,6 @@ function blockCardStyle(block: PlannerBlock) {
   }
 }
 
-
-function formatDate(dateStr: string) {
-  return new Date(dateStr).toLocaleDateString('de-DE', {
-    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
-  })
-}
-
 // ── Lifecycle ────────────────────────────────────────────────────────────────
 watch(() => props.sessionId, async (id) => {
   selectedBlock.value = null
@@ -274,60 +193,10 @@ onBeforeUnmount(() => plannerStore.reset())
 <style scoped>
 /* ── Outer shell ──────────────────────────────────────────────────────────── */
 .mobile-planner {
-  min-height: 100svh;
-  background: var(--p-content-background);
+  background: var(--jf-color-ground);
   display: flex;
   flex-direction: column;
   font-size: 0.95rem;
-}
-
-/* ── Header ───────────────────────────────────────────────────────────────── */
-.mobile-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 1rem 1rem 0.75rem;
-  border-bottom: 1px solid var(--p-content-border-color);
-  background: var(--p-content-background);
-  position: sticky;
-  top: 0;
-  z-index: 10;
-}
-
-.header-buttons {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  flex-shrink: 0;
-}
-
-.header-main { flex: 1; min-width: 0; }
-
-.session-title {
-  font-size: 1.15rem;
-  font-weight: 700;
-  margin: 0 0 0.35rem;
-  line-height: 1.25;
-}
-
-.session-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-}
-
-.meta-item {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-size: 0.8rem;
-  color: var(--p-text-muted-color);
-}
-
-.meta-item .pi {
-  font-size: 0.75rem;
-  flex-shrink: 0;
 }
 
 /* ── Loading / empty states ───────────────────────────────────────────────── */
@@ -358,9 +227,6 @@ onBeforeUnmount(() => plannerStore.reset())
   overflow-x: auto;
   border-bottom: 2px solid var(--p-content-border-color);
   background: var(--p-content-background);
-  position: sticky;
-  top: 0;
-  z-index: 9;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
 }
@@ -371,7 +237,9 @@ onBeforeUnmount(() => plannerStore.reset())
   display: flex;
   align-items: center;
   gap: 0.4rem;
+  min-height: var(--jf-touch-target);
   padding: 0.65rem 1rem;
+  font: inherit;
   font-size: 0.85rem;
   font-weight: 500;
   background: transparent;
@@ -437,6 +305,8 @@ onBeforeUnmount(() => plannerStore.reset())
   padding: 0.75rem;
   min-height: 60px;
   width: 100%;
+  color: inherit;
+  font: inherit;
   text-align: left;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;

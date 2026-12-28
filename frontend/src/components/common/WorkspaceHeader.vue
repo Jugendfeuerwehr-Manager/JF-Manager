@@ -1,5 +1,5 @@
 <template>
-  <header class="workspace-head">
+  <header class="workspace-head" :class="{ 'workspace-head--busy': $slots.status }">
     <div class="workspace-head__info">
       <p class="workspace-head__eyebrow">
         <router-link :to="backTo" class="workspace-head__back"><i class="pi pi-arrow-left" aria-hidden="true"></i>{{ backLabel }}</router-link>
@@ -29,6 +29,8 @@
       </h1>
       <div v-if="$slots.meta" class="workspace-head__meta"><slot name="meta" /></div>
     </div>
+    <!-- Switch between the views of the same record, always at the same place. -->
+    <div v-if="$slots.switch" class="workspace-head__switch"><slot name="switch" /></div>
     <div class="workspace-head__actions">
       <slot name="status" />
       <Button
@@ -153,6 +155,16 @@ const { navHidden, toggleNav } = useWorkspaceNavigation()
   color: var(--jf-color-text-muted);
 }
 .workspace-head__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--jf-space-1); }
+/* At the right end of the title row in every view; many actions move to a row of their own before it does. */
+.workspace-head__info { flex: 1 1 18rem; }
+/* Aligned to the top, so it does not move while place and status are still loading. */
+.workspace-head__switch { flex: none; order: 1; align-self: flex-start; margin-top: var(--jf-space-1); }
+@media (max-width: 1599.98px) {
+  .workspace-head--busy:has(.workspace-head__switch) .workspace-head__actions { order: 2; flex-basis: 100%; }
+}
+@media (max-width: 767.98px) {
+  .workspace-head__switch { flex: 1 1 100%; margin-top: 0; }
+}
 /* The navigation can only be hidden next to the desktop sidebar. */
 @media (max-width: 1023px) { .workspace-head__nav-toggle { display: none; } }
 @media (max-width: 480px) { .workspace-head { padding: var(--jf-space-1-5) var(--jf-space-2); } }
