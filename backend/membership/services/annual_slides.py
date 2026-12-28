@@ -87,7 +87,7 @@ def _hours(report):
 
 
 class _Deck:
-    def __init__(self, department, data, attendance, previous_attendance, qualifications):
+    def __init__(self, department, data, attendance, previous_attendance, qualifications, logo):
         preferences = global_preferences_registry.manager()
         self.department, self.data = department, data
         self.attendance, self.previous_attendance = attendance, previous_attendance
@@ -99,7 +99,9 @@ class _Deck:
         self.organisation = preferences["general__title"] or DEFAULT_TITLE
         self.presentation = design.new_presentation(
             brand_color(preferences["general__brand_color"]),
+            self.organisation,
             f"Jahresbericht {self.year} · {department.name}",
+            logo,
         )
         self.presentation.core_properties.title = f"Jahresbericht {self.year} – {department.name}"
         self.presentation.core_properties.author = self.organisation
@@ -121,8 +123,8 @@ class _Deck:
             part()
         return design.to_bytes(self.presentation)
 
-    def _slide(self, title, notes, layout=design.CONTENT_LAYOUT):
-        return design.add_slide(self.presentation, layout, title, notes)
+    def _slide(self, title, notes, layout=design.CONTENT_LAYOUT, kicker=""):
+        return design.add_slide(self.presentation, layout, title, notes, kicker)
 
     def _supervisors(self):
         manual = (self.data.get("manual") or {}).get("supervisors") or {}
@@ -133,14 +135,17 @@ class _Deck:
         running = today <= date(self.year, 12, 31)
         slide = self._slide(
             f"Jahresbericht {self.year}",
-            "Rechts ist Platz für ein Gruppenfoto: auf das Symbol klicken und das Bild auswählen. "
-            "Folien, die nicht passen, einfach löschen. Alle Diagramme lassen sich über „Daten bearbeiten“ ändern.",
+            "Die Zeichnung lässt sich löschen und durch ein Gruppenfoto ersetzen. Folien, die nicht passen, einfach "
+            "löschen. Alle Diagramme lassen sich über „Daten bearbeiten“ ändern.",
             design.TITLE_LAYOUT,
+            self.department.name,
         )
-        lines = [self.department.name]
-        if running:
-            lines.append(f"Stand {today:%d.%m.%Y}")
-        design.fill(slide, design.SUBTITLE, "\n".join(lines))
+        design.add_illustration(slide, "jugendfeuerwehr", 6.75, 1.35, 6.3)
+        design.fill(
+            slide,
+            design.SUBTITLE,
+            f"Stand {today:%d.%m.%Y}" if running else f"1. Januar bis 31. Dezember {self.year}",
+        )
 
     def _figures(self):
         members = self.data["members"]["total"]
@@ -167,8 +172,9 @@ class _Deck:
             f"Unser Jahr {self.year} in Zahlen",
             "Einstieg: ein bis zwei Zahlen herausgreifen und erzählen, was dahintersteckt. Die Stunden zählen jede "
             "anwesende Person einzeln.",
+            kicker="Auf einen Blick",
         )
-        top, height, gap = 1.8, 4.85, 0.35
+        top, height, gap = design.TOP, design.CONTENT_HEIGHT, design.GAP
         left_width = 4.4
         design.add_figure(
             slide,
@@ -200,8 +206,9 @@ class _Deck:
             title,
             f"Ende {self.year - 1}: {before}, Zugänge: {joined}, Abgänge: {left}, Ende {self.year}: {now}. "
             "Die Gründe der Abgänge stehen bewusst nicht auf der Folie.",
+            kicker=self.members_label,
         )
-        box = (design.MARGIN, 1.8, 8.3, 4.85)
+        box = design.add_chart_card(slide, (design.MARGIN, 1.8, 8.45, 4.85), "Mitglieder jeweils am 31.12.")
         description = f"Mitglieder Ende {self.year - 1}: {before}, Ende {self.year}: {now}"
         steps = [(f"Ende {self.year - 1}", "total", before)]
         steps += [(MOVEMENT_LABELS[key], "plus", self.movements[key]) for key in JOINS if self.movements[key]]
@@ -215,8 +222,8 @@ class _Deck:
         x, width = 9.4, design.WIDTH - design.MARGIN - 9.4
         transferred = self.movements["exit_ea"]
         hint = f"davon {transferred} in die Einsatzabteilung" if transferred else ""
-        design.add_figure(slide, (x, 1.8, width, 2.25), f"+{joined}", "Zugänge")
-        design.add_figure(slide, (x, 4.4, width, 2.25), f"−{left}" if left else "0", "Abgänge", hint)
+        design.add_figure(slide, (x, 1.8, width, 2.3), f"+{joined}", "Zugänge")
+        design.add_figure(slide, (x, 4.35, width, 2.3), f"−{left}" if left else "0", "Abgänge", hint)
 
     def _years(self):
         history = _history(self.department, self.data)
@@ -227,10 +234,15 @@ class _Deck:
             f"So haben wir uns seit {first_year} entwickelt",
             f"Von {first} auf {history[-1][1]} Mitglieder. Jeweils zum 31.12., aus den festgeschriebenen "
             "Jahresmeldungen. Jahre ohne festgeschriebene Meldung fehlen.",
+            kicker=self.members_label,
         )
         design.add_bars(
             slide,
-            (design.MARGIN, 1.8, design.WIDTH - 2 * design.MARGIN, 4.85),
+            design.add_chart_card(
+                slide,
+                (design.MARGIN, design.TOP, design.WIDTH - 2 * design.MARGIN, design.CONTENT_HEIGHT),
+                "Mitglieder jeweils am 31.12.",
+            ),
             [str(year) for year, _total in history],
             [total for _year, total in history],
             "Mitglieder",
@@ -255,15 +267,12 @@ class _Deck:
             f"Unsere Altersspanne: {span} Jahre",
             f"Alter am 31.12.{self.year}. Das Alter ist bewusst nicht nach Geschlecht aufgeteilt, damit niemand "
             "einzeln erkennbar wird. Die genaue Aufteilung steht in der Jahresmeldung.",
+            kicker=self.members_label,
         )
-        design.add_text(
-            slide,
-            (design.MARGIN, 1.7, 7, 0.35),
-            [(f"{self.members_label} je Alter in Jahren", 16, design.MUTED, False)],
-        )
+        card = (design.MARGIN, 1.8, 8.05 if shares else design.WIDTH - 2 * design.MARGIN, 4.85)
         design.add_bars(
             slide,
-            (design.MARGIN, 2.1, 7.9 if shares else design.WIDTH - 2 * design.MARGIN, 4.55),
+            design.add_chart_card(slide, card, f"{self.members_label} je Alter in Jahren"),
             names,
             [row["total"] or None for row in rows],
             "Mitglieder",
@@ -301,19 +310,16 @@ class _Deck:
             f"Im Schnitt waren {rate} % bei den Diensten dabei",
             "Anteil der Anwesenden an allen erfassten Einträgen (anwesend, entschuldigt, gefehlt). Interne Dienste "
             "sind nicht enthalten. Monate ohne Balken: kein Dienst mit erfasster Anwesenheit.",
+            kicker="Dienste",
         )
         rates = [None if row["rate"] is None else round(row["rate"]) for row in group["months"]]
         months = [MONTHS[int(row["month"][-2:]) - 1] for row in group["months"]]
         known = [value for value in rates if value is not None]
         best = [index for index, value in enumerate(rates) if value == max(known)] if len(known) > 1 else []
-        design.add_text(
-            slide,
-            (design.MARGIN, 1.7, 7, 0.35),
-            [("Teilnahme je Monat, dunkel der beste Monat" if best else "Teilnahme je Monat", 16, design.MUTED, False)],
-        )
+        caption = "Teilnahme je Monat, dunkel der beste Monat" if best else "Teilnahme je Monat"
         design.add_bars(
             slide,
-            (design.MARGIN, 2.1, 8.6, 4.55),
+            design.add_chart_card(slide, (design.MARGIN, 1.8, 8.75, 4.85), caption),
             months,
             rates,
             "Teilnahme",
@@ -330,7 +336,7 @@ class _Deck:
         before = self.previous_attendance and self.previous_attendance["members"]["summary"]
         if before and before["recorded"]:
             facts.append((f"{round(before['rate'])} %", f"Teilnahme {self.year - 1}"))
-        x, width, gap = 9.7, design.WIDTH - design.MARGIN - 9.7, 0.3
+        x, width, gap = 9.7, design.WIDTH - design.MARGIN - 9.7, design.GAP
         height = (4.85 - gap * (len(facts) - 1)) / len(facts)
         for index, (value, label) in enumerate(facts):
             design.add_figure(slide, (x, 1.8 + index * (height + gap), width, height), value, label, size=40)
@@ -350,6 +356,7 @@ class _Deck:
             "die Texte lassen sich überschreiben. Vor dem Zeigen prüfen, ob für alle Abgebildeten eine "
             "Fotoeinwilligung vorliegt.",
             design.PHOTO_LAYOUT,
+            kicker="Dienste",
         )
         for number, (topic, day, present) in zip(design.CAPTIONS, best[:3], strict=False):
             frame = slide.placeholders[number].text_frame
@@ -371,13 +378,14 @@ class _Deck:
             f"{_count(total, 'Abzeichen oder Qualifikation', 'Abzeichen und Qualifikationen')} erworben",
             f"Gezählt sind Qualifikationen mit Erwerbsdatum in {self.year} von Mitgliedern, die heute zur Abteilung "
             "gehören. Ein guter Moment, um den Jugendlichen zu gratulieren.",
+            kicker="Ausbildung",
         )
-        # Few bars would become thick beams on the full height.
-        height = min(4.85, 0.9 * len(rows) + 0.4)
+        card = (design.MARGIN, 1.8, 7.9, 4.85)
+        design.add_illustration(slide, "ausbildung", 8.75, 2.55, 4.1)
         design.add_bars(
             slide,
-            (design.MARGIN, 1.8, design.WIDTH - 2 * design.MARGIN, height),
-            [name if len(name) <= 42 else f"{name[:40].rstrip()} …" for name, _amount in rows],
+            design.add_chart_card(slide, card),
+            [name if len(name) <= 32 else f"{name[:30].rstrip()} …" for name, _amount in rows],
             [amount for _name, amount in rows],
             "Erworben",
             "Erworben: " + ", ".join(f"{name}: {amount}" for name, amount in rows),
@@ -392,9 +400,10 @@ class _Deck:
         slide = self._slide(
             "Das haben wir außerdem geschafft",
             "Die Werte stammen aus der Jahresmeldung, Bereich „Aktivitäten“. Dort lassen sie sich ergänzen.",
+            kicker="Aktivitäten",
         )
         per_row = len(rows) if len(rows) <= 3 else (len(rows) + 1) // 2
-        lines, gap = -(-len(rows) // per_row), 0.35
+        lines, gap = -(-len(rows) // per_row), design.GAP
         height = (4.85 - gap * (lines - 1)) / lines
         for index, row in enumerate(rows):
             x, width = design.column(index % per_row, per_row, gap=gap)
@@ -406,19 +415,18 @@ class _Deck:
             f"Das haben wir {self.year + 1} vor",
             "Stichpunkte in die drei Felder schreiben. Leere Felder zeigen in der Präsentation keinen Hinweistext.",
             design.OUTLOOK_LAYOUT,
+            kicker="Ausblick",
         )
+        design.add_illustration(slide, "orientierung", 0.45, 2.6, 4.2)
         for index, heading in enumerate(("Termine", "Ziele", "Wünsche")):
-            x, width = design.column(index, 3)
-            card = design.add_card(slide, (x, 1.8, width, 4.85), name=f"Karte {heading}")
-            # Behind the placeholders, so that a click reaches the text field.
-            slide.shapes._spTree.remove(card._element)
-            slide.shapes._spTree.insert(2, card._element)
-            design.add_badge(slide, (x + 0.35, 2.15, 0.7, 0.7), str(index + 1))
+            x, y, _width, height = design.outlook_row(index)
+            design.add_badge(slide, (x + 0.35, y + height / 2 - 0.35, 0.7, 0.7), str(index + 1))
             design.add_text(
                 slide,
-                (x + 1.25, 2.15, width - 1.6, 0.7),
-                [(heading, 26, design.INK, True)],
+                (x + 1.25, y + height / 2 - 0.35, 1.6, 0.7),
+                [(heading, 24, design.INK, True)],
                 anchor=design.MSO_ANCHOR.MIDDLE,
+                name=heading,
             )
 
     def _thanks(self):
@@ -427,6 +435,7 @@ class _Deck:
             "Zeit für Dank an alle, die mitgeholfen haben, und für Fragen.",
             design.CLOSING_LAYOUT,
         )
+        design.add_illustration(slide, "verein", 7.1, 1.35, 6.0)
         text = f"An alle {self.members_label}, {self.staff_label}, Eltern und Unterstützer."
         team = self.attendance and self.attendance["staff"]
         if team and _hours(team):
@@ -436,8 +445,9 @@ class _Deck:
         design.fill(slide, design.SUBTITLE, text)
 
 
-def build_slides(department, data, *, services=None, with_qualifications=False):
-    """The finished file. ``services``: the services whose attendance the caller may see, else ``None``."""
+def build_slides(department, data, *, services=None, with_qualifications=False, logo=None):
+    """The finished file. ``services``: the services whose attendance the caller may see, else ``None``.
+    ``logo``: PNG data."""
     year = data["year"]
     own = None if services is None else services.filter(department=department)
     return _Deck(
@@ -446,4 +456,5 @@ def build_slides(department, data, *, services=None, with_qualifications=False):
         None if own is None else _attendance(own, year),
         None if own is None else _attendance(own, year - 1),
         _qualifications(department, year) if with_qualifications else [],
+        logo,
     ).build()

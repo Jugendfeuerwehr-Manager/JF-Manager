@@ -32,8 +32,16 @@ export const annualReportApi = {
     apiClient.post<AnnualReportResponse>('/membership/annual-reports/finalize/', { department, year }),
   exportXlsx: (department: number, year: number) =>
     apiClient.get<Blob>('/membership/annual-reports/export/', { params: { department, year }, responseType: 'blob' }),
-  exportSlides: (department: number, year: number) =>
-    apiClient.get<Blob>('/membership/annual-reports/slides/', { params: { department, year }, responseType: 'blob' }),
+  createSlides: (department: number, year: number, logo: Blob | null) => {
+    const body = new FormData()
+    body.append('department', String(department))
+    body.append('year', String(year))
+    if (logo) body.append('logo', logo, logo.type === 'image/jpeg' ? 'logo.jpg' : 'logo.png')
+    return apiClient.post<Blob>('/membership/annual-reports/slides/', body, {
+      responseType: 'blob',
+      headers: { 'Content-Type': 'multipart/form-data' }
+    })
+  },
   profiles: (department: number) =>
     apiClient.get<PaginatedResponse<StatisticsProfile>>('/membership/statistics-profiles/', { params: { department } }),
   createProfile: (data: Omit<StatisticsProfile, 'id'>) =>

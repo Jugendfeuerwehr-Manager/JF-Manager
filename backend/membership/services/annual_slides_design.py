@@ -1,11 +1,15 @@
 """Look of the annual report slides: theme from the brand colour, slide layouts and building blocks.
 
+The slides use the elements of the application (cool ground, white cards with a fine border, logo)
+and of the project website (small heading above the title, line art, large circles).
+
 Everything refers to the colours and fonts of the theme, so the finished file can be restyled in
 PowerPoint in one place. Charts stay native and editable.
 """
 
 import colorsys
 from io import BytesIO
+from pathlib import Path
 
 from lxml import etree
 from pptx import Presentation
@@ -21,14 +25,17 @@ from pptx.oxml.ns import nsdecls, qn
 from pptx.util import Inches, Pt
 
 from jf_manager_backend.branding import contrast
+from membership.services.annual_slides_graphics import LOGO, illustration
 
 WIDTH, HEIGHT, MARGIN = 13.333, 7.5, 0.7
+# Area below the title, and the space between two cards.
+TOP, CONTENT_HEIGHT, GAP = 1.8, 4.85, 0.25
+CORNER = 0.16
 FONT = "Calibri"
 
 INK = MSO_THEME_COLOR.TEXT_1
 WHITE = MSO_THEME_COLOR.BACKGROUND_1
 DEEP = MSO_THEME_COLOR.TEXT_2
-TINT = MSO_THEME_COLOR.BACKGROUND_2
 BRAND = MSO_THEME_COLOR.ACCENT_1
 SOFT = MSO_THEME_COLOR.ACCENT_2
 GREY = MSO_THEME_COLOR.ACCENT_3
@@ -36,7 +43,7 @@ MUTED = MSO_THEME_COLOR.ACCENT_4
 
 TITLE_LAYOUT, CONTENT_LAYOUT, PHOTO_LAYOUT, OUTLOOK_LAYOUT, CLOSING_LAYOUT = range(5)
 # Placeholder numbers of the layouts; the title is always 0.
-SUBTITLE, PICTURE = 10, 11
+SUBTITLE, KICKER = 10, 11
 PHOTOS, CAPTIONS, NOTES = (20, 21, 22), (30, 31, 32), (40, 41, 42)
 
 
@@ -60,18 +67,19 @@ def palette(brand):
     while contrast(strong, "#ffffff") < 4.5:
         strong = _mix(strong, "#000000", 0.08)
     return {
-        "dk1": "#1f2430",
+        # Neutral colours as in the application (frontend/src/theme/palette.ts).
+        "dk1": "#172033",
         "lt1": "#ffffff",
         "dk2": _with_lightness(brand, 0.17),
-        "lt2": _mix(strong, "#ffffff", 0.94),
+        "lt2": "#f5f7fa",
         "accent1": strong,
         "accent2": _mix(strong, "#ffffff", 0.62),
-        "accent3": "#aab0bb",
-        "accent4": "#5b6270",
-        "accent5": _mix(strong, "#000000", 0.3),
+        "accent3": "#a3adbb",
+        "accent4": "#4b5565",
+        "accent5": _mix(strong, "#ffffff", 0.88),
         "accent6": _mix(strong, "#ffffff", 0.35),
         "hlink": strong,
-        "folHlink": "#5b6270",
+        "folHlink": "#4b5565",
     }
 
 
@@ -96,11 +104,11 @@ def _emu(*values):
     return [int(Inches(value)) for value in values]
 
 
-def _placeholder(number, kind, name, box, prompt, *, size, color="tx1", bold=False, anchor="t"):
+def _placeholder(number, kind, name, box, prompt, *, size, color="tx1", bold=False, anchor="t", caps=False):
     x, y, cx, cy = _emu(*box)
     # Without the flag PowerPoint shows its own "click to add text" instead of our hint.
     index = "" if number == 0 else f' idx="{number}" hasCustomPrompt="1"'
-    fill = '<a:solidFill><a:schemeClr val="bg2"/></a:solidFill>' if kind == "pic" else ""
+    fill = '<a:solidFill><a:schemeClr val="accent5"/></a:solidFill>' if kind == "pic" else ""
     shape = "roundRect" if kind == "pic" else "rect"
     adjust = '<a:gd name="adj" fmla="val 5000"/>' if kind == "pic" else ""
     return parse_xml(
@@ -111,45 +119,77 @@ def _placeholder(number, kind, name, box, prompt, *, size, color="tx1", bold=Fal
         <p:txBody><a:bodyPr lIns="0" tIns="0" rIns="0" bIns="0" anchor="{anchor}"><a:normAutofit/></a:bodyPr>
         <a:lstStyle><a:lvl1pPr marL="0" indent="0" algn="l"><a:lnSpc><a:spcPct val="95000"/></a:lnSpc>
         <a:spcBef><a:spcPts val="0"/></a:spcBef><a:spcAft><a:spcPts val="600"/></a:spcAft><a:buNone/>
-        <a:defRPr sz="{size * 100}" b="{int(bold)}"><a:solidFill><a:schemeClr val="{color}"/></a:solidFill></a:defRPr>
+        <a:defRPr sz="{size * 100}" b="{int(bold)}"{' cap="all" spc="150"' if caps else ""}><a:solidFill><a:schemeClr val="{color}"/></a:solidFill></a:defRPr>
         </a:lvl1pPr></a:lstStyle><a:p><a:r><a:rPr lang="de-DE"/><a:t>{prompt}</a:t></a:r></a:p></p:txBody></p:sp>"""
     )
 
 
-def _layout_text(layout, box, text, color, align=PP_ALIGN.LEFT, field=None):
+def _layout_text(layout, box, text, color, align=PP_ALIGN.LEFT, *, size=11, bold=False, middle=False, slidenum=False):
     """Fixed text of a layout; python-pptx offers shapes on slides only."""
     x, y, cx, cy = _emu(*box)
     side = "r" if align == PP_ALIGN.RIGHT else "l"
-    run = f"<a:rPr lang='de-DE' sz='1100'><a:solidFill><a:schemeClr val='{color}'/></a:solidFill></a:rPr>"
+    run = f"<a:rPr lang='de-DE' sz='{size * 100}' b='{int(bold)}'><a:solidFill><a:schemeClr val='{color}'/></a:solidFill></a:rPr>"
     shape = parse_xml(
-        f"""<p:sp {nsdecls("p", "a")}><p:nvSpPr><p:cNvPr id="{90 + len(side) + (field is not None)}" name="Fußzeile"/>
+        f"""<p:sp {nsdecls("p", "a")}><p:nvSpPr><p:cNvPr id="{90 + slidenum}" name="{"Foliennummer" if slidenum else "Text"}"/>
         <p:cNvSpPr txBox="1"/><p:nvPr userDrawn="1"/></p:nvSpPr><p:spPr><a:xfrm><a:off x="{x}" y="{y}"/>
         <a:ext cx="{cx}" cy="{cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr>
-        <p:txBody><a:bodyPr lIns="0" tIns="0" rIns="0" bIns="0" wrap="square"/><a:lstStyle/>
+        <p:txBody><a:bodyPr lIns="0" tIns="0" rIns="0" bIns="0" wrap="square" anchor="{"ctr" if middle else "t"}"/><a:lstStyle/>
         <a:p><a:pPr algn="{side}"/></a:p></p:txBody></p:sp>"""
     )
     paragraph = shape.find(f".//{qn('a:p')}")
-    tag = "a:fld" if field else "a:r"
-    attributes = ' id="{B6F15528-21DE-4FAA-801E-634DDDAF4B2B}" type="slidenum"' if field else ""
+    tag = "a:fld" if slidenum else "a:r"
+    attributes = ' id="{B6F15528-21DE-4FAA-801E-634DDDAF4B2B}" type="slidenum"' if slidenum else ""
     element = parse_xml(f"<{tag} {nsdecls('a')}{attributes}>{run}<a:t/></{tag}>")
     element.find(qn("a:t")).text = text
     paragraph.append(element)
     layout.shapes._spTree.append(shape)
 
 
-def _circles(layout, circles):
-    """Motif of the dark slides: large, translucent circles in the brand colour."""
-    for number, (x, y, size, alpha) in enumerate(circles):
-        left, top, extent = _emu(x, y, size)
-        layout.shapes._spTree.append(
-            parse_xml(
-                f"""<p:sp {nsdecls("p", "a")}><p:nvSpPr><p:cNvPr id="{70 + number}" name="Kreis {number + 1}"/><p:cNvSpPr/>
-                <p:nvPr userDrawn="1"/></p:nvSpPr><p:spPr><a:xfrm><a:off x="{left}" y="{top}"/>
-                <a:ext cx="{extent}" cy="{extent}"/></a:xfrm><a:prstGeom prst="ellipse"><a:avLst/></a:prstGeom>
-                <a:solidFill><a:schemeClr val="accent1"><a:alpha val="{alpha * 1000}"/></a:schemeClr></a:solidFill>
-                <a:ln><a:noFill/></a:ln></p:spPr></p:sp>"""
-            )
+def _circle(layout, x, y, size, color):
+    left, top, extent = _emu(x, y, size)
+    layout.shapes._spTree.append(
+        parse_xml(
+            f"""<p:sp {nsdecls("p", "a")}><p:nvSpPr><p:cNvPr id="70" name="Kreis"/><p:cNvSpPr/>
+            <p:nvPr userDrawn="1"/></p:nvSpPr><p:spPr><a:xfrm><a:off x="{left}" y="{top}"/>
+            <a:ext cx="{extent}" cy="{extent}"/></a:xfrm><a:prstGeom prst="ellipse"><a:avLst/></a:prstGeom>
+            <a:solidFill><a:schemeClr val="{color}"/></a:solidFill><a:ln><a:noFill/></a:ln></p:spPr></p:sp>"""
         )
+    )
+
+
+def _layout_card(layout, number, box):
+    """White card behind the placeholders; on the slide itself it would lie in front of them."""
+    x, y, cx, cy = _emu(*box)
+    corner = round(100000 * CORNER / min(box[2], box[3]))
+    layout.shapes._spTree.append(
+        parse_xml(
+            f"""<p:sp {nsdecls("p", "a")}><p:nvSpPr><p:cNvPr id="{60 + number}" name="Karte {number + 1}"/><p:cNvSpPr/>
+            <p:nvPr userDrawn="1"/></p:nvSpPr><p:spPr><a:xfrm><a:off x="{x}" y="{y}"/><a:ext cx="{cx}" cy="{cy}"/></a:xfrm>
+            <a:prstGeom prst="roundRect"><a:avLst><a:gd name="adj" fmla="val {corner}"/></a:avLst></a:prstGeom>
+            <a:solidFill><a:schemeClr val="bg1"/></a:solidFill><a:ln w="12700"><a:solidFill><a:schemeClr val="accent3">
+            <a:lumMod val="40000"/><a:lumOff val="60000"/></a:schemeClr></a:solidFill></a:ln></p:spPr></p:sp>"""
+        )
+    )
+
+
+def _place_logo(layout, logo, box, *, right=False):
+    """The logo in its proportions inside ``box``; returns the width it takes."""
+    x, y, width, height = box
+    image, relation = layout.part.get_or_add_image_part(BytesIO(logo))
+    pixels = image.image.size
+    scale = min(width / pixels[0], height / pixels[1])
+    actual = (pixels[0] * scale, pixels[1] * scale)
+    left, top, cx, cy = _emu(x + width - actual[0] if right else x, y + (height - actual[1]) / 2, *actual)
+    layout.shapes._spTree.append(
+        parse_xml(
+            f"""<p:pic {nsdecls("p", "a", "r")}><p:nvPicPr><p:cNvPr id="80" name="Logo" descr="Logo der Organisation"/>
+            <p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr userDrawn="1"/></p:nvPicPr>
+            <p:blipFill><a:blip r:embed="{relation}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill>
+            <p:spPr><a:xfrm><a:off x="{left}" y="{top}"/><a:ext cx="{cx}" cy="{cy}"/></a:xfrm>
+            <a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>"""
+        )
+    )
+    return actual[0]
 
 
 def _reset_layout(layout, name, background):
@@ -173,89 +213,77 @@ def _reset_layout(layout, name, background):
     return tree
 
 
-def _title(color="tx1"):
-    box = (MARGIN, 0.55, WIDTH - 2 * MARGIN, 0.95)
-    return _placeholder(0, "title", "Titel", box, "Titel", size=36, color=color, bold=True, anchor="ctr")
+def _kicker(box, color="accent1"):
+    return _placeholder(KICKER, "body", "Thema", box, "Thema", size=14, color=color, bold=True, caps=True, anchor="b")
 
 
-def column(index, count, *, left=MARGIN, width=WIDTH - 2 * MARGIN, gap=0.35):
+def column(index, count, *, left=MARGIN, width=WIDTH - 2 * MARGIN, gap=GAP):
     """Left edge and width of one of ``count`` equal columns."""
     size = (width - gap * (count - 1)) / count
     return left + index * (size + gap), size
 
 
-def _build_layouts(presentation, footer):
+def _build_layouts(presentation, organisation, footer, logo):
     layouts = list(presentation.slide_layouts)
     for spare in layouts[5:]:
         presentation.slide_layouts.remove(spare)
 
-    tree = _reset_layout(layouts[TITLE_LAYOUT], "Titelfolie", "tx2")
-    _circles(layouts[TITLE_LAYOUT], ((6.6, -1.7, 8.6, 55), (9.4, 3.6, 6.2, 60), (5.3, 4.9, 3.4, 35)))
+    layout = layouts[TITLE_LAYOUT]
+    tree = _reset_layout(layout, "Titelfolie", "bg2")
+    _circle(layout, 6.9, -0.6, 8.7, "accent5")
+    taken = _place_logo(layout, logo, (MARGIN, 0.6, 2.6, 0.85))
+    _layout_text(layout, (MARGIN + taken + 0.25, 0.6, 3.2, 0.85), organisation, "tx1", size=20, bold=True, middle=True)
+    tree.append(_kicker((MARGIN, 2.0, 6.2, 0.65)))
     tree.append(
-        _placeholder(0, "title", "Titel", (MARGIN, 1.7, 6.1, 2.3), "Titel", size=60, color="bg1", bold=True, anchor="b")
+        _placeholder(0, "title", "Titel", (MARGIN, 2.8, 6.3, 2.1), "Titel", size=66, color="tx1", bold=True, anchor="t")
     )
     tree.append(
-        _placeholder(SUBTITLE, "body", "Untertitel", (MARGIN, 4.3, 5.6, 1.6), "Untertitel", size=22, color="bg1")
-    )
-    tree.append(
-        _placeholder(
-            PICTURE,
-            "pic",
-            "Gruppenfoto",
-            (7.3, 1.1, 5.33, 5.3),
-            "Gruppenfoto einfügen: auf das Symbol klicken",
-            size=14,
-        )
+        _placeholder(SUBTITLE, "body", "Untertitel", (MARGIN, 5.05, 5.6, 1.1), "Untertitel", size=20, color="accent4")
     )
 
     for index, name in ((CONTENT_LAYOUT, "Inhalt"), (PHOTO_LAYOUT, "Fotos"), (OUTLOOK_LAYOUT, "Ausblick")):
-        tree = _reset_layout(layouts[index], name, "bg1")
-        tree.append(_title())
-        _layout_text(layouts[index], (MARGIN, 6.95, 10, 0.25), footer, "accent4")
-        _layout_text(
-            layouts[index],
-            (WIDTH - MARGIN - 1.5, 6.95, 1.5, 0.25),
-            "‹Nr.›",
-            "accent4",
-            PP_ALIGN.RIGHT,
-            field="slidenum",
-        )
+        layout = layouts[index]
+        tree = _reset_layout(layout, name, "bg2")
+        tree.append(_kicker((MARGIN, 0.38, 9, 0.3)))
+        box = (MARGIN, 0.72, 10.1, 0.8)
+        tree.append(_placeholder(0, "title", "Titel", box, "Titel", size=36, bold=True, anchor="ctr"))
+        _place_logo(layout, logo, (WIDTH - MARGIN - 1.7, 0.5, 1.7, 0.8), right=True)
+        _layout_text(layout, (MARGIN, 6.95, 10, 0.25), footer, "accent4")
+        _layout_text(layout, (WIDTH - MARGIN - 1.5, 6.95, 1.5, 0.25), "‹Nr.›", "accent4", PP_ALIGN.RIGHT, slidenum=True)
+    tree = layouts[PHOTO_LAYOUT].shapes._spTree
     for index in range(3):
         left, width = column(index, 3)
-        layouts[PHOTO_LAYOUT].shapes._spTree.append(
-            _placeholder(PHOTOS[index], "pic", f"Foto {index + 1}", (left, 1.8, width, 3.35), "Foto einfügen", size=14)
-        )
-        layouts[PHOTO_LAYOUT].shapes._spTree.append(
-            _placeholder(
-                CAPTIONS[index], "body", f"Text {index + 1}", (left, 5.35, width, 1.3), "Was war besonders?", size=20
-            )
-        )
-        layouts[OUTLOOK_LAYOUT].shapes._spTree.append(
-            _placeholder(
-                NOTES[index],
-                "body",
-                f"Stichpunkte {index + 1}",
-                (left + 0.35, 3.45, width - 0.7, 2.9),
-                ("Zum Beispiel Zeltlager, Wettkampf, Ausflug", "Was nehmen wir uns vor?", "Was brauchen wir dafür?")[
-                    index
-                ],
-                size=18,
-            )
-        )
+        _layout_card(layouts[PHOTO_LAYOUT], index, (left, TOP, width, CONTENT_HEIGHT))
+        photo, text = (left + 0.15, TOP + 0.15, width - 0.3, 3.3), (left + 0.3, TOP + 3.65, width - 0.6, 1.0)
+        tree.append(_placeholder(PHOTOS[index], "pic", f"Foto {index + 1}", photo, "Foto einfügen", size=14))
+        tree.append(_placeholder(CAPTIONS[index], "body", f"Text {index + 1}", text, "Was war besonders?", size=20))
+    tree = layouts[OUTLOOK_LAYOUT].shapes._spTree
+    prompts = ("Zum Beispiel Zeltlager, Wettkampf, Ausflug", "Was nehmen wir uns vor?", "Was brauchen wir dafür?")
+    for index, prompt in enumerate(prompts):
+        x, y, width, height = outlook_row(index)
+        _layout_card(layouts[OUTLOOK_LAYOUT], index, (x, y, width, height))
+        box = (x + 2.95, y + 0.2, width - 3.25, height - 0.4)
+        tree.append(_placeholder(NOTES[index], "body", f"Stichpunkte {index + 1}", box, prompt, size=18, anchor="ctr"))
 
-    tree = _reset_layout(layouts[CLOSING_LAYOUT], "Schlussfolie", "tx2")
-    _circles(layouts[CLOSING_LAYOUT], ((-2.6, -2.8, 7.4, 45), (8.7, 2.3, 7.6, 60), (7.2, -1.4, 3.6, 35)))
+    layout = layouts[CLOSING_LAYOUT]
+    tree = _reset_layout(layout, "Schlussfolie", "accent1")
+    _circle(layout, 6.9, -0.6, 8.7, "bg1")
     tree.append(
-        _placeholder(0, "title", "Titel", (MARGIN, 2.0, 8.5, 1.5), "Titel", size=72, color="bg1", bold=True, anchor="b")
+        _placeholder(0, "title", "Titel", (MARGIN, 1.9, 5.8, 1.5), "Titel", size=80, color="bg1", bold=True, anchor="b")
     )
-    tree.append(_placeholder(SUBTITLE, "body", "Text", (MARGIN, 3.8, 7.6, 2.0), "Text", size=24, color="bg1"))
+    tree.append(_placeholder(SUBTITLE, "body", "Text", (MARGIN, 3.7, 5.5, 2.4), "Text", size=22, color="bg1"))
+
+
+def outlook_row(index):
+    height = (CONTENT_HEIGHT - 2 * GAP) / 3
+    return 4.9, TOP + index * (height + GAP), WIDTH - MARGIN - 4.9, height
 
 
 def _fit_master(presentation):
     """The stock master is 4:3; its own placeholders only matter for slides added by hand."""
     boxes = {
-        "title": (MARGIN, 0.55, WIDTH - 2 * MARGIN, 0.95),
-        "body": (MARGIN, 1.8, WIDTH - 2 * MARGIN, 4.85),
+        "title": (MARGIN, 0.72, 10.1, 0.8),
+        "body": (MARGIN, TOP, WIDTH - 2 * MARGIN, CONTENT_HEIGHT),
     }
     for shape in list(presentation.slide_master.placeholders):
         kind = shape._element.find(f".//{qn('p:ph')}").get("type")
@@ -265,12 +293,13 @@ def _fit_master(presentation):
         shape.left, shape.top, shape.width, shape.height = _emu(*boxes[kind])
 
 
-def new_presentation(brand, footer):
+def new_presentation(brand, organisation, footer, logo=None):
+    """``logo``: PNG or JPEG data; without one the slides carry the mark of the JF-Manager."""
     presentation = Presentation()
     presentation.slide_width, presentation.slide_height = Inches(WIDTH), Inches(HEIGHT)
     _apply_theme(presentation, palette(brand))
     _fit_master(presentation)
-    _build_layouts(presentation, footer)
+    _build_layouts(presentation, organisation, footer, logo or Path(LOGO).read_bytes())
     return presentation
 
 
@@ -281,17 +310,28 @@ def to_bytes(presentation):
 
 
 # ── Building blocks ─────────────────────────────────────────────────────────
-def _flat(shape, color):
-    """Plain fill without the outline and shadow that shapes get from the stock style."""
+def add_illustration(slide, name, left, top, width):
+    slide.shapes._spTree.append(illustration(name, left, top, width))
+
+
+def _flat(shape, color, *, border=False):
+    """Plain fill without the shadow that shapes get from the stock style, on request with a fine border."""
     shape.fill.solid()
     shape.fill.fore_color.theme_color = color
-    shape.line.fill.background()
+    if border:
+        shape.line.color.theme_color = GREY
+        shape.line.color.brightness = 0.6
+        shape.line.width = Pt(1)
+    else:
+        shape.line.fill.background()
     shape._element.remove(shape._element.find(qn("p:style")))
 
 
-def add_slide(presentation, layout, title, notes=""):
+def add_slide(presentation, layout, title, notes="", kicker=""):
     slide = presentation.slides.add_slide(presentation.slide_layouts[layout])
     slide.shapes.title.text_frame.text = title
+    if kicker:
+        fill(slide, KICKER, kicker)
     if notes:
         slide.notes_slide.notes_text_frame.text = notes
     return slide
@@ -321,12 +361,12 @@ def add_text(slide, box, lines, *, anchor=MSO_ANCHOR.TOP, align=PP_ALIGN.LEFT, n
     return shape
 
 
-def add_card(slide, box, color=TINT, name="Karte"):
+def add_card(slide, box, color=WHITE, name="Karte"):
     card = slide.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, *_emu(*box))
     card.name = name
     # The same corner on every card, whatever its size.
-    card.adjustments[0] = 0.16 / min(box[2], box[3])
-    _flat(card, color)
+    card.adjustments[0] = CORNER / min(box[2], box[3])
+    _flat(card, color, border=color == WHITE)
     return card
 
 
@@ -338,10 +378,20 @@ def add_badge(slide, box, text):
     add_text(slide, box, [(text, 24, WHITE, True)], anchor=MSO_ANCHOR.MIDDLE, align=PP_ALIGN.CENTER)
 
 
+def add_chart_card(slide, box, caption=""):
+    """Card for a chart, with a line above it saying what is shown; returns the space for the chart."""
+    x, y, width, height = box
+    add_card(slide, box)
+    if not caption:
+        return x + 0.2, y + 0.25, width - 0.4, height - 0.4
+    add_text(slide, (x + 0.35, y + 0.25, width - 0.7, 0.35), [(caption, 16, MUTED, False)], name="Beschriftung")
+    return x + 0.2, y + 0.75, width - 0.4, height - 0.9
+
+
 def add_figure(slide, box, value, label, hint="", *, strong=False, size=48):
     """Card with one large number, what it counts and one line of context."""
     x, y, width, height = box
-    add_card(slide, box, BRAND if strong else TINT)
+    add_card(slide, box, BRAND if strong else WHITE)
     text, muted, number = (WHITE, WHITE, WHITE) if strong else (INK, MUTED, BRAND)
     lines = [(value, size, number, True), (label, 18 if not strong else 24, text, True)]
     if hint:
@@ -406,7 +456,8 @@ def add_bars(slide, box, categories, values, name, description, *, horizontal=Fa
     peak = max((value for value in values if value is not None), default=0)
     _quiet_axes(chart, maximum=peak * 1.15 or 1)
     plot = chart.plots[0]
-    plot.gap_width = 45
+    # Few horizontal bars would otherwise become thick beams.
+    plot.gap_width = 130 if horizontal and len(values) <= 3 else 45
     plot.vary_by_categories = False
     series = plot.series[0]
     _paint(series, SOFT if highlight else BRAND)

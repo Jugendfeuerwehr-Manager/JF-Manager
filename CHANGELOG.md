@@ -6,7 +6,7 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ### Neu
 
-- **Folien für den Jahresbericht:** Unter **Mitglieder › Jahresmeldung** erstellt „Folien (PowerPoint)“ eine fertige Präsentation in der Farbe der Organisation: das Jahr in Zahlen, Zu- und Abgänge, Alter, Teilnahme, Abzeichen und Aktivitäten, dazu Platz für Fotos und den Ausblick. Diagramme und Texte sind änderbar, in den Notizen stehen Hinweise zum Vortragen. Die Folien enthalten keine Namen.
+- **Folien für den Jahresbericht:** Unter **Mitglieder › Jahresmeldung** erstellt „Folien (PowerPoint)“ eine fertige Präsentation mit Logo und Farbe der Organisation: das Jahr in Zahlen, Zu- und Abgänge, Alter, Teilnahme, Abzeichen und Aktivitäten, dazu Platz für Fotos und den Ausblick. Diagramme und Texte sind änderbar, in den Notizen stehen Hinweise zum Vortragen. Die Folien enthalten keine Namen.
 
 ### Behoben
 

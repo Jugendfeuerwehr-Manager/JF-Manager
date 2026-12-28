@@ -83,7 +83,7 @@ Austritte erfasst du im Mitglied über **Austritt erfassen**, mit Datum, Art und
 
 ### Folien für den Jahresbericht
 
-Mit **Folien (PowerPoint)** lädst du eine fertige Präsentation für die Hauptversammlung herunter, in der Farbe eurer Organisation. Sie enthält, soweit Daten vorhanden sind:
+Mit **Folien (PowerPoint)** lädst du eine fertige Präsentation für die Hauptversammlung herunter, mit dem Logo und in der Farbe eurer Organisation. Beides stellt die Administration unter **Einstellungen › Auftritt** ein; ohne eigenes Logo steht dort das Zeichen des JF-Managers. Sie enthält, soweit Daten vorhanden sind:
 
 - das Jahr in Zahlen, Zu- und Abgänge und die Altersstruktur
 - die Entwicklung über mehrere Jahre, sobald Zahlen für mindestens drei Jahre vorliegen (Vorjahr, Berichtsjahr und eine festgeschriebene ältere Meldung)
@@ -91,11 +91,11 @@ Mit **Folien (PowerPoint)** lädst du eine fertige Präsentation für die Hauptv
 - erworbene Abzeichen und Qualifikationen und eure Werte aus **Aktivitäten**
 - Felder für den Ausblick und eine Schlussfolie
 
-![Vier Folien: Jahr in Zahlen, Zu- und Abgänge, Altersspanne und Teilnahme je Monat](../images/annual-slides.png)
+![Vier Folien: Titel mit Feuerwehrhelm, Zu- und Abgänge, Altersspanne und Teilnahme je Monat](../images/annual-slides.png)
 
-*Beispiel mit erfundenen Zahlen. Die Farbe kommt aus den Einstellungen der Organisation.*
+*Beispiel mit erfundenen Zahlen und dem Standardlogo.*
 
-Alles ist in PowerPoint änderbar: Texte direkt, Diagramme über **Daten bearbeiten**, Fotos über das Symbol in der Fläche. Folien, die du nicht brauchst, löschst du. In den Notizen jeder Folie steht, was die Zahlen bedeuten.
+Alles ist in PowerPoint änderbar: Texte direkt, Diagramme über **Daten bearbeiten**, Fotos über das Symbol in der Fläche. Auch die Zeichnungen sind PowerPoint-Formen und lassen sich verschieben, umfärben oder löschen. Folien, die du nicht brauchst, löschst du. In den Notizen jeder Folie steht, was die Zahlen bedeuten.
 
 Die Folien nennen keine Namen und keine Austrittsgründe. Der Anteil der Mädchen erscheint nur als Prozentwert, damit niemand einzeln erkennbar wird. Interne Dienste fehlen. Teilnahme und Qualifikationen sind nur dabei, wenn du sie in dieser Abteilung auch sonst sehen darfst. Prüfe vor dem Zeigen von Fotos die Einwilligungen.
 

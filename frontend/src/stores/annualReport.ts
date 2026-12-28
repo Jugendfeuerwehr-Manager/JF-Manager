@@ -1,9 +1,12 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
+import { brandingApi } from '@/api/branding'
 import { annualReportApi } from '@/api/membership'
 import type { AnnualReportResponse, ReportManual, StatisticsProfile } from '@/types/membership'
 import { getApiErrorMessage, readBlobError } from '@/utils/apiError'
+import { dataUrlToBlob } from '@/utils/dataUrl'
 import { downloadBlob } from '@/utils/downloadBlob'
+import { loadPdfImage } from '@/utils/pdfTheme'
 
 export const useAnnualReportStore = defineStore('annualReport', () => {
   const report = ref<AnnualReportResponse | null>(null)
@@ -85,11 +88,22 @@ export const useAnnualReportStore = defineStore('annualReport', () => {
     }, 'Export fehlgeschlagen')
   }
 
+  /** The slides work without a logo too, so an unreachable one is no error. */
+  async function organisationLogo(): Promise<Blob | null> {
+    try {
+      const { logo_url } = (await brandingApi.getPublicBranding()).data
+      const image = logo_url ? await loadPdfImage(logo_url) : null
+      return image ? dataUrlToBlob(image) : null
+    } catch {
+      return null
+    }
+  }
+
   async function downloadSlides(department: number, year: number) {
     creatingSlides.value = true
     error.value = null
     try {
-      const { data } = await annualReportApi.exportSlides(department, year)
+      const { data } = await annualReportApi.createSlides(department, year, await organisationLogo())
       downloadBlob(data, `Jahresbericht ${year}.pptx`)
     } catch (e) {
       error.value = getApiErrorMessage(await readBlobError(e), 'Folien konnten nicht erstellt werden')

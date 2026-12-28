@@ -28,6 +28,12 @@ class ReportQuerySerializer(serializers.Serializer):
     year = serializers.IntegerField(min_value=2000, max_value=2100)
 
 
+class SlidesSerializer(ReportQuerySerializer):
+    # The browser sends the logo of the organisation along: the server knows only its address and
+    # does not fetch addresses from the settings.
+    logo = serializers.FileField(required=False)
+
+
 class CountsSerializer(serializers.Serializer):
     m = serializers.IntegerField(min_value=0, max_value=9999, required=False, default=0)
     w = serializers.IntegerField(min_value=0, max_value=9999, required=False, default=0)
