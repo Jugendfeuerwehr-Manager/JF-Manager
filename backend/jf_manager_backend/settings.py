@@ -208,6 +208,9 @@ DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
         "NAME": os.path.join(BASE_DIR, "db.sqlite3"),
+        # Pages load several things at once. A transaction that only later turns into a write fails at once
+        # with "database is locked"; taking the write lock at the start makes it wait its turn instead.
+        "OPTIONS": {"transaction_mode": "IMMEDIATE"},
     }
 }
 

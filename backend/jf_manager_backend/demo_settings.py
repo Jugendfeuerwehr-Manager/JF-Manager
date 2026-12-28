@@ -4,7 +4,7 @@ import os
 
 from .settings import *  # noqa: F403
 
-DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": os.environ["JF_DEMO_DATABASE"]}}
+DATABASES["default"]["NAME"] = os.environ["JF_DEMO_DATABASE"]  # noqa: F405
 DEBUG = True
 ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
 # Nothing leaves the computer: e-mails become files next to the demo database.

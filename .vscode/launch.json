@@ -152,7 +152,7 @@
             "id": "demoUser",
             "type": "pickString",
             "description": "Demokonto mit Authenticator",
-            "options": ["admin", "jugendwart", "leitung.mitte", "leitung.nord", "leitung.kinder"],
+            "options": ["admin", "einsatzleitung", "jugendwart", "leitung.mitte", "leitung.nord", "leitung.kinder", "betreuer.mitte", "betreuer.nord", "kommunikation"],
             "default": "admin"
         }
     ],
