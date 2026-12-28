@@ -181,7 +181,7 @@
 import AppPage from '@/components/layout/AppPage.vue'
 import { useAuthStore } from '@/stores/auth'
 import { canExport } from '@/utils/exportPermission'
-import { afterPaint } from '@/utils/idle'
+import { afterPaint, whenIdle } from '@/utils/idle'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useConfirm } from 'primevue/useconfirm'
@@ -288,7 +288,9 @@ onMounted(async () => {
   ready.value = true
   await afterPaint()
   painted.value = true
-  void loadData()
+  await loadData()
+  // Again after a change or a while; otherwise the answer is still there.
+  whenIdle(() => void membersStore.preloadAllMembers())
 })
 
 function editCards() {

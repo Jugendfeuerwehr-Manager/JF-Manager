@@ -113,10 +113,11 @@ class MemberQualificationStateSerializer(serializers.Serializer):
 class MemberListSerializer(MemberFieldAccessMixin, serializers.ModelSerializer):
     """Lightweight serializer for list views.
 
-    ``OPTIONAL_FIELDS`` travel only when the table shows them (``?include=qualifications,…``).
+    ``OPTIONAL_FIELDS`` travel only on request (``?include=qualifications,…``): for table columns
+    and for the member page, which opens with the row before its own answer arrives.
     """
 
-    OPTIONAL_FIELDS = ("canSwimm", "extra_fields", "qualifications")
+    OPTIONAL_FIELDS = ("street", "zip_code", "canSwimm", "extra_fields", "qualifications")
 
     qualifications = serializers.SerializerMethodField()
     extra_fields = serializers.SerializerMethodField()
@@ -142,6 +143,8 @@ class MemberListSerializer(MemberFieldAccessMixin, serializers.ModelSerializer):
             "email",
             "phone",
             "mobile",
+            "street",
+            "zip_code",
             "city",
             "joined",
             "left_at",

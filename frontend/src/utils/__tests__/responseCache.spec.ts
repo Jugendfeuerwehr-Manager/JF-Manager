@@ -1,6 +1,6 @@
 import { effectScope, ref } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { MAX_AGE_MS, cachedLoader, clearResponseCache } from '../responseCache'
+import { MAX_AGE_MS, cachedLoader, clearResponseCache, nextPage } from '../responseCache'
 
 interface Row { id: number; name: string }
 
@@ -187,5 +187,54 @@ describe('cachedLoader', () => {
     await settle()
     expect(refreshFailed).not.toHaveBeenCalled()
     expect(apply).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('what probably follows', () => {
+  interface Params { offset?: number; limit?: number }
+  const idle = () => vi.advanceTimersByTimeAsync(300)
+  const setupPages = (count: number) => {
+    const request = vi.fn(async (_params: Params) => ({ data: { count } }))
+    return { request, load: cachedLoader<{ count: number }, Params>({ name: 'pages', request, apply: () => {}, next: nextPage }) }
+  }
+  beforeEach(() => { vi.useFakeTimers() })
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+
+  it('asks for the next page once this one is shown, and never beyond the last', async () => {
+    const { request, load } = setupPages(40)
+    await load({ limit: 20 })
+    expect(request).toHaveBeenCalledOnce()
+    await idle()
+    expect(request.mock.calls[1]).toEqual([{ limit: 20, offset: 20 }])
+    await load({ limit: 20, offset: 20 })
+    await idle()
+    // Shown from memory and asked again in the background; there is no third page.
+    expect(request.mock.calls.slice(2)).toEqual([[{ limit: 20, offset: 20 }]])
+  })
+
+  it('leaves out pages somebody only passes and connections that save data', async () => {
+    const { request, load } = setupPages(100)
+    await load({ limit: 20 })
+    await load({ limit: 20, offset: 40 })
+    await idle()
+    expect(request.mock.calls.map(([params]) => params.offset ?? 0)).toEqual([0, 40, 60])
+
+    clearResponseCache()
+    request.mockClear()
+    vi.stubGlobal('navigator', { connection: { saveData: true } })
+    await load({ limit: 20 })
+    await idle()
+    expect(request).toHaveBeenCalledOnce()
+  })
+
+  it('offers the kept answer without a request', async () => {
+    const { request, load } = setupPages(1)
+    expect(load.kept({ limit: 20 })).toBeUndefined()
+    await load({ limit: 20 })
+    expect(load.kept({ limit: 20 })).toEqual({ count: 1 })
+    expect(request).toHaveBeenCalledOnce()
   })
 })

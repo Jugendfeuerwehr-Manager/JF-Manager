@@ -10,6 +10,7 @@
  * replace what somebody is typing.
  */
 import { getCurrentScope, onScopeDispose, type Ref } from 'vue'
+import { savesData, whenIdle } from '@/utils/idle'
 import { classifyApiError, getApiErrorMessage } from '@/utils/apiError'
 
 /** Older answers are not shown any more; the page then loads as on the first visit. */
@@ -97,6 +98,15 @@ interface LoaderOptions<P, T> {
   refreshFailed?: (error: unknown) => void
   /** What identifies the request when the parameters contain the current time. */
   key?: (params: P) => unknown
+  /** The request that probably follows (next page, next month); asked ahead once this one is shown. */
+  next?: (data: T, params: P) => P | undefined
+}
+
+/** `next` for lists with offset and limit. */
+export function nextPage<P extends { offset?: number; limit?: number }>(data: { count: number }, params: P | undefined): P | undefined {
+  if (!params?.limit) return undefined
+  const offset = (params.offset ?? 0) + params.limit
+  return offset < data.count ? { ...params, offset } : undefined
 }
 
 /**
@@ -128,9 +138,17 @@ export function cachedLoader<T, P = void>(options: LoaderOptions<P, T>) {
   }
 
   /** Asks ahead of time; the answer waits in the cache and no state changes. */
-  function prefetch(params: P): void {
+  async function prefetch(params: P): Promise<void> {
     const key = keyFor(params)
-    if (keptText(key) === undefined) askOnce(key, () => options.request(params)).catch(() => { /* the page asks again and reports it */ })
+    if (keptText(key) !== undefined) return
+    await askOnce(key, () => options.request(params)).catch(() => { /* the page asks again and reports it */ })
+  }
+
+  function askNext(data: T, params: P, call: number) {
+    const following = options.next?.(data, params)
+    if (following === undefined || savesData()) return
+    // Paging on quickly: only what follows the page on screen is worth asking for.
+    whenIdle(() => { if (call === latest) void prefetch(following) })
   }
 
   async function load(params: P): Promise<void> {
@@ -141,7 +159,9 @@ export function cachedLoader<T, P = void>(options: LoaderOptions<P, T>) {
 
     if (shown !== undefined) {
       if (options.loading) options.loading.value = false
-      options.apply(JSON.parse(shown) as T, params)
+      const data = JSON.parse(shown) as T
+      options.apply(data, params)
+      askNext(data, params, call)
       void refresh(key, shown, call, params)
       return
     }
@@ -149,7 +169,10 @@ export function cachedLoader<T, P = void>(options: LoaderOptions<P, T>) {
     if (options.loading) options.loading.value = true
     try {
       const { data } = await askOnce(key, () => options.request(params))
-      if (call === latest) options.apply(data as T, params)
+      if (call === latest) {
+        options.apply(data as T, params)
+        askNext(data as T, params, call)
+      }
     } catch (error) {
       if (call !== latest) return
       if (options.error) options.error.value = getApiErrorMessage(error, options.message ?? 'Laden fehlgeschlagen')
@@ -159,5 +182,11 @@ export function cachedLoader<T, P = void>(options: LoaderOptions<P, T>) {
     }
   }
 
-  return Object.assign(load, { prefetch })
+  /** The kept answer without asking the server; undefined if there is none (any more). */
+  function kept(params: P): T | undefined {
+    const text = keptText(keyFor(params))
+    return text === undefined ? undefined : JSON.parse(text) as T
+  }
+
+  return Object.assign(load, { prefetch, kept })
 }

@@ -40,6 +40,22 @@ test.describe('Wechsel zwischen Seiten', () => {
     server.release()
   })
 
+  test('leads back over the link in the app to the same page and place', async ({ page }) => {
+    await openMembers(page, { columns: 'age,status', rows: '10', offset: '10' })
+    const rows = page.locator('.p-datatable-tbody tr')
+    await expect(rows).toHaveCount(10)
+    const text = await rows.nth(8).innerText()
+    const bottom = await page.evaluate(() => { window.scrollTo(0, 300); return window.scrollY })
+    expect(bottom).toBeGreaterThan(100)
+    await rows.nth(8).evaluate((row: HTMLElement) => row.click())
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await page.locator('.page-back').click()
+    await expect(page).toHaveURL(/\/members\?.*offset=10/)
+    await expect(rows).toHaveCount(10)
+    expect(await rows.nth(8).innerText()).toBe(text)
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(bottom)
+  })
+
   test('takes over what changed meanwhile without a reload', async ({ page }) => {
     await openMembers(page)
     const rows = page.locator('.p-datatable-tbody tr')

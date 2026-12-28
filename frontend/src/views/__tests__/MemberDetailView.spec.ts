@@ -3,15 +3,16 @@ import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import PrimeVue from 'primevue/config'
 import MemberDetailView from '../MemberDetailView.vue'
 
-const { auth, membersApi, qualificationsApi, servicebookApi } = vi.hoisted(() => ({
+const { auth, membersApi, membersStore, qualificationsApi, servicebookApi } = vi.hoisted(() => ({
   auth: { canAccessModule: vi.fn((_perm: string) => true), hasPerm: vi.fn((_perm: string) => false) },
+  membersStore: { knownMember: vi.fn((_id: number): unknown => null), anonymizeMember: vi.fn(), error: null },
   membersApi: { get: vi.fn(), getParents: vi.fn(), getEvents: vi.fn(), delete: vi.fn(), deleteWithStrategy: vi.fn() },
   qualificationsApi: { list: vi.fn() },
   servicebookApi: { attendance: { getByMember: vi.fn() } },
 }))
 vi.mock('@/stores/auth', () => ({ useAuthStore: () => auth }))
 vi.mock('@/stores/memberFields', () => ({ useMemberFieldsStore: () => ({ ensureLoaded: vi.fn(), applicableTo: () => [] }) }))
-vi.mock('@/stores/members', () => ({ useMembersStore: () => ({ anonymizeMember: vi.fn(), error: null }) }))
+vi.mock('@/stores/members', () => ({ useMembersStore: () => membersStore }))
 vi.mock('@/api/members', () => ({ membersApi, parentsApi: { delete: vi.fn() } }))
 vi.mock('@/api/qualifications', () => ({ qualificationsApi }))
 vi.mock('@/api/servicebook', () => ({ servicebookApi }))
@@ -54,6 +55,7 @@ function render() {
 describe('MemberDetailView', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    membersStore.knownMember.mockReturnValue(null)
     auth.canAccessModule.mockImplementation(() => true)
     membersApi.get.mockResolvedValue({ data: member })
     membersApi.getParents.mockResolvedValue({ data: parents })
@@ -125,5 +127,80 @@ describe('MemberDetailView', () => {
     expect(failed.text()).toContain('Laden fehlgeschlagen')
     expect(wrapper.text()).toContain('Noch keine Einträge.')
     expect(wrapper.text()).toContain('Kann schwimmen')
+  })
+
+  describe('opened from the list', () => {
+    const { street: _street, notes: _notes, canSwimm: _canSwimm, ...row } = member
+
+    it('shows the row at once and claims nothing the list does not know', async () => {
+      membersStore.knownMember.mockReturnValue({ ...row, parents })
+      let answer = (_: unknown) => {}
+      membersApi.get.mockReturnValue(new Promise((resolve) => { answer = resolve }))
+      const wrapper = render()
+      expect(wrapper.get('h1').text()).toBe('Lena Weber')
+      expect(wrapper.get('a.contact__action--call').attributes('href')).toBe('tel:01711234567')
+      expect(wrapper.text()).not.toContain('Kann nicht schwimmen')
+      expect(wrapper.text()).not.toContain('Keine Bemerkungen')
+      expect(wrapper.get('[aria-label="Weitere Aktionen"]').attributes('disabled')).toBeDefined()
+      answer({ data: member })
+      await flushPromises()
+      expect(wrapper.text()).toContain('Kann schwimmen')
+      expect(wrapper.text()).toContain('Lindenweg 4')
+      expect(wrapper.get('[aria-label="Weitere Aktionen"]').attributes('disabled')).toBeUndefined()
+    })
+
+    it('says nothing about swimming without the right to know', async () => {
+      membersApi.get.mockResolvedValue({ data: row })
+      const wrapper = render()
+      await flushPromises()
+      expect(wrapper.text()).not.toContain('schwimmen')
+    })
+  })
+
+  describe('on the phone', () => {
+    const width = window.innerWidth
+    let seen: (() => void)[] = []
+    beforeEach(() => {
+      seen = []
+      window.innerWidth = 390
+      vi.stubGlobal('IntersectionObserver', class {
+        constructor(callback: (entries: { isIntersecting: boolean }[]) => void) { seen.push(() => callback([{ isIntersecting: true }])) }
+        observe() {}
+        disconnect() {}
+      })
+    })
+    afterEach(() => {
+      window.innerWidth = width
+      vi.unstubAllGlobals()
+    })
+
+    it('warns of an expiring qualification from the row and asks for the rest when it is seen', async () => {
+      const { street: _street, ...row } = member
+      membersStore.knownMember.mockReturnValue({ ...row, parents, qualifications: [
+        { type: 1, name: 'Erste Hilfe', state: 'expiring', date_expires: '2026-10-19', via: null, held: true },
+      ] })
+      const wrapper = render()
+      await flushPromises()
+      expect(qualificationsApi.list).not.toHaveBeenCalled()
+      expect(wrapper.get('.profile-head').text()).toContain('Erste Hilfe läuft ab')
+      seen.forEach((show) => show())
+      await flushPromises()
+      expect(qualificationsApi.list).toHaveBeenCalledOnce()
+    })
+
+    it('asks for attendance and entries only when they come into view, and once', async () => {
+      const wrapper = render()
+      await flushPromises()
+      expect(membersApi.get).toHaveBeenCalledOnce()
+      expect(servicebookApi.attendance.getByMember).not.toHaveBeenCalled()
+      expect(membersApi.getEvents).not.toHaveBeenCalled()
+      expect(wrapper.findComponent({ name: 'ChangeLogCard' }).exists()).toBe(false)
+      seen.forEach((show) => show())
+      await flushPromises()
+      expect(servicebookApi.attendance.getByMember).toHaveBeenCalledOnce()
+      expect(membersApi.getEvents).toHaveBeenCalledOnce()
+      expect(wrapper.find('.attendance-strip').exists()).toBe(true)
+      expect(wrapper.findComponent({ name: 'ChangeLogCard' }).exists()).toBe(true)
+    })
   })
 })

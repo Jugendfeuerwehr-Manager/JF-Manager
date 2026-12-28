@@ -12,7 +12,7 @@ const trainingStore = reactive({
   sessions: [] as TrainingSessionList[],
   loading: false,
   error: null as string | null,
-  fetchSessions: vi.fn(),
+  fetchSessions: vi.fn(), prefetchSessions: vi.fn(),
   deleteSession: vi.fn(),
 })
 vi.mock('@/stores/training', () => ({ useTrainingStore: () => trainingStore }))

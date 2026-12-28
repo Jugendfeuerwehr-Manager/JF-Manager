@@ -1,6 +1,6 @@
 <template>
   <AppPage class="member-detail">
-    <StateView v-if="loading" kind="loading" title="Mitglied wird geladen …" />
+    <StateView v-if="loading && !member" kind="loading" title="Mitglied wird geladen …" />
 
     <template v-else-if="member">
       <PageBackLink to="/members" label="Mitglieder" class="page-back" />
@@ -16,7 +16,7 @@
           <div class="profile-head__title">
             <h1 id="member-name">{{ member.full_name }}</h1>
             <MemberStatusBadge :status="member.status" />
-            <StatusBadge v-if="expiringQualification" class="profile-head__mobile-only" severity="warning" :label="`${expiringQualification.type_name} läuft ab`" />
+            <StatusBadge v-if="expiringQualification" class="profile-head__mobile-only" severity="warning" :label="`${expiringQualification} läuft ab`" />
           </div>
           <ul class="profile-head__meta">
             <li v-if="member.birthday || member.age"><i class="pi pi-calendar" aria-hidden="true"></i><span>{{ member.age }} Jahre<span v-if="member.birthday" class="profile-head__extra"> · geb. {{ formatDate(member.birthday) }}</span></span></li>
@@ -34,6 +34,7 @@
             aria-label="Weitere Aktionen"
             aria-haspopup="true"
             aria-controls="member_actions_menu"
+            :disabled="!complete"
             @click="toggleMenu"
           />
           <Menu id="member_actions_menu" ref="menu" :model="menuItems" :popup="true" />
@@ -60,8 +61,9 @@
       <div class="detail-columns">
         <div class="detail-main">
         <!-- Health data sits in the main column: it matters at exercises and trips. -->
+        <div v-if="!complete && authStore.hasPerm('members.view_member_health')" class="detail-card health-room"></div>
         <HealthNotesCard
-          v-if="member.has_health_notes !== undefined"
+          v-else-if="member.has_health_notes !== undefined"
           :member-id="memberId"
           :has-notes="!!member.has_health_notes"
           :can-edit="authStore.hasPerm('members.change_member')"
@@ -81,6 +83,7 @@
                       <h2 id="attendance-heading">Teilnahme</h2>
                       <button type="button" class="text-link" @click="activeTab = 'attendance'">Alle Dienste</button>
                     </header>
+                    <WhenVisible @visible="show('attendance')">
                     <StateView v-if="sources.attendance.state" :kind="sources.attendance.state" class="compact-state" @retry="loadAttendance" />
                     <template v-else-if="recentAttendance.length">
                       <ol class="attendance-strip" :aria-label="attendanceSummaryText">
@@ -93,6 +96,7 @@
                       <p class="muted">{{ attendanceSummaryText }}</p>
                     </template>
                     <p v-else class="muted">Noch keine Anwesenheiten erfasst.</p>
+                    </WhenVisible>
                   </section>
 
                   <section v-if="sources.qualifications.enabled" class="overview-block" aria-labelledby="qualifications-heading">
@@ -100,6 +104,7 @@
                       <h2 id="qualifications-heading">Qualifikationen</h2>
                       <button type="button" class="text-link" @click="activeTab = 'qualifications'">Verwalten</button>
                     </header>
+                    <WhenVisible @visible="show('qualifications')">
                     <StateView v-if="sources.qualifications.state" :kind="sources.qualifications.state" class="compact-state" @retry="loadQualifications" />
                     <ul v-else-if="qualifications.length" class="row-list">
                       <li v-for="qualification in qualifications.slice(0, 5)" :key="qualification.id" class="row-list__item">
@@ -111,6 +116,7 @@
                       </li>
                     </ul>
                     <p v-else class="muted">Keine Qualifikationen hinterlegt.</p>
+                    </WhenVisible>
                   </section>
 
                   <section class="overview-block" aria-labelledby="events-heading">
@@ -118,6 +124,7 @@
                       <h2 id="events-heading">Einträge</h2>
                       <button type="button" class="text-link" @click="activeTab = 'events'">Alle Einträge</button>
                     </header>
+                    <WhenVisible @visible="show('events')">
                     <StateView v-if="sources.events.state" :kind="sources.events.state" class="compact-state" @retry="loadEvents" />
                     <ol v-else-if="events.length" class="row-list">
                       <li v-for="event in events.slice(0, 3)" :key="event.id" class="row-list__item row-list__item--dated">
@@ -129,6 +136,7 @@
                       </li>
                     </ol>
                     <p v-else class="muted">Noch keine Einträge.</p>
+                    </WhenVisible>
                   </section>
                 </div>
               </TabPanel>
@@ -170,7 +178,7 @@
         <aside class="detail-aside">
           <section class="detail-card aside-card" aria-labelledby="emergency-heading">
             <h2 id="emergency-heading">Im Notfall erreichen</h2>
-            <StateView v-if="loadingParents" kind="loading" title="Kontakte werden geladen …" class="compact-state" />
+            <StateView v-if="loadingParents && !parents.length" kind="loading" title="Kontakte werden geladen …" class="compact-state" />
             <ul v-else-if="parents.length" class="contact-list">
               <li v-for="parent in parents" :key="parent.id" class="contact">
                 <span class="contact__text">
@@ -199,7 +207,7 @@
             <h2 id="master-data-heading">Stammdaten</h2>
             <dl class="kv">
               <dt>Anschrift</dt>
-              <dd>{{ address || '–' }}</dd>
+              <dd>{{ complete || member.street !== undefined ? address || '–' : '…' }}</dd>
               <dt>E-Mail</dt>
               <dd><ContactLink kind="email" :value="member.email" /></dd>
               <dt>Telefon</dt>
@@ -207,12 +215,16 @@
               <dt>Mobil</dt>
               <dd><ContactLink kind="phone" :value="member.mobile" /></dd>
               <dt>Ausweis-Nr.</dt>
-              <dd>{{ member.identityCardNumber || '–' }}</dd>
+              <dd>{{ complete ? member.identityCardNumber || '–' : '…' }}</dd>
+              <!-- Without the right the field is missing; that must not read as "cannot swim". -->
+              <template v-if="!complete || member.canSwimm !== undefined">
               <dt>Schwimmen</dt>
-              <dd class="kv__flag">
+              <dd v-if="member.canSwimm === undefined">…</dd>
+              <dd v-else class="kv__flag">
                 <i :class="member.canSwimm ? 'pi pi-check-circle kv__flag--yes' : 'pi pi-times-circle kv__flag--no'" aria-hidden="true"></i>
                 {{ member.canSwimm ? 'Kann schwimmen' : 'Kann nicht schwimmen' }}
               </dd>
+              </template>
             </dl>
           </section>
 
@@ -227,15 +239,15 @@
           </section>
 
           <section class="detail-card aside-card">
-            <ChangeLogCard kind="member" :record-id="memberId" />
+            <WhenVisible><ChangeLogCard kind="member" :record-id="memberId" /></WhenVisible>
           </section>
 
           <section class="detail-card aside-card">
-            <ConsentPanel :subject="{ field: 'member', id: memberId }" :can-edit="authStore.hasPerm('members.change_member')" :can-export="authStore.hasPerm('members.export_member')" />
+            <WhenVisible><ConsentPanel :subject="{ field: 'member', id: memberId }" :can-edit="authStore.hasPerm('members.change_member')" :can-export="authStore.hasPerm('members.export_member')" /></WhenVisible>
           </section>
 
           <section v-if="canLinkAccounts" class="detail-card aside-card">
-            <AccountLinkCard kind="member" :record-id="memberId" :record-name="`${member.name} ${member.lastname}`" />
+            <WhenVisible><AccountLinkCard kind="member" :record-id="memberId" :record-name="`${member.name} ${member.lastname}`" /></WhenVisible>
           </section>
 
           <section v-if="member.notes !== undefined" class="detail-card aside-card" aria-labelledby="notes-heading">
@@ -327,6 +339,8 @@ import ConsentPanel from '@/components/privacy/organisms/ConsentPanel.vue'
 import QualificationDuplicatesPanel from '@/components/members/organisms/QualificationDuplicatesPanel.vue'
 import StateView, { stateForError } from '@/components/common/StateView.vue'
 import { cachedLoader } from '@/utils/responseCache'
+import { useMobile } from '@/composables/useMobile'
+import WhenVisible from '@/components/common/WhenVisible.vue'
 import StatusBadge, { type StatusSeverity } from '@/components/common/StatusBadge.vue'
 import MemberStatusBadge from '@/components/members/atoms/MemberStatusBadge.vue'
 import EventsManager from '@/components/members/profile/EventsManager.vue'
@@ -344,6 +358,7 @@ import type { LeavePayload } from '@/types/membership'
 type SourceState = 'loading' | 'forbidden' | 'offline' | 'error' | null
 
 const router = useRouter()
+const { isMobile } = useMobile()
 const route = useRoute()
 const confirm = useConfirm()
 const toast = useToast()
@@ -354,10 +369,15 @@ const canLinkAccounts = computed(() => authStore.hasPerm('users.change_customuse
 // Reloads the qualification list after duplicates were merged (PORTAL-04.4).
 const qualificationsKey = ref(0)
 
-const member = ref<Member | null>(null)
+const memberId = Number(route.params.id)
+/** What the lists already know opens the page at once: name, status, groups, contacts, address. */
+const listRow = membersStore.knownMember(memberId)
+const member = ref<Member | null>(listRow)
+/** False while only the list row is there: what it lacks is unknown, not empty. */
+const complete = ref(false)
 const memberFieldsStore = useMemberFieldsStore()
 const extraRows = computed(() => {
-  if (!member.value) return []
+  if (!member.value || !complete.value) return []
   const values = member.value.extra_fields ?? {}
   return memberFieldsStore.applicableTo(memberDepartmentIds(member.value)).map((definition) => ({
     key: definition.key,
@@ -365,7 +385,7 @@ const extraRows = computed(() => {
     value: extraFieldText(definition, values[definition.key])
   }))
 })
-const parents = ref<Parent[]>([])
+const parents = ref<Parent[]>(listRow?.parents ?? [])
 const loading = ref(true)
 const loadingParents = ref(false)
 const menu = ref()
@@ -391,7 +411,6 @@ const showIdCardDialog = ref(route.query.ausweis === '1')
 const deletionLoading = ref(false)
 const deletionConflict = ref({ memberName: '', transactionCount: 0 })
 
-const memberId = Number(route.params.id)
 const RECENT_SERVICES = 14
 
 const menuItems = computed(() => [
@@ -439,7 +458,10 @@ function leaveMissingMember() {
 const fetchMember = cachedLoader({
   name: 'member',
   request: (id: number) => membersApi.get(id),
-  apply: (data) => { member.value = data },
+  apply: (data) => {
+    member.value = data
+    complete.value = true
+  },
   loading,
   refreshFailed: leaveMissingMember,
 })
@@ -453,7 +475,13 @@ const fetchParents = cachedLoader({
 
 /** Every part appears as soon as it is there; none waits for another. */
 const loadMember = async () => {
-  void loadOverview()
+  // The figures at the top of wide screens need all three; on the phone they wait for their place.
+  if (!isMobile.value) {
+    show('attendance')
+    show('events')
+  }
+  // The head warns of expiring qualifications, also on the phone; the list row usually knows them.
+  if (!isMobile.value || !listRow?.qualifications) show('qualifications')
   void loadParents()
   await fetchMember(memberId).catch(leaveMissingMember)
 }
@@ -496,8 +524,12 @@ const fetchEvents = cachedLoader({
 })
 const loadEvents = () => loadSource('events', () => fetchEvents(memberId))
 
-function loadOverview() {
-  return Promise.all([loadAttendance(), loadQualifications(), loadEvents()])
+/** Asks for a part of the overview the first time it is needed. */
+const asked = new Set<keyof typeof sources>()
+function show(part: keyof typeof sources) {
+  if (asked.has(part)) return
+  asked.add(part)
+  void { attendance: loadAttendance, qualifications: loadQualifications, events: loadEvents }[part]()
 }
 
 const initials = computed(() => {
@@ -538,7 +570,10 @@ const attendanceSummaryText = computed(() => {
   return `Letzte ${recentAttendance.value.length} Dienste: ${A} anwesend · ${E} entschuldigt · ${F} gefehlt`
 })
 
-const expiringQualification = computed(() => qualifications.value.find((q) => q.expires_soon && !q.is_expired) ?? null)
+/** Name of the type; from the list row until the qualifications themselves are there. */
+const expiringQualification = computed(() => (sources.qualifications.state
+  ? listRow?.qualifications?.find((q) => q.held && q.state === 'expiring')?.name
+  : qualifications.value.find((q) => q.expires_soon && !q.is_expired)?.type_name))
 
 const facts = computed(() => {
   const list: { tab: string; label: string; value: string; note: string; severity: StatusSeverity }[] = []
@@ -757,6 +792,11 @@ async function handleDeletionStrategy(strategy: MemberDeletionStrategy) {
   border: 1px solid var(--jf-color-border);
   border-radius: var(--jf-radius-lg);
   box-shadow: var(--jf-shadow-sm);
+}
+
+/* Keeps the place of the health card until the server says whether anything is stored. */
+.health-room {
+  min-height: 8rem;
 }
 
 .profile-head {

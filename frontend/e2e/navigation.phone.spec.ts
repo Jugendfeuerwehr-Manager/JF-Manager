@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { sessionFile } from './demo'
-import { useDepartment } from './members'
+import { openMembers, useDepartment } from './members'
 import { overflow } from './settings'
 
 const bar = (page: Page) => page.getByRole('navigation', { name: 'Schnellzugriff' })
@@ -63,5 +63,53 @@ test.describe('Menü am Handy', () => {
     await expect(page).toHaveURL(/\/training$/)
     await choose('Automatisch')
     await expect(bar(page).getByRole('link', { name: 'Mitglieder' })).toBeVisible()
+  })
+})
+
+test.describe('Listen am Handy', () => {
+  test.use({ storageState: async ({}, use) => { await use(sessionFile('admin')) } })
+  test.beforeEach(async ({ page }) => { await useDepartment(page, 'Mitte') })
+
+  const position = (page: Page) => page.evaluate(() => window.scrollY)
+  /** Clicked in the page: Playwright would scroll the entry into view first. */
+  async function openAt(page: Page, entry: string, top: number) {
+    await expect(page.locator(entry).nth(5)).toBeVisible()
+    await page.evaluate((y) => window.scrollTo(0, y), top)
+    await expect.poll(() => position(page)).toBe(top)
+    await page.locator(entry).nth(5).evaluate((element: HTMLElement) => element.click())
+  }
+
+  test('open a member at once from what is already known, and lead back to the same place', async ({ page }) => {
+    const all = page.waitForResponse((response) => response.url().includes('limit=1000') && response.url().includes('street'))
+    await openMembers(page)
+    await all
+    // The page must not need its own answer to say who this is.
+    let release = () => {}
+    const released = new Promise<void>((resolve) => { release = resolve })
+    const asked: string[] = []
+    page.on('request', (request) => asked.push(new URL(request.url()).pathname))
+    await page.route(/\/api\/v1\/members\/\d+\/(\?|$)/, async (route) => { await released; await route.continue() })
+    await openAt(page, '.member-row__main', 400)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expect(page.getByText('Im Notfall erreichen')).toBeVisible()
+    // The card number does not travel ahead, so its answer really is missing.
+    await expect(page.locator('.kv').first()).toContainText('Ausweis-Nr.…')
+    await expect(page.locator('.kv').first()).not.toContainText('Anschrift…')
+    expect(asked.filter((path) => /change-log|consents/.test(path))).toEqual([])
+    release()
+
+    await page.locator('.page-back').tap()
+    await expect(page.locator('.member-row').first()).toBeVisible()
+    await expect.poll(() => position(page)).toBe(400)
+  })
+
+  test('lead back to the same place in the service book', async ({ page }) => {
+    await page.goto('/servicebook?scope=past')
+    const entry = '.service-row__link'
+    await openAt(page, entry, 400)
+    await expect(page).toHaveURL(/\/servicebook\/\d+\//)
+    await page.locator('.page-back-link').tap()
+    await expect(page).toHaveURL(/scope=past/)
+    await expect.poll(() => position(page)).toBe(400)
   })
 })

@@ -1,6 +1,6 @@
 import type { RouteLocationRaw, Router } from 'vue-router'
 import { hardNavigate } from '@/utils/navigation'
-import { whenIdle } from '@/utils/idle'
+import { savesData, whenIdle } from '@/utils/idle'
 
 /** Pages reached from lists and buttons, by the module they belong to. */
 const FOLLOW_UPS: Record<string, string[]> = {
@@ -19,11 +19,6 @@ export function preloadRoute(router: Router, target: RouteLocationRaw): Promise<
     // Already loaded components are objects.
     .filter((component): component is LazyComponent => typeof component === 'function')
   return Promise.all(lazy.map(load => load())).catch(() => undefined)
-}
-
-function savesData(): boolean {
-  const connection = (navigator as { connection?: { saveData?: boolean; effectiveType?: string } }).connection
-  return !!connection && (connection.saveData === true || /2g/.test(connection.effectiveType ?? ''))
 }
 
 /** Leaves the network to the page that is just opening. */

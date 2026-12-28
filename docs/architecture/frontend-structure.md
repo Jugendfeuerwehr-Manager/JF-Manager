@@ -119,10 +119,13 @@ graph TD
 | What | Where | Rule |
 |---|---|---|
 | Kept list answers | `utils/responseCache.ts` (`cachedLoader`) | A list that was already open appears at once; the server is asked again in the background and only a different answer changes the page. |
-| Asking ahead | `composables/useWarmup.ts` | First page of members, parents and servicebook, once the browser is idle. The parameters must match the first request of the page. |
+| Asking ahead | `composables/useWarmup.ts` | Once the browser is idle: first page of members, parents and servicebook, then one after the other all members of the department, the exercises of the month, lists and orders. The parameters must match the first request of the page. Not with data saver on. |
+| What probably follows | `next` of `cachedLoader` (`nextPage` for offset and limit) | After a page of a list is shown, the next one is asked for; the training calendar does the same with the neighbouring months. |
+| Known data first | `knownMember` in `stores/members.ts`, `head` in `ServiceAttendanceView` | A detail page opens with what a list already knows. Missing fields show "…", never "–" or "no": unknown is not empty. |
+| Only what is seen | `components/common/WhenVisible.vue`, lazy tabs | Parts further down and tabs ask for their data when they come into view. |
 | Program files | `router/preload.ts` | Files of the modules in the navigation are loaded shortly after the start (not with data saver on). |
 | Page transitions | `router/pageTransitions.ts`, `assets/transitions.css` | View Transitions API; no animation without browser support or with reduced motion. |
-| Scroll position | `router/scroll.ts` | New pages start at the top, "back" returns to the earlier position, filters and tabs do not scroll. |
+| Scroll position | `router/scroll.ts`, `router/returnPlace.ts` | New pages start at the top. "Back" returns to the earlier position, filters and page of the list, with the button of the browser as well as with back links of the app and after saving. Filters and tabs do not scroll. |
 
 Use `cachedLoader` for lists and overviews in stores:
 
@@ -137,9 +140,10 @@ const loadOrders = cachedLoader({
 })
 ```
 
-- **Not for forms.** A late background answer would replace what somebody is typing.
+- **Not for forms**, and not for pages that several people edit at once (attendance, checklists). A late background answer would replace what somebody is typing.
 - Every write request through `api/index.ts` empties the cache, so an own change never shows older data.
 - Answers live in memory only, for at most 15 minutes. Never write them to `localStorage`, IndexedDB or the service worker: they contain data of minors.
+- Asking ahead for all members leaves out notes, health data and the card number on purpose. They only travel with the member somebody opens.
 - The router guard must not wait for a request on every page change; each one delays every click by a full round trip.
 
 ## Navigation: Areas and Pages
