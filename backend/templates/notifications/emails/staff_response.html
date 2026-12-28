@@ -1,6 +1,6 @@
 <p>Hallo {{ recipient.first_name }},</p>
 <p>für <strong>{{ session.title }}</strong> am {{ session.date }}, {{ session.time }} {% if entries|length == 1 %}gibt es eine Absage{% else %}gibt es {{ entries|length }} Absagen{% endif %} von Betreuenden:</p>
-<ul>{% for entry in entries %}<li>{{ entry.name }} ({{ entry.at }}{% if entry.late %}, nach der Rückmeldefrist{% endif %})</li>{% endfor %}</ul>
+<ul>{% for entry in entries %}<li>{{ entry.name }} ({% if entry.reason %}Grund: {{ entry.reason }}, {% endif %}{{ entry.at }}{% if entry.late %}, nach der Rückmeldefrist{% endif %})</li>{% endfor %}</ul>
 <p>Stand jetzt: {{ counts.yes }} zugesagt, {{ counts.no }} abgesagt, {{ counts.open }} offen.</p>
 {% include "notifications/emails/_actions.html" %}
 {% include "notifications/emails/_footer.html" %}

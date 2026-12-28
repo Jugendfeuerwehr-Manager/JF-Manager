@@ -70,16 +70,19 @@ def _name(user):
     return (user.get_full_name() or user.username) if user else ""
 
 
-def _member_card(member):
+def _member_card(member, own):
     if member is None:
         return None
-    return {
+    card = {
         "id": member.pk,
         "name": member.get_full_name(),
-        "birth_year": member.birthday.year if member.birthday else None,
         "departments": sorted(d.name for d in member.departments.all()),
         "groups": sorted(group.name for group in member.groups.all()),
     }
+    if own:
+        # Helps the linked person to recognise the own record; staff do not need it (DSGVO).
+        card["birth_year"] = member.birthday.year if member.birthday else None
+    return card
 
 
 def _parent_card(parent):
@@ -95,12 +98,13 @@ def _parent_card(parent):
     }
 
 
-def link_payload(link):
+def link_payload(link, own=False):
+    """``own``: the answer goes to the linked person, not to the staff managing links."""
     data = {
         "id": link.pk,
         "status": link.status,
         "user": {"id": link.user_id, "username": link.user.username, "name": _name(link.user)},
-        "member": _member_card(link.member),
+        "member": _member_card(link.member, own),
         "parent": _parent_card(link.parent),
         "linked_by": _name(link.linked_by),
         "linked_at": link.linked_at,

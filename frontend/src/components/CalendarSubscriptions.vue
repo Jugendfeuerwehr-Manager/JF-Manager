@@ -8,6 +8,9 @@ import { useConfirm } from 'primevue/useconfirm'
 import { useCalendarSubscriptionsStore } from '@/stores/calendarSubscriptions'
 import type { CalendarSubscription } from '@/types/duties'
 
+/** `embedded`: inside a dialog that already carries the heading. */
+withDefaults(defineProps<{ embedded?: boolean }>(), { embedded: false })
+
 const store = useCalendarSubscriptionsStore()
 const confirm = useConfirm()
 const name = ref('')
@@ -62,8 +65,8 @@ function askRevoke(subscription: CalendarSubscription) {
 </script>
 
 <template>
-  <section class="calendar-abo" aria-labelledby="calendar-abo-heading">
-    <h3 id="calendar-abo-heading"><i class="pi pi-calendar" aria-hidden="true" /> Kalender-Abo</h3>
+  <section class="calendar-abo" :class="{ 'calendar-abo--embedded': embedded }" :aria-labelledby="embedded ? undefined : 'calendar-abo-heading'">
+    <h3 v-if="!embedded" id="calendar-abo-heading"><i class="pi pi-calendar" aria-hidden="true" /> Kalender-Abo</h3>
     <p class="hint">
       Zeigt deine Dienste in deiner Kalender-App, mit (+) für zugesagt, (-) für abgesagt und (?) für offen.
       Wie schnell Änderungen erscheinen, bestimmt die App; das kann einige Stunden dauern.
@@ -116,6 +119,7 @@ function askRevoke(subscription: CalendarSubscription) {
 
 <style scoped>
 .calendar-abo { display: flex; flex-direction: column; gap: 1rem; margin-bottom: 2rem; }
+.calendar-abo--embedded { margin-bottom: 0; }
 h3 { display: flex; align-items: center; gap: .5rem; margin: 0; }
 h4 { margin: 0; font-size: 1rem; }
 .hint { margin: 0; color: var(--text-color-secondary); font-size: .9rem; }

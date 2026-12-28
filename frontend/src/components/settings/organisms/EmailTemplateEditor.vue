@@ -55,13 +55,28 @@
       </section>
     </div>
 
-    <div v-else class="template-workspace__body">
+    <div v-if="showEditor && saveError" ref="saveErrorBox" class="template-workspace__error">
+      <Message severity="error" :closable="false">
+        <div class="save-error">
+          <strong>Die Vorlage wurde nicht gespeichert.</strong>
+          <p>{{ saveError }}</p>
+          <template v-if="canInsertFooter">
+            <p>
+              Diese E-Mail muss Links zur Übersicht, zu den Benachrichtigungseinstellungen und, wo vorgesehen, zum Abmelden enthalten.
+              Die gemeinsame Fußzeile bringt alle mit.
+            </p>
+            <Button label="Fußzeile einfügen" icon="pi pi-plus" severity="secondary" class="save-error__action" @click="insertFooter" />
+          </template>
+        </div>
+      </Message>
+    </div>
+
+    <div v-if="showEditor" class="template-workspace__body">
       <section class="template-workspace__main" aria-label="Vorlage bearbeiten">
         <EmailTemplateForm
           :formData="formData"
           :availableTypes="availableTemplateTypes"
           :isCreating="isCreating"
-          :error="error"
           :monacoTheme="isDark ? 'vs-dark' : 'vs'"
           @update:formData="updateFormData"
           @typeChange="handleTypeChange"
@@ -83,7 +98,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import { useToast } from 'primevue/usetoast'
 import { format } from 'date-fns'
@@ -98,8 +113,9 @@ import StatusBadge from '@/components/common/StatusBadge.vue'
 import EmailTemplateForm from '../molecules/EmailTemplateForm.vue'
 import EmailTemplatePreview from '../molecules/EmailTemplatePreview.vue'
 import TemplateVariablesList from '../molecules/TemplateVariablesList.vue'
-import { classifyApiError } from '@/utils/apiError'
+import { classifyApiError, getApiErrorMessage } from '@/utils/apiError'
 import type { EmailTemplateCreateUpdate, TemplatePreviewResponse, TemplateVariables } from '@/types/email-templates'
+import { askConfirmation } from '@/utils/confirmation'
 
 const props = defineProps<{
   /** `null` creates a new template. */
@@ -130,7 +146,9 @@ let previewTimeout: ReturnType<typeof setTimeout> | null = null
 const isCreating = computed(() => props.templateId === null)
 const currentTemplate = computed(() => (isCreating.value ? null : store.currentTemplate))
 const saving = computed(() => store.saving)
-const error = computed(() => store.error)
+const saveError = computed(() => store.saveError)
+const saveErrorBox = ref<HTMLElement | null>(null)
+const canInsertFooter = computed(() => store.missingLinks.length > 0 && !!currentVariables.value?.footer)
 const showEditor = computed(() => !loadState.value && !(isCreating.value && !formData.value.template_type))
 
 const availableTemplateTypes = computed(() => {
@@ -206,8 +224,21 @@ async function handleSave() {
       toast.add({ severity: 'success', summary: 'Gespeichert', detail: 'Vorlage wurde gespeichert.', life: 3000 })
     }
   } catch {
-    toast.add({ severity: 'error', summary: 'Fehler', detail: 'Vorlage konnte nicht gespeichert werden.', life: 5000 })
+    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: 'Der Grund steht über dem Editor.', life: 8000 })
+    await nextTick()
+    saveErrorBox.value?.scrollIntoView?.({ block: 'nearest' })
   }
+}
+
+/** Adds the shared footer at the end of the content, inside <body> where there is one. */
+function insertFooter() {
+  const footer = currentVariables.value?.footer
+  if (!footer) return
+  const html = formData.value.html_template
+  const bodyEnd = html.toLowerCase().lastIndexOf('</body>')
+  const position = bodyEnd === -1 ? html.length : bodyEnd
+  updateFormData({ ...formData.value, html_template: `${html.slice(0, position).trimEnd()}\n${footer}\n${html.slice(position)}` })
+  store.clearSaveError()
 }
 
 function onKeydown(event: KeyboardEvent) {
@@ -263,7 +294,7 @@ async function updateLivePreview() {
     livePreviewError.value = null
   } catch (err) {
     livePreviewData.value = null
-    livePreviewError.value = err instanceof Error ? err.message : 'Vorschau konnte nicht geladen werden'
+    livePreviewError.value = getApiErrorMessage(err, 'Vorschau konnte nicht geladen werden')
   } finally {
     previewing.value = false
   }
@@ -315,7 +346,13 @@ function formatDate(dateString: string): string {
 }
 
 function allowLeave() {
-  return saving.value ? false : !hasChanges.value || window.confirm('Ungespeicherte Änderungen an der Vorlage verwerfen?')
+  return saving.value ? false : !hasChanges.value || askConfirmation({
+    header: 'Änderungen verwerfen?',
+    message: 'Die Vorlage hat ungespeicherte Änderungen.',
+    acceptLabel: 'Verwerfen',
+    rejectLabel: 'Weiter bearbeiten',
+    danger: true,
+  })
 }
 onBeforeRouteLeave(allowLeave)
 
@@ -337,6 +374,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('beforeunload', beforeUnload)
   if (previewTimeout) clearTimeout(previewTimeout)
   store.clearError()
+  store.clearSaveError()
 })
 </script>
 
@@ -353,6 +391,21 @@ onBeforeUnmount(() => {
   flex: 1;
   padding: var(--jf-space-4) var(--jf-space-3);
 }
+
+.template-workspace__error {
+  padding: var(--jf-space-1-5) var(--jf-space-3) 0;
+  background: var(--jf-color-card);
+}
+
+.save-error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--jf-space-1);
+  overflow-wrap: anywhere;
+}
+.save-error p { margin: 0; }
+.save-error__action { min-height: var(--jf-touch-target); }
 
 .template-workspace__body {
   flex: 1;

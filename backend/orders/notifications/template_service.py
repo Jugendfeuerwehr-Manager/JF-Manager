@@ -12,6 +12,7 @@ from django.template import Context, Template
 from django.template.loader import render_to_string
 from django.utils.html import strip_tags
 
+from jf_manager_backend.branding import mail_branding
 from jf_manager_backend.html_safety import sanitize_rich_html
 
 from ..models import EmailTemplate
@@ -33,30 +34,37 @@ class TemplateRenderer(BaseNotificationService):
         "order_created": {
             "subject": "Neue Bestellung #{order.pk} für {member_name}",
             "template": "orders/emails/order_created.html",
+            "layout": "general",
         },
         "status_update": {
             "subject": "Status-Update: {item_name} für {member_name}",
             "template": "orders/emails/status_update.html",
+            "layout": "general",
         },
         "bulk_update": {
-            "subject": "Bulk Status-Update für Bestellung #{order.pk}",
+            "subject": "Status-Update für Bestellung #{order.pk}",
             "template": "orders/emails/bulk_status_update.html",
+            "layout": "general",
         },
         "pending_reminder": {
             "subject": "Erinnerung: Offene Bestellartikel in Bestellung #{order.pk}",
             "template": "orders/emails/pending_reminder.html",
+            "layout": "important",
         },
         "order_summary": {
-            "subject": "Bestellübersicht JF-Manager - {order_count} Bestellungen ({total_items} Artikel)",
+            "subject": "Bestellübersicht – {order_count} Bestellungen ({total_items} Artikel)",
             "template": "orders/emails/order_summary.html",
+            "layout": "general",
         },
         "ext_auth_pw_info": {
-            "subject": "Hinweis zur Passwort-Verwaltung – JF-Manager",
+            "subject": "Hinweis zur Passwort-Verwaltung – {site_name}",
             "template": "users/external_auth_password_info.html",
+            "layout": "general",
         },
         "password_reset": {
-            "subject": "Passwort zurücksetzen – JF-Manager",
+            "subject": "Passwort zurücksetzen – {site_name}",
             "template": "users/password_reset_email.html",
+            "layout": "general",
         },
     }
 
@@ -142,6 +150,7 @@ class TemplateRenderer(BaseNotificationService):
         Returns:
             Tuple of (subject, html_message, plain_message)
         """
+        context = {**mail_branding(), **context}
         try:
             subject = cls.render_template_string(email_template.subject_template, context)
             content_html = cls.render_template_string(email_template.html_template, context)
@@ -172,6 +181,9 @@ class TemplateRenderer(BaseNotificationService):
         """
         Wrap rendered content HTML in the chosen base layout template.
 
+        The result passes ``sanitize_rich_html``: no <style>, classes, gradients or rgba(). Layouts
+        therefore use inline styles and dark text on light areas, which stays legible in every client.
+
         Args:
             layout: Layout name (general / important / events)
             content_html: Already-rendered inner content HTML
@@ -184,9 +196,9 @@ class TemplateRenderer(BaseNotificationService):
         from django.utils.safestring import mark_safe
 
         layout_context = {
+            **mail_branding(),
             **context,
             "content": mark_safe(content_html),
-            "site_name": context.get("site_name", "JF-Manager"),
             "preview_text": subject,
         }
         try:
@@ -224,6 +236,9 @@ class TemplateRenderer(BaseNotificationService):
             raise TemplateNotFoundError(f"No default template configured for {template_type}")
 
         default_config = cls.DEFAULT_TEMPLATES[template_type]
+        context = {**mail_branding(), **context}
+
+        from notifications.emails import html_to_text
 
         try:
             # Render subject with context substitution
@@ -231,8 +246,11 @@ class TemplateRenderer(BaseNotificationService):
             subject = cls._render_subject_template(subject_template, context)
 
             # Render HTML template
-            html_message = sanitize_rich_html(render_to_string(default_config["template"], context))
-            plain_message = strip_tags(html_message)
+            content_html = render_to_string(default_config["template"], context)
+            html_message = sanitize_rich_html(
+                cls._apply_layout(default_config["layout"], content_html, context, subject)
+            )
+            plain_message = html_to_text(html_message)
 
             return subject, html_message, plain_message
 
@@ -267,12 +285,13 @@ class TemplateRenderer(BaseNotificationService):
             replacements["item_name"] = item.item.name if hasattr(item, "item") else str(item)
 
         if "orders" in context:
-            replacements["order_count"] = str(
-                context["orders"].count() if hasattr(context["orders"], "count") else len(context["orders"])
-            )
+            replacements["order_count"] = str(len(context["orders"]))
 
         if "total_items" in context:
             replacements["total_items"] = str(context["total_items"])
+
+        if "site_name" in context:
+            replacements["site_name"] = str(context["site_name"])
 
         # Simple template variable replacement
         result = subject_template

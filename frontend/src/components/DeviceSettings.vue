@@ -3,9 +3,11 @@ import { onMounted, ref } from 'vue'
 import Button from 'primevue/button'
 import Checkbox from 'primevue/checkbox'
 import Message from 'primevue/message'
+import InstallSteps from '@/components/install/molecules/InstallSteps.vue'
 import api from '@/api'
 import { useAuthStore } from '@/stores/auth'
-import { disableDevicePush, getWorker, installApp, installPrompt, pwaSupported, standalone } from '@/utils/pwa'
+import { getApiErrorMessage } from '@/utils/apiError'
+import { disableDevicePush, getWorker, pwaSupported, standalone } from '@/utils/pwa'
 
 const auth = useAuthStore()
 const supported = pwaSupported && 'PushManager' in window && 'Notification' in window
@@ -27,7 +29,7 @@ async function run(action: () => Promise<void>) {
   failed.value = false
   try { await action() } catch (error) {
     failed.value = true
-    feedback.value = error instanceof Error ? error.message : 'Die Aktion konnte nicht abgeschlossen werden.'
+    feedback.value = getApiErrorMessage(error, 'Die Aktion konnte nicht abgeschlossen werden.')
   } finally { busy.value = false }
 }
 async function save() {
@@ -95,8 +97,7 @@ onMounted(async () => {
     <h3 id="device-heading"><i class="pi pi-mobile" aria-hidden="true" /> App & Mitteilungen</h3>
     <p>Installiere den JF-Manager für direkten Zugriff vom Startbildschirm.</p>
     <Message v-if="standalone" severity="success" :closable="false">Du verwendest bereits die installierte Web-App.</Message>
-    <Button v-else-if="installPrompt" label="App installieren" icon="pi pi-download" @click="run(installApp)" />
-    <p v-else class="hint">Android/Desktop: Browser-Menü → „App installieren“. iPhone/iPad: Safari → Teilen → „Zum Home-Bildschirm“.</p>
+    <InstallSteps v-else />
     <p>Mitteilungen informieren dich über neue oder geänderte Dienste sowie neue Bestellungen und Statuswechsel. Auf dem Sperrbildschirm erscheinen keine Mitgliedernamen.</p>
     <Message v-if="!supported" severity="info" :closable="false">Dieser Browser unterstützt hier kein Push. Auf iPhone/iPad öffne die installierte Web-App; die Seite muss über HTTPS erreichbar sein.</Message>
     <Message v-else-if="!loading && !enabled" severity="info" :closable="false">Push wurde auf diesem Server noch nicht eingerichtet. Bitte die Administration ansprechen.</Message>

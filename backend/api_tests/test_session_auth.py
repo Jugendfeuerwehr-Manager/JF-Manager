@@ -8,6 +8,8 @@ from django.test import override_settings
 from django.utils import timezone
 from rest_framework.test import APIClient, APITestCase
 
+from notifications.models import PushSubscription
+
 User = get_user_model()
 
 STATUS_URL = "/api/v1/auth/session/"
@@ -62,6 +64,28 @@ class SessionAuthTests(APITestCase):
         self.assertEqual(cookie["domain"], "")
         self.assertTrue(self.client.get(STATUS_URL).data["authenticated"])
         self.assertEqual(self.client.get("/api/v1/users/me/").status_code, 200)
+
+    def sign_out(self, data):
+        return self.client.post(LOGOUT_URL, data, format="json", HTTP_X_CSRFTOKEN=self.csrf())
+
+    def test_logout_ends_only_the_own_push_subscription_of_this_device(self):
+        other = User.objects.create_user(username="other-user", password=PASSWORD)
+        for name, user in (("phone", self.user), ("tablet", self.user), ("foreign", other)):
+            PushSubscription.objects.create(user=user, endpoint=f"https://web.push.apple.com/{name}")
+
+        # Anonymous visitors cannot end a subscription.
+        self.assertEqual(self.sign_out({"push_endpoint": "https://web.push.apple.com/phone"}).status_code, 200)
+        self.assertEqual(PushSubscription.objects.count(), 3)
+        for endpoint in ("https://web.push.apple.com/foreign", None, ["x"], "https://web.push.apple.com/phone"):
+            self.login()
+            self.assertEqual(self.sign_out({"push_endpoint": endpoint}).data, {"authenticated": False})
+        self.login()
+        self.assertEqual(self.sign_out(["not", "an", "object"]).status_code, 200)
+
+        self.assertEqual(
+            set(PushSubscription.objects.values_list("endpoint", flat=True)),
+            {"https://web.push.apple.com/tablet", "https://web.push.apple.com/foreign"},
+        )
 
     def test_wrong_and_inactive_credentials_are_generic(self):
         wrong = self.login(password="wrong")

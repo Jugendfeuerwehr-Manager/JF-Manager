@@ -355,7 +355,7 @@ async function handleSubmit() {
       severity: 'error',
       summary: 'Fehler',
       detail: getApiErrorMessage(error, 'Status konnte nicht aktualisiert werden'),
-      life: 3000
+      life: 8000
     })
   } finally {
     loading.value = false

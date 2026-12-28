@@ -1,7 +1,7 @@
 /* Run only against backend/demo.py's isolated database. See handbook/publishing.md.
  * Captures "Urkunden und Serienbriefe" (#71): selection, dialogs, templates and placeholders, and
  * composes template and result pictures from scripts/docs/render_document_examples.py.
- * Uploads a template to the demo, so it needs a freshly started one, LibreOffice and pdftoppm. */
+ * Shows the templates of seed_demo and uploads none. Needs LibreOffice and pdftoppm. */
 const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
@@ -78,27 +78,18 @@ const step = (title, content, text) => `<figure class="step"><figcaption>${title
 
     // --- Vorlagen -----------------------------------------------------------
     await app.goto(base + '/members/document-templates');
-    const upload = async (file, name, description) => {
-      await app.getByRole('button', { name: 'Vorlage hochladen' }).click();
-      await app.setInputFiles('#template-file', file);
-      await app.fill('#template-name', name);
-      await app.fill('#template-description', description);
-      await app.getByRole('button', { name: 'Hochladen', exact: true }).click();
-    };
     const broken = path.join(examples, 'Urkunde Jugendflamme.docx');
     execFileSync(python, ['-c', 'import sys,docx;d=docx.Document();d.add_paragraph("{{ vornahme }}");d.save(sys.argv[1])', broken]);
-    await upload(broken, 'Urkunde Jugendflamme', '');
+    await app.getByRole('button', { name: 'Vorlage hochladen' }).click();
+    await app.setInputFiles('#template-file', broken);
+    await app.getByRole('button', { name: 'Hochladen', exact: true }).click();
     await app.getByText('Meintest du „vorname“?').waitFor();
     await app.waitForTimeout(400);
     await shot('document-upload-error', app.locator('.p-dialog'));
     await app.getByRole('button', { name: 'Abbrechen' }).click();
-    await upload(path.join(examples, 'letter-template.docx'), 'Elternbrief Qualifikationen', 'Brief mit Tabelle');
-    await app.locator('.templates__row', { hasText: 'Elternbrief' }).waitFor();
     await app.locator('.p-dialog').waitFor({ state: 'detached' });
-    await upload(path.join(examples, 'slides-template.pptx'), 'Urkunde Ausbildung', 'Querformat mit Profilbild');
     await app.locator('.templates__row', { hasText: 'Urkunde Ausbildung' }).waitFor();
-    await app.locator('.p-toast-message').first().waitFor({ state: 'detached', timeout: 15000 }).catch(() => {});
-    await app.waitForTimeout(3500);
+    await app.waitForTimeout(500);
     await shot('document-templates');
     await app.locator('.placeholders summary', { hasText: 'Ausgeliehenes Material' }).click();
     // Tall enough that the sticky page header stays out of the picture.

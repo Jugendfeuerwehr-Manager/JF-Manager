@@ -40,7 +40,7 @@
 
     <AssetSetDialog v-if="openId" :visible="true" :set-id="openId" @update:visible="(v) => { if (!v) openId = null }" @changed="load" />
 
-    <Dialog v-model:visible="createOpen" modal header="Neues Set" :style="{ width: 'min(32rem, 96vw)' }">
+    <AppDialog v-model:visible="createOpen" header="Neues Set" :style="{ width: 'min(32rem, 96vw)' }">
       <form class="form" @submit.prevent="create">
         <label class="field"><span>Name</span><InputText v-model="newName" maxlength="100" placeholder="z. B. Atemschutz-Set 3" /></label>
         <label class="field"><span>Barcode des Sets</span><InputText v-model="newBarcode" maxlength="60" placeholder="optional" /></label>
@@ -62,7 +62,7 @@
           <Button type="button" label="Abbrechen" text severity="secondary" @click="createOpen = false" />
         </div>
       </form>
-    </Dialog>
+    </AppDialog>
   </section>
 </template>
 
@@ -70,7 +70,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import IconField from 'primevue/iconfield'
 import InputIcon from 'primevue/inputicon'
 import InputText from 'primevue/inputtext'
@@ -160,7 +160,7 @@ async function addPiece() {
     else if (!pieces.value.some((p) => p.id === data.id)) pieces.value.push({ id: data.id, name: data.name, number: data.number })
     pieceCode.value = ''
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Nicht gefunden', detail: getApiErrorMessage(error, 'Kein Stück mit diesem Code.'), life: 4000 })
+    toast.add({ severity: 'error', summary: 'Nicht gefunden', detail: getApiErrorMessage(error, 'Kein Stück mit diesem Code.'), life: 8000 })
   } finally {
     busy.value = false
   }
@@ -174,7 +174,7 @@ async function create() {
     await load()
     openId.value = data.id
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Nicht angelegt', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Nicht angelegt', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 8000 })
   } finally {
     busy.value = false
   }

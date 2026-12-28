@@ -32,7 +32,7 @@
       <TextBlocksCard :owners="owners" />
     </template>
 
-    <Dialog v-model:visible="dialog" modal header="Neue Vorlage" :style="{ width: 'min(28rem, 96vw)' }">
+    <AppDialog kind="short" v-model:visible="dialog" header="Neue Vorlage" :style="{ width: 'min(28rem, 96vw)' }">
       <form class="form" @submit.prevent="create">
         <label class="field">Bericht<Select v-model="form.kind" :options="kindOptions" option-label="label" option-value="value" /></label>
         <label class="field">Name (Einsatzart)<InputText v-model="form.name" maxlength="30" required /></label>
@@ -40,7 +40,7 @@
         <Message v-if="store.error" severity="error" :closable="false">{{ store.error }}</Message>
         <Button type="submit" label="Anlegen" :loading="store.busy" />
       </form>
-    </Dialog>
+    </AppDialog>
   </div>
 </template>
 
@@ -48,7 +48,7 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import InputText from 'primevue/inputtext'
 import Message from 'primevue/message'
 import Select from 'primevue/select'

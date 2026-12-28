@@ -1,5 +1,5 @@
 <template>
-  <Dialog :visible="visible" modal :header="title" :style="{ width: 'min(40rem, 96vw)' }" :breakpoints="{ '640px': '100vw' }" @update:visible="emit('update:visible', $event)">
+  <AppDialog :visible="visible" :header="title" :style="{ width: 'min(40rem, 96vw)' }" :breakpoints="{ '640px': '100vw' }" @update:visible="emit('update:visible', $event)">
     <StateView v-if="state" :kind="state" @retry="load" />
     <div v-else-if="item" class="detail">
       <div class="head">
@@ -48,12 +48,12 @@
         />
       </section>
     </div>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import { useToast } from 'primevue/usetoast'
 import StateView, { stateForError, type StateKind } from '@/components/common/StateView.vue'
 import FileList from '@/components/equipment/FileList.vue'
@@ -88,7 +88,7 @@ async function upload(files: File[]) {
     emit('changed')
     toast.add({ severity: 'success', summary: files.length === 1 ? 'Dokument abgelegt' : `${files.length} Dokumente abgelegt`, life: 2500 })
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Nicht hochgeladen', detail: getApiErrorMessage(error, 'Format oder Größe prüfen.'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Nicht hochgeladen', detail: getApiErrorMessage(error, 'Format oder Größe prüfen.'), life: 8000 })
   } finally {
     busy.value = false
   }
@@ -99,7 +99,7 @@ async function remove(file: FileRow) {
     item.value.attachments = (await equipmentApi.removeInspectionFile(item.value.id, file.id)).data.attachments
     emit('changed')
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Nicht entfernt', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 4000 })
+    toast.add({ severity: 'error', summary: 'Nicht entfernt', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 8000 })
   }
 }
 function value(m: Measurement) {

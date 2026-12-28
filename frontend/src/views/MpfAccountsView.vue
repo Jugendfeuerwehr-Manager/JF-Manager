@@ -260,7 +260,7 @@ async function run(account: ExternalAccount, call: () => Promise<{ data: Externa
     replace((await call()).data)
     toast.add({ severity: 'success', summary: done, life: 3000 })
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Nicht möglich', detail: getApiErrorMessage(error, 'Aktion fehlgeschlagen'), life: 6000 })
+    toast.add({ severity: 'error', summary: 'Nicht möglich', detail: getApiErrorMessage(error, 'Aktion fehlgeschlagen'), life: 8000 })
   } finally {
     busy.value = null
   }

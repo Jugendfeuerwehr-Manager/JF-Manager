@@ -8,7 +8,7 @@ from jf_manager_backend.media_fields import PrivateAvatarField
 from jf_manager_backend.private_media import private_media_url
 from membership.models import MembershipEvent
 
-from .field_access import MemberFieldAccessMixin
+from .field_access import MemberFieldAccessMixin, has_member_right
 from .models import Attachment, Event, EventType, Group, GroupPolicy, Member, Parent, Status
 
 User = get_user_model()
@@ -61,6 +61,17 @@ class ParentSerializer(serializers.ModelSerializer):
         read_only_fields = ["id", "full_name"]
 
 
+def members_in_response(root_instance):
+    """All members a response shows, for lookups that run once instead of per member."""
+    from members.models import MemberList
+
+    if isinstance(root_instance, Member):
+        return [root_instance]
+    if isinstance(root_instance, MemberList):
+        return list(Member.objects.filter(list_entries__member_list=root_instance).distinct())
+    return list(root_instance)
+
+
 def visible_parent_data(member, context, root_instance):
     """Serialize visible contacts once for all members in the response."""
     request = context.get("request")
@@ -71,14 +82,8 @@ def visible_parent_data(member, context, root_instance):
         from rest_framework.request import clone_request
 
         from members.api.viewsets.parent_viewsets import ParentViewSet
-        from members.models import MemberList
 
-        if isinstance(root_instance, Member):
-            members = [root_instance]
-        elif isinstance(root_instance, MemberList):
-            members = list(Member.objects.filter(list_entries__member_list=root_instance).distinct())
-        else:
-            members = list(root_instance)
+        members = members_in_response(root_instance)
         parent_data = {item.pk: [] for item in members}
         parent_view = ParentViewSet()
         parent_view.request = clone_request(request, "GET")
@@ -93,9 +98,29 @@ def visible_parent_data(member, context, root_instance):
     return context["_visible_parent_data_by_member"].get(member.pk, [])
 
 
+class MemberQualificationStateSerializer(serializers.Serializer):
+    """State of one qualification type for one member (``members.services.member_table``)."""
+
+    type = serializers.IntegerField()
+    name = serializers.CharField()
+    state = serializers.ChoiceField(choices=["valid", "expiring", "expired"])
+    date_expires = serializers.DateField(allow_null=True)
+    via = serializers.CharField(allow_null=True, help_text="Higher qualification that includes this one")
+    held = serializers.BooleanField(help_text="The member has a record of this type itself")
+
+
 @extend_schema_serializer(component_name="MemberSummary")
 class MemberListSerializer(MemberFieldAccessMixin, serializers.ModelSerializer):
-    """Lightweight serializer for list views"""
+    """Lightweight serializer for list views.
+
+    ``OPTIONAL_FIELDS`` travel only on request (``?include=qualifications,…``): for table columns
+    and for the member page, which opens with the row before its own answer arrives.
+    """
+
+    OPTIONAL_FIELDS = ("street", "zip_code", "canSwimm", "extra_fields", "qualifications")
+
+    qualifications = serializers.SerializerMethodField()
+    extra_fields = serializers.SerializerMethodField()
 
     status = StatusSerializer(read_only=True)
     groups = GroupSerializer(many=True, read_only=True)
@@ -118,6 +143,8 @@ class MemberListSerializer(MemberFieldAccessMixin, serializers.ModelSerializer):
             "email",
             "phone",
             "mobile",
+            "street",
+            "zip_code",
             "city",
             "joined",
             "left_at",
@@ -129,8 +156,50 @@ class MemberListSerializer(MemberFieldAccessMixin, serializers.ModelSerializer):
             "avatar_url",
             "has_alert",
             "department_ids",
+            "canSwimm",
+            "extra_fields",
+            "qualifications",
         ]
         read_only_fields = ["id", "age", "full_name", "parents", "avatar_url", "has_alert", "anonymized_at"]
+
+    def get_fields(self):
+        fields = super().get_fields()
+        request = self.context.get("request")
+        if request is None:
+            return fields
+        included = request.query_params.get("include", "").split(",")
+        for name in self.OPTIONAL_FIELDS:
+            if name not in included:
+                fields.pop(name)
+        return fields
+
+    @extend_schema_field(serializers.DictField())
+    def get_extra_fields(self, obj):
+        """Only active fields of the caller's departments; the detail page has the rest."""
+        definitions = self.context.get("_visible_extra_fields")
+        if definitions is None:
+            from departments.mixins import DepartmentScopeViewSetMixin
+            from members.services.member_table import visible_definitions
+
+            definitions = visible_definitions(DepartmentScopeViewSetMixin(), self.context["request"].user)
+            self.context["_visible_extra_fields"] = definitions
+        return {key: value for key, value in (obj.extra_fields or {}).items() if key in definitions}
+
+    @extend_schema_field(MemberQualificationStateSerializer(many=True, allow_null=True))
+    def get_qualifications(self, obj):
+        """``None`` where the caller may not see the member's qualifications (not the same as none)."""
+        from members.services.member_table import VIEW_QUALIFICATION, qualification_overview
+
+        user = self.context["request"].user
+        if not has_member_right(user, obj, VIEW_QUALIFICATION, self.context.setdefault("_member_field_rights", {})):
+            return None
+        overview = self.context.get("_qualification_overview")
+        if overview is None:
+            root = self.root.instance
+            members = [root] if isinstance(root, Member) else root
+            overview = qualification_overview([member.pk for member in members])
+            self.context["_qualification_overview"] = overview
+        return MemberQualificationStateSerializer(overview.get(obj.pk, []), many=True).data
 
     @extend_schema_field(serializers.URLField(allow_null=True))
     def get_avatar_url(self, obj):
@@ -147,9 +216,14 @@ class MemberListSerializer(MemberFieldAccessMixin, serializers.ModelSerializer):
     @extend_schema_field(serializers.BooleanField())
     def get_has_alert(self, obj):
         try:
-            from servicebook.selectors import get_attandance_alert_by_member
+            alerts = self.context.get("_attendance_alerts")
+            if alerts is None:
+                from servicebook.selectors import attendance_alert_member_ids
 
-            return get_attandance_alert_by_member(obj)
+                members = members_in_response(self.root.instance)
+                alerts = attendance_alert_member_ids([member.pk for member in members])
+                self.context["_attendance_alerts"] = alerts
+            return obj.pk in alerts
         except Exception:
             return False
 

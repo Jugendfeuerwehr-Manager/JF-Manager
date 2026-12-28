@@ -366,7 +366,7 @@ async function ensureDepartments() {
 function openCreateDialog() {
   formError.value = ''
   if (!canCreate.value) {
-    toast.add({ severity: 'error', summary: createBlockReason.value.title, detail: createBlockReason.value.message, life: 4000 })
+    toast.add({ severity: 'error', summary: createBlockReason.value.title, detail: createBlockReason.value.message, life: 8000 })
     return
   }
   editingList.value = null
@@ -380,7 +380,7 @@ function openCreateDialog() {
 async function openEditDialog(list: MemberList) {
   formError.value = ''
   if (!(await ensureDepartments())) {
-    toast.add({ severity: 'error', summary: 'Fehler', detail: 'Abteilungen konnten nicht geladen werden.', life: 4000 })
+    toast.add({ severity: 'error', summary: 'Fehler', detail: 'Abteilungen konnten nicht geladen werden.', life: 8000 })
     return
   }
   if (!canEditList(list)) return

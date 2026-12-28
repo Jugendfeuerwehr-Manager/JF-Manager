@@ -48,7 +48,7 @@
     <InspectDialog v-if="inspectOpen" v-model:visible="inspectOpen" :asset="asset" @recorded="emit('changed', $event)" />
     <AssetEditDialog v-if="editMode" :visible="!!editMode" :mode="editMode" :asset="asset" @update:visible="editMode = $event ? editMode : null" @saved="onSaved" />
 
-    <Dialog v-model:visible="assignOpen" modal header="Stück ausgeben" :style="{ width: 'min(30rem, 96vw)' }">
+    <AppDialog v-model:visible="assignOpen" header="Stück ausgeben" :style="{ width: 'min(30rem, 96vw)' }">
       <form class="assign" @submit.prevent="assign">
         <label class="field">
           <span>An wen?</span>
@@ -72,9 +72,9 @@
           <Button label="Ausgeben" type="submit" :disabled="!person?.id" :loading="busy" />
         </div>
       </form>
-    </Dialog>
+    </AppDialog>
 
-    <Dialog v-model:visible="retireOpen" modal :header="`${asset.name} aussondern`" :style="{ width: 'min(30rem, 96vw)' }">
+    <AppDialog v-model:visible="retireOpen" :header="`${asset.name} aussondern`" :style="{ width: 'min(30rem, 96vw)' }">
       <form class="assign" @submit.prevent="retire">
         <fieldset class="reasons">
           <legend>Grund</legend>
@@ -107,9 +107,9 @@
           <Button label="Aussondern" severity="danger" type="submit" :loading="busy" />
         </div>
       </form>
-    </Dialog>
+    </AppDialog>
 
-    <Dialog v-model:visible="repairOpen" modal :header="`Reparatur: ${asset.name}`" :style="{ width: 'min(30rem, 96vw)' }">
+    <AppDialog v-model:visible="repairOpen" :header="`Reparatur: ${asset.name}`" :style="{ width: 'min(30rem, 96vw)' }">
       <form class="assign" @submit.prevent="saveRepair">
         <label class="field"><span>Was wurde gemacht?</span>
           <InputText v-model="repair.title" maxlength="40" placeholder="z. B. Ventil getauscht" autofocus />
@@ -124,7 +124,7 @@
           <Button label="Speichern" type="submit" :disabled="!repair.title.trim()" :loading="busy" />
         </div>
       </form>
-    </Dialog>
+    </AppDialog>
   </div>
 </template>
 
@@ -133,7 +133,7 @@ import { computed, ref } from 'vue'
 import AutoComplete from 'primevue/autocomplete'
 import Button from 'primevue/button'
 import Checkbox from 'primevue/checkbox'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import InputText from 'primevue/inputtext'
 import Textarea from 'primevue/textarea'
 import Menu from 'primevue/menu'
@@ -220,7 +220,7 @@ async function run(action: () => Promise<{ data: AssetDetail }>, message: string
     toast.add({ severity: 'success', summary: message, life: 2500 })
     return true
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 4000 })
+    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 8000 })
     return false
   } finally {
     busy.value = false

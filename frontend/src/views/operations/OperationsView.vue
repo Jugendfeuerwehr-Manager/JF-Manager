@@ -20,7 +20,7 @@
       </section>
     </template>
 
-    <Dialog v-model:visible="dialog" modal header="Einsatz anlegen" :style="{ width: 'min(28rem, 96vw)' }">
+    <AppDialog kind="short" v-model:visible="dialog" header="Einsatz anlegen" :style="{ width: 'min(28rem, 96vw)' }">
       <form class="quick" @submit.prevent="create">
         <label class="field">Alarmstichwort<InputText v-model="form.keyword" maxlength="30" autofocus placeholder="z. B. B 3 Zimmerbrand" /></label>
         <label class="field">Straße<InputText v-model="form.street" maxlength="60" /></label>
@@ -30,7 +30,7 @@
         <Message v-if="store.error" severity="error" :closable="false">{{ store.error }}</Message>
         <Button type="submit" label="Anlegen" icon="pi pi-bolt" :loading="store.busy" />
       </form>
-    </Dialog>
+    </AppDialog>
   </div>
 </template>
 
@@ -38,7 +38,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import InputText from 'primevue/inputtext'
 import Message from 'primevue/message'
 import Select from 'primevue/select'

@@ -52,7 +52,7 @@
       </template>
     </section>
 
-    <Dialog :visible="Boolean(editing)" modal :header="editing?.id ? 'Artikel bearbeiten' : 'Neuer Artikel'" :style="{ width: 'min(34rem, 96vw)' }" @update:visible="(v: boolean) => { if (!v) editing = null }">
+    <AppDialog :visible="Boolean(editing)" :header="editing?.id ? 'Artikel bearbeiten' : 'Neuer Artikel'" :style="{ width: 'min(34rem, 96vw)' }" @update:visible="(v: boolean) => { if (!v) editing = null }">
       <form v-if="editing" class="form" @submit.prevent="save">
         <label v-if="!editing.id" class="field"><span>Gerätegruppe</span>
           <Select v-model="editing.group" :options="groups" option-label="name" option-value="code" placeholder="Gruppe wählen" />
@@ -96,7 +96,7 @@
           <Button v-if="mayManage" label="Speichern" type="submit" :loading="busy" />
         </div>
       </form>
-    </Dialog>
+    </AppDialog>
   </div>
 </template>
 
@@ -105,7 +105,7 @@ import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import Button from 'primevue/button'
 import Checkbox from 'primevue/checkbox'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import InputNumber from 'primevue/inputnumber'
 import InputText from 'primevue/inputtext'
 import Select from 'primevue/select'
@@ -199,7 +199,7 @@ async function uploadFiles(picked: File[], asImage = false) {
     files.value = data.attachments
     if (asImage && data.created[0]) syncImage(article.id, data.created[0])
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Nicht hochgeladen', detail: getApiErrorMessage(error, 'Bitte Datei prüfen.'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Nicht hochgeladen', detail: getApiErrorMessage(error, 'Bitte Datei prüfen.'), life: 8000 })
   } finally {
     filesBusy.value = false
   }
@@ -217,7 +217,7 @@ async function removeFile(file: FileRow) {
     files.value = (await equipmentApi.removeArticleFile(article.id, file.id)).data.attachments
     if (article.image_id === file.id) syncImage(article.id, null)
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Nicht entfernt', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Nicht entfernt', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 8000 })
   }
 }
 async function setImage(fileId: number | null) {
@@ -226,7 +226,7 @@ async function setImage(fileId: number | null) {
   try {
     syncImage(article.id, (await equipmentApi.setArticleImage(article.id, fileId)).data.image_id)
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Bild nicht gesetzt', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Bild nicht gesetzt', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 8000 })
   }
 }
 const groups = ref<{ code: string; name: string }[]>([])
@@ -246,7 +246,7 @@ async function adopt() {
     picked.value = []
     await load()
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Nicht übernommen', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Nicht übernommen', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 8000 })
   } finally {
     busy.value = false
   }
@@ -263,7 +263,7 @@ async function save() {
     editing.value = null
     await load()
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 8000 })
   } finally {
     busy.value = false
   }
@@ -284,7 +284,7 @@ function remove() {
         editing.value = null
         await load()
       } catch (error) {
-        toast.add({ severity: 'error', summary: 'Nicht gelöscht', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
+        toast.add({ severity: 'error', summary: 'Nicht gelöscht', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 8000 })
       }
     },
   })

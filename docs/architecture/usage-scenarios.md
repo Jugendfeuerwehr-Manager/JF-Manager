@@ -7,7 +7,7 @@ ohne MPF-Client gehen. Technische Details: [Geräte & PSA](equipment-module.md),
 
 Grundsatz im Parallelbetrieb: Beide Seiten bleiben voll nutzbar. Was in einer Seite geändert wird, steht in der
 Regel nach Sekunden in der anderen (Connector fragt alle 5 s, Vollabgleich alle 10 min). Ändern beide Seiten dasselbe
-Feld, entscheidet die Konfliktregel; offene Konflikte sieht die Verwaltung unter *Verwaltung → MPF-Anbindung*.
+Feld, entscheidet die Konfliktregel; offene Konflikte sieht die Verwaltung unter *MPF-Anbindung*.
 
 ## Mitglieder und Werdegang
 
@@ -150,7 +150,7 @@ Feld, entscheidet die Konfliktregel; offene Konflikte sieht die Verwaltung unter
   nach; im Admin-Bereich steht die Zeit ohne Verbindung.
 
 ### S21 – Ablösung von MPF (Phase J)
-- **Wer:** Verwaltung (Recht MPF-Anbindung). **Ablauf:** *Verwaltung → MPF-Anbindung → Ablösung*: Bereiche anhaken, die
+- **Wer:** Verwaltung (Recht MPF-Anbindung). **Ablauf:** *MPF-Anbindung → Ablösung*: Bereiche anhaken, die
   nur noch im JF Manager gepflegt werden (z. B. Kleiderkammer). Beim nächsten Vollabgleich stehen sie in MPF für alle
   Benutzer außer MPF-Administratoren auf „nur lesen“ (`BEN_RECHT = 1`, `BEN_RIGHTS_IS_DIRTY = 1`); die Seite zeigt, wie
   viele Rechte bei wie vielen Benutzern umgestellt sind. Haken entfernen stellt die gemerkten Rechte wieder her

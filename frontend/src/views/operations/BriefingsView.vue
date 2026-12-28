@@ -20,7 +20,7 @@
       </ul>
     </section>
 
-    <Dialog :visible="Boolean(form)" modal :header="form?.id ? 'Einweisung bearbeiten' : 'Neue Einweisung'" :style="{ width: 'min(40rem, 96vw)' }" @update:visible="(v: boolean) => { if (!v) form = null }">
+    <AppDialog :visible="Boolean(form)" :header="form?.id ? 'Einweisung bearbeiten' : 'Neue Einweisung'" :style="{ width: 'min(40rem, 96vw)' }" @update:visible="(v: boolean) => { if (!v) form = null }">
       <form v-if="form" class="form" @submit.prevent="save">
         <label class="field"><span>Titel</span><InputText v-model="form.title" maxlength="50" required /></label>
         <div class="grid">
@@ -49,14 +49,14 @@
           <Button label="Speichern" type="submit" :loading="busy" />
         </div>
       </form>
-    </Dialog>
+    </AppDialog>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import InputText from 'primevue/inputtext'
 import MultiSelect from 'primevue/multiselect'
 import Select from 'primevue/select'
@@ -121,7 +121,7 @@ async function save() {
     form.value = null
     await load()
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte Eingaben prüfen.'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte Eingaben prüfen.'), life: 8000 })
   } finally {
     busy.value = false
   }

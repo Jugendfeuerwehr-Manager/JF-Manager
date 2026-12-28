@@ -1,61 +1,63 @@
 import { onBeforeUnmount, onMounted } from 'vue'
 
 /**
- * Handscanner am PC: Ein Scanner „tippt“ den Code in wenigen Millisekunden je Zeichen und schließt mit Enter (oder
- * Tab). Solche Tastenfolgen werden außerhalb von Eingabefeldern erkannt und an ``onScan`` gegeben. Normales Tippen
- * (deutlich langsamer), Tastenkürzel und alles in Formularfeldern bleiben unberührt.
+ * Hand scanner at a PC: it "types" a code within a few milliseconds per character
+ * and ends with Enter or Tab. Such bursts are recognised outside of input fields.
+ * Normal typing, shortcuts and everything inside form fields stay untouched.
  */
 export const SCAN_MAX_GAP_MS = 60
 export const SCAN_MIN_LENGTH = 4
 
+const NO_TEXT_INPUTS = ['checkbox', 'radio', 'button', 'submit', 'reset', 'range', 'color', 'file']
+
 export function isEditable(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false
-  if (target.isContentEditable) return true
-  const tag = target.tagName
-  if (tag === 'TEXTAREA' || tag === 'SELECT') return true
-  if (tag === 'INPUT') {
-    const type = (target as HTMLInputElement).type
-    return !['checkbox', 'radio', 'button', 'submit', 'reset', 'range', 'color', 'file'].includes(type)
-  }
-  return Boolean(target.closest('[role="combobox"], [role="textbox"], .p-select, .p-multiselect, .p-datepicker'))
+  if (target.isContentEditable || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT') return true
+  if (target instanceof HTMLInputElement) return !NO_TEXT_INPUTS.includes(target.type)
+  return Boolean(target.closest('[role="combobox"], [role="textbox"], [role="listbox"]'))
 }
 
-/** Reine Erkennungslogik (testbar): liefert den Code, wenn die Folge wie ein Scan aussah. */
-export function createScanDetector(maxGap = SCAN_MAX_GAP_MS, minLength = SCAN_MIN_LENGTH) {
+type ScanKey = Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'altKey' | 'metaKey' | 'target'>
+
+/** Returns the code once a burst of keys looked like a scan. */
+export function createScanDetector() {
   let buffer = ''
   let last = 0
-  return {
-    key(event: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'altKey' | 'metaKey' | 'target'>, now: number): string | null {
-      if (event.ctrlKey || event.altKey || event.metaKey || isEditable(event.target)) {
-        buffer = ''
-        return null
-      }
-      const gap = now - last
-      last = now
-      if (event.key === 'Enter' || event.key === 'Tab') {
-        const code = gap <= maxGap ? buffer : ''
-        buffer = ''
-        return code.length >= minLength ? code : null
-      }
-      if (event.key.length !== 1) return null
-      // Jede Pause über maxGap beginnt eine neue Folge - Tippen von Hand kommt so nie auf minLength Zeichen.
-      if (gap > maxGap) buffer = ''
-      buffer += event.key
+
+  function key(event: ScanKey, now: number): string | null {
+    if (event.ctrlKey || event.altKey || event.metaKey || isEditable(event.target)) {
+      buffer = ''
       return null
-    },
+    }
+    const inTime = now - last <= SCAN_MAX_GAP_MS
+    last = now
+    if (!inTime) buffer = ''
+    if (event.key === 'Enter' || event.key === 'Tab') {
+      const code = buffer
+      buffer = ''
+      return code.length >= SCAN_MIN_LENGTH ? code : null
+    }
+    // Shift and similar keys belong to the burst but not to the code.
+    if (event.key.length !== 1) return null
+    buffer += event.key
+    return null
   }
+
+  return { key }
 }
 
 export function useScannerKeys(onScan: (code: string) => void, enabled: () => boolean) {
   const detector = createScanDetector()
+
   function handle(event: KeyboardEvent) {
-    if (!enabled()) return
     const code = detector.key(event, performance.now())
-    if (code) {
-      event.preventDefault()
-      onScan(code)
-    }
+    if (!code || !enabled()) return
+    // Enter must not press the button that happens to have the focus.
+    event.preventDefault()
+    event.stopPropagation()
+    onScan(code)
   }
+
   onMounted(() => window.addEventListener('keydown', handle, true))
   onBeforeUnmount(() => window.removeEventListener('keydown', handle, true))
 }

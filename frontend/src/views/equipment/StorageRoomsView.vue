@@ -81,7 +81,7 @@ async function adopt() {
     toast.add({ severity: 'success', summary: `${res.created} Lagerorte angelegt`, life: 2500 })
     await load()
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Nicht angelegt', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Nicht angelegt', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 8000 })
   } finally {
     busy.value = false
   }

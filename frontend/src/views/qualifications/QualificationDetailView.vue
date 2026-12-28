@@ -105,7 +105,7 @@ function handleDelete() {
           severity: 'error',
           summary: 'Fehler',
           detail: getApiErrorMessage(error, 'Qualifikation konnte nicht gelöscht werden.'),
-          life: 4000
+          life: 8000
         })
       }
     }

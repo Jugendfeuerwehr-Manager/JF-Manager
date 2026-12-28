@@ -1,20 +1,26 @@
 """Attendance evaluation per period (UX-04.2)."""
 
+import json
 from datetime import date, datetime, timedelta
+from io import BytesIO
 
+import openpyxl
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group, Permission
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.utils import timezone
 from rest_framework.test import APIClient
 
 from departments.models import Department, UserDepartmentRole
-from members.models import Member
+from members.models import ExportAudit, Member
+from members.models import Group as MemberGroup
 from servicebook.attendance_report import default_period, month_keys
 from servicebook.models import Attendance, Service, StaffAttendance
+from users import mfa
 from users.people import ANONYMOUS_USERNAME
 
 URL = "/api/v1/servicebook/attendance-report/"
+EXPORT_URL = f"{URL}export-excel/"
 PERIOD = {"date_from": "2026-01-01", "date_to": "2026-06-30"}
 
 
@@ -53,7 +59,7 @@ class AttendanceReportTests(TestCase):
     def test_rates_hours_and_months_per_member(self):
         data = self.report()
 
-        self.assertEqual(data["services"], {"count": 12, "hours": 24.0})
+        self.assertEqual((data["services"]["count"], data["services"]["hours"]), (12, 24.0))
         steady = self.member_row(data, self.steady)
         self.assertEqual(
             (steady["present"], steady["recorded"], steady["rate"], steady["hours"]), (12, 12, 100.0, 24.0)
@@ -143,6 +149,129 @@ class AttendanceReportTests(TestCase):
         self.client.force_authenticate(user)
 
         self.assertEqual(self.client.get(URL, PERIOD).status_code, 403)
+
+    def test_entries_show_who_was_present_when_and_where(self):
+        Service.objects.filter(pk=self.services[0].pk).update(topic="Löschangriff", place=" Übungsplatz  Kanal ")
+        Attendance.objects.filter(person=self.fading, service=self.services[1]).delete()
+
+        data = self.report()
+
+        first = data["services"]["items"][0]
+        self.assertEqual((first["topic"], first["place"], first["hours"]), ("Löschangriff", "Übungsplatz Kanal", 2.0))
+        self.assertEqual(first["start"][:10], "2026-01-05")
+        self.assertEqual(self.member_row(data, self.steady)["entries"], "A" * 12)
+        self.assertEqual(self.member_row(data, self.fading)["entries"], "A-AAAAFEFEFE")
+        self.assertEqual(self.member_row(data, self.fading)["list_name"], "Bald, Ben")
+        self.assertEqual(
+            data["members"]["services"][:2], [{"present": 2, "recorded": 2}, {"present": 1, "recorded": 1}]
+        )
+        places = {row["name"]: (row["recorded"], row["rate"]) for row in data["members"]["places"]}
+        self.assertEqual(places["Übungsplatz Kanal"], (2, 100.0))
+        self.assertEqual([row["name"] for row in data["members"]["departments"]], ["Nord"])
+
+    def test_group_filter_limits_members_but_not_the_team(self):
+        youth = MemberGroup.objects.create(name="Gruppe 1", department=self.north)
+        other = MemberGroup.objects.create(name="Gruppe 2", department=self.north)
+        foreign = MemberGroup.objects.create(name="Fremde Gruppe", department=self.south)
+        self.steady.groups.set([youth, other, foreign])
+        self.fading.groups.set([other])
+        instructor = get_user_model().objects.create_user(username="instructor", first_name="Alex", last_name="Lehr")
+        StaffAttendance.objects.create(person=instructor, service=self.services[0], state="A")
+
+        everyone = self.report()
+        filtered = self.report({**PERIOD, "group": youth.pk})
+
+        # Names of groups in departments outside the report are not given away.
+        self.assertEqual([group["name"] for group in everyone["groups"]], ["Gruppe 1", "Gruppe 2"])
+        rates = {row["name"]: row["rate"] for row in everyone["members"]["groups"]}
+        self.assertEqual(rates, {"Gruppe 1": 100.0, "Gruppe 2": 75.0})
+        self.assertEqual([row["id"] for row in filtered["members"]["people"]], [self.steady.pk])
+        self.assertEqual([row["name"] for row in filtered["members"]["groups"]], ["Gruppe 1"])
+        self.assertEqual(len(filtered["groups"]), 2)
+        self.assertEqual(filtered["staff"]["summary"]["people"], 1)
+        self.assertEqual(self.report({**PERIOD, "group": foreign.pk})["members"]["people"], [])
+        self.assertEqual(self.client.get(URL, {**PERIOD, "group": "x"}).status_code, 400)
+
+    def test_anonymous_is_rejected(self):
+        self.client.force_authenticate(None)
+
+        for url in (URL, EXPORT_URL):
+            self.assertIn(self.client.get(url, PERIOD).status_code, (401, 403))
+
+    def reader(self, *codenames, department=None):
+        """Staff account with exactly these rights in one department."""
+        user = get_user_model().objects.create_user(username="-".join(codenames))
+        group = Group.objects.create(name=user.username)
+        group.permissions.set(Permission.objects.filter(codename__in=codenames))
+        UserDepartmentRole.objects.create(user=user, department=department or self.north).groups.add(group)
+        self.client.force_authenticate(user)
+        return user
+
+    def workbook(self, params=PERIOD):
+        response = self.client.get(EXPORT_URL, params)
+        self.assertEqual(response.status_code, 200, response.content)
+        return openpyxl.load_workbook(BytesIO(response.content))
+
+    def test_export_holds_the_same_numbers(self):
+        Service.objects.filter(pk=self.services[0].pk).update(topic="=1+1", place="Kanal")
+        Service.objects.filter(pk=self.services[1].pk).update(topic="Geheim", place="Geheimort", restricted=True)
+
+        workbook = self.workbook()
+
+        self.assertEqual(
+            workbook.sheetnames,
+            ["Mitglieder", "Betreuende", "Raster Mitglieder", "Raster Betreuende", "Übersicht Dienste"],
+        )
+        people = [[cell.value for cell in row] for row in workbook["Mitglieder"].iter_rows(min_row=2)]
+        self.assertEqual(people[0], ["Aktiv, Ada", None, 1, 11, 0, 0, 11, 22])
+        entries = workbook["Raster Mitglieder"]
+        self.assertEqual((entries["B2"].value, entries["B2"].data_type), ("=1+1", "s"))
+        self.assertEqual(
+            (entries["C2"].value, entries["B3"].value, entries["C3"].value), ("Interner Dienst", "A", None)
+        )
+        overview = [[cell.value for cell in row] for row in workbook["Übersicht Dienste"].iter_rows(min_row=2)]
+        self.assertEqual(overview[0][1:], ["=1+1", "Kanal", 2, 2, 2, 1, 0])
+        self.assertNotIn("Geheim", str(overview))
+        self.assertTrue(ExportAudit.objects.filter(object_type="servicebook.service").exists())
+
+    def test_export_uses_the_terms_of_the_organisation(self):
+        from dynamic_preferences.registries import global_preferences_registry
+
+        global_preferences_registry.manager()["general__staff_label"] = "Trainer/Ausbilder"
+
+        self.assertIn("TrainerAusbilder", self.workbook().sheetnames)
+
+    def test_export_needs_attendance_and_export_right(self):
+        self.reader("view_attendance")
+        self.assertEqual(self.client.get(EXPORT_URL, PERIOD).status_code, 403)
+        self.reader("export_member")
+        self.assertEqual(self.client.get(EXPORT_URL, PERIOD).status_code, 403)
+
+    @override_settings(MFA_REQUIRED_FOR_MEMBER_DATA=False)
+    def test_export_asks_for_a_fresh_confirmation(self):
+        client = APIClient()
+        for permissions, code in (
+            (("view_attendance",), None),
+            (("change_attendance", "export_member"), "reauthentication_required"),
+        ):
+            client.force_login(self.reader(*permissions), backend="django.contrib.auth.backends.ModelBackend")
+            session = client.session
+            session[mfa.REAUTH_KEY] = 0  # confirmation long ago
+            session.save()
+            response = client.get(EXPORT_URL, PERIOD)
+            self.assertEqual((response.status_code, json.loads(response.content).get("code")), (403, code))
+
+    def test_export_is_limited_to_the_own_department(self):
+        south_service = service_on(date(2026, 2, 10), self.south)
+        stranger = Member.objects.create(name="Fee", lastname="Fremd")
+        Attendance.objects.create(person=stranger, service=south_service, state="A")
+        self.reader("view_attendance", "export_member")
+
+        names = [row[0].value for row in self.workbook()["Mitglieder"].iter_rows(min_row=2)]
+
+        self.assertEqual(names, ["Aktiv, Ada", "Bald, Ben"])
+        self.assertEqual(ExportAudit.objects.latest("created_at").department_ids, [self.north.pk])
+        self.assertEqual(self.client.get(EXPORT_URL, {**PERIOD, "department": self.south.pk}).status_code, 403)
 
 
 class ReportPeriodTests(TestCase):

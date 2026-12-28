@@ -1,5 +1,5 @@
 <template>
-  <Dialog v-model:visible="visible" modal :header="plan.id ? 'Sitzplan bearbeiten' : 'Neuer Sitzplan'" :style="{ width: 'min(46rem, 96vw)' }">
+  <AppDialog v-model:visible="visible" :header="plan.id ? 'Sitzplan bearbeiten' : 'Neuer Sitzplan'" :style="{ width: 'min(46rem, 96vw)' }">
     <form class="form" @submit.prevent="save">
       <label v-if="!plan.id" class="field">Vorlage
         <Select v-model="preset" :options="store.options.presets" option-label="name" option-value="key" @change="usePreset" />
@@ -28,14 +28,14 @@
         <Button type="submit" label="Speichern" :loading="store.busy" />
       </div>
     </form>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import Button from 'primevue/button'
 import Checkbox from 'primevue/checkbox'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import InputText from 'primevue/inputtext'
 import Message from 'primevue/message'
 import Select from 'primevue/select'

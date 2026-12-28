@@ -179,6 +179,7 @@ import LocationTypeBadge from '../atoms/LocationTypeBadge.vue'
 import LocationFormDialog from '../molecules/LocationFormDialog.vue'
 import { useInventoryStore } from '@/stores/inventory'
 import type { StorageLocation } from '@/types/inventory'
+import { getApiErrorMessage } from '@/utils/apiError'
 
 const inventoryStore = useInventoryStore()
 const confirm = useConfirm()
@@ -282,12 +283,12 @@ function confirmDelete(location: StorageLocation) {
           detail: 'Lagerort wurde gelöscht',
           life: 3000
         })
-      } catch {
+      } catch (err) {
         toast.add({
           severity: 'error',
           summary: 'Fehler',
-          detail: 'Lagerort konnte nicht gelöscht werden',
-          life: 5000
+          detail: getApiErrorMessage(err, 'Lagerort konnte nicht gelöscht werden'),
+          life: 8000
         })
       }
     }

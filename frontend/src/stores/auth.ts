@@ -9,8 +9,9 @@ import router from '@/router'
 import { getApiErrorMessage } from '@/utils/apiError'
 import { getPasskeyAssertion, passkeyErrorMessage } from '@/utils/webauthn'
 import { hardNavigate } from '@/utils/navigation'
-import { disableDevicePush } from '@/utils/pwa'
+import { disableDevicePush, showAppBadge } from '@/utils/pwa'
 import { useDepartmentsStore } from '@/stores/departments'
+import { forgetRecentRecords } from '@/utils/recentRecords'
 
 // Credentials from the former JWT login; removed on every start.
 const LEGACY_STORAGE_KEYS = ['accessToken', 'refreshToken']
@@ -177,6 +178,8 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function fetchUser() {
+    // Asked together with the profile where the session already names a staff account.
+    const departmentsRequest = session.value?.account_kind === 'staff' ? useDepartmentsStore().fetchDepartments() : null
     try {
       const response = await userApi.me()
       user.value = response.data
@@ -184,19 +187,17 @@ export const useAuthStore = defineStore('auth', () => {
       if (response.data.account_kind === 'portal') return
       // Load departments and set the default active department
       const departmentsStore = useDepartmentsStore()
-      await departmentsStore.fetchDepartments()
+      await (departmentsRequest ?? departmentsStore.fetchDepartments())
       departmentsStore.initializeActiveDepartment(response.data)
 
-      // Warm up members/servicebook/parents caches in the background for the
-      // active department (realm) so those modules feel instant. Never block
-      // on this — it's a fire-and-forget cache prime.
+      // Ask ahead for the lists opened most often, after the first page. Never block on this.
       import('@/composables/useWarmup').then(({ useWarmup }) => {
-        const { warmupStores, watchDepartmentChanges } = useWarmup()
-        warmupStores()
+        const { warmupWhenIdle, watchDepartmentChanges } = useWarmup()
+        warmupWhenIdle()
         watchDepartmentChanges()
       })
     } catch (err) {
-      error.value = 'Failed to fetch user data'
+      error.value = getApiErrorMessage(err, 'Benutzerdaten konnten nicht geladen werden')
       throw err
     }
   }
@@ -207,7 +208,7 @@ export const useAuthStore = defineStore('auth', () => {
       user.value = response.data
       return response.data
     } catch (err) {
-      error.value = 'Failed to update profile'
+      error.value = getApiErrorMessage(err, 'Profil konnte nicht gespeichert werden')
       throw err
     }
   }
@@ -224,19 +225,21 @@ export const useAuthStore = defineStore('auth', () => {
     user.value = null
     useDepartmentsStore().clearDepartments()
     sessionStorage.removeItem('oidc_return_url')
+    forgetRecentRecords()
   }
 
   /** Ends the server session, then reloads so no store keeps previous data. */
   async function logout(next?: string) {
     // Only a deliberate logout ends this device's push subscription (#51).
-    await disableDevicePush().catch(() => {})
+    const pushEndpoint = await disableDevicePush().catch(() => undefined)
     try {
-      await authApi.logout()
+      await authApi.logout(pushEndpoint)
     } catch {
       // The local state is discarded regardless; the session expires server-side.
     }
     clearLocalState()
     dropAllDrafts() // shared tablets; an expired session keeps them for the next sign-in of the same account
+    showAppBadge(0)
     // `next` lets a signed link survive the switch to the right account.
     hardNavigate(typeof next === 'string' && next ? `/login?next=${encodeURIComponent(next)}` : '/login')
   }

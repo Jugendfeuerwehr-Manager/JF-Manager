@@ -20,12 +20,16 @@ self.addEventListener('fetch', (event) => {
 self.addEventListener('push', (event) => {
   let data = {}
   try { data = event.data?.json() || {} } catch { /* use generic fallback */ }
-  event.waitUntil(self.registration.showNotification(data.title || 'JF-Manager', {
+  // Number on the app icon. iOS and desktop show it; Android has no such API and shows its own dot.
+  const badge = Number.isInteger(data.badge) && 'setAppBadge' in self.navigator
+    ? self.navigator.setAppBadge(data.badge).catch(() => {}) : undefined
+  const notice = self.registration.showNotification(data.title || 'JF-Manager', {
     body: data.body || 'Es gibt Neuigkeiten im JF-Manager.',
     icon: '/icons/icon-192.png', badge: '/icons/icon-192.png',
     // The same tag replaces an older notice; renotify still rings, otherwise a second reminder stays silent.
     tag: data.tag || 'jf-update', renotify: true, data: { url: data.url || '/' },
-  }))
+  })
+  event.waitUntil(Promise.all([notice, badge]))
 })
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()

@@ -85,7 +85,8 @@ def parent_access_warnings(child_ids, today=None):
                     kind="parent_access_end",
                     category=InboxItem.Category.ACCOUNTS,
                     item_type=InboxItem.ItemType.TASK,
-                    title=f"Elternzugriff endet am {ends_text}: {child.get_full_name()} – Mitglied einladen oder verlängern",
+                    # No date: it is the 18th birthday, which not everyone with the invite right may see.
+                    title=f"Elternzugriff endet bald: {child.get_full_name()} – Mitglied einladen oder verlängern",
                     department=department_ids[0] if department_ids else None,
                     obj=child,
                     permission=INVITE,

@@ -90,7 +90,7 @@ function handleEndTask() {
           severity: 'error',
           summary: 'Fehler',
           detail: getApiErrorMessage(error, 'Sonderaufgabe konnte nicht beendet werden.'),
-          life: 4000
+          life: 8000
         })
       }
     }
@@ -122,7 +122,7 @@ function handleDeleteTask() {
           severity: 'error',
           summary: 'Fehler',
           detail: getApiErrorMessage(error, 'Sonderaufgabe konnte nicht gelöscht werden.'),
-          life: 4000
+          life: 8000
         })
       }
     }

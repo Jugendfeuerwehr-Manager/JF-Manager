@@ -1,7 +1,6 @@
 <template>
-  <Dialog
+  <AppDialog
     :visible="visible"
-    modal
     :header="`Prüfungen erfassen · ${assets.length} ${assets.length === 1 ? 'Stück' : 'Stücke'}`"
     :style="{ width: 'min(60rem, 98vw)' }"
     :breakpoints="{ '760px': '100vw' }"
@@ -23,14 +22,14 @@
       <Button label="Abbrechen" text severity="secondary" @click="emit('update:visible', false)" />
       <Button type="submit" :form="formId" :label="`${items.length} Prüfungen speichern`" icon="pi pi-check" :disabled="!items.length" :loading="busy" />
     </template>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import Button from 'primevue/button'
 import Checkbox from 'primevue/checkbox'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import InputText from 'primevue/inputtext'
 import Message from 'primevue/message'
 import { useToast } from 'primevue/usetoast'
@@ -76,7 +75,7 @@ async function save() {
     emit('done')
     if (!errors.value.length) emit('update:visible', false)
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 8000 })
   } finally {
     busy.value = false
   }

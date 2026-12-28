@@ -5,7 +5,11 @@ interface InstallPrompt extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
 }
 export const installPrompt = ref<InstallPrompt | null>(null)
-export const standalone = ref(window.matchMedia?.('(display-mode: standalone)')?.matches ?? false)
+/** Runs as installed app, not in a browser tab. Whether it is installed elsewhere on the device stays unknown. */
+export const standalone = ref(
+  (window.matchMedia?.('(display-mode: standalone)')?.matches ?? false)
+  || (navigator as { standalone?: boolean }).standalone === true,
+)
 export const pwaSupported = 'serviceWorker' in navigator && window.isSecureContext
 let registration: Promise<ServiceWorkerRegistration> | undefined
 
@@ -33,12 +37,20 @@ export async function getWorker() {
   ])
 }
 
-export async function disableDevicePush() {
+/** Number on the app icon; 0 removes it. Browsers without the API (Android, Firefox) ignore it. */
+export function showAppBadge(count: number) {
+  if (!('setAppBadge' in navigator)) return
+  void navigator.setAppBadge(count).catch(() => { /* not installed or not allowed */ })
+}
+
+/** Ends this device's subscription and returns its former endpoint. */
+export async function disableDevicePush(): Promise<string | undefined> {
   localStorage.removeItem('pushOwner')
-  if (!pwaSupported) return
+  if (!pwaSupported) return undefined
   const worker = await navigator.serviceWorker.getRegistration('/')
   const subscription = await worker?.pushManager.getSubscription()
   await subscription?.unsubscribe()
+  return subscription?.endpoint
 }
 
 /** Ends this device's subscription when it was set up by another account. */

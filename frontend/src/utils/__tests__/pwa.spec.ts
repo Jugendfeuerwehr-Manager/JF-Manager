@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { discardForeignDevicePush } from '../pwa'
+import { discardForeignDevicePush, showAppBadge } from '../pwa'
 
 const unsubscribe = vi.fn().mockResolvedValue(true)
 
@@ -38,5 +38,15 @@ describe('discardForeignDevicePush (#51)', () => {
     await discardForeignDevicePush(7)
 
     expect(localStorage.getItem('pushOwner')).toBeNull()
+  })
+})
+
+describe('showAppBadge', () => {
+  it('sets the number and ignores browsers without the API', () => {
+    expect(() => showAppBadge(3)).not.toThrow()
+    const setAppBadge = vi.fn().mockRejectedValue(new Error('not installed'))
+    Object.defineProperty(navigator, 'setAppBadge', { configurable: true, value: setAppBadge })
+    showAppBadge(3)
+    expect(setAppBadge).toHaveBeenCalledWith(3)
   })
 })

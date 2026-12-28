@@ -7,7 +7,7 @@ export type ModuleKey =
 
 // Safe organisation-wide defaults, with no credentials or personal data.
 const configuration = reactive({
-  member_label: 'Mitglieder', service_label: 'Dienstbuch', training_label: 'Ausbildung',
+  member_label: 'Mitglieder', staff_label: 'Betreuende', service_label: 'Dienstbuch', training_label: 'Ausbildung',
   training_start_time: '18:00', training_end_time: '20:00', default_block_duration_minutes: 15,
 })
 // Shipped defaults until the server answers (the API enforces the real switch): preview modules are opt-in.

@@ -71,13 +71,13 @@
           Wirkungsvorschau vor der Bestätigung. Neue Rollen kannst du aus einer Vorlage kopieren.
         </p>
         <div class="setup-links">
-          <router-link v-if="auth.hasPerm('users.view_customuser')" to="/users"
+          <router-link v-if="auth.hasPerm('users.view_customuser')" to="/settings/people"
             >Konten verwalten →</router-link
           >
-          <router-link v-if="auth.hasPerm('departments.view_roletemplate')" to="/users?tab=templates"
+          <router-link v-if="auth.hasPerm('departments.view_roletemplate')" to="/settings/roles"
             >Standardrollen ansehen und kopieren →</router-link
           >
-          <router-link to="/users">Rollen bei der Person zuweisen →</router-link>
+          <router-link to="/settings/people">Rollen bei der Person zuweisen →</router-link>
         </div>
       </article>
       <article v-if="step === 3">

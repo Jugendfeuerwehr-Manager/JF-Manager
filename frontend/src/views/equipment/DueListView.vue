@@ -119,7 +119,7 @@
         <Button label="Auswahl leeren" text severity="secondary" @click="picked = []" />
       </div>
 
-      <Dialog v-model:visible="bulkOpen" modal header="Serienprüfung erfassen" :style="{ width: 'min(30rem, 96vw)' }">
+      <AppDialog v-model:visible="bulkOpen" header="Serienprüfung erfassen" :style="{ width: 'min(30rem, 96vw)' }">
         <form class="bulk" @submit.prevent="recordBulk">
           <p class="muted">Alle ausgewählten Prüfungen werden als <strong>bestanden</strong> erfasst. Mängel bitte einzeln am Stück erfassen.</p>
           <ul class="bulk__list">
@@ -137,7 +137,7 @@
             <Button :label="`${pickedRows.length} als bestanden speichern`" type="submit" :loading="bulkBusy" />
           </div>
         </form>
-      </Dialog>
+      </AppDialog>
     </template>
 
     <Drawer v-if="!wide" v-model:visible="drawerOpen" position="right" class="detail-drawer" header="Stück" @hide="closeAsset">
@@ -154,7 +154,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import Checkbox from 'primevue/checkbox'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import Drawer from 'primevue/drawer'
 import InputText from 'primevue/inputtext'
 import Message from 'primevue/message'
@@ -363,7 +363,7 @@ async function recordBulk() {
     }
     await reload()
   } catch {
-    toast.add({ severity: 'error', summary: 'Serienprüfung fehlgeschlagen', detail: 'Bitte erneut versuchen.', life: 4000 })
+    toast.add({ severity: 'error', summary: 'Serienprüfung fehlgeschlagen', detail: 'Bitte erneut versuchen.', life: 8000 })
   } finally {
     bulkBusy.value = false
   }
@@ -378,7 +378,7 @@ async function takeIntoWorkshop() {
     picked.value = []
     emit('taken')
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Nicht übernommen', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Nicht übernommen', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 8000 })
   }
 }
 
@@ -398,7 +398,7 @@ async function exportCsv() {
     link.click()
     URL.revokeObjectURL(url)
   } catch {
-    toast.add({ severity: 'error', summary: 'Export fehlgeschlagen', detail: 'Die CSV-Datei konnte nicht erstellt werden.', life: 4000 })
+    toast.add({ severity: 'error', summary: 'Export fehlgeschlagen', detail: 'Die CSV-Datei konnte nicht erstellt werden.', life: 8000 })
   } finally {
     exporting.value = false
   }

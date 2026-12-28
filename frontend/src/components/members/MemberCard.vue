@@ -25,7 +25,7 @@
       <Divider />
 
       <div class="flex flex-column gap-2 my-3">
-        <div class="flex align-items-center gap-2">
+        <div v-if="member.birthday" class="flex align-items-center gap-2">
           <i class="pi pi-calendar" style="color: var(--text-color-secondary)"></i>
           <span class="text-color-secondary">Geburtstag:</span>
           <span>{{ formatDate(member.birthday) }}</span>
@@ -34,7 +34,7 @@
         <div class="flex align-items-center gap-2">
           <i class="pi pi-clock" style="color: var(--text-color-secondary)"></i>
           <span class="text-color-secondary">Alter:</span>
-          <span>{{ member.age }} Jahre</span>
+          <span>{{ member.age ? `${member.age} Jahre` : '-' }}</span>
         </div>
 
         <div v-if="member.email" class="flex align-items-center gap-2">

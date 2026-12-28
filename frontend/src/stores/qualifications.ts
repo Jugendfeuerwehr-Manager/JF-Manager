@@ -28,6 +28,7 @@ import type {
   Attachment
 } from '@/types/qualifications'
 import { getApiErrorMessage } from '@/utils/apiError'
+import { cachedLoader } from '@/utils/responseCache'
 
 export const useQualificationsStore = defineStore('qualifications', () => {
   // ==================== STATE ====================
@@ -106,26 +107,22 @@ export const useQualificationsStore = defineStore('qualifications', () => {
 
   // ==================== ACTIONS - Qualifications ====================
 
+  const loadQualifications = cachedLoader({
+    name: 'qualifications',
+    request: (params?: QualificationListParams) => qualificationsApi.list(params),
+    apply: (data, params) => {
+      qualifications.value = data.results // CRITICAL: Extract .results!
+      qualificationsTotal.value = data.count
+      if (params?.page) qualificationsPage.value = params.page
+    },
+    loading,
+    error,
+    message: 'Qualifikationen konnten nicht geladen werden',
+  })
+
   async function fetchQualifications(params?: QualificationListParams) {
-    loading.value = true
-    error.value = null
-
-    try {
-      const response = await qualificationsApi.list(params)
-      qualifications.value = response.data.results // CRITICAL: Extract .results!
-      qualificationsTotal.value = response.data.count
-
-      if (params?.page) {
-        qualificationsPage.value = params.page
-      }
-
-      return qualifications.value
-    } catch (e) {
-      error.value = getApiErrorMessage(e, 'Failed to fetch qualifications')
-      throw e
-    } finally {
-      loading.value = false
-    }
+    await loadQualifications(params)
+    return qualifications.value
   }
 
   async function fetchQualification(id: number) {
@@ -137,7 +134,7 @@ export const useQualificationsStore = defineStore('qualifications', () => {
       currentQualification.value = response.data
       return currentQualification.value
     } catch (e) {
-      error.value = getApiErrorMessage(e, 'Failed to fetch qualification')
+      error.value = getApiErrorMessage(e, 'Qualifikation konnte nicht geladen werden')
       throw e
     } finally {
       loadingDetail.value = false
@@ -160,7 +157,7 @@ export const useQualificationsStore = defineStore('qualifications', () => {
 
       return response.data
     } catch (e) {
-      error.value = getApiErrorMessage(e, 'Failed to create qualification')
+      error.value = getApiErrorMessage(e, 'Qualifikation konnte nicht angelegt werden')
       throw e
     } finally {
       loading.value = false
@@ -187,7 +184,7 @@ export const useQualificationsStore = defineStore('qualifications', () => {
 
       return response.data
     } catch (e) {
-      error.value = getApiErrorMessage(e, 'Failed to update qualification')
+      error.value = getApiErrorMessage(e, 'Qualifikation konnte nicht gespeichert werden')
       throw e
     } finally {
       loading.value = false
@@ -210,7 +207,7 @@ export const useQualificationsStore = defineStore('qualifications', () => {
         currentQualification.value = null
       }
     } catch (e) {
-      error.value = getApiErrorMessage(e, 'Failed to delete qualification')
+      error.value = getApiErrorMessage(e, 'Qualifikation konnte nicht gelöscht werden')
       throw e
     } finally {
       loading.value = false
@@ -246,7 +243,7 @@ export const useQualificationsStore = defineStore('qualifications', () => {
       return qualificationTypes.value
     } catch (e) {
       error.value =
-        getApiErrorMessage(e, 'Failed to fetch qualification types')
+        getApiErrorMessage(e, 'Qualifikationstypen konnten nicht geladen werden')
       throw e
     } finally {
       loadingTypes.value = false
@@ -262,7 +259,7 @@ export const useQualificationsStore = defineStore('qualifications', () => {
       return response.data
     } catch (e) {
       error.value =
-        getApiErrorMessage(e, 'Failed to create qualification type')
+        getApiErrorMessage(e, 'Qualifikationstyp konnte nicht angelegt werden')
       throw e
     } finally {
       loadingTypes.value = false
@@ -281,7 +278,7 @@ export const useQualificationsStore = defineStore('qualifications', () => {
       return response.data
     } catch (e) {
       error.value =
-        getApiErrorMessage(e, 'Failed to update qualification type')
+        getApiErrorMessage(e, 'Qualifikationstyp konnte nicht gespeichert werden')
       throw e
     } finally {
       loadingTypes.value = false
@@ -296,7 +293,7 @@ export const useQualificationsStore = defineStore('qualifications', () => {
       qualificationTypes.value = qualificationTypes.value.filter((t) => t.id !== id)
     } catch (e) {
       error.value =
-        getApiErrorMessage(e, 'Failed to delete qualification type')
+        getApiErrorMessage(e, 'Qualifikationstyp konnte nicht gelöscht werden')
       throw e
     } finally {
       loadingTypes.value = false
@@ -305,26 +302,22 @@ export const useQualificationsStore = defineStore('qualifications', () => {
 
   // ==================== ACTIONS - Special Tasks ====================
 
+  const loadSpecialTasks = cachedLoader({
+    name: 'specialTasks',
+    request: (params?: SpecialTaskListParams) => specialTasksApi.list(params),
+    apply: (data, params) => {
+      specialTasks.value = data.results // Extract .results!
+      specialTasksTotal.value = data.count
+      if (params?.page) specialTasksPage.value = params.page
+    },
+    loading,
+    error,
+    message: 'Sonderaufgaben konnten nicht geladen werden',
+  })
+
   async function fetchSpecialTasks(params?: SpecialTaskListParams) {
-    loading.value = true
-    error.value = null
-
-    try {
-      const response = await specialTasksApi.list(params)
-      specialTasks.value = response.data.results // Extract .results!
-      specialTasksTotal.value = response.data.count
-
-      if (params?.page) {
-        specialTasksPage.value = params.page
-      }
-
-      return specialTasks.value
-    } catch (e) {
-      error.value = getApiErrorMessage(e, 'Failed to fetch special tasks')
-      throw e
-    } finally {
-      loading.value = false
-    }
+    await loadSpecialTasks(params)
+    return specialTasks.value
   }
 
   async function fetchSpecialTask(id: number) {
@@ -336,7 +329,7 @@ export const useQualificationsStore = defineStore('qualifications', () => {
       currentSpecialTask.value = response.data
       return currentSpecialTask.value
     } catch (e) {
-      error.value = getApiErrorMessage(e, 'Failed to fetch special task')
+      error.value = getApiErrorMessage(e, 'Sonderaufgabe konnte nicht geladen werden')
       throw e
     } finally {
       loadingDetail.value = false
@@ -358,7 +351,7 @@ export const useQualificationsStore = defineStore('qualifications', () => {
 
       return response.data
     } catch (e) {
-      error.value = getApiErrorMessage(e, 'Failed to create special task')
+      error.value = getApiErrorMessage(e, 'Sonderaufgabe konnte nicht angelegt werden')
       throw e
     } finally {
       loading.value = false
@@ -383,7 +376,7 @@ export const useQualificationsStore = defineStore('qualifications', () => {
 
       return response.data
     } catch (e) {
-      error.value = getApiErrorMessage(e, 'Failed to update special task')
+      error.value = getApiErrorMessage(e, 'Sonderaufgabe konnte nicht gespeichert werden')
       throw e
     } finally {
       loading.value = false
@@ -404,7 +397,7 @@ export const useQualificationsStore = defineStore('qualifications', () => {
         currentSpecialTask.value = null
       }
     } catch (e) {
-      error.value = getApiErrorMessage(e, 'Failed to delete special task')
+      error.value = getApiErrorMessage(e, 'Sonderaufgabe konnte nicht gelöscht werden')
       throw e
     } finally {
       loading.value = false
@@ -431,7 +424,7 @@ export const useQualificationsStore = defineStore('qualifications', () => {
 
       return response.data
     } catch (e) {
-      error.value = getApiErrorMessage(e, 'Failed to end special task')
+      error.value = getApiErrorMessage(e, 'Sonderaufgabe konnte nicht beendet werden')
       throw e
     } finally {
       loading.value = false
@@ -460,7 +453,7 @@ export const useQualificationsStore = defineStore('qualifications', () => {
 
       return response.data
     } catch (e) {
-      error.value = getApiErrorMessage(e, 'Failed to load attachments')
+      error.value = getApiErrorMessage(e, 'Anhänge konnten nicht geladen werden')
       throw e
     } finally {
       loadingAttachments.value = false
@@ -493,7 +486,7 @@ export const useQualificationsStore = defineStore('qualifications', () => {
 
       return attachment
     } catch (e) {
-      error.value = getApiErrorMessage(e, 'Failed to upload attachment')
+      error.value = getApiErrorMessage(e, 'Anhang konnte nicht hochgeladen werden')
       throw e
     } finally {
       loadingAttachments.value = false
@@ -520,7 +513,7 @@ export const useQualificationsStore = defineStore('qualifications', () => {
         }
       }
     } catch (e) {
-      error.value = getApiErrorMessage(e, 'Failed to delete attachment')
+      error.value = getApiErrorMessage(e, 'Anhang konnte nicht gelöscht werden')
       throw e
     } finally {
       loadingAttachments.value = false
@@ -547,7 +540,7 @@ export const useQualificationsStore = defineStore('qualifications', () => {
 
       return response.data
     } catch (e) {
-      error.value = getApiErrorMessage(e, 'Failed to load attachments')
+      error.value = getApiErrorMessage(e, 'Anhänge konnten nicht geladen werden')
       throw e
     } finally {
       loadingAttachments.value = false
@@ -580,7 +573,7 @@ export const useQualificationsStore = defineStore('qualifications', () => {
 
       return attachment
     } catch (e) {
-      error.value = getApiErrorMessage(e, 'Failed to upload attachment')
+      error.value = getApiErrorMessage(e, 'Anhang konnte nicht hochgeladen werden')
       throw e
     } finally {
       loadingAttachments.value = false
@@ -607,7 +600,7 @@ export const useQualificationsStore = defineStore('qualifications', () => {
         }
       }
     } catch (e) {
-      error.value = getApiErrorMessage(e, 'Failed to delete attachment')
+      error.value = getApiErrorMessage(e, 'Anhang konnte nicht gelöscht werden')
       throw e
     } finally {
       loadingAttachments.value = false
@@ -629,7 +622,7 @@ export const useQualificationsStore = defineStore('qualifications', () => {
       specialTaskTypesLoaded.value = true
       return specialTaskTypes.value
     } catch (e) {
-      error.value = getApiErrorMessage(e, 'Failed to fetch special task types')
+      error.value = getApiErrorMessage(e, 'Sonderaufgabentypen konnten nicht geladen werden')
       throw e
     } finally {
       loadingTypes.value = false
@@ -644,7 +637,7 @@ export const useQualificationsStore = defineStore('qualifications', () => {
       specialTaskTypes.value.push(response.data)
       return response.data
     } catch (e) {
-      error.value = getApiErrorMessage(e, 'Failed to create special task type')
+      error.value = getApiErrorMessage(e, 'Sonderaufgabentyp konnte nicht angelegt werden')
       throw e
     } finally {
       loadingTypes.value = false
@@ -662,7 +655,7 @@ export const useQualificationsStore = defineStore('qualifications', () => {
       }
       return response.data
     } catch (e) {
-      error.value = getApiErrorMessage(e, 'Failed to update special task type')
+      error.value = getApiErrorMessage(e, 'Sonderaufgabentyp konnte nicht gespeichert werden')
       throw e
     } finally {
       loadingTypes.value = false
@@ -676,7 +669,7 @@ export const useQualificationsStore = defineStore('qualifications', () => {
       await specialTaskTypesApi.delete(id)
       specialTaskTypes.value = specialTaskTypes.value.filter((t) => t.id !== id)
     } catch (e) {
-      error.value = getApiErrorMessage(e, 'Failed to delete special task type')
+      error.value = getApiErrorMessage(e, 'Sonderaufgabentyp konnte nicht gelöscht werden')
       throw e
     } finally {
       loadingTypes.value = false
@@ -685,20 +678,18 @@ export const useQualificationsStore = defineStore('qualifications', () => {
 
   // ==================== ACTIONS - Statistics ====================
 
-  async function fetchStatistics() {
-    loadingStatistics.value = true
-    error.value = null
+  const loadStatistics = cachedLoader({
+    name: 'qualificationStatistics',
+    request: () => qualificationsApi.statistics(),
+    apply: (data) => { statistics.value = data },
+    loading: loadingStatistics,
+    error,
+    message: 'Statistik konnte nicht geladen werden',
+  })
 
-    try {
-      const response = await qualificationsApi.statistics()
-      statistics.value = response.data
-      return statistics.value
-    } catch (e) {
-      error.value = getApiErrorMessage(e, 'Failed to fetch statistics')
-      throw e
-    } finally {
-      loadingStatistics.value = false
-    }
+  async function fetchStatistics() {
+    await loadStatistics()
+    return statistics.value
   }
 
   // ==================== RESET ====================

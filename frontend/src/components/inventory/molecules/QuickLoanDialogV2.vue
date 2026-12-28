@@ -113,6 +113,7 @@ import type { ItemAvailability } from '@/types/inventory'
 import { getApiErrorMessage } from '@/utils/apiError'
 import { useRoleMemberOptions } from '@/composables/useRoleMemberOptions'
 import { useToast } from 'primevue/usetoast'
+import { askConfirmation } from '@/utils/confirmation'
 
 interface Props {
   modelValue: boolean
@@ -310,7 +311,11 @@ async function submit() {
   try {
     const hasMissingItems = lines.value.some((line) => getAvailable(line) < line.quantity)
     const orderMissing = hasMissingItems
-      ? window.confirm('Einige Artikel sind nicht ausreichend vorhanden. Sollen diese bestellt werden?')
+      ? await askConfirmation({
+    header: 'Fehlende Artikel bestellen?',
+    message: 'Einige Artikel sind nicht ausreichend vorhanden.',
+    acceptLabel: 'Bestellen',
+  })
       : false
 
     if (hasMissingItems && !orderMissing) return
@@ -342,7 +347,7 @@ async function submit() {
       severity: 'error',
       summary: 'Fehler',
       detail: getApiErrorMessage(err, 'Ausleihe fehlgeschlagen. Bitte versuchen Sie es erneut.'),
-      life: 5000
+      life: 8000
     })
   } finally {
     loading.value = false

@@ -87,6 +87,11 @@ async function download(page, action, name) {
   return { target, name: file.suggestedFilename() };
 }
 
+async function pickTemplate(page, name) {
+  await page.locator('#document-generate .p-select').click();
+  await page.getByRole('option', { name }).click();
+}
+
 (async () => {
   const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
   try {
@@ -113,10 +118,10 @@ async function download(page, action, name) {
 
     await check('DOC-3', 'Vorlage hochladen', async () => {
       await page.setInputFiles('#template-file', sample.target);
-      await page.fill('#template-name', 'Urkunde Ausbildung');
+      await page.fill('#template-name', 'Urkunde Test');
       await page.fill('#template-description', 'Querformat, mit Unterschriftenzeile');
       await page.getByRole('button', { name: 'Hochladen', exact: true }).click();
-      await page.locator('.templates__row', { hasText: 'Urkunde Ausbildung' }).waitFor();
+      await page.locator('.templates__row', { hasText: 'Urkunde Test' }).waitFor();
       await page.waitForTimeout(3500);
       await page.screenshot({ path: path.join(shots, 'document-templates.png'), fullPage: true });
     });
@@ -148,6 +153,7 @@ async function download(page, action, name) {
     await check('DOC-5', 'Dokument für die Auswahl', async () => {
       await page.getByRole('button', { name: 'Dokument erstellen' }).click();
       await page.getByText('Ausgewählte Mitglieder (2)').waitFor();
+      await pickTemplate(page, 'Urkunde Test');
       await page.waitForTimeout(400);
       await page.screenshot({ path: path.join(shots, 'document-generate.png') });
       const file = await download(page, () => page.getByRole('button', { name: 'Word-Datei erstellen' }).click(), 'auswahl.docx');
@@ -161,6 +167,7 @@ async function download(page, action, name) {
       await page.getByRole('button', { name: 'Auswahl aufheben' }).click();
       const count = Number((await page.locator('.overview-header__subtitle').innerText()).match(/\d+/)[0]);
       await page.getByRole('button', { name: 'Dokument erstellen' }).click();
+      await pickTemplate(page, 'Urkunde Test');
       const file = await download(page, () => page.getByRole('button', { name: 'Word-Datei erstellen' }).click(), 'treffer.docx');
       assert(docxText(file.target).sections === count, `Abschnitte passen nicht zu ${count} Treffern`);
       return `${count} Mitglieder`;
@@ -179,8 +186,7 @@ async function download(page, action, name) {
       await boxes.nth(0).check();
       await boxes.nth(1).check();
       await page.getByRole('button', { name: 'Dokument erstellen' }).first().click();
-      await page.locator('#document-generate .p-select').click();
-      await page.getByRole('option', { name: 'Urkunde als Folie' }).click();
+      await pickTemplate(page, 'Urkunde als Folie');
       const file = await download(page, () => page.getByRole('button', { name: 'PowerPoint-Datei erstellen' }).click(), 'folien.pptx');
       const code = 'import sys,pptx;s=pptx.Presentation(sys.argv[1]).slides;print(len(s),sum(hasattr(x,"image") for y in s for x in y.shapes),any("foto }}" in (x._element.xpath(".//p:cNvPr/@descr") or [""])[0] for y in s for x in y.shapes))';
       const count = execFileSync(python, ['-c', code, file.target], { cwd: backend, encoding: 'utf8' }).trim();
@@ -198,8 +204,7 @@ async function download(page, action, name) {
       await page.locator('.templates__row', { hasText: 'material' }).waitFor();
       await page.goto(base + '/members');
       await page.getByRole('button', { name: 'Dokument erstellen' }).click();
-      await page.locator('#document-generate .p-select').click();
-      await page.getByRole('option', { name: 'material' }).click();
+      await pickTemplate(page, 'material');
       await page.getByRole('button', { name: 'Word-Datei erstellen' }).click();
       await page.getByText('nicht sehen darfst: Ausgeliehenes Material').waitFor();
     });

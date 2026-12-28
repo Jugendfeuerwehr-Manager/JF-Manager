@@ -4,14 +4,14 @@
       <template #badge><MpfSyncedBadge /></template>
       <template v-if="$slots.actions" #actions><slot name="actions" /></template>
     </OverviewHeader>
-    <AreaTabs :tabs="tabs" label="Bereich Einsatzdienst" />
+    <SectionTabs :tabs="tabs" label="Bereich Einsatzdienst" />
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import OverviewHeader from '@/components/layout/OverviewHeader.vue'
-import AreaTabs, { type AreaTab } from '@/components/layout/AreaTabs.vue'
+import SectionTabs, { type SectionTab } from '@/components/layout/SectionTabs.vue'
 import MpfSyncedBadge from '@/components/layout/MpfSyncedBadge.vue'
 import { operationsApi } from '@/api/operations'
 import { moduleEnabled } from '@/composables/useClientConfiguration'
@@ -26,7 +26,7 @@ const mayTemplates = computed(() => moduleEnabled('operations') && auth.hasPerm(
 const maySeats = computed(() => moduleEnabled('operations') && auth.hasPerm('operations.change_seatplan'))
 const dueCount = ref(0)
 
-const tabs = computed<AreaTab[]>(() => [
+const tabs = computed<SectionTab[]>(() => [
   ...(mayOperations.value ? [{ key: 'operations', label: 'Einsätze', icon: 'pi pi-bolt', to: { name: 'operations' }, active: props.active === 'operations' }] : []),
   ...(mayBriefings.value
     ? [{ key: 'briefings', label: 'Einweisungen', icon: 'pi pi-check-square', to: { name: 'briefings' }, active: props.active === 'briefings', count: dueCount.value, countLabel: 'Wiederholungen fällig' }]

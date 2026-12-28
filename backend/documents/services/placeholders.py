@@ -36,7 +36,7 @@ FIELDS = (
     Placeholder("nachname", "Nachname"),
     Placeholder("name", "Vor- und Nachname"),
     Placeholder("geschlecht", "Geschlecht (Männlich, Weiblich, Divers)"),
-    Placeholder("geburtsdatum", "Geburtsdatum"),
+    Placeholder("geburtsdatum", "Geburtsdatum", "birthday"),
     Placeholder("alter", "Alter in Jahren"),
     Placeholder("strasse", "Straße", "street"),
     Placeholder("plz", "PLZ", "zip_code"),

@@ -1,7 +1,9 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { portalApi, type PortalAbsencePayload, type PortalAbsencePreviewRow, type PortalAbsenceResult, type PortalRegistrationPayload, type PortalSessionItem, type PortalMe, type PortalPersonData, type InvitationInfo, type PortalNotice, type AcceptInvitationPayload } from '@/api/portal'
+import { useDutiesStore } from '@/stores/duties'
 import { getApiErrorMessage } from '@/utils/apiError'
+import { showAppBadge } from '@/utils/pwa'
 
 export interface PortalActionError { status?: number, code: string, message: string, reasons: string[], sessionId?: number }
 
@@ -87,6 +89,11 @@ export const usePortalStore = defineStore('portal', () => {
     return { status: code, code: data?.code ?? 'error', message: getApiErrorMessage(err, fallback), reasons: Array.isArray(data?.reasons) ? data.reasons : [] }
   }
 
+  /** The own area shows the number of open answers in the navigation and on the overview. */
+  function refreshOpenAnswers() {
+    if (ownArea.value) void useDutiesStore().fetchDuties()
+  }
+
   /**
    * Sends one change for the selected person. The list is only updated with what the server
    * answered; a 409 or 422 reloads it so the offered actions match the server's view.
@@ -99,6 +106,7 @@ export const usePortalStore = defineStore('portal', () => {
     try {
       const { data } = await portalApi.setRegistration(item.id, personId, { version: item.version, ...payload })
       if (sessionsPersonId.value === personId) sessions.value = sessions.value.map(s => (s.id === data.id ? data : s))
+      refreshOpenAnswers()
       return true
     } catch (err) {
       const failure = describeActionError(err, 'Die Meldung konnte nicht gespeichert werden.')
@@ -143,6 +151,7 @@ export const usePortalStore = defineStore('portal', () => {
     try {
       const result = (await portalApi.createAbsence({ ...range, person })).data
       await loadSessions(person)
+      refreshOpenAnswers()
       return result
     } catch (err) {
       absenceError.value = absenceFailure(err, 'Die Abmeldung konnte nicht gespeichert werden.')
@@ -258,6 +267,7 @@ export const usePortalStore = defineStore('portal', () => {
       const { data } = await portalApi.notifications()
       notices.value = data.results
       unreadNotices.value = data.unread
+      showAppBadge(data.unread)
     } catch { /* the bell keeps its last state */ }
   }
   async function markNoticeRead(id: number) {
@@ -265,7 +275,10 @@ export const usePortalStore = defineStore('portal', () => {
     if (!notice || notice.read) return
     notice.read = true
     unreadNotices.value = Math.max(0, unreadNotices.value - 1)
-    try { await portalApi.markNotificationRead(id) } catch {
+    try {
+      await portalApi.markNotificationRead(id)
+      showAppBadge(unreadNotices.value)
+    } catch {
       notice.read = false
       unreadNotices.value += 1
     }

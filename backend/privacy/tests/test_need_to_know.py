@@ -46,8 +46,9 @@ class FieldRightTests(APITestCase):
         for field in ("street", "phone", "email", "notes", "identityCardNumber", "canSwimm", "has_health_notes"):
             self.assertNotIn(field, data)
         self.assertNotIn("health_notes", data)
-        row = self.client.get("/api/v1/members/").json()["results"][0]
-        self.assertNotIn("phone", row)
+        row = self.client.get("/api/v1/members/", {"include": "street,zip_code,canSwimm"}).json()["results"][0]
+        for field in ("phone", "street", "zip_code", "canSwimm"):
+            self.assertNotIn(field, row)
 
     def test_field_rights_reveal_their_fields(self):
         self.client.force_authenticate(
@@ -57,6 +58,13 @@ class FieldRightTests(APITestCase):
         self.assertEqual((data["street"], data["notes"]), ("Musterweg 1", "Vertraulich"))
         self.assertTrue(data["has_health_notes"])
         self.assertNotIn("health_notes", data)  # never with the member, only via its own endpoint
+        # The list sends the address on request only, and notes or the card number not at all.
+        self.assertNotIn("street", self.client.get("/api/v1/members/").json()["results"][0])
+        wanted = {"include": "street,zip_code,canSwimm,notes,identityCardNumber,has_health_notes"}
+        row = self.client.get("/api/v1/members/", wanted).json()["results"][0]
+        self.assertEqual((row["street"], row["canSwimm"]), ("Musterweg 1", False))
+        for field in ("notes", "identityCardNumber", "has_health_notes"):
+            self.assertNotIn(field, row)
 
     def test_writes_to_hidden_fields_are_ignored(self):
         self.client.force_authenticate(self.user("schreiber", "view_member", "change_member"))

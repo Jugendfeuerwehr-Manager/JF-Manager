@@ -279,7 +279,7 @@ async function deleteParent(id: number) {
       severity: 'error',
       summary: 'Nicht gelöscht',
       detail: getApiErrorMessage(error, 'Elternteil konnte nicht gelöscht werden'),
-      life: 5000,
+      life: 8000,
     })
   }
 }

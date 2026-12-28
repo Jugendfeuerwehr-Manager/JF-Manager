@@ -1,6 +1,6 @@
 # SCIM-01: Kontenbereitstellung per SCIM 2.0 – Vorplanung
 
-Stand: 22.12.2026. Status: Einführung beschlossen, Umsetzung als Phase 5 nach Phase 3 aus [sso-mfa-delegation-plan.md](sso-mfa-delegation-plan.md). Die Ausnahme für den Maschinenzugang regelt die [ADR](../architecture/adr-scim-machine-access.md).
+Stand: 25.12.2026. Status: Einführung beschlossen, Umsetzung als Phase 5 aus [sso-mfa-delegation-plan.md](sso-mfa-delegation-plan.md) am 25.12.2026 zurückgestellt. Die Ausnahme für den Maschinenzugang regelt die [ADR](../architecture/adr-scim-machine-access.md).
 
 ## 1. Wozu SCIM, wenn es OIDC schon gibt?
 

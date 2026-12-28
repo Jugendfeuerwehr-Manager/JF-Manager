@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { membersApi, parentsApi, type Parent, type ParentCreate, type MemberListParams } from '@/api/members'
 import { getApiErrorMessage } from '@/utils/apiError'
+import { cachedLoader, nextPage } from '@/utils/responseCache'
 
 export const useParentsStore = defineStore('parents', () => {
   // State
@@ -42,24 +43,25 @@ export const useParentsStore = defineStore('parents', () => {
   })
 
   // Actions
-  async function fetchParents(params?: MemberListParams) {
-    loading.value = true
-    error.value = null
-
-    try {
-      const response = await parentsApi.list(params)
-      parents.value = response.data.results
+  const loadParents = cachedLoader({
+    name: 'parents',
+    request: (params?: MemberListParams) => parentsApi.list(params),
+    apply: (data) => {
+      parents.value = data.results
       pagination.value = {
-        count: response.data.count,
-        next: response.data.next,
-        previous: response.data.previous
+        count: data.count,
+        next: data.next,
+        previous: data.previous
       }
-    } catch (err) {
-      error.value = getApiErrorMessage(err, 'Failed to fetch parents')
-      throw err
-    } finally {
-      loading.value = false
-    }
+    },
+    loading,
+    error,
+    message: 'Elternteile konnten nicht geladen werden',
+    next: nextPage,
+  })
+
+  async function fetchParents(params?: MemberListParams) {
+    await loadParents(params)
   }
 
   async function fetchChildOptions() {
@@ -82,7 +84,7 @@ export const useParentsStore = defineStore('parents', () => {
       currentParent.value = response.data
       return response.data
     } catch (err) {
-      error.value = getApiErrorMessage(err, 'Failed to fetch parent')
+      error.value = getApiErrorMessage(err, 'Elternteil konnte nicht geladen werden')
       throw err
     } finally {
       loading.value = false
@@ -98,7 +100,7 @@ export const useParentsStore = defineStore('parents', () => {
       parents.value.unshift(response.data)
       return response.data
     } catch (err) {
-      error.value = getApiErrorMessage(err, 'Failed to create parent')
+      error.value = getApiErrorMessage(err, 'Elternteil konnte nicht angelegt werden')
       throw err
     } finally {
       loading.value = false
@@ -120,7 +122,7 @@ export const useParentsStore = defineStore('parents', () => {
       }
       return response.data
     } catch (err) {
-      error.value = getApiErrorMessage(err, 'Failed to update parent')
+      error.value = getApiErrorMessage(err, 'Elternteil konnte nicht gespeichert werden')
       throw err
     } finally {
       loading.value = false
@@ -135,7 +137,7 @@ export const useParentsStore = defineStore('parents', () => {
       await parentsApi.delete(id)
       parents.value = parents.value.filter((p) => p.id !== id)
     } catch (err) {
-      error.value = getApiErrorMessage(err, 'Failed to delete parent')
+      error.value = getApiErrorMessage(err, 'Elternteil konnte nicht gelöscht werden')
       throw err
     } finally {
       loading.value = false
@@ -157,6 +159,7 @@ export const useParentsStore = defineStore('parents', () => {
     emailAllParentsLink,
     // Actions
     fetchParents,
+    prefetchParents: loadParents.prefetch,
     fetchChildOptions,
     fetchParentById,
     createParent,

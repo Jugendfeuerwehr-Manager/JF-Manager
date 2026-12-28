@@ -114,6 +114,51 @@ graph TD
 | Molecule | `OrderCard`, `MemberListItem` | ❌ Never |
 | Organism | `OrdersList`, `OrderDetailView` | ✅ Yes |
 
+## Speed: Kept Answers, Preloading, Page Transitions
+
+| What | Where | Rule |
+|---|---|---|
+| Kept list answers | `utils/responseCache.ts` (`cachedLoader`) | A list that was already open appears at once; the server is asked again in the background and only a different answer changes the page. |
+| Asking ahead | `composables/useWarmup.ts` | Once the browser is idle: first page of members, parents and servicebook, then one after the other all members of the department, the exercises of the month, lists and orders. The parameters must match the first request of the page. Not with data saver on. |
+| What probably follows | `next` of `cachedLoader` (`nextPage` for offset and limit) | After a page of a list is shown, the next one is asked for; the training calendar does the same with the neighbouring months. |
+| Known data first | `knownMember` in `stores/members.ts`, `head` in `ServiceAttendanceView` | A detail page opens with what a list already knows. Missing fields show "…", never "–" or "no": unknown is not empty. |
+| Only what is seen | `components/common/WhenVisible.vue`, lazy tabs | Parts further down and tabs ask for their data when they come into view. |
+| Program files | `router/preload.ts` | Files of the modules in the navigation are loaded shortly after the start (not with data saver on). |
+| Page transitions | `router/pageTransitions.ts`, `assets/transitions.css` | View Transitions API; no animation without browser support or with reduced motion. |
+| Scroll position | `router/scroll.ts`, `router/returnPlace.ts` | New pages start at the top. "Back" returns to the earlier position, filters and page of the list, with the button of the browser as well as with back links of the app and after saving. Filters and tabs do not scroll. |
+
+Use `cachedLoader` for lists and overviews in stores:
+
+```typescript
+const loadOrders = cachedLoader({
+  name: 'orders',                                   // part of the key, with parameters and department
+  request: (params?: OrderListParams) => ordersApi.list(params),
+  apply: (data) => { orders.value = data.results },
+  loading,                                          // true only while there is nothing to show
+  error,
+  message: 'Bestellungen konnten nicht geladen werden',
+})
+```
+
+- **Not for forms**, and not for pages that several people edit at once (attendance, checklists). A late background answer would replace what somebody is typing.
+- Every write request through `api/index.ts` empties the cache, so an own change never shows older data.
+- Answers live in memory only, for at most 15 minutes. Never write them to `localStorage`, IndexedDB or the service worker: they contain data of minors.
+- Asking ahead for all members leaves out notes, health data and the card number on purpose. They only travel with the member somebody opens.
+- The router guard must not wait for a request on every page change; each one delays every click by a full round trip.
+
+## Navigation: Areas and Pages
+
+One list describes the navigation for the desktop bar, the phone menu, the bottom bar and the page hits of the search: `ALL_AREAS` in `composables/useModuleNavigation.ts`.
+
+- A **new module** is a page (`NavItem`) in an existing area. A new area is only worth it for several pages of a topic of its own; keep areas at seven pages or fewer.
+- Pages with closely related content share one entry through `tabs`; each of them shows `AreaTabs` below its header (Vorlagen, Stammdaten). No other tabs between pages: they hide what the navigation should show.
+- `permission` hides entries the account may not open. It is no protection; route guard and backend check on their own.
+- The longest matching address decides which entry is marked. Pages at an unrelated address are named in `also`.
+- Numbers behind entries come from `useNavigationCounts`.
+- **Desktop** (`ModuleNavigation`): one line per area, pages below the open one. The menu beside the bar (`useHoverFlyout`) is a shortcut for the mouse only; everything in it is also reachable by clicking.
+- **Phones** (`MobileMenu`, `MobileBottomBar`): one level, no second step. `AreaLine` above the title names the area and opens the menu there.
+- The module in the middle of the bottom bar is stored on the account (`quick_module`). Without a choice `useQuickModule` suggests one from the rights. Once the equipment module exists, it belongs there for the Gerätewart instead of the inventory.
+
 ## Page Frame
 
 Every page inside the app shell uses the same frame, so lists, detail pages, forms and the settings line up and nothing jumps when navigating between them.
@@ -134,6 +179,32 @@ Every page inside the app shell uses the same frame, so lists, detail pages, for
 ```
 
 Settings sections render no header of their own: `SettingsLayout` shows the page header for the active section and the section navigation next to the content.
+
+## Windows and Questions
+
+There is one component for windows and one for questions. Both look like a normal window on a computer and adapt to the phone by themselves, so callers never check the screen width.
+
+| Need | Use | On a phone |
+|---|---|---|
+| Yes/no question | `askConfirmation({ header, message, acceptLabel, danger })` from `utils/confirmation.ts` | Sheet at the bottom edge with large buttons |
+| One or two inputs, a small choice | `<AppDialog kind="short">` | Sheet at the bottom edge |
+| Form or longer content | `<AppDialog>` (`kind="form"`) | Fills the screen like a page, with a back arrow |
+
+```typescript
+const confirmed = await askConfirmation({
+  header: 'Vorlage löschen?',
+  message: 'Bereits erstellte Übungen bleiben unverändert.',
+  acceptLabel: 'Löschen', // names the action, never just "OK"
+  danger: true,           // red button, Enter does not trigger it
+})
+if (!confirmed) return
+```
+
+- `askConfirmation` also works in route guards: `onBeforeRouteLeave(() => !isDirty.value || askConfirmation(…))`. Existing `confirm.require` calls end up in the same dialog.
+- `AppDialog` accepts every prop, event and slot of PrimeVue's `Dialog`. Set the width for the computer with `:style`; the phone ignores it.
+- On a phone "back" closes the topmost window instead of leaving the page (`composables/useBackToClose.ts`, `router/backToClose.ts`). A page opened directly as the first one of a tab has no earlier entry to intercept; there "back" leaves the app.
+- `theme/__tests__/singletons.spec.ts` fails for `window.confirm`, for a separate `ConfirmDialog` and for new direct uses of `primevue/dialog` or `<dialog>`. Older windows are listed there; remove a file from the list when it moves to `AppDialog`.
+- Content that people work in for a longer time, e.g. a list with answers, is a page with its own route, not a window.
 
 ## Pagination Pattern
 

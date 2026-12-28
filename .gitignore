@@ -181,3 +181,7 @@ backend/dump.rdb
 
 # MPF-Connector: CA-Schlüssel nie einchecken
 backend/connector_ca/
+# Playwright
+/frontend/e2e/.run/
+/frontend/test-results/
+/frontend/playwright-report/

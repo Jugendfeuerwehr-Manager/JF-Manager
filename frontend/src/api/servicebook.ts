@@ -9,6 +9,7 @@ import type {
   AttendanceBoard,
   AttendanceState,
   AttendanceReport,
+  AttendanceReportParams,
   Service,
   ServiceDetail,
   ServiceFormData,
@@ -78,8 +79,11 @@ export const servicesApi = {
   /**
    * Attendance evaluation for members and team within a period
    */
-  getAttendanceReport(params: { date_from: string; date_to: string }) {
+  getAttendanceReport(params: AttendanceReportParams) {
     return apiClient.get<AttendanceReport>('/servicebook/attendance-report/', { params })
+  },
+  exportAttendanceReport(params: AttendanceReportParams) {
+    return apiClient.get<Blob>('/servicebook/attendance-report/export-excel/', { params, responseType: 'blob' })
   },
   /**
    * List services with optional filtering and pagination

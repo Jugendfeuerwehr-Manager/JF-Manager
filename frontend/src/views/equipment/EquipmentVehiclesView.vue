@@ -87,7 +87,7 @@
     </template>
 
     <AssetEditDialog v-if="editOpen && detail" v-model:visible="editOpen" mode="edit" :asset="detail" @saved="onSaved" />
-    <Dialog v-model:visible="loadOpen" modal :header="`Auf ${vehicle?.name ?? 'Fahrzeug'} verladen`" :style="{ width: 'min(28rem, 96vw)' }">
+    <AppDialog kind="short" v-model:visible="loadOpen" :header="`Auf ${vehicle?.name ?? 'Fahrzeug'} verladen`" :style="{ width: 'min(28rem, 96vw)' }">
       <form class="form" @submit.prevent="loadByCode">
         <label class="field"><span>Barcode oder Nummer</span><InputText v-model="loadCode" autofocus autocomplete="off" placeholder="scannen oder tippen" /></label>
         <label class="field"><span>Geräteraum</span><InputText v-model="loadCompartment" maxlength="10" placeholder="z. B. G3" /></label>
@@ -97,7 +97,7 @@
           <Button label="Verladen" type="submit" :disabled="!loadCode.trim()" :loading="busy" />
         </div>
       </form>
-    </Dialog>
+    </AppDialog>
   </div>
 </template>
 
@@ -106,7 +106,7 @@ import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import Checkbox from 'primevue/checkbox'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import InputText from 'primevue/inputtext'
 import { useToast } from 'primevue/usetoast'
 import StateView, { stateForError, type StateKind } from '@/components/common/StateView.vue'
@@ -231,7 +231,7 @@ async function finishCheck() {
     vehicles.value = (await equipmentApi.vehicles()).data
     await loadVehicle()
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 8000 })
   } finally {
     busy.value = false
   }
@@ -251,7 +251,7 @@ async function loadByCode() {
     loadCode.value = ''
     await loadVehicle()
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Nicht verladen', detail: getApiErrorMessage(error, 'Kein Stück mit diesem Code gefunden.'), life: 4000 })
+    toast.add({ severity: 'error', summary: 'Nicht verladen', detail: getApiErrorMessage(error, 'Kein Stück mit diesem Code gefunden.'), life: 8000 })
   } finally {
     busy.value = false
   }

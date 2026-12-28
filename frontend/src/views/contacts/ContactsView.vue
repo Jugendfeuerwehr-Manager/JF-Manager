@@ -226,7 +226,7 @@ async function select(id: number) {
     const use = selected.value.in_use
     if (use && (use.manufacturer || use.supplier || use.inspections)) links.value = (await contactsApi.links(id)).data
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Adresse nicht geladen', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 4000 })
+    toast.add({ severity: 'error', summary: 'Adresse nicht geladen', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 8000 })
   }
 }
 
@@ -255,7 +255,7 @@ async function toggleArchive() {
     selected.value = { ...(await contactsApi.archive(contact.id, Boolean(contact.archived_at))).data }
     await load()
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Nicht geändert', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Nicht geändert', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 8000 })
   }
 }
 
@@ -274,7 +274,7 @@ function remove() {
         selected.value = null
         await load()
       } catch (error) {
-        toast.add({ severity: 'error', summary: 'Nicht gelöscht', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
+        toast.add({ severity: 'error', summary: 'Nicht gelöscht', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 8000 })
       }
     },
   })

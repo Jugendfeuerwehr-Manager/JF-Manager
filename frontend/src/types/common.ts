@@ -28,6 +28,8 @@ export interface UserGroup {
   name: string
 }
 
+export type InstallDevice = 'ios' | 'android' | 'desktop'
+
 export interface UserInfo {
   qualified_permissions?: string[]
   id: number
@@ -50,6 +52,10 @@ export interface UserInfo {
   avatar_url: string | null
   email_signature?: string
   theme_mode?: 'light' | 'dark' | 'system'
+  /** Device types whose one-time install guide was shown or that run the installed app. */
+  install_guide_seen?: InstallDevice[]
+  /** Address of the module in the middle of the bottom bar on phones; empty = suggestion. */
+  quick_module?: string
   auth_source: 'local' | 'ldap' | 'oidc'
   /** Portal accounts (parents, members) only reach the portal area. */
   account_kind?: 'staff' | 'portal'

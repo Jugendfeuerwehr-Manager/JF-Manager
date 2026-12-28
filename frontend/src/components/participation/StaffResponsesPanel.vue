@@ -1,6 +1,6 @@
 <template>
   <section v-if="data ? data.request || data.people.some(person => person.state !== 'open') : store.error" class="staff" aria-labelledby="staff-responses-title">
-    <h3 id="staff-responses-title">Betreuende</h3>
+    <h3 id="staff-responses-title">{{ configuration.staff_label }}</h3>
     <p v-if="store.error" class="staff__error" role="alert"><i class="pi pi-exclamation-circle" aria-hidden="true"></i>{{ store.error }}</p>
     <template v-if="data">
       <p class="staff__counts">
@@ -58,6 +58,9 @@ import type { DutyAnswer, StaffResponsePerson } from '@/types/duties'
 import { countsText, dutyReasonLabel, dutyStateMeta } from '@/utils/duties'
 import { formatDeadline } from '@/utils/portalSessions'
 import { REASON_OPTIONS } from './registrationLabels'
+import { useClientConfiguration } from '@/composables/useClientConfiguration'
+
+const { configuration } = useClientConfiguration()
 
 const props = defineProps<{ sessionId: number, status: string | null }>()
 const store = useStaffResponsesStore()

@@ -2,13 +2,14 @@
 import { watch } from 'vue'
 import { RouterView } from 'vue-router'
 import Toast from 'primevue/toast'
-import ConfirmDialog from 'primevue/confirmdialog'
+import AppConfirmDialog from '@/components/common/AppConfirmDialog.vue'
 import { useAppSettings } from '@/composables/useAppSettings'
 
 import { useAuthStore } from '@/stores/auth'
 import { discardForeignDevicePush } from '@/utils/pwa'
 import StepUpDialog from '@/components/security/StepUpDialog.vue'
 import FileViewer from '@/components/common/FileViewer.vue'
+import NavigationProgress from '@/components/common/NavigationProgress.vue'
 
 const auth = useAuthStore()
 // The subscription outlives app restarts and expired sessions (#51); only an
@@ -27,8 +28,9 @@ watch(websiteTitle, () => {
 </script>
 
 <template>
+  <NavigationProgress />
   <Toast />
-  <ConfirmDialog />
+  <AppConfirmDialog />
   <StepUpDialog v-if="auth.isAuthenticated" />
   <FileViewer v-if="auth.isAuthenticated" />
   <RouterView />

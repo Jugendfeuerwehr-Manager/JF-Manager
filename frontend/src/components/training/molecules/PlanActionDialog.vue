@@ -1,5 +1,5 @@
 <template>
-  <Dialog :visible="visible" header="Planaktion mit Vorschau" modal :style="{ width: '640px' }" @update:visible="emit('update:visible', $event)">
+  <AppDialog :visible="visible" header="Planaktion mit Vorschau" :style="{ width: '640px' }" @update:visible="emit('update:visible', $event)">
     <div class="plan-actions">
       <label for="plan-action-kind">Aktion</label>
       <Select input-id="plan-action-kind" v-model="kind" :options="kinds" option-label="label" option-value="value" />
@@ -30,12 +30,12 @@
       <Button label="Abbrechen" severity="secondary" @click="emit('update:visible', false)" />
       <Button label="Vorschau übernehmen" :disabled="!!preview.error || planner.saving" @click="apply" />
     </template>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import Select from 'primevue/select'
 import InputNumber from 'primevue/inputnumber'
 import Button from 'primevue/button'

@@ -131,7 +131,8 @@
 
 <script setup lang="ts">
 import ScopeBadge from '@/components/inventory/atoms/ScopeBadge.vue'
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import Card from 'primevue/card'
 import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
@@ -148,6 +149,7 @@ import StockBadge from '../atoms/StockBadge.vue'
 import ItemFormDialog from '../molecules/ItemFormDialog.vue'
 import { useInventoryStore } from '@/stores/inventory'
 import type { Item } from '@/types/inventory'
+import { getApiErrorMessage } from '@/utils/apiError'
 
 const inventoryStore = useInventoryStore()
 const confirm = useConfirm()
@@ -211,6 +213,21 @@ function openEditDialog(item: Item) {
   showItemDialog.value = true
 }
 
+// ``?item=<id>`` opens one article, e.g. from the global search. Dropped once used.
+const route = useRoute()
+const router = useRouter()
+watch(
+  () => [route.query.item, inventoryStore.items] as const,
+  ([requested]) => {
+    const item = requested ? inventoryStore.items.find((entry) => entry.id === Number(requested)) : undefined
+    if (!item) return
+    openEditDialog(item)
+    const { item: _item, ...query } = route.query
+    void router.replace({ query })
+  },
+  { immediate: true },
+)
+
 function confirmDelete(item: Item) {
   confirm.require({
     message: `Möchten Sie den Artikel "${item.name}" wirklich löschen?`,
@@ -228,12 +245,12 @@ function confirmDelete(item: Item) {
           detail: 'Artikel wurde gelöscht',
           life: 3000
         })
-      } catch {
+      } catch (err) {
         toast.add({
           severity: 'error',
           summary: 'Fehler',
-          detail: 'Artikel konnte nicht gelöscht werden',
-          life: 5000
+          detail: getApiErrorMessage(err, 'Artikel konnte nicht gelöscht werden'),
+          life: 8000
         })
       }
     }
@@ -286,6 +303,11 @@ function onItemSaved() {
 
 .table-card {
   background: var(--surface-card);
+}
+
+/* Keeps the visually hidden stock texts inside the scroll area; they widened the page on phones. */
+.clickable-rows :deep(.p-datatable-table-container) {
+  position: relative;
 }
 
 .clickable-rows :deep(tr) {

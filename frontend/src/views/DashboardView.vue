@@ -2,6 +2,8 @@
   <AppPage class="dashboard">
     <OverviewHeader :eyebrow="eyebrow" :title="greeting" subtitle="Hier siehst du, was in deinem Bereich ansteht." />
 
+    <OpenDutiesCard />
+
     <section v-if="kpiTiles.length" class="kpi-grid" aria-label="Kennzahlen">
       <router-link v-for="tile in kpiTiles" :key="tile.key" :to="tile.to" class="kpi-tile">
         <span class="kpi-tile__label">{{ tile.label }}<i :class="tile.icon" aria-hidden="true"></i></span>
@@ -44,7 +46,6 @@
         </ul>
       </section>
 
-      <OpenDutiesCard class="dashboard-card" />
       <OwnAreaEntry v-if="authStore.hasOwnArea" class="dashboard-card" />
 
       <section v-if="inboxTasks.length || inboxNotices.length" class="dashboard-card dashboard-card--inbox" aria-labelledby="inbox-title">
@@ -131,6 +132,7 @@
       </section>
 
     </div>
+    <InstallGuideDialog />
   </AppPage>
 </template>
 
@@ -143,14 +145,17 @@ import { useAuthStore } from '@/stores/auth'
 import { useDepartmentsStore } from '@/stores/departments'
 import { useServicebookStore } from '@/stores/servicebook'
 import { dashboardApi, type DashboardSummary } from '@/api/dashboard'
+import { useDutiesStore } from '@/stores/duties'
 import { useInboxStore } from '@/stores/inbox'
 import { categoryLabel } from '@/utils/inbox'
+import { cachedLoader } from '@/utils/responseCache'
 import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 import StateView from '@/components/common/StateView.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
 import OpenDutiesCard from '@/components/duties/OpenDutiesCard.vue'
 import OwnAreaEntry from '@/components/own/OwnAreaEntry.vue'
 import FireTodayCard from '@/components/dashboard/FireTodayCard.vue'
+import InstallGuideDialog from '@/components/install/organisms/InstallGuideDialog.vue'
 
 type StatSource = 'summary' | 'service'
 
@@ -192,6 +197,7 @@ const failedSources = ref<StatSource[]>([])
 const summary = ref<DashboardSummary | null>(null)
 /** Up to three open tasks and unread notices; the section stays hidden without any (or on errors). */
 const inbox = useInboxStore()
+const duties = useDutiesStore()
 const inboxTasks = computed(() => inbox.dashboardTasks)
 const inboxNotices = computed(() => inbox.dashboardNotices)
 
@@ -349,10 +355,16 @@ const maxServiceTotal = computed(() => {
   return max === 0 ? 1 : max
 })
 
+const loadSummary = cachedLoader({
+  name: 'dashboardSummary',
+  request: () => dashboardApi.summary(),
+  // The numbers do not wait for the chart below.
+  apply: (data) => { summary.value = data; loading.value = false },
+})
+
 async function loadStats() {
-  loading.value = true
   const requests: [StatSource, () => Promise<unknown>][] = [
-    ['summary', async () => { summary.value = (await dashboardApi.summary()).data }]
+    ['summary', loadSummary]
   ]
   if (authStore.canAccessModule('view_service')) requests.push(['service', () => servicebookStore.fetchChartData()])
 
@@ -364,7 +376,12 @@ async function loadStats() {
   if (chartScroll.value) chartScroll.value.scrollLeft = chartScroll.value.scrollWidth
 }
 
-onMounted(() => { void inbox.fetchDashboard(); void loadStats() })
+onMounted(() => {
+  void inbox.fetchDashboard()
+  void loadStats()
+  // The layout loads them once; coming back to the overview also shows services published meanwhile.
+  if (duties.loaded) void duties.fetchDuties()
+})
 </script>
 
 <style scoped>

@@ -92,7 +92,7 @@ function remove() {
         settingsOpen.value = false
         await load()
       } catch (error) {
-        toast.add({ severity: 'error', summary: 'Nicht gelöscht', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
+        toast.add({ severity: 'error', summary: 'Nicht gelöscht', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 8000 })
       }
     },
   })

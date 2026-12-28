@@ -80,7 +80,8 @@ import MonacoEditor from '@/components/common/MonacoEditor.vue'
 import StateView, { stateForError, type StateKind } from '@/components/common/StateView.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
 import PhoneMockup from '../atoms/PhoneMockup.vue'
-import { classifyApiError } from '@/utils/apiError'
+import { classifyApiError, getApiErrorMessage } from '@/utils/apiError'
+import { askConfirmation } from '@/utils/confirmation'
 
 const props = defineProps<{ layoutType: string }>()
 
@@ -103,6 +104,7 @@ const previewHtml = computed(() =>
   editHtml.value
     .replace(/\{\{\s*content(\|[^}]*)?\s*\}\}/g, SAMPLE_CONTENT)
     .replace(/\{\{\s*site_name(\|[^}]*)?\s*\}\}/g, websiteTitle.value || 'JF-Manager')
+    .replace(/\{\{[^{}]*\|\s*default:\s*(["'])([^"']*)\1\s*\}\}/g, '$2')
     .replace(/\{%[\s\S]*?%\}/g, '')
     .replace(/\{\{[\s\S]*?\}\}/g, ''),
 )
@@ -132,8 +134,8 @@ async function handleSave() {
   try {
     await store.updateTemplate(props.layoutType, { html_content: editHtml.value })
     toast.add({ severity: 'success', summary: 'Gespeichert', detail: 'Layout-Vorlage wurde gespeichert.', life: 3000 })
-  } catch {
-    toast.add({ severity: 'error', summary: 'Fehler', detail: 'Layout-Vorlage konnte nicht gespeichert werden.', life: 5000 })
+  } catch (err) {
+    toast.add({ severity: 'error', summary: 'Fehler', detail: getApiErrorMessage(err, 'Layout-Vorlage konnte nicht gespeichert werden.'), life: 8000 })
   }
 }
 
@@ -150,8 +152,8 @@ function confirmReset() {
         const result = await store.resetTemplate(props.layoutType)
         editHtml.value = result.html_content
         toast.add({ severity: 'success', summary: 'Zurückgesetzt', detail: 'Standardvorlage wiederhergestellt.', life: 3000 })
-      } catch {
-        toast.add({ severity: 'error', summary: 'Fehler', detail: 'Layout konnte nicht zurückgesetzt werden.', life: 5000 })
+      } catch (err) {
+        toast.add({ severity: 'error', summary: 'Fehler', detail: getApiErrorMessage(err, 'Layout konnte nicht zurückgesetzt werden.'), life: 8000 })
       }
     },
   })
@@ -168,7 +170,13 @@ function formatDate(dateString: string): string {
   return format(new Date(dateString), 'dd.MM.yyyy, HH:mm')
 }
 
-onBeforeRouteLeave(() => (saving.value ? false : !hasChanges.value || window.confirm('Ungespeicherte Änderungen am Layout verwerfen?')))
+onBeforeRouteLeave(() => (saving.value ? false : !hasChanges.value || askConfirmation({
+    header: 'Änderungen verwerfen?',
+    message: 'Das Layout hat ungespeicherte Änderungen.',
+    acceptLabel: 'Verwerfen',
+    rejectLabel: 'Weiter bearbeiten',
+    danger: true,
+  })))
 
 function beforeUnload(event: BeforeUnloadEvent) {
   if (hasChanges.value || saving.value) {

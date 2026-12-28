@@ -38,6 +38,10 @@ export interface ChildAccess {
   extended_until: string | null
   ended: boolean
   ends_soon: boolean
+  /** No birthday right: extending is not possible. */
+  birthday_hidden?: boolean
+  /** The end is the 18th birthday and therefore left out. */
+  end_hidden?: boolean
 }
 
 export interface AccessDetail {
@@ -60,6 +64,10 @@ export interface EndingEntry {
   extended_until: string | null
   ended: boolean
   ends_soon: boolean
+  /** No birthday right: extending is not possible. */
+  birthday_hidden?: boolean
+  /** The end is the 18th birthday and therefore left out. */
+  end_hidden?: boolean
 }
 
 export interface BulkResult { parent: number, result: 'sent' | 'skipped', code?: string, detail?: string }

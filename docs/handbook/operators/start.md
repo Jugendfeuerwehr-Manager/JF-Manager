@@ -16,11 +16,33 @@
 
 Gib Benutzername und Passwort ein und wähle **Anmelden**. Hast du im Profil unter **Zwei-Faktor-Anmeldung** einen Passkey hinzugefügt, genügt **Mit Passkey anmelden**: Das Gerät fragt Fingerabdruck, Gesicht oder Geräte-PIN ab, Benutzername, Passwort und Code entfallen (gilt für lokale Konten; bei LDAP- und SSO-Konten bestätigt der Passkey die Anmeldung als zweiter Faktor). Wenn eure Organisation Single Sign-On eingerichtet hat, steht zusätzlich die konfigurierte externe Anmeldung zur Verfügung. Bei einem lokalen Konto hilft der Link zum Zurücksetzen des Passworts. Bei extern verwalteten Konten änderst du das Passwort beim jeweiligen Identitätsanbieter.
 
-Am Computer stehen die Module in einer dauerhaften Seitenleiste. Auf dem Smartphone findest du häufige Ziele unten; **Alle Module** oder **Module** öffnet die vollständige Navigation. Über die Modulsuche findest du auch selten verwendete Bereiche. Das Benutzermenü führt zu deinem Profil, dem Farbschema und **Abmelden**.
+Alles ist in **Bereiche** geordnet, zum Beispiel **Mitglieder**, **Dienste** oder **Material**. Du siehst nur, was du öffnen darfst.
 
-![Übersicht und dauerhaft sichtbare Modulnavigation](../images/dashboard.png)
+**Am Computer** steht links eine Leiste mit einem Eintrag je Bereich. Ein Klick öffnet die erste Seite, die übrigen Seiten des Bereichs stehen darunter. Bleibt die Maus kurz auf einem anderen Bereich stehen, erscheinen dessen Seiten daneben. Der Doppelpfeil unten macht die Leiste schmal.
 
-*Das Dashboard bietet nächste Aufgaben und den Abteilungswechsel. Die Modulsuche steht in der linken Navigation.*
+**Am Handy** bleibt die Leiste unten immer sichtbar: **Start**, **Eingang**, dein wichtigstes Modul, **Suche** und **Menü**. Das Menü zeigt alle Module aller Bereiche auf einer Ebene und öffnet sich dort, wo du gerade bist. Über jeder Seite steht ihr Bereich; ein Tipp darauf zeigt, was es dort noch gibt. Welches Modul unten in der Mitte liegt, bestimmst du im Menü unter **Mittlere Taste wählen**. Die Wahl gilt auf allen deinen Geräten.
+
+Das Benutzermenü führt zu deinem Profil, dem Farbschema und **Abmelden**.
+
+![Übersicht mit den Bereichen in der Seitenleiste](../images/dashboard.png)
+
+*Das Dashboard bietet nächste Aufgaben und den Abteilungswechsel. Links stehen die Bereiche.*
+
+### Alles durchsuchen
+
+Die Suche findet Mitglieder, Eltern, Gruppen, Listen, Dienste, Ausbildungen, Bibliotheksblöcke, Inventar, Bestellungen, Qualifikationen, Sonderaufgaben, Aufnahmeanträge, Dokumentvorlagen und Anhänge, dazu Seiten und Aktionen wie „Mitglied anlegen“. Du öffnest sie über das Feld oben, mit **Strg K** (Mac: **⌘ K**) oder am Smartphone unten mit **Suche**. In der Bibliothek springt das Tastenkürzel wie bisher in deren eigene Suche.
+
+- Du kannst nach Namen, Artikeln, Inventarnummern und Barcodes suchen, mit dem passenden Recht auch nach Telefonnummer und E-Mail-Adresse. „Krueger“ findet auch „Krüger“, und kleine Tippfehler sind erlaubt.
+- Du weißt nicht, wie sich ein Name schreibt? „Meier“ findet auch Maier, Mayer und Mayr, „Stefan“ auch Stephan. Was genau deiner Eingabe entspricht, steht oben. Das klappt ab vier Buchstaben.
+- Bei Diensten und Ausbildungen steht der nächste Termin oben, danach folgen die vergangenen. Anhänge findest du über ihren Namen; der Inhalt der Dateien wird nicht durchsucht.
+- „Besondere Vorkommnisse“, Notizen bei Mitgliedern und Qualifikationen sowie Antworten in Aufnahmeanträgen durchsucht JF-Manager aus Datenschutzgründen nicht.
+- Treffer aus dem Bereich, in dem du gerade bist, stehen oben.
+- Gesucht wird in deiner aktuellen Abteilung. Passendes aus anderen Abteilungen, die du sehen darfst, steht darunter unter **In anderen Abteilungen**. Öffnest du so einen Treffer, wechselt JF-Manager in diese Abteilung und sagt dir das.
+- Neben der Liste (am Smartphone über **⋯**) siehst du eine Vorschau und die wichtigsten Aktionen, zum Beispiel **Anrufen** oder **Material ausgeben**.
+
+**Code scannen:** Das Codesymbol im Suchfeld öffnet die Kamera. Halte Barcode oder QR-Code ins Bild. Gehört der Code zu genau einem Eintrag, öffnet er sich sofort, sonst siehst du die Treffer zur Auswahl. Am Computer funktioniert auch ein Handscanner, der jeden Code mit Enter abschließt: Scanne auf einer beliebigen Seite, ohne vorher die Suche zu öffnen. Während du ein Formular ausfüllst, zeigt JF-Manager den Treffer nur an und verlässt die Seite nicht. In der Inventur zählt der Scanner wie bisher.
+
+Die Suche zeigt nur, was du auch in den einzelnen Bereichen sehen darfst.
 
 ### Abteilungen und Berechtigungen
 
@@ -41,7 +63,7 @@ Ansehen, Anlegen, Bearbeiten und Löschen können unterschiedliche Rechte erford
 
 ## Zu Diensten zu- oder absagen
 
-Fragt eure Abteilung nach Rückmeldungen, zeigt die Übersicht unter **Meine Dienste**, wo deine Antwort fehlt. Im Dienst wählst du **Zusagen** oder **Absagen**; bis zum Beginn kannst du die Antwort ändern. Den Absagegrund sehen nur Planende.
+Fragt eure Abteilung nach Rückmeldungen, steht oben auf der Übersicht, für welche Dienste deine Antwort fehlt. Ist dein Konto mit deinem Mitgliedsdatensatz verknüpft, zählen auch Dienste dazu, zu denen du dich als Mitglied anmelden kannst. Alle Dienste findest du unter **Meine Dienste**. Im Dienst wählst du **Zusagen** oder **Absagen**; bis zum Beginn kannst du die Antwort ändern. Den Absagegrund sehen nur Planende; der ausgewählte Grund steht auch in ihrer Benachrichtigung per E-Mail, dein freier Text nicht.
 
 ![Dienst auf dem Smartphone mit den Knöpfen Zusagen und Absagen](../images/duty-answer.png)
 
@@ -49,7 +71,7 @@ Welche Mitteilungen und Erinnerungen du per Push oder E-Mail bekommst, stellst d
 
 ### Dienste in der Kalender-App
 
-Hat eure Organisation das **Kalender-Abo** freigeschaltet, legst du unter **Mein Profil → Kalender-Abo** für jedes Gerät eine eigene Adresse an und fügst sie in der Kalender-App als Abonnement hinzu.
+Hat eure Organisation das **Kalender-Abo** freigeschaltet, wählst du unter **Meine Dienste** die Schaltfläche **Kalender abonnieren**. Dort (oder unter **Mein Profil → Kalender-Abo**) legst du für jedes Gerät eine eigene Adresse an und fügst sie in der Kalender-App als Abonnement hinzu.
 
 ![Kalender-Abo im Profil mit angelegtem Gerät](../images/calendar-subscription.png)
 
@@ -64,7 +86,11 @@ Der JF-Manager kann als Web-App vom Startbildschirm geöffnet werden. Die produk
 
 ![Mobile Navigation mit Schnellzugriff und allen Modulen](../images/mobile.png)
 
-*Alle Module öffnet die vollständige mobile Navigation, auch für selten verwendete Aufgaben.*
+*Das Menü zeigt alle Module nach Bereichen; die Leiste unten bleibt sichtbar.*
+
+Öffnest du den JF-Manager im Browser, zeigt die Übersicht einmal je Geräteart eine passende Anleitung. Später findest du sie unter **Mein Profil → App & Mitteilungen**, im Portal unter **Profil**.
+
+Sind Mitteilungen eingeschaltet, zeigt das App-Symbol auf iPhone und iPad dieselbe Zahl wie die Glocke. Am PC und Mac geht das mit Chrome oder Edge. Android zeigt stattdessen einen Punkt.
 
 ### Android und Desktop
 
@@ -72,7 +98,7 @@ Der JF-Manager kann als Web-App vom Startbildschirm geöffnet werden. Die produk
 
 ### iPhone und iPad
 
-Öffne die Seite in Safari, wähle **Teilen → Zum Home-Bildschirm** und bestätige das Hinzufügen. Starte die Anwendung anschließend über das neue Symbol. Für Push-Mitteilungen auf unterstützten iPhones und iPads verwende diese installierte Web-App.
+Öffne die Seite in Safari, wähle **Teilen → Zum Home-Bildschirm** (**Teilen** liegt bei neueren Versionen hinter den drei Punkten neben der Adresse) und bestätige das Hinzufügen. Starte die Anwendung anschließend über das neue Symbol. Für Push-Mitteilungen auf unterstützten iPhones und iPads verwende diese installierte Web-App.
 
 Die Installation ersetzt keine Internetverbindung: Daten laden und Änderungen speichern erfordern eine Verbindung. Die App speichert keine Offline-Änderungen zum späteren Übertragen. Ausnahme sind Zählschritte bei einer [Inventur](stocktaking.md).
 

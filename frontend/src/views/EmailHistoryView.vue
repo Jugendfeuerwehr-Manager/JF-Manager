@@ -297,6 +297,7 @@ import Dialog from 'primevue/dialog'
 import Divider from 'primevue/divider'
 import ProgressSpinner from 'primevue/progressspinner'
 import OverviewHeader from '@/components/layout/OverviewHeader.vue'
+import { getApiErrorMessage } from '@/utils/apiError'
 
 const router = useRouter()
 const toast = useToast()
@@ -347,12 +348,12 @@ const fetchEmails = async () => {
       status: (statusFilter.value as EmailMessage['status']) || undefined,
       ordering: '-created_at'
     })
-  } catch {
+  } catch (err) {
     toast.add({
       severity: 'error',
       summary: 'Fehler',
-      detail: 'E-Mails konnten nicht geladen werden',
-      life: 3000
+      detail: getApiErrorMessage(err, 'E-Mails konnten nicht geladen werden'),
+      life: 8000
     })
   }
 }
@@ -386,12 +387,12 @@ const viewEmail = async (email: EmailMessage) => {
   try {
     emailDetails.value = await emailsStore.fetchEmailById(email.id)
     showDetailDialog.value = true
-  } catch {
+  } catch (err) {
     toast.add({
       severity: 'error',
       summary: 'Fehler',
-      detail: 'E-Mail-Details konnten nicht geladen werden',
-      life: 3000
+      detail: getApiErrorMessage(err, 'E-Mail-Details konnten nicht geladen werden'),
+      life: 8000
     })
   }
 }
@@ -431,12 +432,12 @@ const resendEmail = async (email: EmailMessage) => {
 
         // Refresh list
         fetchEmails()
-      } catch {
+      } catch (err) {
         toast.add({
           severity: 'error',
           summary: 'Fehler',
-          detail: 'E-Mails konnten nicht erneut gesendet werden',
-          life: 5000
+          detail: getApiErrorMessage(err, 'E-Mails konnten nicht erneut gesendet werden'),
+          life: 8000
         })
       }
     }

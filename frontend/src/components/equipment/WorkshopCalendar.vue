@@ -47,7 +47,7 @@
       </template>
     </MonthGrid>
 
-    <Dialog v-model:visible="dayOpen" modal :header="dayTitle" :style="{ width: 'min(32rem, 96vw)' }">
+    <AppDialog v-model:visible="dayOpen" :header="dayTitle" :style="{ width: 'min(32rem, 96vw)' }">
       <p v-if="!dayOrders.length" class="order__meta">An diesem Tag ist nichts geplant.</p>
       <ul v-else class="orders">
         <li v-for="o in dayOrders" :key="o.id" class="order">
@@ -58,13 +58,13 @@
           <input type="date" class="order__date" :value="o.planned_for ?? ''" :aria-label="`Termin für ${o.asset.name} ${code(o)}`" @change="reschedule(o, $event)" />
         </li>
       </ul>
-    </Dialog>
+    </AppDialog>
   </section>
 </template>
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import MonthEntry from '@/components/common/calendar/MonthEntry.vue'
 import MonthGrid from '@/components/common/calendar/MonthGrid.vue'
 import MonthSwitcher from '@/components/common/calendar/MonthSwitcher.vue'

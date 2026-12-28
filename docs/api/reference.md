@@ -31,8 +31,9 @@ POST /api/auth/refresh/
 OIDC (SSO) flow endpoints:
 
 - `GET /api/v1/auth/oidc/public-config/`
-- `GET /api/v1/auth/oidc/login/` (`next`; mit `confirm=1` bestätigt ein angemeldetes SSO-Konto beim Anmeldedienst)
+- `GET /api/v1/auth/oidc/login/` (`next`; mit `confirm=1` bestätigt ein angemeldetes SSO-Konto beim Anmeldedienst, zusätzlich mit `popup=1` in einem eigenen Fenster)
 - `GET /api/v1/auth/oidc/callback/`
+- `POST /api/v1/auth/oidc/backchannel-logout/` (Formularfeld `logout_token`; nur für den Server des Anmeldedienstes, ohne Sitzung und CSRF, Echtheit über die Signatur; 200 oder 400 ohne Einzelheiten)
 
 ## Pagination
 
@@ -189,6 +190,10 @@ PATCH  /api/v1/settings/oidc/
 POST   /api/v1/settings/ldap/test-connection/
 POST   /api/v1/settings/ldap/browse/
 POST   /api/v1/settings/oidc/test-discovery/
+
+GET    /api/v1/auth/oidc/setup-status/          # Notzugang vorhanden? Nur mit OIDC-Einstellungsrecht
+POST   /api/v1/auth/oidc/test-login/start/      # Probeanmeldung, zusätzlich Step-up; legt kein Konto an
+POST   /api/v1/auth/oidc/test-login/report/     # Ergebnis, einmal abrufbar
 
 GET    /api/v1/ldap-department-mappings/
 POST   /api/v1/ldap-department-mappings/

@@ -7,7 +7,7 @@ from members.models import Group
 from training.api.permissions import can_manage_training_department
 from training.api.validation import validate_block_times, validate_session_times
 from training.models import TrainingSession
-from training.workflow import requires_service_confirmation, validate_workflow
+from training.workflow import requires_service_confirmation, service_is_documented, validate_workflow
 
 from .block import GroupMiniSerializer, TrainingBlockSerializer
 
@@ -61,7 +61,8 @@ class TrainingSessionListSerializer(serializers.ModelSerializer):
         return bool(request and can_manage_training_department(request.user, obj.department_id))
 
     def get_requires_service_confirmation(self, obj):
-        return requires_service_confirmation(obj)
+        # The list already joined the service; asking for it again costs one query per session.
+        return service_is_documented(getattr(obj, "servicebook_entry", None))
 
     def get_linked_service_id(self, obj):
         service = getattr(obj, "servicebook_entry", None)

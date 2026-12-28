@@ -185,6 +185,11 @@ class Command(BaseCommand):
         self.seed_staff_responses()
         self.seed_services()
         self.seed_communication()
+        self.seed_document_templates()
+        self.seed_inventory_numbers()
+        self.seed_applications()
+        self.seed_attachments()
+        self.seed_attendance_history()
 
     def seed_organisation(self):
         from departments.models import Department
@@ -412,6 +417,26 @@ class Command(BaseCommand):
         parent_user = model.objects.get(username=f"eltern@{DEMO_DOMAIN}")
         submit(child, {"mobile": "0170 5550123", "city": child.city}, parent_user)
 
+    def seed_table_view(self, first_aid):
+        """Member table (issue #70): a shared view "who needs a first-aid course?" and card fields."""
+        from members.models import MemberCardFields
+        from users.models import SavedListView
+
+        column = f"qualification.{first_aid.pk}"
+        SavedListView.objects.create(
+            user=None,
+            view="members",
+            department=self.departments["mitte"],
+            name="Erste Hilfe fehlt",
+            data={
+                "columns": ["age", "group", column],
+                "filters": {"age.min": "13", column: "missing"},
+                "sortField": "age",
+                "sortOrder": -1,
+            },
+        )
+        MemberCardFields.objects.create(department=self.departments["nord"], fields=["age", column])
+
     def seed_qualifications(self):
         from qualifications.models import Qualification, QualificationType, SpecialTask, SpecialTaskType
 
@@ -473,6 +498,7 @@ class Command(BaseCommand):
                         date_acquired=expires - timedelta(days=730),
                         issued_by="Jugendrotkreuz Musterstadt",
                     )
+        self.seed_table_view(first_aid)
         tasks = {
             name: SpecialTaskType.objects.create(name=name, description=text)
             for name, text in (
@@ -1087,6 +1113,35 @@ class Command(BaseCommand):
                 service.operations_manager.add(self.accounts["leitung.mitte" if code == "mitte" else "leitung.nord"])
                 self.attendance(service, code, Attendance, StaffAttendance)
 
+    def seed_attendance_history(self):
+        """A second year of attendance, so that the evaluation has a previous year to compare with.
+
+        Runs last: earlier steps keep the random values that other demo data relies on.
+        """
+        from servicebook.models import Attendance, Service, StaffAttendance
+
+        plan = [
+            ("Löschangriff", "Übungsplatz am Kanal", 2.5),
+            ("Funk und Kommunikation", "Feuerwehrhaus Musterstadt", 2),
+            ("Leinen und Leitern", "Feuerwehrhaus Musterstadt", 2),
+            ("Sport und Spiel", "Sporthalle", 2),
+            ("Technische Hilfe", "Feuerwehrhaus Musterstadt", 2),
+            ("Unfallverhütung", "Feuerwehrhaus Musterstadt", 2),
+            ("Nachtwanderung", "Stadtwald", 3),
+        ]
+        for code in ("mitte", "nord"):
+            for index in range(38):
+                topic, place, hours = plan[index % len(plan)]
+                start = self.aware(self.today - timedelta(days=210 + 14 * index), time(18, 0))
+                service = Service.objects.create(
+                    start=start,
+                    end=start + timedelta(hours=hours),
+                    place=place,
+                    topic=topic,
+                    department=self.departments[code],
+                )
+                self.attendance(service, code, Attendance, StaffAttendance)
+
     def seed_communication(self):
         from members.models import EmailMessage, EmailRecipient, MemberList, MemberListEntry
 
@@ -1128,6 +1183,125 @@ class Command(BaseCommand):
             message.total_recipients = message.successful_sends = len(self.members[code])
             message.save(update_fields=["total_recipients", "successful_sends"])
         MemberList.objects.create(name="Kreiszeltlager Delegierte", organization_wide=True, color="#0ea5e9")
+
+    def seed_document_templates(self):
+        """A certificate for everyone and a letter for Mitte (issue #71)."""
+        from django.core.files.base import ContentFile
+
+        from documents.models import DocumentTemplate
+        from documents.services.samples import SAMPLES, build_sample
+
+        for kind, code, name, description in (
+            ("slides", None, "Urkunde Ausbildung", "Querformat mit Profilbild"),
+            ("letter", "mitte", "Elternbrief Qualifikationen", "Brief mit Tabelle"),
+        ):
+            filename = SAMPLES[kind].filename
+            DocumentTemplate.objects.create(
+                name=name,
+                description=description,
+                department=self.departments[code] if code else None,
+                file=ContentFile(build_sample(kind), name=filename),
+                original_filename=filename,
+                created_by=self.accounts["jugendwart"],
+            )
+
+    def seed_inventory_numbers(self):
+        """Labels to search for and to scan: a readable number and an EAN-13 of the in-house range (prefix 20)."""
+        from inventory.models import Item
+
+        def label(item, number, running):
+            digits = f"20{running:010d}"
+            total = sum(int(digit) * (3 if place % 2 else 1) for place, digit in enumerate(digits))
+            item.identifier1, item.identifier2 = number, f"{digits}{-total % 10}"
+            item.save(update_fields=["identifier1", "identifier2"])
+
+        running = 1
+        for code, items in self.items.items():
+            for key, short in (("helmet", "HELM"), ("hose", "SCHL"), ("cones", "KEGEL"), ("kit", "EH")):
+                label(items[key], f"{code.upper()}-{short}-01", running)
+                running += 1
+        label(Item.objects.get(name="Rettungsdecke"), "KREIS-EH-02", running)
+
+    def seed_applications(self):
+        """Applications in several states. Two applicants sound alike (Meier, Maier), as real lists do."""
+        from admissions.models import AdmissionDecision
+        from admissions.services import decisions, forms, vouchers
+        from admissions.services.submission import submit
+
+        department, by = self.departments["mitte"], self.accounts["leitung.mitte"]
+        form = forms.create_form(department=department, title="Aufnahmeantrag Jugendfeuerwehr", by=by)
+        form.intro = "Fiktives Formular für Demonstrationen."
+        form.initial_status = self.statuses["Anwärter"]
+        form.signature_mode = form.SignatureMode.PRINT
+        # Pictures and the privacy page of the organisation do not exist in the demo.
+        for page in form.draft_schema["pages"]:
+            for section in page["sections"]:
+                section["elements"] = [
+                    element
+                    for element in section["elements"]
+                    if element["type"] not in ("photo", "signature", "legal_ack")
+                ]
+        form.save()
+        forms.publish(form, by=by)
+        outcomes = AdmissionDecision.Outcome
+        for first, last, gender, age, outcome in (
+            ("Lukas", "Meier", "male", 11, None),
+            ("Emma", "Maier", "female", 12, None),
+            ("Stephan", "Schmidt", "male", 13, outcomes.DEFERRED),
+            ("Katharina", "Hofmann", "female", 10, outcomes.APPROVED),
+        ):
+            address = {"strasse": "Lindenweg 7", "plz": "12345", "ort": "Musterstadt"}
+            guardian = {
+                "name": "Kerstin",
+                "lastname": last,
+                "mobile": "0170 5550199",
+                "email": f"kerstin.{last.lower()}@{DEMO_DOMAIN}",
+            }
+            _, code = vouchers.create_voucher(form, label=f"{first} {last}", by=by)
+            application, _ = submit(
+                code,
+                {
+                    "vorname": first,
+                    "nachname": last,
+                    "geburtsdatum": (self.today - timedelta(days=age * 365 + 100)).isoformat(),
+                    "geschlecht": gender,
+                    **address,
+                    "sorgeberechtigte": [guardian],
+                    "schwimmer": True,
+                    "einwilligung_daten": True,
+                    "einwilligung_daten_eltern": True,
+                    "fotos_intern": True,
+                    "verpflichtung": True,
+                },
+            )
+            if outcome:
+                decisions.record_decision(application, outcome=outcome, decided_on=self.today, by=by)
+
+    def seed_attachments(self):
+        """One PDF each on a member, a list and a library block."""
+        from io import BytesIO
+
+        from django.core.files.base import ContentFile
+        from PIL import Image, ImageDraw
+
+        from members.models import Attachment, MemberList
+        from training.models import LibraryBlock
+
+        for owner, name, filename in (
+            (self.members["mitte"][0], "Einverständnis Zeltlager", "einverstaendnis-zeltlager.pdf"),
+            (MemberList.objects.get(name="Zeltlager Sommer", department__code="mitte"), "Packliste", "packliste.pdf"),
+            (LibraryBlock.objects.get(title="Knotenkunde"), "Knotentafel", "knotentafel.pdf"),
+        ):
+            page = Image.new("RGB", (595, 842), "white")
+            ImageDraw.Draw(page).text((60, 60), f"{name}\nFiktives Beispiel", fill="black", font_size=20)
+            output = BytesIO()
+            page.save(output, "PDF")
+            Attachment.objects.create(
+                content_object=owner,
+                name=name,
+                file=ContentFile(output.getvalue(), name=filename),
+                uploaded_by=self.accounts["leitung.mitte"],
+            )
 
     def report(self, password):
         from members.models import Member

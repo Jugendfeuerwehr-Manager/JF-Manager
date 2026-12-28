@@ -39,7 +39,7 @@ Der Reiter **Meldungen** zeigt Zusagen, Absagen, Wartelisten und Bewerbungen mit
 
 Auch Betreuende können zu- oder absagen. Im Reiter **Teilnahme** legst du unter **Betreuende** fest, ob dieser Dienst fragt, bis wann und wen: einen oder mehrere **Personenkreise**, **Einzelne Personen** oder ohne Auswahl den Standardkreis der Abteilung. Die Vorgaben stehen unter [Einstellungen → Dienste](../administrators/settings.md).
 
-Die Antworten stehen im Reiter **Meldungen**. Dort trägst du auch Antworten ein, die dich mündlich erreichen, und bittest offene Personen erneut. Planende sehen den Absagegrund, andere Betreuende nicht.
+Die Antworten stehen im Reiter **Meldungen**. Dort trägst du auch Antworten ein, die dich mündlich erreichen, und bittest offene Personen erneut. Planende sehen den Absagegrund, andere Betreuende nicht. Bei einer Absage bekommen Planende eine E-Mail mit dem ausgewählten Grund (z. B. „Urlaub“); den frei eingegebenen Text zeigt nur die Anwendung.
 
 ![Rückmeldungen der Betreuenden mit Zusagen, Absagen und offenen Personen](../images/duty-responses.png)
 

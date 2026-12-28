@@ -1,5 +1,7 @@
 """The services one staff account is asked for (issue #57): own list, detail and calendar feed."""
 
+from datetime import timedelta
+
 from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 
@@ -10,7 +12,7 @@ from training.models import TrainingSession
 from .audience import audience_q, wants_staff_answers
 from .changes import ACTIVE
 from .models import Registration, SessionParticipation, StaffResponse
-from .service import effective_defaults, participation_for, session_start
+from .service import effective_defaults, participation_for, session_start, target_sessions_for
 from .staff_responses import count_states, responses_for, staff_deadline
 
 SHOWN = (TrainingSession.Status.PUBLISHED, TrainingSession.Status.CANCELLED, TrainingSession.Status.COMPLETED)
@@ -81,6 +83,43 @@ def upcoming_duties(user, until=None, now=None):
         duty
         for duty in duties_for(user, sessions)
         if duty.start > now and (duty.session.status != TrainingSession.Status.CANCELLED or duty.response)
+    ]
+
+
+def open_member_sessions(user, duties, now=None):
+    """Services that still need the own answer of ``user`` as a linked member, not as staff.
+
+    Same list and rules as "Mein Bereich"; a service in ``duties`` is only asked for once. Services
+    where taking part is the default ("Abmeldung") need no answer and are left out.
+    """
+    from portal.people import portal_self
+
+    from .portal_views import DEFAULT_WINDOW_DAYS, MAX_SESSIONS, build_items
+
+    member = portal_self(user)
+    if member is None:
+        return []
+    now = now or timezone.now()
+    today = timezone.localdate(now)
+    sessions = (
+        target_sessions_for(member)
+        .filter(
+            status=TrainingSession.Status.PUBLISHED,
+            date__gte=today,
+            date__lte=today + timedelta(days=DEFAULT_WINDOW_DAYS),
+        )
+        .exclude(pk__in=[duty.session.pk for duty in duties])
+        .order_by("date", "start_time", "pk")
+        .distinct()[:MAX_SESSIONS]
+    )
+    upcoming = [session for session in sessions if session_start(session) > now]
+    return [
+        {
+            **{key: item[key] for key in ("id", "title", "date", "start_time", "end_time", "place")},
+            "closes_at": item["deadlines"]["registration_closes_at"],
+        }
+        for item in build_items(member, upcoming, now=now)
+        if item["state"] == "no_response" and item["may_register"]
     ]
 
 

@@ -176,6 +176,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useDepartmentsStore } from '@/stores/departments'
 import type { AdmissionDecision, ApplicationDeletionImpact, DecisionOutcome, SealCheck } from '@/types/admissions'
 import { buildApplicationPdf, downloadPdf, imageAsDataUrl } from '@/utils/admissionPdf'
+import { askConfirmation } from '@/utils/confirmation'
 
 const SEAL_LABELS: Record<SealCheck['kind'], string> = {
   submission: 'Eingereicht',
@@ -267,7 +268,12 @@ async function loadImages() {
 
 async function decide() {
   const label = { approved: 'Annahme', deferred: 'Zurückstellung', rejected: 'Ablehnung' }[decision.outcome]
-  if (!window.confirm(`${label} erfassen? Der Beschluss wird versiegelt und kann nicht mehr geändert werden.`)) return
+  if (!await askConfirmation({
+    header: `${label} erfassen?`,
+    message: 'Der Beschluss wird versiegelt und kann nicht mehr geändert werden.',
+    acceptLabel: 'Erfassen',
+    danger: true,
+  })) return
   await store.decide(id, { ...decision }).catch(() => undefined)
 }
 

@@ -237,7 +237,7 @@ async function embedImageFile(file: File) {
   uploading.value = true
   try {
     const media = await uploadImage(file)
-    editor.value.chain().focus().setImage({ src: media.url, alt: media.original_filename }).run()
+    if (media) editor.value.chain().focus().setImage({ src: media.url, alt: media.original_filename }).run()
   } finally {
     uploading.value = false
   }

@@ -3,7 +3,12 @@ import { ref, computed } from 'vue'
 import { membersApi, type MemberListParams, statusesApi, groupsApi, eventsApi, eventTypesApi } from '@/api/members'
 import type { Member, Status, Group, Event, EventCreate, EventType, MemberCreate } from '@/types/api'
 import { getApiErrorMessage } from '@/utils/apiError'
+import { cachedLoader, nextPage } from '@/utils/responseCache'
+import { savesData } from '@/utils/idle'
 import type { LeavePayload } from '@/types/membership'
+
+/** Notes, health and card number are left out on purpose: they only travel with the opened member. */
+const ALL_MEMBERS: MemberListParams = { limit: 1000, ordering: 'lastname', include: 'canSwimm,qualifications,street,zip_code' }
 
 export const useMembersStore = defineStore('members', () => {
   // State
@@ -45,23 +50,48 @@ export const useMembersStore = defineStore('members', () => {
   )
 
   // Actions
-  async function fetchMembers(params?: MemberListParams) {
-    loading.value = true
-    error.value = null
-    try {
-      const response = await membersApi.list(params)
-      members.value = response.data.results
+
+  // A slow answer to an earlier filter must not replace the current one (cachedLoader).
+  const loadMembers = cachedLoader({
+    name: 'members',
+    request: (params?: MemberListParams) => membersApi.list(params),
+    apply: (data) => {
+      members.value = data.results
       pagination.value = {
-        count: response.data.count,
-        next: response.data.next,
-        previous: response.data.previous
+        count: data.count,
+        next: data.next,
+        previous: data.previous
       }
-    } catch (err) {
-      error.value = getApiErrorMessage(err, 'Failed to fetch members')
-      throw err
-    } finally {
-      loading.value = false
-    }
+    },
+    loading,
+    error,
+    message: 'Mitglieder konnten nicht geladen werden',
+    next: nextPage,
+  })
+
+  /**
+   * All members of the department, asked ahead in the background, so the page of every one of
+   * them opens at once. Like every kept answer in memory only, and gone after a change.
+   */
+  const allMembers = cachedLoader({
+    name: 'members',
+    request: (params?: MemberListParams) => membersApi.list(params),
+    apply: () => undefined,
+  })
+
+  async function preloadAllMembers() {
+    if (!savesData()) await allMembers.prefetch(ALL_MEMBERS)
+  }
+
+  /** What is already known about a member; the detail request brings the rest. */
+  function knownMember(id: number): Member | null {
+    // Rows changed by a form have another shape (no `has_alert`).
+    const complete = (row: Member) => row.id === id && typeof row.has_alert === 'boolean'
+    return allMembers.kept(ALL_MEMBERS)?.results.find(complete) ?? members.value.find(complete) ?? null
+  }
+
+  async function fetchMembers(params?: MemberListParams) {
+    await loadMembers(params)
   }
 
   async function fetchMemberById(id: number) {
@@ -73,7 +103,7 @@ export const useMembersStore = defineStore('members', () => {
       currentMember.value = response.data
       return response.data
     } catch (err) {
-      error.value = getApiErrorMessage(err, 'Failed to fetch member')
+      error.value = getApiErrorMessage(err, 'Mitglied konnte nicht geladen werden')
       throw err
     } finally {
       loading.value = false
@@ -89,7 +119,7 @@ export const useMembersStore = defineStore('members', () => {
       members.value.unshift(response.data)
       return response.data
     } catch (err) {
-      error.value = getApiErrorMessage(err, 'Failed to create member')
+      error.value = getApiErrorMessage(err, 'Mitglied konnte nicht angelegt werden')
       throw err
     } finally {
       loading.value = false
@@ -111,7 +141,7 @@ export const useMembersStore = defineStore('members', () => {
       }
       return response.data
     } catch (err) {
-      error.value = getApiErrorMessage(err, 'Failed to update member')
+      error.value = getApiErrorMessage(err, 'Mitglied konnte nicht gespeichert werden')
       throw err
     } finally {
       loading.value = false
@@ -126,7 +156,7 @@ export const useMembersStore = defineStore('members', () => {
       await membersApi.delete(id)
       members.value = members.value.filter((m) => m.id !== id)
     } catch (err) {
-      error.value = getApiErrorMessage(err, 'Failed to delete member')
+      error.value = getApiErrorMessage(err, 'Mitglied konnte nicht gelöscht werden')
       throw err
     } finally {
       loading.value = false
@@ -206,20 +236,30 @@ export const useMembersStore = defineStore('members', () => {
     }
   }
 
+  const loadStatuses = cachedLoader({
+    name: 'statuses',
+    request: () => statusesApi.list(),
+    apply: (data) => { statuses.value = data.results || [] },
+  })
+
   async function fetchStatuses() {
     try {
-      const response = await statusesApi.list()
-      statuses.value = response.data.results || []
+      await loadStatuses()
     } catch (err) {
       console.error('Failed to fetch statuses:', err)
       statuses.value = []
     }
   }
 
+  const loadGroups = cachedLoader({
+    name: 'groups',
+    request: () => groupsApi.list(),
+    apply: (data) => { groups.value = data.results || [] },
+  })
+
   async function fetchGroups() {
     try {
-      const response = await groupsApi.list()
-      groups.value = response.data.results || []
+      await loadGroups()
     } catch (err) {
       console.error('Failed to fetch groups:', err)
       groups.value = []
@@ -255,19 +295,19 @@ export const useMembersStore = defineStore('members', () => {
       events.value.unshift(response.data)
       return response.data
     } catch (err) {
-      error.value = getApiErrorMessage(err, 'Failed to create event')
+      error.value = getApiErrorMessage(err, 'Eintrag konnte nicht angelegt werden')
       throw err
     } finally {
       loading.value = false
     }
   }
 
-  async function exportExcel(columns?: string[]) {
+  async function exportExcel(columns?: string[], filters?: MemberListParams) {
     loading.value = true
     error.value = null
 
     try {
-      const response = await membersApi.exportExcel(columns)
+      const response = await membersApi.exportExcel(columns, filters)
       
       // Create a download link and trigger download
       const url = window.URL.createObjectURL(new Blob([response.data]))
@@ -285,7 +325,7 @@ export const useMembersStore = defineStore('members', () => {
       link.remove()
       window.URL.revokeObjectURL(url)
     } catch (err) {
-      error.value = getApiErrorMessage(err, 'Failed to export members')
+      error.value = getApiErrorMessage(err, 'Mitglieder konnten nicht exportiert werden')
       throw err
     } finally {
       loading.value = false
@@ -309,6 +349,9 @@ export const useMembersStore = defineStore('members', () => {
     groupOptions,
     // Actions
     fetchMembers,
+    prefetchMembers: loadMembers.prefetch,
+    preloadAllMembers,
+    knownMember,
     fetchMemberById,
     createMember,
     updateMember,

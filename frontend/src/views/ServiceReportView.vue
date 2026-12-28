@@ -2,396 +2,253 @@
   <AppPage class="service-report">
     <OverviewHeader
       title="Anwesenheitsauswertung"
-      subtitle="Teilnahme je Zeitraum, Monatsverlauf und Hinweise auf Handlungsbedarf."
+      subtitle="Wer war wann und wo dabei? Als Übersicht, PDF oder Excel-Datei."
       :back-to="{ name: 'servicebook' }"
       back-label="Dienstbuch"
-    />
+    >
+      <template v-if="hasEntries" #actions>
+        <Button v-if="mayExport" label="Excel" icon="pi pi-file-excel" severity="secondary" outlined :loading="store.exporting" @click="store.exportExcel()" />
+        <Button label="PDF erstellen" icon="pi pi-file-pdf" @click="pdfOpen = true" />
+      </template>
+    </OverviewHeader>
 
-    <div class="report-controls">
-      <SegmentedControl v-model="group" label="Personengruppe" :options="groupOptions" />
-      <SegmentedControl v-model="range" label="Zeitraum" :options="REPORT_RANGES" />
-    </div>
+    <ReportFilters v-model="filters" :groups="store.report?.groups ?? []" :labels="labels" />
+    <p v-if="!period" role="alert" class="report-error">Wähle ein gültiges Anfangs- und Enddatum. Der Beginn muss vor dem Ende liegen.</p>
+    <p v-if="store.exportError" role="alert" class="report-error"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> {{ store.exportError }}</p>
 
-    <StateView v-if="loading && !report" kind="loading" />
+    <StateView v-if="store.loading && !store.report" kind="loading" />
     <StateView
-      v-else-if="errorKind"
-      :kind="errorKind"
-      :title="errorKind === 'forbidden' ? 'Keine Berechtigung' : 'Auswertung konnte nicht geladen werden'"
-      :message="errorKind === 'forbidden' ? 'Für die Auswertung brauchst du das Recht, Anwesenheiten zu sehen.' : errorMessage"
+      v-else-if="errorState"
+      :kind="errorState"
+      :title="errorState === 'forbidden' ? 'Keine Berechtigung' : 'Auswertung konnte nicht geladen werden'"
+      :message="errorState === 'forbidden' ? 'Für die Auswertung brauchst du das Recht, Anwesenheiten zu sehen.' : store.error ?? undefined"
       @retry="load"
     />
+    <StateView
+      v-else-if="store.report && !hasEntries"
+      kind="empty"
+      title="Keine Einträge im Zeitraum"
+      message="Für diese Auswahl wurde noch keine Anwesenheit erfasst. Wähle einen anderen Zeitraum oder eine andere Gruppe."
+    />
 
-    <template v-else-if="report && current">
-      <dl class="report-tiles" :aria-busy="loading || undefined">
-        <div class="report-tile">
-          <dt>Teilnahmequote</dt>
-          <dd class="report-tile__value">{{ formatRate(current.summary.rate) }}</dd>
-          <dd class="report-tile__hint">{{ current.summary.recorded }} erfasste Einträge</dd>
-        </div>
-        <div class="report-tile">
-          <dt>Dienste</dt>
-          <dd class="report-tile__value">{{ report.services.count }}</dd>
-          <dd class="report-tile__hint">{{ formatHours(report.services.hours) }} Dienstzeit</dd>
-        </div>
-        <div class="report-tile">
-          <dt>{{ group === 'members' ? 'Mitglieder' : 'Teammitglieder' }}</dt>
-          <dd class="report-tile__value">{{ current.summary.people }}</dd>
-          <dd class="report-tile__hint">mit mindestens einem Eintrag</dd>
-        </div>
-        <div class="report-tile">
-          <dt>Mit Hinweis</dt>
-          <dd class="report-tile__value">{{ current.summary.with_warnings }}</dd>
-          <dd class="report-tile__hint">{{ current.summary.with_warnings ? 'bitte ansprechen' : 'keine Auffälligkeiten' }}</dd>
-        </div>
-      </dl>
+    <template v-else-if="store.report">
+      <div class="tabs" role="tablist" aria-label="Ansichten der Auswertung" @keydown="onTabKey">
+        <button
+          v-for="entry in TABS"
+          :id="`report-tab-${entry.id}`"
+          :key="entry.id"
+          type="button"
+          role="tab"
+          :aria-selected="tab === entry.id"
+          aria-controls="report-panel"
+          :tabindex="tab === entry.id ? 0 : -1"
+          @click="tab = entry.id"
+        >{{ entry.label }}</button>
+      </div>
 
-      <section class="report-section" aria-labelledby="report-months">
-        <h2 id="report-months" class="report-section__title">Monatsverlauf</h2>
-        <AttendanceMonthChart
-          :months="current.months"
-          label="Teilnahmequote"
-          caption="Anteil „anwesend“ an allen erfassten Einträgen des Monats. Monate ohne Einträge sind mit – markiert."
-        />
-      </section>
-
-      <section class="report-section" aria-labelledby="report-people">
-        <div class="report-section__head">
-          <h2 id="report-people" class="report-section__title">{{ group === 'members' ? 'Mitglieder' : 'Team' }}</h2>
-          <SegmentedControl v-model="show" label="Anzeigen" :options="showOptions" />
-        </div>
-
-        <StateView
-          v-if="!visiblePeople.length"
-          kind="empty"
-          :title="show === 'warnings' ? 'Keine Hinweise' : 'Keine Einträge im Zeitraum'"
-          :message="show === 'warnings' ? 'Im gewählten Zeitraum fällt niemand auf.' : 'Für diesen Zeitraum wurde noch keine Anwesenheit erfasst.'"
+      <div id="report-panel" role="tabpanel" class="panel" :aria-labelledby="`report-tab-${tab}`" :aria-busy="store.loading || undefined">
+        <ReportOverview
+          v-if="tab === 'overview'"
+          :report="store.report"
+          :previous="store.previous"
+          :people="filters.people"
+          :labels="labels"
+          @warnings="showWarnings"
         />
 
-        <ul v-else-if="isMobile" class="people-cards">
-          <li v-for="person in visiblePeople" :key="person.id" class="person-card">
-            <div class="person-card__top">
-              <strong>{{ person.full_name }}</strong>
-              <span class="person-card__rate">{{ formatRate(person.rate) }}</span>
-            </div>
-            <p class="person-card__meta">
-              {{ person.present }} anwesend · {{ person.excused }} entschuldigt · {{ person.absent }} fehlt · {{ formatHours(person.hours) }}
-            </p>
-            <p v-if="person.trend" class="person-card__meta">Trend: {{ trendText(person) }}</p>
-            <div v-if="person.warnings.length" class="person-card__warnings">
-              <StatusBadge v-for="warning in person.warnings" :key="warning" severity="warning" :label="warningLabel(warning, person)" />
-            </div>
-          </li>
-        </ul>
+        <template v-else-if="tab === 'people'">
+          <div class="people-controls">
+            <SegmentedControl v-model="show" label="Anzeigen" :options="showOptions" />
+            <label>Sortieren
+              <select v-model="sort">
+                <option value="name">Name</option>
+                <option value="high">Höchste Quote zuerst</option>
+                <option value="low">Niedrigste Quote zuerst</option>
+              </select>
+            </label>
+          </div>
+          <ReportPeopleList
+            v-for="key in shownGroups"
+            :key="key"
+            :title="labels[key]"
+            :group="store.report[key]"
+            :previous="comparable(store.previous, key)"
+            :sort="sort"
+            :only-warnings="show === 'warnings'"
+            @select="selected = $event"
+          />
+          <p class="report-note">
+            Hinweise: geringe Teilnahme unter {{ store.report.thresholds.low_rate }} % ab {{ store.report.thresholds.low_rate_min_records }} Einträgen;
+            Rückgang um mindestens {{ store.report.thresholds.decline_points }} Prozentpunkte von der früheren zur späteren Hälfte der eigenen Einträge;
+            mindestens {{ store.report.thresholds.missed_in_a_row }}-mal in Folge nicht anwesend (entschuldigt zählt mit).
+            Stunden zählen nur bei Anwesenheit.
+          </p>
+        </template>
 
-        <div v-else class="table-wrap">
-          <table class="people-table">
-            <thead>
-              <tr>
-                <th scope="col">Name</th>
-                <th scope="col" class="num">Quote</th>
-                <th scope="col" class="num">Anwesend</th>
-                <th scope="col" class="num">Entschuldigt</th>
-                <th scope="col" class="num">Fehlt</th>
-                <th scope="col" class="num">Stunden</th>
-                <th scope="col">Trend</th>
-                <th scope="col">Hinweise</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="person in visiblePeople" :key="person.id">
-                <th scope="row">{{ person.full_name }}</th>
-                <td class="num strong">{{ formatRate(person.rate) }}</td>
-                <td class="num">{{ person.present }}</td>
-                <td class="num">{{ person.excused }}</td>
-                <td class="num">{{ person.absent }}</td>
-                <td class="num">{{ formatHours(person.hours, false) }}</td>
-                <td>
-                  <span v-if="person.trend" class="trend" :class="trendClass(person)">
-                    <i :class="trendIcon(person)" aria-hidden="true"></i>{{ trendText(person) }}
-                  </span>
-                  <span v-else class="muted" title="Zu wenige Einträge für einen Trend">–</span>
-                </td>
-                <td>
-                  <div class="warnings">
-                    <StatusBadge v-for="warning in person.warnings" :key="warning" severity="warning" :label="warningLabel(warning, person)" />
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <p class="report-note">
-          Hinweise: geringe Teilnahme unter {{ report.thresholds.low_rate }} % ab {{ report.thresholds.low_rate_min_records }} Einträgen;
-          Rückgang um mindestens {{ report.thresholds.decline_points }} Prozentpunkte von der früheren zur späteren Hälfte der eigenen Einträge;
-          mindestens {{ report.thresholds.missed_in_a_row }}-mal in Folge nicht anwesend (entschuldigt zählt mit).
-          Stunden zählen nur bei Anwesenheit.
-        </p>
-      </section>
+        <ReportMatrix
+          v-else-if="tab === 'matrix'"
+          :report="store.report"
+          :people="filters.people"
+          :labels="labels"
+          :departments="departmentsStore.departments"
+          @select="selected = $event"
+        />
+        <ReportServicesList v-else :report="store.report" :people="filters.people" :labels="labels" />
+      </div>
     </template>
+
+    <ReportPersonSheet v-if="store.report && selected" :report="store.report" :person="selected" @close="selected = null" />
+    <ReportPdfSheet v-if="store.report && pdfOpen" :people="filters.people" @close="pdfOpen = false" />
   </AppPage>
 </template>
 
 <script setup lang="ts">
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import Button from 'primevue/button'
 import AppPage from '@/components/layout/AppPage.vue'
-import { computed, onMounted, ref, watch } from 'vue'
 import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 import SegmentedControl, { type SegmentedOption } from '@/components/common/SegmentedControl.vue'
 import StateView, { stateForError } from '@/components/common/StateView.vue'
-import StatusBadge from '@/components/common/StatusBadge.vue'
-import AttendanceMonthChart from '@/components/servicebook/molecules/AttendanceMonthChart.vue'
-import { servicesApi } from '@/api/servicebook'
-import { useMobile } from '@/composables/useMobile'
+import ReportFilters, { type ReportFilterState } from '@/components/servicebook/organisms/ReportFilters.vue'
+import ReportMatrix from '@/components/servicebook/organisms/ReportMatrix.vue'
+import ReportOverview from '@/components/servicebook/organisms/ReportOverview.vue'
+import ReportPdfSheet from '@/components/servicebook/organisms/ReportPdfSheet.vue'
+import ReportPeopleList, { type PeopleSort } from '@/components/servicebook/organisms/ReportPeopleList.vue'
+import ReportPersonSheet from '@/components/servicebook/organisms/ReportPersonSheet.vue'
+import ReportServicesList from '@/components/servicebook/organisms/ReportServicesList.vue'
+import { useClientConfiguration } from '@/composables/useClientConfiguration'
 import { useQueryTableState } from '@/composables/useQueryTableState'
-import { classifyApiError, getApiErrorMessage } from '@/utils/apiError'
-import { REPORT_RANGES, formatRate, isReportRange, reportPeriod, type ReportRange } from '@/utils/reportPeriod'
-import type { AttendanceReport, AttendanceReportPerson, AttendanceWarning } from '@/types/servicebook'
+import { useAttendanceReportStore } from '@/stores/attendanceReport'
+import { useAuthStore } from '@/stores/auth'
+import { useDepartmentsStore } from '@/stores/departments'
+import type { AttendanceReportParams, AttendanceReportPerson } from '@/types/servicebook'
+import { comparable, reportParts, type ReportGroupKey, type ReportPeople } from '@/utils/attendanceReport'
+import { canExport } from '@/utils/exportPermission'
+import { isIsoDate, isReportRange, reportPeriod, type ReportPeriod } from '@/utils/reportPeriod'
 
-type Group = 'members' | 'staff'
+type Tab = 'overview' | 'people' | 'matrix' | 'services'
 type Show = 'all' | 'warnings'
 
-const URL_DEFAULTS = { group: 'members', range: '12m', show: 'all' }
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'overview', label: 'Überblick' },
+  { id: 'people', label: 'Personen' },
+  { id: 'matrix', label: 'Wer war wann da' },
+  { id: 'services', label: 'Dienste' },
+]
+const URL_DEFAULTS = { tab: 'overview', range: '12m', people: 'both', show: 'all', sort: 'name' }
 
-const { isMobile } = useMobile()
-const { getString, syncToUrl } = useQueryTableState()
+const store = useAttendanceReportStore()
+const auth = useAuthStore()
+const departmentsStore = useDepartmentsStore()
+const { configuration } = useClientConfiguration()
+const { getString, getInt, syncToUrl } = useQueryTableState()
 
-const group = ref<Group>(getString('group') === 'staff' ? 'staff' : 'members')
-const initialRange = getString('range')
-const range = ref<ReportRange>(isReportRange(initialRange) ? initialRange : '12m')
-const show = ref<Show>(getString('show') === 'warnings' ? 'warnings' : 'all')
+/** The value from the address if it is one of the known ones, otherwise the default. */
+function fromUrl<T extends string>(key: keyof typeof URL_DEFAULTS, known: readonly T[]): T {
+  const value = getString(key) as T
+  return known.includes(value) ? value : (URL_DEFAULTS[key] as T)
+}
 
-const report = ref<AttendanceReport | null>(null)
-const loading = ref(false)
-const errorKind = ref<'forbidden' | 'offline' | 'error' | null>(null)
-const errorMessage = ref('')
-let requestId = 0
-
-const current = computed(() => (report.value ? report.value[group.value] : null))
-const visiblePeople = computed(() =>
-  (current.value?.people ?? []).filter((person) => show.value === 'all' || person.warnings.length > 0)
-)
-
-const groupOptions = computed<SegmentedOption<Group>[]>(() => [
-  { value: 'members', label: 'Mitglieder', count: report.value?.members.summary.people ?? null },
-  { value: 'staff', label: 'Team', count: report.value?.staff.summary.people ?? null }
-])
-const showOptions = computed<SegmentedOption<Show>[]>(() => [
-  { value: 'all', label: 'Alle', count: current.value?.summary.people ?? null },
-  { value: 'warnings', label: 'Mit Hinweis', count: current.value?.summary.with_warnings ?? null }
-])
-
-async function load() {
-  const id = ++requestId
-  loading.value = true
-  errorKind.value = null
-  try {
-    const { data } = await servicesApi.getAttendanceReport(reportPeriod(range.value))
-    // A later period switch wins over a slower earlier answer.
-    if (id === requestId) report.value = data
-  } catch (error) {
-    if (id !== requestId) return
-    report.value = null
-    errorKind.value = stateForError(classifyApiError(error))
-    errorMessage.value = getApiErrorMessage(error, 'Bitte später erneut versuchen.')
-  } finally {
-    if (id === requestId) loading.value = false
+function initialFilters(): ReportFilterState {
+  const range = getString('range')
+  const defaults = reportPeriod('year')
+  const [from, to] = [getString('from'), getString('to')]
+  return {
+    range: isReportRange(range) ? range : '12m',
+    from: isIsoDate(from) ? from : defaults.date_from,
+    to: isIsoDate(to) ? to : defaults.date_to,
+    people: fromUrl<ReportPeople>('people', ['both', 'members', 'staff']),
+    group: getInt('group', 0) || null,
+    compare: getString('compare') !== 'no',
   }
 }
 
-watch(range, load)
-watch([group, range, show], () => syncToUrl({ group: group.value, range: range.value, show: show.value }, URL_DEFAULTS))
+const filters = ref<ReportFilterState>(initialFilters())
+const tab = ref<Tab>(fromUrl('tab', TABS.map((entry) => entry.id)))
+const show = ref<Show>(fromUrl('show', ['all', 'warnings']))
+const sort = ref<PeopleSort>(fromUrl('sort', ['name', 'high', 'low']))
+const selected = ref<AttendanceReportPerson | null>(null)
+const pdfOpen = ref(false)
+
+const labels = computed<Record<ReportGroupKey, string>>(() => ({
+  members: configuration.member_label,
+  staff: configuration.staff_label,
+}))
+const mayExport = computed(() => canExport(auth.user, 'export_member', departmentsStore.activeDepartmentId))
+const errorState = computed(() => (store.errorKind ? stateForError(store.errorKind) : null))
+
+/** Nothing while a custom period is incomplete or the wrong way round. */
+const period = computed<ReportPeriod | null>(() => {
+  const { range, from, to } = filters.value
+  if (range !== 'custom') return reportPeriod(range)
+  return isIsoDate(from) && isIsoDate(to) && from <= to ? { date_from: from, date_to: to } : null
+})
+const params = computed<AttendanceReportParams | null>(() => {
+  if (!period.value) return null
+  const { group, people } = filters.value
+  return { ...period.value, ...(group && people !== 'staff' ? { group } : {}) }
+})
+
+const shownGroups = computed<ReportGroupKey[]>(() => {
+  const { main, second } = reportParts(filters.value.people)
+  return second && store.report?.[second].people.length ? [main, second] : [main]
+})
+const hasEntries = computed(() => shownGroups.value.some((key) => store.report?.[key].summary.recorded))
+const showOptions = computed<SegmentedOption<Show>[]>(() => {
+  const sum = (field: 'people' | 'with_warnings') =>
+    shownGroups.value.reduce((total, key) => total + (store.report?.[key].summary[field] ?? 0), 0)
+  return [
+    { value: 'all', label: 'Alle', count: sum('people') },
+    { value: 'warnings', label: 'Mit Hinweis', count: sum('with_warnings') },
+  ]
+})
+
+function load() {
+  if (params.value) void store.load(params.value, filters.value.compare)
+}
+
+function showWarnings() {
+  show.value = 'warnings'
+  tab.value = 'people'
+}
+
+function onTabKey(event: KeyboardEvent) {
+  const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key]
+  if (!step) return
+  event.preventDefault()
+  const index = TABS.findIndex((entry) => entry.id === tab.value)
+  tab.value = TABS[(index + step + TABS.length) % TABS.length]!.id
+  void nextTick(() => document.getElementById(`report-tab-${tab.value}`)?.focus())
+}
+
+// Only what changes the numbers asks the server again.
+watch(() => JSON.stringify([params.value, filters.value.compare]), load)
+watch([filters, tab, show, sort], () => {
+  const { range, from, to, people, group, compare } = filters.value
+  const custom = range === 'custom'
+  syncToUrl({
+    tab: tab.value, range, from: custom ? from : null, to: custom ? to : null, people, group,
+    compare: compare ? null : 'no', show: show.value, sort: sort.value,
+  }, URL_DEFAULTS)
+})
+
+store.reset()
 onMounted(load)
-
-function formatHours(hours: number, withUnit = true): string {
-  const value = hours.toLocaleString('de-DE', { maximumFractionDigits: 1 })
-  return withUnit ? `${value} Std.` : value
-}
-
-function trendText(person: AttendanceReportPerson): string {
-  const delta = person.trend?.delta ?? 0
-  if (Math.abs(delta) < 10) return 'gleichbleibend'
-  const points = Math.round(Math.abs(delta))
-  return delta < 0 ? `${points} Punkte weniger` : `${points} Punkte mehr`
-}
-
-function trendClass(person: AttendanceReportPerson): string {
-  const delta = person.trend?.delta ?? 0
-  return delta <= -10 ? 'trend--down' : delta >= 10 ? 'trend--up' : ''
-}
-
-function trendIcon(person: AttendanceReportPerson): string {
-  const delta = person.trend?.delta ?? 0
-  return delta <= -10 ? 'pi pi-arrow-down-right' : delta >= 10 ? 'pi pi-arrow-up-right' : 'pi pi-arrow-right'
-}
-
-function warningLabel(warning: AttendanceWarning, person: AttendanceReportPerson): string {
-  if (warning === 'low_rate') return 'Geringe Teilnahme'
-  if (warning === 'declining') return 'Deutlicher Rückgang'
-  return `${person.missed_in_a_row}× in Folge gefehlt`
-}
+// Personal data does not stay behind in memory once the page is left.
+onUnmounted(() => store.reset())
 </script>
 
 <style scoped>
-.report-controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--jf-space-1-5);
-}
-
-.report-tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: var(--jf-space-2);
-  margin: 0;
-}
-
-.report-tile {
-  padding: var(--jf-space-2) var(--jf-space-3);
-  border: 1px solid var(--jf-color-border);
-  border-radius: var(--jf-radius-lg);
-  background: var(--jf-color-card);
-}
-
-.report-tile dt {
-  font-size: var(--jf-text-sm);
-  color: var(--jf-color-text-muted);
-}
-
-.report-tile dd {
-  margin: 0;
-}
-
-.report-tile__value {
-  font-size: var(--jf-text-2xl);
-  font-weight: var(--jf-weight-bold);
-  color: var(--jf-color-text);
-}
-
-.report-tile__hint {
-  font-size: var(--jf-text-xs);
-  color: var(--jf-color-text-muted);
-}
-
-.report-section {
-  display: flex;
-  flex-direction: column;
-  gap: var(--jf-space-2);
-  padding: var(--jf-space-2) var(--jf-space-3);
-  border: 1px solid var(--jf-color-border);
-  border-radius: var(--jf-radius-lg);
-  background: var(--jf-color-card);
-}
-
-.report-section__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--jf-space-1-5);
-}
-
-.report-section__title {
-  margin: 0;
-  font-size: var(--jf-text-lg);
-}
-
-.table-wrap {
-  overflow-x: auto;
-}
-
-.people-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--jf-text-sm);
-}
-
-.people-table th,
-.people-table td {
-  padding: var(--jf-space-1) var(--jf-space-1-5);
-  border-bottom: 1px solid var(--jf-color-border);
-  text-align: left;
-  vertical-align: middle;
-}
-
-.people-table thead th {
-  font-size: var(--jf-text-xs);
-  font-weight: var(--jf-weight-semibold);
-  color: var(--jf-color-text-muted);
-  white-space: nowrap;
-}
-
-.people-table tbody th {
-  font-weight: var(--jf-weight-medium);
-}
-
-.people-table .num {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-.people-table .strong {
-  font-weight: var(--jf-weight-semibold);
-}
-
-.warnings,
-.person-card__warnings {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--jf-space-0-5);
-}
-
-.trend {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--jf-space-0-5);
-  white-space: nowrap;
-}
-
-.trend--down {
-  font-weight: var(--jf-weight-semibold);
-}
-
-.muted,
-.report-note,
-.person-card__meta {
-  color: var(--jf-color-text-muted);
-}
-
-.report-note {
-  margin: 0;
-  font-size: var(--jf-text-xs);
-}
-
-.people-cards {
-  display: flex;
-  flex-direction: column;
-  gap: var(--jf-space-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.person-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--jf-space-0-5);
-  padding: var(--jf-space-1-5) var(--jf-space-2);
-  border: 1px solid var(--jf-color-border);
-  border-radius: var(--jf-radius-md);
-}
-
-.person-card__top {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--jf-space-1);
-}
-
-.person-card__rate {
-  font-weight: var(--jf-weight-bold);
-}
-
-.person-card__meta {
-  margin: 0;
-  font-size: var(--jf-text-sm);
-}
+.tabs { display: flex; gap: var(--jf-space-0-5); overflow-x: auto; border-bottom: 1px solid var(--jf-color-border); }
+.tabs button { flex: none; min-height: var(--jf-touch-target); padding: 0 var(--jf-space-1-5); border: 0; border-bottom: 3px solid transparent; background: none; color: var(--jf-color-text-muted); font: inherit; font-weight: var(--jf-weight-semibold); white-space: nowrap; cursor: pointer; }
+.tabs [aria-selected='true'] { border-color: var(--jf-color-primary); color: var(--jf-color-primary); }
+.tabs button:focus-visible { outline: var(--jf-focus-ring); outline-offset: -2px; }
+.panel { display: flex; flex-direction: column; gap: var(--jf-space-2); min-width: 0; }
+.panel[aria-busy] { opacity: 0.6; }
+.people-controls { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--jf-space-1-5); }
+.people-controls label { display: flex; flex-direction: column; gap: var(--jf-space-0-5); font-size: var(--jf-text-sm); color: var(--jf-color-text-muted); }
+.people-controls select { min-height: var(--jf-touch-target); padding: 0 var(--jf-space-1); border: 1px solid var(--p-form-field-border-color); border-radius: var(--jf-radius-md); background: var(--p-form-field-background); color: var(--jf-color-text); font: inherit; font-size: 1rem; }
+.people-controls select:focus-visible { outline: var(--jf-focus-ring); outline-offset: 1px; }
+.report-note { margin: 0; font-size: var(--jf-text-xs); color: var(--jf-color-text-muted); }
+.report-error { margin: 0; color: var(--jf-color-danger); }
 </style>

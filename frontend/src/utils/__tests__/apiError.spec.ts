@@ -32,8 +32,11 @@ describe('getApiErrorMessage', () => {
     expect(getApiErrorMessage(httpError(502, ''), FALLBACK)).toBe(`${FALLBACK} (HTTP 502)`)
   })
 
-  it('reports a lost connection with the client message', () => {
-    expect(getApiErrorMessage({ message: 'Network Error' }, FALLBACK)).toBe('Network Error')
+  it('reports a lost connection in plain words', () => {
+    const expected = `${FALLBACK}: keine Verbindung zum Server.`
+    expect(getApiErrorMessage({ message: 'Network Error' }, `${FALLBACK}.`)).toBe(expected)
+    expect(getApiErrorMessage({ code: 'ECONNABORTED', message: 'timeout of 1000ms exceeded' }, FALLBACK)).toBe(expected)
     expect(getApiErrorMessage({}, FALLBACK)).toBe(FALLBACK)
+    expect(getApiErrorMessage(new TypeError('x is undefined'), FALLBACK)).toBe(FALLBACK)
   })
 })

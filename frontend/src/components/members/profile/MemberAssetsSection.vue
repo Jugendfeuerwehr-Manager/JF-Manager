@@ -39,7 +39,7 @@
       </AssetDetailPanel>
     </Drawer>
 
-    <Dialog v-model:visible="pickOpen" modal header="Stück ausgeben" :style="{ width: 'min(34rem, 96vw)' }" @show="searchFree">
+    <AppDialog v-model:visible="pickOpen" header="Stück ausgeben" :style="{ width: 'min(34rem, 96vw)' }" @show="searchFree">
       <div class="pick">
         <label class="search">
           <i class="pi pi-search" aria-hidden="true"></i>
@@ -56,16 +56,16 @@
         </ul>
         <p v-if="!free.length" class="muted">Kein freies Stück gefunden.</p>
       </div>
-    </Dialog>
+    </AppDialog>
 
-    <Dialog v-model:visible="setOpen" modal header="Set bilden" :style="{ width: 'min(28rem, 96vw)' }">
+    <AppDialog kind="short" v-model:visible="setOpen" header="Set bilden" :style="{ width: 'min(28rem, 96vw)' }">
       <form class="pick" @submit.prevent="createSet">
         <p class="muted">Die {{ picked.length }} Stücke werden ab jetzt zusammen ausgegeben, zurückgenommen und geprüft (z. B. Loop-System).</p>
         <label class="field"><span>Name</span><InputText v-model="setName" maxlength="100" autofocus /></label>
         <label class="field"><span>Barcode des Sets</span><InputText v-model="setBarcode" maxlength="60" placeholder="optional" /></label>
         <Button label="Set bilden" type="submit" :disabled="!setName.trim()" :loading="busy" />
       </form>
-    </Dialog>
+    </AppDialog>
 
     <BulkInspectDialog v-if="inspectOpen" v-model:visible="inspectOpen" :assets="pickedAssets" @done="afterBulk" />
     <AssetSetDialog v-if="setId" :visible="!!setId" :set-id="setId" @update:visible="setId = null" @changed="load" />
@@ -77,7 +77,7 @@ import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import Button from 'primevue/button'
 import Checkbox from 'primevue/checkbox'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import Drawer from 'primevue/drawer'
 import InputText from 'primevue/inputtext'
 import { useToast } from 'primevue/usetoast'
@@ -150,7 +150,7 @@ async function assign(asset: Asset) {
     pickOpen.value = false
     await load()
   } catch {
-    toast.add({ severity: 'error', summary: 'Ausgabe fehlgeschlagen', life: 4000 })
+    toast.add({ severity: 'error', summary: 'Ausgabe fehlgeschlagen', life: 8000 })
   } finally {
     busy.value = false
   }
@@ -188,7 +188,7 @@ async function createSet() {
     setOpen.value = false
     afterBulk()
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Nicht gebildet', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Nicht gebildet', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 8000 })
   } finally {
     busy.value = false
   }
@@ -219,7 +219,7 @@ async function toWorkshop() {
     report(data.done, data.results.filter((r) => r.status === 'error').map((r) => r.error ?? ''), 'in die Werkstatt gegeben')
     afterBulk()
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Nicht angenommen', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Nicht angenommen', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 8000 })
   } finally {
     busy.value = false
   }

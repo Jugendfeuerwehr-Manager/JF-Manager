@@ -32,4 +32,4 @@ Deaktiviere einen nicht mehr benötigten Zugang und prüfe seine wirksamen Rolle
 
 ## Weitere Aufgaben
 
-[Rollen und Delegation](roles.md) · [Einstellungen und Stammdaten](settings.md) · [SSO, E-Mail und Synchronisation](integrations.md)
+[Rollen und Delegation](roles.md) · [Einstellungen und Stammdaten](settings.md) · [E-Mail, LDAP und Synchronisation](integrations.md) · [SSO mit Keycloak oder authentik](sso.md)

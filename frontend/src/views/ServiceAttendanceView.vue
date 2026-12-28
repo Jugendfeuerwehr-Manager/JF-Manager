@@ -1,8 +1,8 @@
 <template>
   <AppPage class="service-attendance">
     <OverviewHeader
-      :title="service && !state ? service.topic || 'Dienst ohne Thema' : 'Dienst'"
-      :eyebrow="service && !state ? dateLine : undefined"
+      :title="head && !state ? head.topic || 'Dienst ohne Thema' : 'Dienst'"
+      :eyebrow="head && !state ? dateLine : undefined"
       :subtitle="service && !state ? service.place || undefined : undefined"
       :back-to="{ name: 'servicebook' }"
       back-label="Dienstbuch"
@@ -116,6 +116,7 @@ import { toIsoDateLocal } from '@/utils/dateParsing'
 import { useServiceRegistrationsStore } from '@/stores/serviceRegistrations'
 import { useServicebookStore } from '@/stores/servicebook'
 import { useAuthStore } from '@/stores/auth'
+import { useClientConfiguration } from '@/composables/useClientConfiguration'
 import { useToast } from 'primevue/usetoast'
 import type { ServiceFormData } from '@/types/servicebook'
 import { getApiErrorMessage } from '@/utils/apiError'
@@ -123,13 +124,14 @@ import { getApiErrorMessage } from '@/utils/apiError'
 // One service page for every entry point (list, planner, run, dashboard): data, registrations,
 // attendance, staff and notes. The route only picks the first tab.
 type TabId = 'details' | 'registrations' | 'attendance' | 'staff' | 'events'
-const tabs: Array<{ id: TabId; label: string }> = [
+const { configuration } = useClientConfiguration()
+const tabs = computed<Array<{ id: TabId; label: string }>>(() => [
   { id: 'details', label: 'Dienstdaten' },
   { id: 'registrations', label: 'Meldungen' },
   { id: 'attendance', label: 'Anwesenheit' },
-  { id: 'staff', label: 'Betreuende' },
+  { id: 'staff', label: configuration.staff_label },
   { id: 'events', label: 'Vorkommnisse' },
-]
+])
 
 const route = useRoute()
 const router = useRouter()
@@ -183,13 +185,13 @@ const canEdit = computed(() => {
   return has(user.permissions) || user.department_roles.some((role) => role.department_id === service.value?.department && has(role.permissions))
 })
 // The data tab already contains the notes field for editors.
-const visibleTabs = computed(() => tabs.filter((t) => !(t.id === 'events' && canEdit.value)))
+const visibleTabs = computed(() => tabs.value.filter((t) => !(t.id === 'events' && canEdit.value)))
 const leaders = computed(() => (service.value?.operations_manager ?? []).map((m) => m.full_name || m.username).join(', '))
 
 /** The attendance route keeps opening on "Anwesenheit" (taking attendance on site); all others on "Dienstdaten". */
 function initialTab(): TabId {
   const q = route.query.tab
-  if (typeof q === 'string' && tabs.some((t) => t.id === q)) return q as TabId
+  if (typeof q === 'string' && tabs.value.some((t) => t.id === q)) return q as TabId
   return route.name === 'service-attendance' ? 'attendance' : 'details'
 }
 const tab = ref<TabId>(initialTab())
@@ -229,7 +231,7 @@ async function save(data: ServiceFormData) {
     service.value = (await servicesApi.get(serviceId.value)).data
     toast.add({ severity: 'success', summary: 'Gespeichert', detail: 'Dienst wurde aktualisiert', life: 3000 })
   } catch (err) {
-    toast.add({ severity: 'error', summary: 'Fehler', detail: getApiErrorMessage(err, 'Fehler beim Speichern des Dienstes'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Fehler', detail: getApiErrorMessage(err, 'Fehler beim Speichern des Dienstes'), life: 8000 })
   } finally {
     saving.value = false
   }
@@ -243,10 +245,13 @@ async function onApplied() {
   await Promise.all([loadRegistrations(true), manager.value?.refresh()])
 }
 
+/** The list the service was opened from already knows what it is about; the rest follows. */
+const head = computed(() => service.value ?? [...servicebookStore.services, ...Object.values(store.overview).flat()].find((entry) => entry.id === serviceId.value) ?? null)
+
 const dateLine = computed(() => {
-  if (!service.value) return ''
-  const start = new Date(service.value.start)
-  const end = new Date(service.value.end)
+  if (!head.value) return ''
+  const start = new Date(head.value.start)
+  const end = new Date(head.value.end)
   const day = start.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' })
   const time = (d: Date) => d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })
   return `${day} · ${time(start)}–${time(end)}`

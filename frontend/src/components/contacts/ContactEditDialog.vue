@@ -1,7 +1,6 @@
 <template>
-  <Dialog
+  <AppDialog
     :visible="visible"
-    modal
     :header="form.id ? `${form.display_name || 'Adresse'} bearbeiten` : 'Neue Adresse'"
     :style="{ width: 'min(48rem, 96vw)' }"
     :breakpoints="{ '640px': '100vw' }"
@@ -128,13 +127,13 @@
       <Button label="Abbrechen" text severity="secondary" @click="emit('update:visible', false)" />
       <Button type="submit" :form="formId" :label="form.id ? 'Speichern' : 'Anlegen'" icon="pi pi-check" :loading="busy" />
     </template>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import InputNumber from 'primevue/inputnumber'
 import InputText from 'primevue/inputtext'
 import RadioButton from 'primevue/radiobutton'
@@ -212,7 +211,7 @@ async function save() {
     if (data && typeof data === 'object' && !Array.isArray(data)) {
       for (const [key, value] of Object.entries(data as Record<string, unknown>)) errors[key] = Array.isArray(value) ? String(value[0]) : String(value)
     }
-    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte Eingaben prüfen.'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte Eingaben prüfen.'), life: 8000 })
   } finally {
     busy.value = false
   }

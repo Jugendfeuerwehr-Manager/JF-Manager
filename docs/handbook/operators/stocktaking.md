@@ -21,7 +21,7 @@ Eine Abteilung zählt ihr Material an diesen Lagerorten:
 
 An zentralen und freigegebenen Lagerorten zählt jede Abteilung nur ihr eigenes Material. Material anderer Abteilungen erscheint in der Zählung nicht und bleibt beim Buchen unverändert. Zwei Abteilungen können denselben Lagerort also gleichzeitig zählen.
 
-**Persönliche Lagerorte** von Mitgliedern (ausgegebene Kleidung) werden nie gezählt. Was ein Mitglied hat, steht unter **Inventar → Ausgegeben** und im Mitgliederprofil.
+**Persönliche Lagerorte** von Mitgliedern (ausgegebene Kleidung) werden nie gezählt. Was ein Mitglied hat, steht unter **Material → Ausgegeben** und im Mitgliederprofil.
 
 ## Inventur starten
 

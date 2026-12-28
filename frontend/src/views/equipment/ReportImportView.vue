@@ -189,7 +189,7 @@ async function scan() {
     if (data.report_date) date.value = data.report_date
     step.value = 'review'
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Bericht nicht gelesen', detail: getApiErrorMessage(error, 'Bitte eine PDF-Datei wählen.'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Bericht nicht gelesen', detail: getApiErrorMessage(error, 'Bitte eine PDF-Datei wählen.'), life: 8000 })
   } finally {
     busy.value = false
   }
@@ -213,7 +213,7 @@ async function addCodes() {
     })
     manual.value = notFound.join(' ')
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Nicht zugeordnet', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Nicht zugeordnet', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 8000 })
   } finally {
     matching.value = false
   }
@@ -242,7 +242,7 @@ async function save() {
     if (!errors.value.length) step.value = 'done'
     else entries.value = entries.value.filter((e) => data.results.some((r) => r.asset === e.asset.id && r.status === 'error'))
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 8000 })
   } finally {
     busy.value = false
   }

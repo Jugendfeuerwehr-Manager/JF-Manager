@@ -89,24 +89,23 @@
     <StateView v-else-if="!showListView" kind="loading" title="Kalender wird geladen …" />
 
     <!-- Create session dialog -->
-    <Dialog
+    <AppDialog
       v-model:visible="showCreate"
       header="Übung erstellen"
-      :style="{ width: '640px', maxWidth: 'calc(100vw - 24px)' }"
-      modal
+      :style="{ width: '640px' }"
     >
       <TrainingSessionForm :initial-data="prefillDate ? { date: prefillDate } as any : null" @success="onSessionCreated" @cancel="showCreate = false" />
-    </Dialog>
+    </AppDialog>
 
     <TrainingTemplatesDialog v-model:visible="showTemplates" :default-date="templateDate" :department="departmentsStore.activeDepartmentId" @created="(created) => router.push(`/training/sessions/${created.id}/plan`)" />
     <SeriesDialog v-model:visible="showSeries" :session-id="seriesSessionId" @changed="loadSessions" />
 
     <!-- Day detail panel -->
-    <Dialog
+    <AppDialog
+      kind="short"
       v-model:visible="showDayDetail"
       :header="dayDetailTitle"
-      :style="{ width: '500px', maxWidth: 'calc(100vw - 24px)' }"
-      modal
+      :style="{ width: '500px' }"
     >
       <div class="day-sessions">
         <p v-if="!selectedDaySessions.length" class="day-empty">An diesem Tag ist noch keine Übung geplant.</p>
@@ -138,7 +137,7 @@
         <Button v-if="canCreate" label="Aus Vorlage" icon="pi pi-bookmark" severity="secondary" outlined @click="openTemplates(selectedCell?.iso ?? null)" />
         <Button v-if="canCreate" label="Übung erstellen" icon="pi pi-plus" @click="openCreateForDay" />
       </template>
-    </Dialog>
+    </AppDialog>
   </div>
 </template>
 
@@ -148,7 +147,7 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useConfirm } from 'primevue/useconfirm'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import InputText from 'primevue/inputtext'
 import RestrictedBadge from '@/components/common/RestrictedBadge.vue'
 import SegmentedControl, { type SegmentedOption } from '@/components/common/SegmentedControl.vue'
@@ -168,8 +167,11 @@ import {
   calendarSessionsForRange,
   type TrainingCalendarSession,
 } from '../utils/recurrence'
+import { calendarRequest } from '../utils/calendarRequest'
+import { savesData, whenIdle } from '@/utils/idle'
+import { toIsoDateLocal } from '@/utils/dateParsing'
 import { trainingStatusMeta } from '../utils/trainingStatus'
-import { monthLabel, toIsoDate, type MonthCell } from '@/utils/calendarLayout'
+import { monthLabel, type MonthCell } from '@/utils/calendarLayout'
 
 const router = useRouter()
 const route = useRoute()
@@ -246,14 +248,8 @@ const loading = computed(() => trainingStore.loading)
 const sessions = computed(() => trainingStore.sessions)
 
 const visibleDateRange = computed(() => {
-  const from = new Date(currentYear.value, currentMonth.value - 1, 1)
-  const to = new Date(currentYear.value, currentMonth.value + 2, 0)
-  return {
-    from,
-    to,
-    fromIso: toIsoDate(from),
-    toIso: toIsoDate(to),
-  }
+  const { date_from, date_to } = calendarRequest(currentYear.value, currentMonth.value)
+  return { fromIso: date_from, toIso: date_to }
 })
 
 const displaySessions = computed(() =>
@@ -291,14 +287,14 @@ function sessionLabel(session: TrainingCalendarSession): string {
 }
 
 async function loadSessions() {
-  const from = visibleDateRange.value.fromIso
-  const to = visibleDateRange.value.toIso
-  try { await trainingStore.fetchSessions({
-    date_from: from,
-    date_to: to,
-    limit: 200,
-  }) } catch { /* visible store error, retry button */ return }
-  const today = toIsoDate(new Date())
+  const [year, month] = [currentYear.value, currentMonth.value]
+  try { await trainingStore.fetchSessions(calendarRequest(year, month)) } catch { /* visible store error, retry button */ return }
+  // Turning the page is the most likely next step; other months follow from there.
+  whenIdle(() => {
+    if (savesData() || year !== currentYear.value || month !== currentMonth.value) return
+    for (const step of [1, -1]) void trainingStore.prefetchSessions(calendarRequest(year, month + step))
+  })
+  const today = toIsoDateLocal(new Date())
   const upcoming = trainingStore.sessions.filter((s) => s.date >= today && s.status !== 'draft').map((s) => s.id)
   void participationStore.loadNewResponses([...new Set(upcoming)])
 }

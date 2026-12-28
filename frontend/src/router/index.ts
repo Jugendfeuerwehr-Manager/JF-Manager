@@ -2,11 +2,22 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useSettingsStore } from '@/stores/settings'
 import { moduleEnabled, useClientConfiguration, type ModuleKey } from '@/composables/useClientConfiguration'
+import { installBackToClose } from '@/router/backToClose'
+import { installPageTransitions } from '@/router/pageTransitions'
+import { installReturnPlace } from '@/router/returnPlace'
+import { installNavigationProgress } from '@/router/navigationProgress'
+import { reloadOnMissingChunk } from '@/router/preload'
+import { scrollBehavior } from '@/router/scroll'
+import { inventoryPath, isInventoryTab } from '@/utils/inventoryPages'
 
 const ensureClientConfiguration = () => useClientConfiguration().ensureLoaded()
 
+// Before the router, whose own listener must not see a "back" that only closes a window.
+installBackToClose()
+
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
+  scrollBehavior,
   routes: [
     {
       path: '/login',
@@ -25,6 +36,21 @@ const router = createRouter({
       path: '/auth/oidc/callback',
       name: 'oidc-callback',
       component: () => import('@/views/OIDCCallbackView.vue'),
+      meta: { requiresAuth: false }
+    },
+    {
+      // Last page of the confirmation popup; reports to the main window.
+      path: '/auth/oidc/step-up/done',
+      name: 'oidc-step-up-done',
+      component: () => import('@/views/OidcStepUpDoneView.vue'),
+      meta: { requiresAuth: false }
+    },
+    {
+      // Last page of a trial login from the SSO setup assistant.
+      path: '/auth/oidc/test/done',
+      name: 'oidc-trial-done',
+      component: () => import('@/views/OidcStepUpDoneView.vue'),
+      props: { trial: true },
       meta: { requiresAuth: false }
     },
     // Imprint and privacy notice: public, also without login (DSGVO / TMG).
@@ -289,42 +315,13 @@ const router = createRouter({
           name: 'inventory',
           component: () => import('@/components/inventory/InventoryView.vue')
         },
-        {
-          path: 'inventory/loans',
-          name: 'inventory-loans',
+        // Pages of the same component, so changing between them keeps the loaded data.
+        ...(['lending', 'loans', 'stock', 'items', 'locations', 'categories', 'history', 'orders'] as const).map(tab => ({
+          path: `inventory/${tab}`,
+          name: `inventory-${tab}`,
           component: () => import('@/components/inventory/InventoryView.vue'),
-          props: { initialTab: 'loans' }
-        },
-        {
-          path: 'inventory/stock',
-          name: 'inventory-stock',
-          component: () => import('@/components/inventory/InventoryView.vue'),
-          props: { initialTab: 'stock' }
-        },
-        {
-          path: 'inventory/items',
-          name: 'inventory-items',
-          component: () => import('@/components/inventory/InventoryView.vue'),
-          props: { initialTab: 'items' }
-        },
-        {
-          path: 'inventory/locations',
-          name: 'inventory-locations',
-          component: () => import('@/components/inventory/InventoryView.vue'),
-          props: { initialTab: 'locations' }
-        },
-        {
-          path: 'inventory/lending',
-          name: 'inventory-lending',
-          component: () => import('@/components/inventory/InventoryView.vue'),
-          props: { initialTab: 'lending' }
-        },
-        {
-          path: 'inventory/orders',
-          name: 'inventory-orders',
-          component: () => import('@/components/inventory/InventoryView.vue'),
-          props: { initialTab: 'orders' }
-        },
+          props: { tab }
+        })),
         // Stocktaking (Inventur): counting is its own right, separate from the inventory module
         {
           path: 'inventur',
@@ -595,12 +592,12 @@ const router = createRouter({
           component: () => import('@/views/equipment/RouteSheetView.vue'),
           meta: { requiresPerm: 'equipment.view_assetinspection', module: 'equipment' }
         },
-        // Orders - integrated into the Inventory module as a tab
+        // Orders - a page of the area Material
         {
           path: 'orders',
           name: 'orders',
           component: () => import('@/components/inventory/InventoryView.vue'),
-          props: { initialTab: 'orders' }
+          props: { tab: 'orders' }
         },
         {
           path: 'orders/analytics',
@@ -719,6 +716,33 @@ const router = createRouter({
               name: 'settings-index',
               component: () =>
                 import('@/components/settings/organisms/SettingsOverview.vue'),
+              meta: { requiresSettings: false },
+            },
+            // Everyone sees the own rights here; the store and the backend decide what else is shown.
+            // The parameters are not called "id": choosing another entry must not rebuild the page (AppLayout).
+            {
+              path: 'people/:personId(\\d+|neu)?',
+              name: 'settings-people',
+              component: () => import('@/components/admin/organisms/PeopleSection.vue'),
+              meta: { requiresSettings: false, ownHeader: true },
+            },
+            {
+              path: 'roles/:roleId(\\d+|neu)?',
+              name: 'settings-roles',
+              component: () => import('@/components/rights/organisms/RolesSection.vue'),
+              meta: { requiresSettings: false, ownHeader: true, requiresPerm: 'departments.view_roletemplate' },
+            },
+            {
+              path: 'departments/:departmentId(\\d+)?',
+              name: 'settings-departments',
+              component: () => import('@/components/admin/organisms/DepartmentsSection.vue'),
+              meta: { requiresSettings: false, ownHeader: true, requiresPerm: 'users.view_customuser' },
+            },
+            {
+              path: 'log',
+              name: 'log',
+              component: () => import('@/views/LogView.vue'),
+              meta: { requiresSettings: false, ownHeader: true, requiresStaff: true, requiresPerm: 'members.view_event' },
             },
             { path: 'setup', name: 'settings-setup', component: () => import('@/components/settings/organisms/sections/SetupSection.vue') },
             { path: 'catalog', name: 'settings-catalog', component: () => import('@/components/settings/organisms/sections/CatalogSection.vue') },
@@ -781,19 +805,22 @@ const router = createRouter({
               component: () =>
                 import('@/components/settings/organisms/sections/OidcSection.vue'),
             },
+            {
+              path: 'oidc/setup',
+              name: 'settings-oidc-setup',
+              component: () =>
+                import('@/components/settings/sso/organisms/SsoSetupWizard.vue'),
+              meta: { settingsSection: 'oidc' },
+            },
           ],
         },
+        // Former addresses of the accounts, roles and departments pages.
         {
-          // Users, roles and role templates in one place. Everyone sees their own
-          // rights here; the tabs and the backend decide what else is shown.
           path: 'users',
-          name: 'admin-users',
-          component: () => import('@/views/UsersAndRightsView.vue'),
-        },
-        {
-          path: 'roles',
-          name: 'roles',
-          redirect: { path: '/users' }
+          redirect: (to) => {
+            const page = { templates: 'roles', departments: 'departments' }[String(to.query.tab)] ?? 'people'
+            return { path: `/settings/${page}`, query: {} }
+          }
         },
         {
           path: 'roles/mpf',
@@ -807,21 +834,10 @@ const router = createRouter({
           component: () => import('@/views/MpfConnectionView.vue'),
           meta: { requiresPerm: 'external_sync.view_syncjob', module: 'mpf' }
         },
-        {
-          path: 'role-templates',
-          name: 'role-templates',
-          redirect: { path: '/users', query: { tab: 'templates' } }
-        },
-        {
-          path: 'departments',
-          redirect: { path: '/users', query: { tab: 'departments' } }
-        },
-        {
-          path: 'log',
-          name: 'log',
-          component: () => import('@/views/LogView.vue'),
-          meta: { requiresStaff: true }
-        },
+        { path: 'roles', redirect: '/settings/people' },
+        { path: 'role-templates', redirect: '/settings/roles' },
+        { path: 'departments', redirect: '/settings/departments' },
+        { path: 'log', redirect: '/settings/log' },
         // Own area of staff accounts linked to their member/parent record (PORTAL-04.3)
         { path: 'ich', redirect: '/ich/dienste' },
         {
@@ -919,12 +935,31 @@ const router = createRouter({
   ]
 })
 
+/**
+ * Name and logo of the organisation, plus which settings this account may open. No page waits
+ * for it: the title follows when it arrives. Asked once, not on every page change.
+ */
+async function loadGeneralSettings(settingsStore: ReturnType<typeof useSettingsStore>) {
+  try {
+    await settingsStore.fetchPermissions()
+    if (settingsStore.canViewCategory('general')) await settingsStore.fetchCategorySettings('general')
+  } catch (error) {
+    // Silently fail - settings are optional
+    console.warn('Failed to load general settings:', error)
+  }
+}
+
 // Navigation guard
 router.beforeEach(async (to, from, next) => {
   const authStore = useAuthStore()
   const settingsStore = useSettingsStore()
   const requiresAuth = to.meta.requiresAuth !== false
   const moduleKey = to.matched.map(record => record.meta.module as ModuleKey | undefined).find(Boolean)
+  // Former addresses, still used by search hits and links in messages.
+  if (to.name === 'inventory' && isInventoryTab(to.query.tab)) {
+    const { tab, ...query } = to.query
+    return next({ path: inventoryPath(tab), query, replace: true })
+  }
   await authStore.initialize()
 
   if (requiresAuth && !authStore.isAuthenticated) {
@@ -950,7 +985,8 @@ router.beforeEach(async (to, from, next) => {
     next('/')
   } else if (to.meta.requiresSettings && authStore.isAuthenticated) {
     try {
-      await settingsStore.fetchPermissions()
+      // The settings page itself asks again; the known answer is enough to open it.
+      if (!settingsStore.hasPermissions) await settingsStore.fetchPermissions()
       if (settingsStore.canViewAnySettings) next()
       else next('/')
     } catch { next('/') }
@@ -968,21 +1004,22 @@ router.beforeEach(async (to, from, next) => {
   } else {
     // The page asks for the module switches while it is set up, so they have to be there first (CFG-MOD).
     if (authStore.isAuthenticated && !authStore.mfaSetupRequired && !authStore.isPortalAccount) await ensureClientConfiguration()
-    // Load settings if authenticated and not already loaded. Accounts that must
-    // still set up MFA get 403 for everything except the setup itself.
-    if (authStore.isAuthenticated && !authStore.mfaSetupRequired && !authStore.isPortalAccount && !settingsStore.general) {
-      try {
-        await settingsStore.fetchPermissions()
-        if (settingsStore.canViewCategory('general')) {
-          await settingsStore.fetchCategorySettings('general')
-        }
-      } catch (error) {
-        // Silently fail - settings are optional
-        console.warn('Failed to load general settings:', error)
-      }
+    // Accounts that must still set up MFA get 403 for everything except the setup itself.
+    if (
+      authStore.isAuthenticated && !authStore.mfaSetupRequired && !authStore.isPortalAccount &&
+      !settingsStore.general && !settingsStore.loading &&
+      // Without the right to see them there is nothing to ask for again.
+      (!settingsStore.hasPermissions || settingsStore.canViewCategory('general'))
+    ) {
+      void loadGeneralSettings(settingsStore)
     }
     next()
   }
 })
+
+installReturnPlace(router)
+installNavigationProgress(router)
+installPageTransitions(router)
+reloadOnMissingChunk(router)
 
 export default router

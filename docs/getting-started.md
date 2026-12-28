@@ -48,7 +48,7 @@ pipenv run python manage.py migrate
 pipenv run python manage.py createsuperuser
 ```
 
-Alle 16 Standardrollen werden nach der Migration automatisch angelegt. Vorhandene Rollenrechte bleiben erhalten. Neue Rollen und Kopien bestehender Vorlagen werden unter **Benutzer & Rechte → Rollenvorlagen** verwaltet; siehe [Rollenhandbuch](domains/roles-and-permissions.md).
+Alle 16 Standardrollen werden nach der Migration automatisch angelegt. Vorhandene Rollenrechte bleiben erhalten. Neue Rollen und Kopien bestehender Vorlagen werden unter **Einstellungen → Rollen** verwaltet; siehe [Rollenhandbuch](domains/roles-and-permissions.md).
 
 Administratorkonten müssen beim ersten Login einen Passkey oder eine Authenticator-App (TOTP) einrichten; die Oberfläche führt durch die Einrichtung und zeigt einmalige Wiederherstellungscodes. Mit Passkey ist danach die Anmeldung ohne Passwort möglich ([session-auth.md](operations/session-auth.md#anmeldung-mit-passkey-ohne-passwort)); unter `http://localhost` erlauben Browser Passkeys auch ohne HTTPS.
 
@@ -102,7 +102,8 @@ pipenv run python dev_env.py reset --confirm ja
 Die Demodaten (`manage.py seed_demo`) enthalten drei Abteilungen mit Gruppen, Mitgliedern und Eltern,
 zehn Konten mit Standardrollen, Dienstbuch mit Anwesenheit, Übungen in allen Status mit Stationen,
 Serie und Vorlage, Qualifikationen mit bald ablaufenden Nachweisen, Inventar mit Größen, Beständen und
-Ausgaben sowie Bestellungen in allen Status. Alle Daten sind erfunden (`example.invalid`); nichts wird
+Ausgaben, Inventarnummern und Barcodes, Bestellungen in allen Status sowie Aufnahmeanträge,
+Dokumentvorlagen und Anhänge. Alle Daten sind erfunden (`example.invalid`); nichts wird
 versendet.
 
 | Konto | Rolle |
@@ -127,13 +128,24 @@ hinterlegt; den aktuellen Code zeigt der Task **„dev: Anmeldecode (Demo)“** 
 `seed_demo` verweigert sich bei nicht leerer Datenbank und ohne `DEBUG`. Für ein eigenes
 Vorführsystem ohne echte Daten: `python manage.py seed_demo --allow-non-debug`.
 
+### Browsertests (E2E)
+
+`frontend/e2e/` prüft Mitgliedertabelle, Einstellungen, Personen und Rollen im Browser, am Desktop und am Telefon. Der Lauf startet eine
+eigene Demo (`backend/demo.py`) mit neuer Datenbank; lokale Daten bleiben unberührt.
+
+```bash
+cd frontend
+npx playwright install chromium            # einmalig
+E2E_PYTHON="$(cd ../backend && pipenv --py)" npm run test:e2e
+```
+
 ### Nicht lesbares SMTP-Passwort in der Entwicklung
 
 Die VS-Code-Konfigurationen verwenden denselben Schlüssel aus `backend/.env` und aktivieren
 `DEV_ALLOW_UNREADABLE_SMTP=True` ausschließlich für den lokalen Backend-/Workerstart.
 Wenn **nur** das gespeicherte SMTP-Passwort nicht lesbar ist, startet Django im Debugmodus
 weiter; jeder E-Mail-Versand schlägt ausdrücklich fehl. Der gespeicherte Wert bleibt erhalten.
-Unter **Einstellungen → E-Mail** wird der Fehler angezeigt und das Passwort kann neu
+Unter **Einstellungen → E-Mail & Push** wird der Fehler angezeigt und das Passwort kann neu
 hinterlegt werden. Andere verschlüsselte Daten (MFA, LDAP/OIDC, Sync) bleiben strikt geprüft.
 
 Im Terminal ist dieser begrenzte Modus ebenfalls ausdrücklich einschaltbar:

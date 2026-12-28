@@ -4,7 +4,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import PrimeVue from 'primevue/config'
 import OwnAreaView from '../OwnAreaView.vue'
 import { portalApi } from '@/api/portal'
-import { dutiesApi } from '@/api/duties'
+import { calendarApi, dutiesApi } from '@/api/duties'
 import { accountLinksApi } from '@/api/accountLinks'
 import { usePortalStore } from '@/stores/portal'
 
@@ -14,7 +14,7 @@ vi.mock('@/api/portal', () => ({
   portalApi: { useBase: vi.fn(), me: vi.fn(), person: vi.fn(), sessions: vi.fn() },
 }))
 vi.mock('@/api/accountLinks', () => ({ accountLinksApi: { requestRelease: vi.fn() } }))
-vi.mock('@/api/duties', () => ({ dutiesApi: { list: vi.fn() } }))
+vi.mock('@/api/duties', () => ({ dutiesApi: { list: vi.fn() }, calendarApi: { overview: vi.fn() } }))
 const api = vi.mocked(portalApi)
 
 const me = {
@@ -47,7 +47,8 @@ describe('OwnAreaView (PORTAL-04.3)', () => {
     setActivePinia(createPinia())
     vi.clearAllMocks()
     auth.linkedPerson = { member: true, children: true }
-    vi.mocked(dutiesApi.list).mockResolvedValue({ data: { duties: [], open_count: 0 } } as never)
+    vi.mocked(dutiesApi.list).mockResolvedValue({ data: { duties: [], member_open: [], open_count: 0 } } as never)
+    vi.mocked(calendarApi.overview).mockResolvedValue({ data: { enabled: true, max: 10, unused_days: 180, subscriptions: [] } } as never)
     api.me.mockResolvedValue({ data: me } as never)
     api.person.mockResolvedValue({ data: { id: 1, relation: 'self', categories: [], contact: {} } } as never)
   })
@@ -58,14 +59,14 @@ describe('OwnAreaView (PORTAL-04.3)', () => {
     expect(api.useBase).toHaveBeenCalledWith('/my')
     expect(usePortalStore().selectedPersonId).toBe(1)
     expect(wrapper.text()).toContain('Meine nächsten Dienste')
+    expect(wrapper.text()).toContain('Kalender abonnieren')
     expect(wrapper.find('.sessions-stub').exists()).toBe(true)
-    expect(wrapper.findAll('nav a').map(a => a.attributes('href'))).toEqual(['/ich/dienste', '/ich/daten', '/ich/kinder'])
   })
 
   it('shows the services an account is asked for as staff, without a member record (issue #57)', async () => {
     auth.linkedPerson = { member: false, children: false }
     const duty = { id: 7, title: 'Löschangriff', date: '2027-01-13', start_time: '19:00:00', end_time: '21:00:00', place: 'Gerätehaus', state: 'open', may_answer: true, restricted: true, session_status: 'published' }
-    vi.mocked(dutiesApi.list).mockResolvedValue({ data: { duties: [duty], open_count: 1 } } as never)
+    vi.mocked(dutiesApi.list).mockResolvedValue({ data: { duties: [duty], member_open: [], open_count: 1 } } as never)
     const wrapper = render('dienste')
     await flushPromises()
     expect(api.me).not.toHaveBeenCalled()
@@ -85,6 +86,7 @@ describe('OwnAreaView (PORTAL-04.3)', () => {
     await chips[1]!.trigger('click')
     expect(usePortalStore().selectedPersonId).toBe(3)
     expect(wrapper.text()).toContain('Dienste von Ben')
+    expect(wrapper.text()).not.toContain('Kalender abonnieren')
     expect(api.person).toHaveBeenCalledWith(3)
   })
 

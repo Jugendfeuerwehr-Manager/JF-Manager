@@ -13,6 +13,7 @@ type ApiErrorShape = {
     data?: unknown
   }
   message?: string
+  code?: string
 }
 
 function readableText(value: unknown): string | null {
@@ -33,7 +34,15 @@ function fieldMessage(value: unknown): string | null {
 export function getApiErrorMessage(error: unknown, fallback: string): string {
   const e = error as ApiErrorShape
   const response = e.response
-  if (!response) return readableText(e.message) ?? fallback
+  if (!response) {
+    // The browser only says "Network Error" or "timeout of … exceeded".
+    if (e.code === 'ERR_NETWORK' || e.code === 'ECONNABORTED' || e.message === 'Network Error') {
+      return `${fallback.replace(/[.!]$/, '')}: keine Verbindung zum Server.`
+    }
+    // Programming errors carry technical English texts.
+    if (error instanceof TypeError || error instanceof RangeError || error instanceof ReferenceError) return fallback
+    return readableText(e.message) ?? fallback
+  }
   const data = response.data
   // HTML error pages (Django's 500 page, proxy errors) carry no message for people.
   if (!data || typeof data !== 'object' || Array.isArray(data)) {

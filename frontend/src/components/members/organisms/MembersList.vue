@@ -8,7 +8,9 @@
     :rows="rows"
     :total-records="totalRecords"
     :departments="departments"
-    :show-departments="showDepartments"
+    :columns="columns"
+    :sort-field="sortField"
+    :sort-order="sortOrder"
     :selectable="selectable"
     :selection="selection"
     @update:selection="emit('update:selection', $event)"
@@ -17,7 +19,10 @@
     @view="emit('view', $event)"
     @edit="emit('edit', $event)"
     @delete="emit('delete', $event)"
-  />
+    @reorder="emit('reorder', $event)"
+  >
+    <template #empty><slot name="empty" /></template>
+  </MembersTable>
 
   <!-- Mobile cards -->
   <MembersMobileList
@@ -26,11 +31,16 @@
     :loading="loading"
     :rows="rows"
     :total-records="totalRecords"
+    :first="first"
+    :columns="cardColumns"
+    :departments="departments"
     @page="emit('page', $event)"
     @view="emit('view', $event)"
     @edit="emit('edit', $event)"
     @delete="emit('delete', $event)"
-  />
+  >
+    <template #empty><slot name="empty" /></template>
+  </MembersMobileList>
 </template>
 
 <script setup lang="ts">
@@ -38,6 +48,7 @@ import { useMobile } from '@/composables/useMobile'
 import MembersTable from '@/components/members/organisms/MembersTable.vue'
 import MembersMobileList from '@/components/members/organisms/MembersMobileList.vue'
 import type { Member } from '@/types/members'
+import type { MemberColumn } from '@/types/memberTable'
 import type { Department } from '@/types/departments'
 import type { DataTableSortEvent, DataTablePageEvent } from 'primevue/datatable'
 
@@ -48,14 +59,19 @@ interface Props {
   rows: number
   totalRecords: number
   departments?: Department[]
-  showDepartments?: boolean
+  columns: MemberColumn[]
+  /** On the phone cards, below the name. */
+  cardColumns: MemberColumn[]
+  sortField?: string
+  sortOrder?: 1 | -1
   selectable?: boolean
   selection?: Member[]
 }
 
 withDefaults(defineProps<Props>(), {
   departments: () => [],
-  showDepartments: false,
+  sortField: undefined,
+  sortOrder: 1,
   selectable: false,
   selection: () => [],
 })
@@ -67,6 +83,7 @@ const emit = defineEmits<{
   edit: [member: Member]
   delete: [member: Member]
   'update:selection': [members: Member[]]
+  reorder: [keys: string[]]
 }>()
 
 const { isMobile } = useMobile()

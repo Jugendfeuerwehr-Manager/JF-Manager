@@ -74,7 +74,7 @@ class EmailSettingsSerializer(serializers.Serializer):
     def validate(self, data):
         """Validate that TLS and SSL are not both enabled"""
         if data.get("email_use_tls") and data.get("email_use_ssl"):
-            raise serializers.ValidationError("TLS and SSL cannot be enabled at the same time")
+            raise serializers.ValidationError("TLS und SSL können nicht gleichzeitig aktiv sein.")
         return data
 
 
@@ -116,7 +116,7 @@ class ServiceSettingsSerializer(serializers.Serializer):
         end_time = data.get("service_end_time")
 
         if start_time and end_time and start_time >= end_time:
-            raise serializers.ValidationError("Start time must be before end time")
+            raise serializers.ValidationError("Der Beginn muss vor dem Ende liegen.")
         return data
 
 
@@ -133,6 +133,7 @@ class TrainingSettingsSerializer(serializers.Serializer):
 
 class VocabularySettingsSerializer(serializers.Serializer):
     member_label = serializers.CharField(required=False, max_length=80)
+    staff_label = serializers.CharField(required=False, max_length=80)
     service_label = serializers.CharField(required=False, max_length=80)
     training_label = serializers.CharField(required=False, max_length=80)
 
@@ -220,9 +221,12 @@ class LDAPConnectionTestSerializer(serializers.Serializer):
 
 
 class AuthGroupMiniSerializer(serializers.ModelSerializer):
+    # The group name is technical ("role:…"); people know the role template.
+    role_name = serializers.CharField(source="role_template.name", default=None, read_only=True)
+
     class Meta:
         model = AuthGroup
-        fields = ["id", "name"]
+        fields = ["id", "name", "role_name"]
 
 
 class RoleMappingValidation:
@@ -293,6 +297,7 @@ class OIDCSettingsSerializer(serializers.Serializer):
     client_secret = serializers.CharField(required=False, allow_blank=True, write_only=True)
     has_client_secret = serializers.BooleanField(required=False, read_only=True)
     callback_url = serializers.CharField(required=False, read_only=True)
+    backchannel_logout_url = serializers.CharField(required=False, read_only=True)
     scope = serializers.CharField(required=False, allow_blank=True, max_length=255)
     groups_claim = serializers.CharField(required=False, allow_blank=True, max_length=100)
     staff_group = serializers.CharField(required=False, allow_blank=True, max_length=255)
@@ -337,6 +342,8 @@ class OIDCDiscoveryResultSerializer(serializers.Serializer):
     jwks_uri = serializers.CharField(required=False, allow_blank=True)
     scopes_supported = serializers.ListField(child=serializers.CharField(), required=False)
     claims_supported = serializers.ListField(child=serializers.CharField(), required=False)
+    acr_values_supported = serializers.ListField(child=serializers.CharField(), required=False)
+    checks = serializers.ListField(child=serializers.DictField(), required=False)
 
 
 class OIDCGroupMappingSerializer(RoleMappingValidation, serializers.ModelSerializer):
@@ -351,6 +358,7 @@ class OIDCGroupMappingSerializer(RoleMappingValidation, serializers.ModelSeriali
         write_only=True,
         required=False,
     )
+    privileged = serializers.SerializerMethodField(help_text="At least one role makes the account privileged.")
 
     class Meta:
         model = OIDCGroupMapping
@@ -362,8 +370,14 @@ class OIDCGroupMappingSerializer(RoleMappingValidation, serializers.ModelSeriali
             "auth_groups",
             "auth_group_ids",
             "revoke_on_mismatch",
+            "privileged",
         ]
         read_only_fields = ["id", "department_name", "auth_groups"]
+
+    def get_privileged(self, mapping) -> bool:
+        from users.mfa_policy import roles_grant_privileges
+
+        return roles_grant_privileges(mapping.auth_groups.all())
 
     def create(self, validated_data):
         auth_groups = validated_data.pop("auth_groups", [])

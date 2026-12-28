@@ -12,6 +12,7 @@ import type {
   ServiceRegistrations,
 } from '@/types/servicebook'
 import { classifyApiError, type ApiErrorKind } from '@/utils/apiError'
+import { cachedLoader } from '@/utils/responseCache'
 
 export const useServiceRegistrationsStore = defineStore('serviceRegistrations', () => {
   const overview = ref<ServiceOverview>({ today: [], upcoming: [], open: [] })
@@ -22,15 +23,19 @@ export const useServiceRegistrationsStore = defineStore('serviceRegistrations', 
   const registrationsLoading = ref(false)
   const registrationsError = ref<ApiErrorKind | null>(null)
 
+  const loadOverview = cachedLoader({
+    name: 'serviceOverview',
+    request: (params: { department?: number | null }) => servicesApi.getOverview(params),
+    apply: (data) => { overview.value = data },
+    loading: overviewLoading,
+  })
+
   async function fetchOverview(department?: number | null) {
-    overviewLoading.value = true
     overviewError.value = null
     try {
-      overview.value = (await servicesApi.getOverview({ department })).data
+      await loadOverview({ department })
     } catch (error) {
       overviewError.value = classifyApiError(error)
-    } finally {
-      overviewLoading.value = false
     }
   }
 
@@ -71,6 +76,6 @@ export const useServiceRegistrationsStore = defineStore('serviceRegistrations', 
   return {
     overview, overviewLoading, overviewError,
     registrations, registrationsLoading, registrationsError,
-    fetchOverview, fetchRegistrations, previewExcused, applyExcused, applyExcusedStaff, reset,
+    fetchOverview, prefetchOverview: loadOverview.prefetch, fetchRegistrations, previewExcused, applyExcused, applyExcusedStaff, reset,
   }
 })

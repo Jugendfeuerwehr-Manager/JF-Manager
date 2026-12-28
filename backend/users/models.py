@@ -1,4 +1,5 @@
 from django.contrib.auth.models import AbstractUser
+from django.core.validators import RegexValidator
 from django.db import models
 from django.urls import reverse
 from phonenumber_field.modelfields import PhoneNumberField
@@ -79,6 +80,19 @@ class CustomUser(AbstractUser):
         default="system",
         verbose_name="Theme-Modus",
         help_text="Bevorzugter Farbmodus (Hell, Dunkel, System)",
+    )
+
+    # Device types that already showed the one-time install guide or run the installed app. Kept on
+    # the account because Safari and the home screen app do not share their storage.
+    INSTALL_GUIDE_DEVICES = ["ios", "android", "desktop"]
+    install_guide_seen = models.JSONField(default=list, blank=True, editable=False)
+
+    # Address of the module in the middle of the bottom bar on phones. Only a shortcut: the page checks its own rights.
+    quick_module = models.CharField(
+        max_length=60,
+        blank=True,
+        default="",
+        validators=[RegexValidator(r"^/[a-z][a-z-]*(/[a-z][a-z-]*)*\Z", "Ungültiges Modul.")],
     )
 
     favorite_department = models.ForeignKey(
@@ -191,6 +205,9 @@ class UserSession(models.Model):
     assurance_level = models.CharField(max_length=4, default="aal1")
     # Provider session id (`sid`), so a back-channel logout can find this session.
     oidc_sid = models.CharField(max_length=255, blank=True, default="", db_index=True)
+    # The provider ended its session while the person was confirming there; without
+    # a successful confirmation this session ends at that time as well.
+    ends_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         verbose_name = "Angemeldetes Gerät"
@@ -221,5 +238,48 @@ class ListPreference(models.Model):
                 fields=["user", "view"],
                 condition=models.Q(department__isnull=True),
                 name="unique_list_preference_without_department",
+            ),
+        ]
+
+
+class SavedListView(models.Model):
+    """A named table view: columns, filters and sort order (issue #70).
+
+    It belongs to one account or, with ``user`` NULL, to everybody who works with the list in this
+    department. A shared view therefore outlives the account that shared it. Like
+    ``ListPreference`` it never holds search texts or other personal content.
+    """
+
+    user = models.ForeignKey(
+        CustomUser, on_delete=models.CASCADE, null=True, blank=True, related_name="saved_list_views"
+    )
+    view = models.CharField(max_length=40)
+    department = models.ForeignKey(
+        "departments.Department", on_delete=models.CASCADE, null=True, blank=True, related_name="+"
+    )
+    name = models.CharField(max_length=60)
+    data = models.JSONField(default=dict, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Gespeicherte Ansicht"
+        verbose_name_plural = "Gespeicherte Ansichten"
+        ordering = ["name", "pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["user", "view", "department", "name"], name="unique_saved_list_view"),
+            models.UniqueConstraint(
+                fields=["user", "view", "name"],
+                condition=models.Q(department__isnull=True),
+                name="unique_saved_list_view_without_department",
+            ),
+            models.UniqueConstraint(
+                fields=["view", "department", "name"],
+                condition=models.Q(user__isnull=True),
+                name="unique_shared_list_view",
+            ),
+            models.UniqueConstraint(
+                fields=["view", "name"],
+                condition=models.Q(user__isnull=True, department__isnull=True),
+                name="unique_shared_list_view_without_department",
             ),
         ]

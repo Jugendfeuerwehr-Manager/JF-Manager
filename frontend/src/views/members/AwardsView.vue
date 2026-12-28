@@ -71,7 +71,7 @@
       </details>
     </section>
 
-    <Dialog :visible="Boolean(rule)" modal :header="rule?.id ? 'Regel bearbeiten' : rule?.kind === 'honour' ? 'Neue Ehrung' : 'Neue Beförderung'" :style="{ width: 'min(36rem, 96vw)' }" @update:visible="(v: boolean) => { if (!v) rule = null }">
+    <AppDialog :visible="Boolean(rule)" :header="rule?.id ? 'Regel bearbeiten' : rule?.kind === 'honour' ? 'Neue Ehrung' : 'Neue Beförderung'" :style="{ width: 'min(36rem, 96vw)' }" @update:visible="(v: boolean) => { if (!v) rule = null }">
       <form v-if="rule" class="rule-form" @submit.prevent="saveRule">
         <label class="field"><span>{{ rule.kind === 'honour' ? 'Ehrung' : 'Dienstgrad (Ziel)' }}</span><InputText v-model="rule.name" :maxlength="rule.kind === 'honour' ? 40 : 30" required /></label>
         <div class="rule-grid">
@@ -105,7 +105,7 @@
           <Button label="Speichern" type="submit" :loading="busy === 'rule'" />
         </div>
       </form>
-    </Dialog>
+    </AppDialog>
   </div>
 </template>
 
@@ -113,7 +113,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import InputNumber from 'primevue/inputnumber'
 import InputText from 'primevue/inputtext'
 import Select from 'primevue/select'
@@ -180,7 +180,7 @@ function grant(p: AwardProposal) {
         toast.add({ severity: 'success', summary: 'Eingetragen', detail: `${p.member.name}: ${p.rule.name}`, life: 3000 })
         await load()
       } catch (error) {
-        toast.add({ severity: 'error', summary: 'Nicht eingetragen', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
+        toast.add({ severity: 'error', summary: 'Nicht eingetragen', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 8000 })
       } finally {
         busy.value = ''
       }
@@ -216,7 +216,7 @@ async function saveRule() {
     rule.value = null
     await load()
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte Eingaben prüfen.'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte Eingaben prüfen.'), life: 8000 })
   } finally {
     busy.value = ''
   }

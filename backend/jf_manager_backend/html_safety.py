@@ -7,11 +7,29 @@ import nh3
 from rest_framework import serializers
 
 
+def _safe_style(value: str) -> str | None:
+    """Drop unsafe declarations, keep the others.
+
+    Deliberately small CSS grammar: no functions, escapes, comments or at-rules. nh3 then parses
+    the declarations and restricts properties. This preserves common mail typography/spacing while
+    excluding URL loads and legacy expressions. One gradient or rgba() shadow must not take the
+    background and text colours next to it away, or light text ends up on a light background.
+    """
+    kept = []
+    for declaration in value.split(";"):
+        if not declaration.strip() or not re.fullmatch(r"[a-zA-Z0-9#:,.%!'\"\s-]*", declaration):
+            continue
+        name, _, content = declaration.partition(":")
+        if name.strip().lower() == "display" and content.strip().lower() not in ("block", "inline-block"):
+            continue  # nothing may be hidden from the reader
+        kept.append(declaration.strip())
+    return "; ".join(kept) or None
+
+
 def _safe_attribute(tag: str, attribute: str, value: str) -> str | None:
-    # Deliberately small CSS grammar: no functions, escapes, comments or at-rules.
-    # nh3 then parses declarations and restricts properties. This preserves common
-    # mail typography/spacing while excluding URL loads and legacy expressions.
-    if attribute == "style" and not re.fullmatch(r"[a-zA-Z0-9#;:,.%!'\"\s-]*", value):
+    if attribute == "style":
+        return _safe_style(value)
+    if attribute == "role" and value != "presentation":
         return None
     if tag == "img" and attribute == "src" and not value.lower().startswith(("https://", "http://")):
         return None
@@ -47,19 +65,21 @@ _CLEANER = nh3.Cleaner(
         "th",
         "td",
     },
-    clean_content_tags={"script", "style", "iframe", "svg", "math", "object", "embed", "template"},
+    clean_content_tags={"script", "style", "title", "iframe", "svg", "math", "object", "embed", "template"},
     attributes={
         "*": {"style"},
         "a": {"href"},
         "img": {"src", "alt", "width", "height"},
-        "table": {"width", "cellpadding", "cellspacing", "border"},
+        "table": {"role", "width", "cellpadding", "cellspacing", "border"},
         "th": {"colspan", "rowspan", "align", "valign"},
         "td": {"colspan", "rowspan", "align", "valign"},
     },
     attribute_filter=_safe_attribute,
     filter_style_properties={
         "color",
+        "background",
         "background-color",
+        "display",
         "font-family",
         "font-size",
         "font-weight",
@@ -88,6 +108,7 @@ _CLEANER = nh3.Cleaner(
         "max-width",
         "height",
         "vertical-align",
+        "word-break",
     },
     url_schemes={"http", "https", "mailto"},
     url_relative="deny",

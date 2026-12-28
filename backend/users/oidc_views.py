@@ -19,7 +19,12 @@ Flow:
 If the provider supplies the second factor and its evidence is too weak for the
 account, step 3 sends the browser back to the provider exactly once with the
 required level. ``login/?confirm=1`` asks a signed-in SSO account for a fresh
-confirmation; it never changes who is signed in.
+confirmation; it never changes who is signed in. With ``popup=1`` it ends on a
+page that reports to the main window and closes itself.
+
+Trial logins of the setup assistant (oidc_trial_views) use the same callback, so
+the provider needs only one redirect URI. They end in ``_trial`` and never reach
+the login.
 """
 
 import logging
@@ -36,10 +41,11 @@ from rest_framework.views import APIView
 
 from users.mfa import has_mfa
 from users.mfa_policy import delegates_mfa
-from users.services import assurance, oidc_flow, oidc_tokens
+from users.services import assurance, oidc_checks, oidc_flow, oidc_tokens, oidc_trial
 from users.session_auth import SessionAuthentication
 
 logger = logging.getLogger("users.oidc_views")
+security_log = logging.getLogger("security.oidc")
 
 # Fixed error codes for the frontend; no exception texts or personal data in URLs.
 ERROR_MESSAGES = {
@@ -109,7 +115,7 @@ class OIDCPublicConfigView(APIView):
 
 class OIDCLoginView(APIView):
     """
-    GET /api/v1/auth/oidc/login/?next=/dashboard[&confirm=1]
+    GET /api/v1/auth/oidc/login/?next=/dashboard[&confirm=1[&popup=1]]
 
     Builds the authorization URL with fresh state, nonce and PKCE challenge.
     The secrets stay in this browser's session; a new login replaces any
@@ -146,6 +152,7 @@ class OIDCLoginView(APIView):
                 next_path=safe_next(request.GET.get("next")),
                 requirement=assurance.confirmation_requirement(user) if confirm else None,
                 confirm_user=user if confirm else None,
+                popup=confirm and request.GET.get("popup") == "1",
             )
         except (requests.RequestException, ValueError, oidc_tokens.OIDCProviderError) as exc:
             logger.error("OIDC: provider configuration unusable: %s", exc)
@@ -177,26 +184,29 @@ class OIDCCallbackView(View):
     """
 
     def get(self, request):
+        if oidc_flow.is_trial(request.session, request.GET.get("state")):
+            return self._trial(request)
         flow = oidc_flow.consume(request.session, request.GET.get("state"))
+        popup = bool(flow and flow.get("popup"))
 
         if "error" in request.GET:
             logger.warning("OIDC: IdP returned error %r", request.GET.get("error", "")[:64])
-            return self._redirect_error("provider_error")
+            return self._redirect_error("provider_error", popup=popup)
 
         code = request.GET.get("code")
         if not code or not request.GET.get("state"):
-            return self._redirect_error("invalid_response")
+            return self._redirect_error("invalid_response", popup=popup)
         if flow is None:
             logger.warning("OIDC callback: unknown, foreign, expired or reused state")
             return self._redirect_error("expired")
 
         config = _get_oidc_config()
         if not config.enabled:
-            return self._redirect_error("disabled")
+            return self._redirect_error("disabled", popup=popup)
 
         claims, error = self._redeem(request, config, flow, code)
         if error:
-            return self._redirect_error(error)
+            return self._redirect_error("unavailable" if error == "client_rejected" else error, popup=popup)
         result = assurance.from_claims(
             claims, config, started_at=flow["started_at"], requested_fresh=bool(flow.get("fresh"))
         )
@@ -218,7 +228,10 @@ class OIDCCallbackView(View):
             )
         except (requests.RequestException, ValueError) as exc:
             logger.error("OIDC callback: token exchange failed: %s", type(exc).__name__)
-            return None, "unavailable"
+            answer = getattr(exc, "response", None)
+            # RFC 6749, 5.2: wrong client credentials or a refused code.
+            refused = answer is not None and answer.status_code in (400, 401)
+            return None, "client_rejected" if refused else "unavailable"
         if not id_token:
             logger.error("OIDC callback: no id_token in token response")
             return None, "invalid_response"
@@ -228,20 +241,64 @@ class OIDCCallbackView(View):
             logger.warning("OIDC callback: id_token verification failed: %s", type(exc).__name__)
             return None, "verification_failed"
 
+    def _trial(self, request):
+        """Setup assistant: only write a report; no login, no account, no roles."""
+        flow = oidc_flow.consume(request.session, request.GET.get("state"), key=oidc_flow.TRIAL_FLOW_KEY)
+        user = request.user
+        if not oidc_trial.may_configure(user) or (flow and user.pk != flow["trial"]["user"]):
+            return self._redirect(page="test/done", error="expired")
+        report = self._trial_report(request, flow)
+        oidc_trial.store_report(request.session, report)
+        security_log.info("oidc_trial_login actor=%s result=%s", user.pk, report.get("error", "ok"))
+        return self._redirect(page="test/done", **({} if report["ok"] else {"error": report["error"]}))
+
+    def _trial_report(self, request, flow):
+        if flow is None:
+            return oidc_trial.failure("expired")
+        if "error" in request.GET:
+            return oidc_trial.failure("provider_error", request.GET["error"])
+        code = request.GET.get("code")
+        if not code:
+            return oidc_trial.failure("invalid_response")
+        trial = flow["trial"]
+        config = oidc_trial.CandidateConfig(
+            stored=_get_oidc_config(),
+            mfa_mode=trial["mfa_mode"],
+            step_up_acr=trial["step_up_acr"],
+            acr_mappings=tuple(trial["acr_mappings"]),
+        )
+        claims, error = self._redeem(request, config, flow, code)
+        if error:
+            return oidc_trial.failure(error)
+        user = request.user
+        # authentik replaces its session on every new authentication; keep an SSO
+        # account signed in that tests with itself.
+        if (str(claims["iss"]).rstrip("/"), claims["sub"]) == (user.oidc_issuer, user.oidc_subject):
+            assurance.bind_provider_session(request, claims.get("sid"))
+        report = oidc_trial.build_report(claims, config)
+        result = assurance.from_claims(
+            claims, config, started_at=flow["started_at"], requested_fresh=bool(flow.get("fresh"))
+        )
+        repeated = oidc_trial.note_authentication(request.session, claims, result)
+        if config.delegates_mfa:
+            report["factor"] = oidc_trial.check_factor(request.session, claims, result, config, repeated=repeated)
+        return report
+
     def _confirm(self, request, flow, claims, result):
         """Step-up: only the time stamps of the running session change."""
         user = request.user
+        popup = bool(flow.get("popup"))
         if not user.is_authenticated or user.pk != flow["confirm_user"]:
-            return self._redirect_error("expired")
+            return self._redirect_error("expired", popup=popup)
         bound = (user.oidc_issuer, user.oidc_subject)
         if not all(bound) or (str(claims.get("iss", "")).rstrip("/"), claims.get("sub")) != bound:
             logger.warning("OIDC: confirmation of user id %s with another provider account", user.pk)
-            return self._redirect_error("account_mismatch")
+            return self._redirect_error("account_mismatch", popup=popup)
         if not result.satisfies(assurance.confirmation_requirement(user)):
             logger.warning("OIDC: confirmation of user id %s lacks fresh evidence", user.pk)
-            return self._redirect_error("assurance_insufficient")
+            return self._redirect_error("assurance_insufficient", popup=popup)
         assurance.write_session(request, user, result, sid=claims.get("sid"))
-        return self._redirect(result="ok", confirmed="1", next=flow["next"])
+        return self._redirect(popup=popup, result="ok", confirmed="1", next=flow["next"])
 
     def _login(self, request, config, flow, claims, result):
         try:
@@ -286,17 +343,18 @@ class OIDCCallbackView(View):
         return response
 
     @staticmethod
-    def _redirect(**params) -> HttpResponse:
+    def _redirect(*, popup=False, page=None, **params) -> HttpResponse:
         frontend_url = getattr(settings, "FRONTEND_URL", "http://localhost:5173").rstrip("/")
         response = HttpResponse(status=302)
-        response["Location"] = f"{frontend_url}/auth/oidc/callback?{urlencode(params)}"
+        page = page or ("step-up/done" if popup else "callback")
+        response["Location"] = f"{frontend_url}/auth/oidc/{page}?{urlencode(params)}"
         response["Cache-Control"] = "no-store"
         return response
 
     @classmethod
-    def _redirect_error(cls, error_code: str) -> HttpResponse:
+    def _redirect_error(cls, error_code: str, *, popup=False) -> HttpResponse:
         assert error_code in ERROR_MESSAGES
-        return cls._redirect(error=error_code)
+        return cls._redirect(popup=popup, error=error_code)
 
 
 # ---------------------------------------------------------------------------
@@ -310,7 +368,8 @@ class OIDCTestDiscoveryView(APIView):
     Body: { "issuer_url": "https://..." }
 
     Tests whether the OIDC Discovery Document can be fetched from the given
-    issuer URL. Returns the discovery data or an error description.
+    issuer URL. Returns the discovery data, what it means for JF-Manager
+    (``checks``) or an error description.
     Requires change_oidc_settings or change_all_settings permission.
     """
 
@@ -335,7 +394,9 @@ class OIDCTestDiscoveryView(APIView):
 
         try:
             discovery = oidc_tokens.fetch_discovery_document(issuer_url)
-        except requests.RequestException as exc:
+            if not isinstance(discovery, dict):
+                raise ValueError("Die Antwort ist kein Discovery-Dokument.")
+        except (requests.RequestException, ValueError) as exc:
             logger.warning("OIDC test-discovery: failed for '%s': %s", issuer_url, exc)
             return Response(
                 {
@@ -356,5 +417,7 @@ class OIDCTestDiscoveryView(APIView):
                 "jwks_uri": discovery.get("jwks_uri"),
                 "scopes_supported": discovery.get("scopes_supported", []),
                 "claims_supported": discovery.get("claims_supported", []),
+                "acr_values_supported": discovery.get("acr_values_supported", []),
+                "checks": oidc_checks.provider_checks(discovery, issuer_url),
             }
         )

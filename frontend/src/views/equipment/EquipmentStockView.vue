@@ -133,7 +133,7 @@
       </AssetDetailPanel>
     </Drawer>
 
-    <Dialog v-model:visible="loadOpen" modal header="Verladen" :style="{ width: 'min(28rem, 96vw)' }">
+    <AppDialog kind="short" v-model:visible="loadOpen" header="Verladen" :style="{ width: 'min(28rem, 96vw)' }">
       <form class="form" @submit.prevent="runBulk('load')">
         <label class="field"><span>Fahrzeug</span>
           <Select v-model="loadVehicle" :options="vehicles" option-label="label" option-value="id" placeholder="Fahrzeug wählen" show-clear />
@@ -145,9 +145,9 @@
           <Button :label="loadVehicle ? `${picked.length} verladen` : `${picked.length} abladen`" type="submit" :loading="busy" />
         </div>
       </form>
-    </Dialog>
+    </AppDialog>
 
-    <Dialog v-model:visible="storeOpen" modal header="Auf Lagerplatz einlagern" :style="{ width: 'min(28rem, 96vw)' }">
+    <AppDialog kind="short" v-model:visible="storeOpen" header="Auf Lagerplatz einlagern" :style="{ width: 'min(28rem, 96vw)' }">
       <form class="form" @submit.prevent="runStore">
         <label class="field"><span>Lagerplatz</span>
           <Select v-model="storeRoom" :options="rooms" option-label="name" option-value="id" placeholder="Lagerplatz wählen" filter empty-message="Noch keine Lagerplätze angelegt" />
@@ -159,9 +159,9 @@
           <Button :label="`${picked.length} einlagern`" type="submit" :disabled="!storeRoom" :loading="busy" />
         </div>
       </form>
-    </Dialog>
+    </AppDialog>
 
-    <Dialog v-model:visible="statusOpen" modal header="Status setzen" :style="{ width: 'min(26rem, 96vw)' }">
+    <AppDialog kind="short" v-model:visible="statusOpen" header="Status setzen" :style="{ width: 'min(26rem, 96vw)' }">
       <form class="form" @submit.prevent="runBulk('status')">
         <div class="chips" role="radiogroup" aria-label="Status">
           <button v-for="option in statusOptions" :key="option.value" type="button" role="radio" class="chip" :class="{ 'chip--on': bulkStatus === option.value }" :aria-checked="bulkStatus === option.value" @click="bulkStatus = option.value">{{ option.label }}</button>
@@ -171,9 +171,9 @@
           <Button :label="`Für ${picked.length} setzen`" type="submit" :loading="busy" />
         </div>
       </form>
-    </Dialog>
+    </AppDialog>
 
-    <Dialog v-model:visible="recallOpen" modal header="Rückruf oder Sicherheitsmeldung" :style="{ width: 'min(28rem, 96vw)' }">
+    <AppDialog kind="short" v-model:visible="recallOpen" header="Rückruf oder Sicherheitsmeldung" :style="{ width: 'min(28rem, 96vw)' }">
       <form class="form" @submit.prevent="runRecall">
         <label class="field"><span>Worum geht es?</span><InputText v-model="recallTitle" maxlength="110" placeholder="z. B. Rückruf Ausatemventil, Baujahr 2019" required /></label>
         <p class="muted">{{ picked.length === 1 ? 'Das Stück wird' : `Alle ${picked.length} Stücke werden` }} gesperrt und in der zuständigen Werkstatt als ein Paket eingeplant. Einsatzbereit wird jedes erst nach Prüfung oder Reparatur.</p>
@@ -183,9 +183,9 @@
           <Button label="Sperren" severity="danger" type="submit" :disabled="!recallTitle.trim()" :loading="workPackages.busy" />
         </div>
       </form>
-    </Dialog>
+    </AppDialog>
 
-    <Dialog v-model:visible="retireOpen" modal :header="`${picked.length} ${picked.length === 1 ? 'Stück' : 'Stücke'} aussondern`" :style="{ width: 'min(28rem, 96vw)' }">
+    <AppDialog kind="short" v-model:visible="retireOpen" :header="`${picked.length} ${picked.length === 1 ? 'Stück' : 'Stücke'} aussondern`" :style="{ width: 'min(28rem, 96vw)' }">
       <form class="form" @submit.prevent="runBulk('retire')">
         <div class="chips" role="radiogroup" aria-label="Grund">
           <button v-for="option in reasonOptions" :key="option" type="button" role="radio" class="chip" :class="{ 'chip--on': retireReason === option }" :aria-checked="retireReason === option" @click="retireReason = retireReason === option ? '' : option">{{ option }}</button>
@@ -198,9 +198,9 @@
           <Button label="Aussondern" severity="danger" type="submit" :loading="busy" />
         </div>
       </form>
-    </Dialog>
+    </AppDialog>
 
-    <Dialog v-model:visible="articleOpen" modal header="Artikel zuordnen" :style="{ width: 'min(30rem, 96vw)' }">
+    <AppDialog v-model:visible="articleOpen" header="Artikel zuordnen" :style="{ width: 'min(30rem, 96vw)' }">
       <form class="form" @submit.prevent="runAssignArticle">
         <p v-if="pickedGroups.length > 1" class="muted">Bitte nur Stücke einer Gerätegruppe auswählen – ein Artikel gehört zu genau einer Gruppe.</p>
         <template v-else>
@@ -215,9 +215,9 @@
           <Button :label="`${picked.length} zuordnen`" type="submit" :disabled="!articleChoice || pickedGroups.length > 1" :loading="busy" />
         </div>
       </form>
-    </Dialog>
+    </AppDialog>
 
-    <Dialog v-model:visible="setOpen" modal header="Set bilden" :style="{ width: 'min(28rem, 96vw)' }">
+    <AppDialog kind="short" v-model:visible="setOpen" header="Set bilden" :style="{ width: 'min(28rem, 96vw)' }">
       <form class="form" @submit.prevent="runCreateSet">
         <label class="field"><span>Name des Sets</span><InputText v-model="setName" maxlength="100" placeholder="z. B. Loop-System 1" required /></label>
         <label class="field"><span>Barcode des Sets (optional)</span><InputText v-model="setBarcode" maxlength="60" /></label>
@@ -227,7 +227,7 @@
           <Button label="Set bilden" type="submit" :disabled="!setName.trim()" :loading="busy" />
         </div>
       </form>
-    </Dialog>
+    </AppDialog>
 
     <AssetEditDialog v-if="newFromArticle && article" v-model:visible="newFromArticle" mode="new" :article="article" @saved="onArticlePieceCreated" />
     <BulkInspectDialog v-if="inspectOpen" v-model:visible="inspectOpen" :assets="pickedRows" @done="afterBulk" />
@@ -239,7 +239,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import Checkbox from 'primevue/checkbox'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import Drawer from 'primevue/drawer'
 import InputText from 'primevue/inputtext'
 import Select from 'primevue/select'
@@ -551,7 +551,7 @@ async function runBulk(action: 'load' | 'status' | 'retire') {
     loadOpen.value = statusOpen.value = retireOpen.value = false
     afterBulk()
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 8000 })
   } finally {
     busy.value = false
   }
@@ -577,7 +577,7 @@ async function runStore() {
     storeOpen.value = false
     afterBulk()
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 8000 })
   } finally {
     busy.value = false
   }
@@ -610,7 +610,7 @@ async function runAssignArticle() {
     articleOpen.value = false
     afterBulk()
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 8000 })
   } finally {
     busy.value = false
   }
@@ -628,7 +628,7 @@ async function runCreateSet() {
     setOpen.value = false
     afterBulk()
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Nicht gebildet', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Nicht gebildet', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 8000 })
   } finally {
     busy.value = false
   }

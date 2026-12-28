@@ -107,7 +107,7 @@ API: `/api/v1/settings/oidc/`. Speicher: OIDCConfig (Singleton). Fachrecht: `vie
 | `admin_group` | CharField; allow_blank=True, max_length=255 | lesen/schreiben |
 | `require_group_mapping` | BooleanField; typabhängige Validierung | lesen/schreiben |
 | `hide_local_login` | BooleanField; typabhängige Validierung | lesen/schreiben |
-| `mfa_mode` | `local`, `provider_amr`, `provider_acr`; Abgabe nur mit `OIDC_ALLOW_MFA_DELEGATION` | lesen/schreiben |
+| `mfa_mode` | `local`, `provider_amr`, `provider_acr`; Abgabe nur mit `OIDC_ALLOW_MFA_DELEGATION` und zwei bestandenen Prüfungen im Assistenten | lesen/schreiben |
 | `step_up_acr` | CharField; bei `provider_acr` als `aal2` zugeordnet | lesen/schreiben |
 | `acr_mappings` | Liste aus `acr_value` und `level` (`aal1`/`aal2`), höchstens 20, keine doppelten Werte | lesen/schreiben |
 | `mfa_delegation_allowed` | BooleanField; Freischaltung am Host | nur lesen (Status) |
@@ -141,9 +141,10 @@ SMTP-Verbindung und fallen nicht auf Umgebungspasswörter zurück.
 | --- | --- | --- | --- |
 | Sicherheitsrichtlinien: `session_idle_timeout_seconds`, `session_max_age_seconds`, `privileged_session_idle_timeout_seconds`, `privileged_session_max_age_seconds` | DB-Konfiguration; gleichnamige Großbuchstaben-Umgebung überschreibt und sperrt | Normale Inaktivität 300–7776000 s, Höchstdauer 3600–31536000 s; privilegiert 300–86400 bzw. 3600–604800 s; Inaktivität ≤ Höchstdauer | Globale Einstellungssicht/-änderung plus Step-up; nächste Sitzungsprüfung |
 | Sicherheitsrichtlinien: `mfa_reverify_seconds`, `step_up_max_age_seconds` | wie oben | 86400–2592000 s bzw. 60–900 s | wie oben; nächste Anfrage |
+| Sicherheitsrichtlinien: `sso_session_max_age_seconds` | wie oben | 3600–2592000 s | wie oben; nächste Sitzungsprüfung |
 | Push: `enabled`, `public_key`, `private_key`, `subject` | DB-Konfiguration; VAPID-Triplett bei Hostvorgabe vollständig gesperrt | EC-P256-Schlüsselpaar, passende öffentliche/private Schlüssel, `mailto:`- oder HTTPS-Kontakt; Aktivierung nur bei vollständiger Konfiguration | Globale Einstellungssicht/-änderung plus Step-up; nächster Pushvorgang |
 | Übungsstandards: Start-/Endzeit, Bausteindauer | DB-Preferences | HH:MM, Start < Ende, Dauer 1–480 min | Globale allgemeine Konfiguration; nur Neuanlage |
-| Organisationsbegriffe `member_label`, `service_label`, `training_label` | DB-Preferences in `general`; API `vocabulary` | nicht leer, höchstens 80 Zeichen | Allgemeine Konfiguration; nächste UI-Aktualisierung |
+| Organisationsbegriffe `member_label`, `staff_label`, `service_label`, `training_label` | DB-Preferences in `general`; API `vocabulary` | nicht leer, höchstens 80 Zeichen | Allgemeine Konfiguration; nächste UI-Aktualisierung |
 | Gruppen pro Mitglied (#76) `allow_multiple_groups` | `members.GroupPolicy`, eine Zeile je Abteilung plus Organisationszeile (`department=NULL`); API `/api/v1/group-policies/`; UI Einstellungen → Mitglieder → Gruppen | Bool; Abteilung zusätzlich `null` = wie Organisation (Zeile wird gelöscht); `version` gegen Überschreiben (409 `stale`); „nur eine“ wird bei bestehenden Mehrfachzuordnungen abgelehnt (409 `multiple_groups_in_use`) | `members.change_group` in der Abteilung; Organisationszeile organisationsweit; sofort für neue Zuordnungen, vorhandene bleiben |
 | Anmeldeseite (CFG-02) `login_eyebrow`, `login_headline`, `login_intro`, `login_footer`, `login_help` | DB-Preferences in `general`; API `login`; öffentlich über `/api/v1/app/branding/` (`login_texts`) | reiner Text, höchstens 80/120/400/120/300 Zeichen, leer blendet aus; Ausgabe escaped | Allgemeine Konfiguration; nächster Aufruf der Anmeldeseite |
 

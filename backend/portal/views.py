@@ -43,7 +43,18 @@ from .invitations import (
     scoped_records,
     security_log,
 )
-from .lifecycle import LifecycleError, access_state, access_states, child_access, end, extend, link_for, resume, suspend
+from .lifecycle import (
+    LifecycleError,
+    access_state,
+    access_states,
+    child_access,
+    end,
+    extend,
+    hide_birthday_ends,
+    link_for,
+    resume,
+    suspend,
+)
 from .models import ChangeRequest, PortalPolicy
 from .people import confirmed_link, portal_children, portal_self
 from .permissions import PortalAccountRequired, StaffAccountRequired
@@ -218,7 +229,7 @@ class PortalAdminMixin:
         return Response({"detail": error.detail, "code": error.code}, status=error.status)
 
 
-def _access_payload(record):
+def _access_payload(record, user):
     link = link_for(record)
     account = None
     if link is not None and link.user.is_portal_account:
@@ -238,7 +249,7 @@ def _access_payload(record):
         "state": access_state(record),
         "account": account,
         "invitations": invitations,
-        "children": child_access(record) if kind == "parent" else [],
+        "children": hide_birthday_ends(child_access(record), user) if kind == "parent" else [],
     }
 
 
@@ -246,7 +257,7 @@ class PortalAccessView(PortalAdminMixin, APIView):
     """GET /portal/access/?parent=|member= — access, invitations and child access ends of one record."""
 
     def get(self, request):
-        return Response(_access_payload(self._record(request.query_params)))
+        return Response(_access_payload(self._record(request.query_params), request.user))
 
 
 class PortalAccessActionView(PortalAdminMixin, APIView):
@@ -261,7 +272,7 @@ class PortalAccessActionView(PortalAdminMixin, APIView):
             self.actions[action_name](record, request.user)
         except LifecycleError as error:
             return self._fail(error)
-        return Response(_access_payload(record))
+        return Response(_access_payload(record, request.user))
 
 
 class PortalAccessExtensionView(PortalAdminMixin, APIView):
@@ -277,7 +288,7 @@ class PortalAccessExtensionView(PortalAdminMixin, APIView):
             extend(parent, member, data.validated_data["until"], data.validated_data["reason"], request.user)
         except LifecycleError as error:
             return self._fail(error)
-        return Response(_access_payload(parent), status=status.HTTP_201_CREATED)
+        return Response(_access_payload(parent, request.user), status=status.HTTP_201_CREATED)
 
 
 class PortalAccessRecordsView(PortalAdminMixin, ListAPIView):
@@ -327,7 +338,8 @@ class PortalAccessEndingView(PortalAdminMixin, APIView):
             for child in child_access(parent, today):
                 if child["ends_soon"] or (child["ended"] and child["access_ends_on"] >= today - timedelta(days=90)):
                     rows.append({"parent": parent.pk, "parent_name": parent.get_full_name(), **child})
-        rows.sort(key=lambda row: row["access_ends_on"])
+        hide_birthday_ends(rows, request.user)
+        rows.sort(key=lambda row: (row["end_hidden"], row["access_ends_on"] or today, row["name"]))
         return Response(rows)
 
 

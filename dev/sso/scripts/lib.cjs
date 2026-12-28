@@ -114,4 +114,4 @@ async function launchChrome() {
   })
 }
 
-module.exports = { ROOT, PASSWORD, OTP_SECRET, sleep, request, form, answerPrompts, launchChrome }
+module.exports = { ROOT, PASSWORD, OTP_SECRET, sleep, request, form, answerPrompts, launchChrome, otpCode }

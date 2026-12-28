@@ -184,6 +184,7 @@ import TransactionDialog from '@/components/inventory/molecules/TransactionDialo
 import MemberAssetsSection from '@/components/members/profile/MemberAssetsSection.vue'
 import { useAuthStore } from '@/stores/auth'
 import { moduleEnabled } from '@/composables/useClientConfiguration'
+import { getApiErrorMessage } from '@/utils/apiError'
 
 interface Props {
   memberId: number
@@ -227,12 +228,12 @@ const loadEquipment = async () => {
     equipment.value = response.data.equipment
     recentTransactions.value = response.data.recent_transactions
     memberLocationId.value = response.data.location_id
-  } catch {
+  } catch (err) {
     toast.add({
       severity: 'error',
       summary: 'Fehler',
-      detail: 'Ausrüstung konnte nicht geladen werden',
-      life: 3000
+      detail: getApiErrorMessage(err, 'Ausrüstung konnte nicht geladen werden'),
+      life: 8000
     })
   } finally {
     loading.value = false

@@ -24,7 +24,7 @@ vi.mock('@/router', () => ({
   }
 }))
 vi.mock('@/utils/navigation', () => ({ hardNavigate: vi.fn() }))
-vi.mock('@/utils/pwa', () => ({ disableDevicePush: vi.fn().mockResolvedValue(undefined) }))
+vi.mock('@/utils/pwa', () => ({ disableDevicePush: vi.fn().mockResolvedValue(undefined), showAppBadge: vi.fn() }))
 vi.mock('@/stores/departments', () => ({
   useDepartmentsStore: () => ({
     fetchDepartments: mockFetchDepartments,
@@ -326,9 +326,12 @@ describe('Auth Store', () => {
         store.session = { authenticated: true }
         store.user = createMockUser()
 
+        vi.mocked(disableDevicePush).mockResolvedValueOnce('https://web.push.apple.com/device')
+
         await store.logout()
 
         expect(disableDevicePush).toHaveBeenCalled()
+        expect(authApi.logout).toHaveBeenCalledWith('https://web.push.apple.com/device')
       })
     })
 

@@ -1,5 +1,5 @@
 <template>
-  <Dialog :visible="visible" modal :header="`${assets.length === 1 ? assetLabel(assets[0]!) : `${assets.length} Flaschen`} füllen`" :style="{ width: 'min(26rem, 96vw)' }" @update:visible="emit('update:visible', $event)">
+  <AppDialog kind="short" :visible="visible" :header="`${assets.length === 1 ? assetLabel(assets[0]!) : `${assets.length} Flaschen`} füllen`" :style="{ width: 'min(26rem, 96vw)' }" @update:visible="emit('update:visible', $event)">
     <form class="form" @submit.prevent="save">
       <label class="field">Fülldruck in bar<InputNumber v-model="pressure" :min="1" :max="500" show-buttons :step="10" /></label>
       <div class="field">Sichtprüfung vor dem Füllen<SegmentedControl v-model="visual" :options="options" label="Sichtprüfung" /></div>
@@ -8,13 +8,13 @@
       <p v-if="store.error" class="error" role="alert">{{ store.error }}</p>
       <Button type="submit" label="Füllung eintragen" icon="pi pi-check" :disabled="!pressure || (visual === 'bad' && !notes.trim())" :loading="store.busy" />
     </form>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
 import { ref } from 'vue'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import InputNumber from 'primevue/inputnumber'
 import InputText from 'primevue/inputtext'
 import SegmentedControl, { type SegmentedOption } from '@/components/common/SegmentedControl.vue'

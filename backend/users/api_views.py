@@ -60,7 +60,6 @@ def _send_external_auth_password_info(user):
 
     context = {
         "user": user,
-        "site_name": "JF-Manager",
         "auth_source_label": auth_source_label,
         "provider_name": provider_name,
         "issuer_url": issuer_url,
@@ -96,7 +95,7 @@ def send_password_reset(email):
             reset_url = f"{settings.FRONTEND_URL}/reset-password/{uid}/{token}/"
 
             # Send email
-            context = {"user": user, "reset_url": reset_url, "site_name": "JF-Manager"}
+            context = {"user": user, "reset_url": reset_url}
 
             subject, html_message, plain_message = TemplateRenderer.render_email_content("password_reset", context)
 
@@ -258,7 +257,10 @@ class UserViewSet(
 
             # Verify token
             if not password_reset_token.check_token(user, serializer.validated_data["token"]):
-                return Response({"error": "Invalid or expired reset token."}, status=status.HTTP_400_BAD_REQUEST)
+                return Response(
+                    {"error": "Der Link ist ungültig oder abgelaufen. Bitte fordere einen neuen an."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
 
             try:
                 validate_password(serializer.validated_data["new_password"], user=user)
@@ -271,7 +273,9 @@ class UserViewSet(
             return Response({"message": "Password has been reset successfully."}, status=status.HTTP_200_OK)
 
         except (TypeError, ValueError, OverflowError, User.DoesNotExist):
-            return Response({"error": "Invalid reset link."}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"error": "Der Link ist ungültig. Bitte fordere einen neuen an."}, status=status.HTTP_400_BAD_REQUEST
+            )
 
     @extend_schema(
         summary="Change password",

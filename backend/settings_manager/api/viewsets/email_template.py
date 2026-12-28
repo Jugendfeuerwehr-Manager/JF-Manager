@@ -525,9 +525,11 @@ class EmailTemplateViewSet(viewsets.ModelViewSet):
         from django.template import TemplateDoesNotExist
         from django.template.loader import get_template
 
+        from orders.notifications.template_service import TemplateRenderer
+
         template_type = request.query_params.get("template_type")
         if not template_type:
-            return Response({"error": "template_type parameter is required"}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"error": "Der Vorlagentyp fehlt."}, status=status.HTTP_400_BAD_REQUEST)
 
         # Map template types to template file paths
         template_files = {
@@ -578,6 +580,7 @@ class EmailTemplateViewSet(viewsets.ModelViewSet):
                     "subject_template": subject,
                     "html_template": html_content,
                     "text_template": "",
+                    "layout": TemplateRenderer.DEFAULT_TEMPLATES.get(template_type, {}).get("layout", "general"),
                 }
             )
 

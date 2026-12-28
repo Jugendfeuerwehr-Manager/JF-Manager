@@ -92,6 +92,7 @@ import SerialResultBadge from '@/components/equipment/atoms/SerialResultBadge.vu
 import CheckPointInput from '@/components/equipment/molecules/CheckPointInput.vue'
 import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 import { useMobile } from '@/composables/useMobile'
+import { askConfirmation } from '@/utils/confirmation'
 import { useSerialInspectionStore } from '@/stores/serialInspection'
 import { toIsoDate } from '@/utils/calendarLayout'
 import { requiredPoints } from '@/utils/inspectionChecks'
@@ -145,7 +146,7 @@ function leave() {
   const shop = Number(route.query.werkstatt)
   void router.push(shop ? { name: 'workshop-board', params: { id: shop } } : { name: 'equipment-due' })
 }
-onBeforeRouteLeave(() => !store.rows.some((entry) => !entry.saved && Object.keys(entry.values).length) || window.confirm('Nicht gespeicherte Werte verwerfen?'))
+onBeforeRouteLeave(() => !store.rows.some((entry) => !entry.saved && Object.keys(entry.values).length) || askConfirmation({ header: 'Seite verlassen?', message: 'Nicht gespeicherte Werte gehen dabei verloren.', acceptLabel: 'Verwerfen', rejectLabel: 'Weiter bearbeiten', danger: true }))
 onMounted(load)
 </script>
 

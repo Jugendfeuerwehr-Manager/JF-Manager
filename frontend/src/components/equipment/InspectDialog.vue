@@ -1,5 +1,5 @@
 <template>
-  <Dialog :visible="visible" modal :header="`Prüfung erfassen · ${asset.name} ${asset.number}`" :style="{ width: 'min(36rem, 96vw)' }" @update:visible="emit('update:visible', $event)">
+  <AppDialog :visible="visible" :header="`Prüfung erfassen · ${asset.name} ${asset.number}`" :style="{ width: 'min(36rem, 96vw)' }" @update:visible="emit('update:visible', $event)">
     <StateView v-if="state" :kind="state" @retry="load" />
     <form v-else class="inspect" @submit.prevent="submit">
       <label class="field">
@@ -63,14 +63,14 @@
         <Button :label="result === 'passed' ? 'Bestanden speichern' : 'Mängel speichern'" :severity="result === 'passed' ? undefined : 'danger'" type="submit" :disabled="!selected || blocked" :aria-describedby="blocked ? missingId : undefined" :loading="busy" />
       </div>
     </form>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
 import { computed, reactive, ref, useId, watch } from 'vue'
 import Button from 'primevue/button'
 import Checkbox from 'primevue/checkbox'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import InputText from 'primevue/inputtext'
 import Message from 'primevue/message'
 import Select from 'primevue/select'
@@ -155,7 +155,7 @@ async function submit() {
     emit('update:visible', false)
     toast.add({ severity: result.value === 'passed' ? 'success' : 'warn', summary: result.value === 'passed' ? 'Prüfung gespeichert' : 'Mängel gespeichert', life: 3000 })
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 8000 })
   } finally {
     busy.value = false
   }

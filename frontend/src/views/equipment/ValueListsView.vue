@@ -142,7 +142,7 @@ async function add() {
     bumpCount(1)
     newValue.value = ''
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Nicht hinzugefügt', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 4000 })
+    toast.add({ severity: 'error', summary: 'Nicht hinzugefügt', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 8000 })
   } finally {
     busy.value = false
   }
@@ -160,7 +160,7 @@ async function rename(entry: ValueListValue) {
     renaming.value = null
     toast.add({ severity: 'success', summary: 'Umbenannt', detail: data.assets_changed ? `${data.assets_changed} Stücke angepasst` : undefined, life: 2500 })
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Nicht umbenannt', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 4000 })
+    toast.add({ severity: 'error', summary: 'Nicht umbenannt', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 8000 })
   } finally {
     busy.value = false
   }
@@ -174,7 +174,7 @@ async function move(index: number, delta: number) {
   try {
     await catalogsApi.reorder(next.map((v) => v.id))
   } catch {
-    toast.add({ severity: 'error', summary: 'Reihenfolge nicht gespeichert', life: 3000 })
+    toast.add({ severity: 'error', summary: 'Reihenfolge nicht gespeichert', life: 8000 })
   }
 }
 function remove(entry: ValueListValue) {
@@ -190,7 +190,7 @@ function remove(entry: ValueListValue) {
         values.value = values.value.filter((v) => v.id !== entry.id)
         bumpCount(-1)
       } catch (error) {
-        toast.add({ severity: 'error', summary: 'Nicht entfernt', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 4000 })
+        toast.add({ severity: 'error', summary: 'Nicht entfernt', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 8000 })
       }
     },
   })

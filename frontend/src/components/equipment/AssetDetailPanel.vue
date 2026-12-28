@@ -207,7 +207,7 @@ async function uploadFiles(picked: File[]) {
   try {
     files.value = (await equipmentApi.uploadAssetFiles(props.asset.id, picked)).data.attachments
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Nicht hochgeladen', detail: getApiErrorMessage(error, 'Format oder Größe prüfen.'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Nicht hochgeladen', detail: getApiErrorMessage(error, 'Format oder Größe prüfen.'), life: 8000 })
   } finally {
     filesBusy.value = false
   }
@@ -216,7 +216,7 @@ async function removeFile(file: FileRow) {
   try {
     files.value = (await equipmentApi.removeAssetFile(props.asset.id, file.id)).data.attachments
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Nicht entfernt', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 4000 })
+    toast.add({ severity: 'error', summary: 'Nicht entfernt', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 8000 })
   }
 }
 function measureValue(m: Measurement) {

@@ -141,7 +141,7 @@ async function saveVersion(file: Blob) {
     toast.add({ severity: 'success', summary: 'Als neue Version gespeichert', detail: 'Die vorherige Fassung bleibt unter „Versionen“ erhalten.', life: 4000 })
     await reopen(data as { id: number; name: string; file_url?: string | null })
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 8000 })
   } finally {
     busy.value = false
   }
@@ -156,7 +156,7 @@ async function restore(row: AttachmentVersionRow) {
     toast.add({ severity: 'success', summary: `Version ${row.number} wiederhergestellt`, detail: 'Sie ist jetzt die aktuelle Fassung.', life: 4000 })
     await reopen(data as { id: number; name: string; file_url?: string | null })
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Nicht wiederhergestellt', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Nicht wiederhergestellt', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 8000 })
   } finally {
     busy.value = false
   }

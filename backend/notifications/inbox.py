@@ -183,6 +183,33 @@ def entries_for(user):
     )
 
 
+def is_open(entry):
+    """Counts for the badge: an open task or an unread notice."""
+    item = entry.item
+    if item.item_type == InboxItem.ItemType.TASK:
+        return item.task_state == InboxItem.TaskState.OPEN
+    return entry.read_at is None
+
+
+def visible_entries(user, entries=None):
+    """The newest entries ``user`` may still see, without done tasks unless ``entries`` has them."""
+    if entries is None:
+        entries = entries_for(user).exclude(item__task_state=InboxItem.TaskState.DONE)
+    return [entry for entry in entries[:500] if may_see(user, entry.item)]
+
+
+def portal_entries(user):
+    """Personal notices for portal accounts (no team entries)."""
+    return entries_for(user).filter(item__permission="")[:100]
+
+
+def badge_count(user):
+    """Number on the app icon; the same as on the bell in the application or in the portal."""
+    if user.is_portal_account:
+        return sum(1 for entry in portal_entries(user) if entry.read_at is None)
+    return sum(1 for entry in visible_entries(user) if is_open(entry))
+
+
 def purge(now=None, days=180):
     """Delete done tasks and read notices after the retention period (4.9.2)."""
     cutoff = (now or timezone.now()) - timedelta(days=days)

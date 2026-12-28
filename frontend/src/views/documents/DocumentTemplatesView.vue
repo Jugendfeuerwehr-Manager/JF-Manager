@@ -21,7 +21,7 @@
         message="Am schnellsten geht es mit einem Beispiel: herunterladen, anpassen, hier hochladen."
       />
       <ul v-else class="templates">
-        <li v-for="template in store.templates" :key="template.id" class="templates__row">
+        <li v-for="template in store.templates" :key="template.id" class="templates__row" :class="{ 'templates__row--linked': linkedId === template.id }" :data-entry="template.id" :aria-current="linkedId === template.id || undefined">
           <div class="templates__text">
             <strong>{{ template.name }}</strong>
             <span v-if="template.description">{{ template.description }}</span>
@@ -72,6 +72,7 @@ import PageSection from '@/components/layout/PageSection.vue'
 import DocumentTemplateDialog from '@/components/documents/molecules/DocumentTemplateDialog.vue'
 import PlaceholderReference from '@/components/documents/organisms/PlaceholderReference.vue'
 import { moduleEnabled } from '@/composables/useClientConfiguration'
+import { useLinkedEntry } from '@/composables/useLinkedEntry'
 import { useAuthStore } from '@/stores/auth'
 import { useDepartmentsStore } from '@/stores/departments'
 import { useDocumentTemplatesStore } from '@/stores/documentTemplates'
@@ -83,6 +84,8 @@ const auth = useAuthStore()
 const confirm = useConfirm()
 const toast = useToast()
 
+/** "?template=5" from the global search */
+const linkedId = useLinkedEntry('template', computed(() => !store.loading && store.templates.length > 0))
 const dialogOpen = ref(false)
 const editing = ref<DocumentTemplate | null>(null)
 
@@ -151,6 +154,11 @@ function confirmDelete(template: DocumentTemplate) {
   gap: var(--jf-space-1) var(--jf-space-2);
   padding: var(--jf-space-1-5) 0;
   border-bottom: 1px solid var(--jf-color-border);
+}
+
+.templates__row--linked {
+  box-shadow: inset 3px 0 0 var(--p-primary-500);
+  padding-left: var(--jf-space-2);
 }
 
 .templates__text {

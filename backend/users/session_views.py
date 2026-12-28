@@ -8,7 +8,7 @@ import hashlib
 import json
 import time
 
-from django.contrib.auth import authenticate, get_user_model, login, logout
+from django.contrib.auth import authenticate, get_user, get_user_model, login, logout
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from rest_framework import serializers, status
@@ -17,9 +17,11 @@ from rest_framework.response import Response
 from rest_framework.throttling import SimpleRateThrottle
 from rest_framework.views import APIView
 
+from notifications.services import forget_device
 from users import passkeys
 from users.auth_security import LoginThrottle
 from users.mfa import (
+    REAUTH_KEY,
     has_mfa,
     has_passkeys,
     has_totp,
@@ -29,6 +31,7 @@ from users.mfa import (
 )
 from users.mfa_policy import is_mfa_verified, mfa_state
 from users.services import assurance
+from users.services.oidc_logout import provider_session_ended
 from users.session_auth import SessionAuthentication
 from users.session_policy import PRIVILEGED_KEY, isoformat, lifetimes, session_deadlines
 
@@ -88,6 +91,9 @@ def session_status(request):
     if authenticated:
         # The frontend routes portal accounts (parents, members) to their own area.
         data["account_kind"] = user.account_kind
+        # Changes only with a new confirmation. The main window compares it instead
+        # of trusting the message of the provider popup.
+        data["step_up_confirmed_at"] = request.session.get(REAUTH_KEY)
         if not user.is_portal_account:
             # PORTAL-04: a pending link stops at the confirmation step; a confirmed one opens "Mein Bereich".
             from portal.people import staff_link_status
@@ -113,6 +119,7 @@ def begin_login(request, user, *, provider_result=None, sid=""):
             "backend": user.backend,
             "started_at": int(time.time()),
             "attempts": 0,
+            "sid": str(sid or ""),
         }
         return
     # login() rotates the session key and the CSRF token.
@@ -221,7 +228,12 @@ class SessionMFAView(SessionCsrfMixin, APIView):
                 session[PENDING_KEY] = pending
             return Response({"detail": "Der Code ist ungültig."}, status=status.HTTP_400_BAD_REQUEST)
         session.pop(PENDING_KEY, None)
+        sid = pending.get("sid")
+        if provider_session_ended(user.oidc_issuer, sid):
+            return _expired_login()
         login(request._request, user, backend=pending["backend"])
+        if sid:
+            assurance.bind_provider_session(request._request, sid)
         mark_mfa_verified(request._request)
         mark_reauthenticated(request._request)
         return Response(session_status(request._request))
@@ -291,8 +303,14 @@ class SessionPasskeySignInView(SessionCsrfMixin, APIView):
 
 
 class SessionLogoutView(SessionCsrfMixin, APIView):
-    """POST /api/v1/auth/session/logout/ — delete the server-side session."""
+    """POST /api/v1/auth/session/logout/ — delete the server-side session.
+
+    ``push_endpoint`` optionally names this device's push subscription, which ends as well.
+    """
 
     def post(self, request):
+        data = request.data if isinstance(request.data, dict) else {}
+        # DRF resets request.user to anonymous here (no authentication classes); the session still knows it.
+        forget_device(get_user(request._request), data.get("push_endpoint"))
         logout(request._request)
         return Response(session_status(request._request))

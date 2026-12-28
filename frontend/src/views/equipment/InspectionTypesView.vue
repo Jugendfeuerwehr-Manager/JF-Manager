@@ -312,7 +312,7 @@ async function save() {
     if (data && typeof data === 'object' && !Array.isArray(data)) {
       for (const [key, value] of Object.entries(data as Record<string, unknown>)) errors[key] = Array.isArray(value) ? String(value[0]) : String(value)
     }
-    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte Eingaben prüfen.'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte Eingaben prüfen.'), life: 8000 })
   } finally {
     busy.value = false
   }
@@ -334,7 +334,7 @@ function remove() {
         editing.value = false
         toast.add({ severity: 'success', summary: 'Prüfart gelöscht', life: 2500 })
       } catch (error) {
-        toast.add({ severity: 'error', summary: 'Nicht gelöscht', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
+        toast.add({ severity: 'error', summary: 'Nicht gelöscht', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 8000 })
       }
     },
   })

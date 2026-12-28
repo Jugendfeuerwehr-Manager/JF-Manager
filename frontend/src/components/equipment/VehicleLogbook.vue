@@ -45,7 +45,7 @@
       </li>
     </ul>
 
-    <Dialog v-model:visible="open" modal :header="(form.id ? 'Bearbeiten: ' : '') + HEADERS[form.kind]" :style="{ width: 'min(32rem, 96vw)' }">
+    <AppDialog v-model:visible="open" :header="(form.id ? 'Bearbeiten: ' : '') + HEADERS[form.kind]" :style="{ width: 'min(32rem, 96vw)' }">
       <form class="form" @submit.prevent="save">
         <div class="form__row">
           <label class="field"><span>Datum</span><InputText v-model="form.date" type="date" required /></label>
@@ -114,7 +114,7 @@
           <Button label="Speichern" type="submit" :loading="busy" />
         </div>
       </form>
-    </Dialog>
+    </AppDialog>
   </section>
 </template>
 
@@ -122,7 +122,7 @@
 import { computed, reactive, ref, watch } from 'vue'
 import Button from 'primevue/button'
 import Checkbox from 'primevue/checkbox'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import InputNumber from 'primevue/inputnumber'
 import InputText from 'primevue/inputtext'
 import SelectButton from 'primevue/selectbutton'
@@ -277,7 +277,7 @@ async function save() {
     open.value = false
     await load()
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte Eingaben prüfen.'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte Eingaben prüfen.'), life: 8000 })
   } finally {
     busy.value = false
   }
@@ -289,7 +289,7 @@ async function resolve(e: VehicleLogEntry) {
     toast.add({ severity: 'success', summary: `Behoben: ${e.purpose}`, life: 3000 })
     await load()
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 8000 })
   } finally {
     busyId.value = null
   }

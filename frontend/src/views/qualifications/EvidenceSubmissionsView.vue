@@ -23,10 +23,10 @@
         </div>
       </li>
     </ul>
-    <Dialog v-model:visible="viewer" modal header="Nachweis" :style="{ width: 'min(60rem, 96vw)' }" @hide="release">
+    <AppDialog v-model:visible="viewer" header="Nachweis" :style="{ width: 'min(60rem, 96vw)' }" @hide="release">
       <iframe v-if="file?.type === 'application/pdf'" :src="url" title="Eingereichter Nachweis" class="pdf"></iframe>
       <img v-else-if="url" :src="url" alt="Eingereichter Nachweis" class="photo" />
-    </Dialog>
+    </AppDialog>
   </AppPage>
 </template>
 
@@ -34,7 +34,7 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import InputText from 'primevue/inputtext'
 import { useToast } from 'primevue/usetoast'
 import StateView, { stateForError } from '@/components/common/StateView.vue'

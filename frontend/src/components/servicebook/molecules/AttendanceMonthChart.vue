@@ -1,5 +1,9 @@
 <template>
   <figure class="month-chart">
+    <ul v-if="previous" class="month-chart__legend">
+      <li><span class="month-chart__key" aria-hidden="true"></span>Dieser Zeitraum</li>
+      <li><span class="month-chart__key month-chart__key--previous" aria-hidden="true"></span>Vorjahr</li>
+    </ul>
     <div class="month-chart__plot" role="group" :aria-label="`${label} je Monat`" @mouseleave="active = null">
       <div class="month-chart__grid" aria-hidden="true">
         <span v-for="tick in [100, 50, 0]" :key="tick" class="month-chart__tick" :style="{ bottom: `${tick}%` }">
@@ -11,19 +15,24 @@
           v-for="(month, index) in months"
           :key="month.month"
           class="month-chart__slot"
-          :class="{ 'is-active': active === index, 'is-alternate': index % 2 === 1 }"
+          :class="{ 'is-active': active === index, 'is-paired': previous, 'is-alternate': index % 2 === 1, 'is-unnamed': index % labelStep !== 0 }"
           tabindex="0"
-          :aria-label="describe(month)"
+          :aria-label="describe(month, index)"
           @mouseenter="active = index"
           @focus="active = index"
           @blur="active = null"
         >
           <span
+            v-if="previous && previous[index]?.rate != null"
+            class="month-chart__bar month-chart__bar--previous"
+            :style="{ height: `${Math.max(previous[index]!.rate!, 1)}%` }"
+          ></span>
+          <span
             v-if="month.rate !== null"
             class="month-chart__bar"
             :style="{ height: `${Math.max(month.rate, 1)}%` }"
           ></span>
-          <span v-else class="month-chart__none" aria-hidden="true">–</span>
+          <span v-else-if="previous?.[index]?.rate == null" class="month-chart__none" aria-hidden="true">–</span>
           <span class="month-chart__month" aria-hidden="true">{{ formatMonth(month.month) }}</span>
         </div>
       </div>
@@ -34,6 +43,7 @@
           {{ activeMonth.present }} anwesend · {{ activeMonth.excused }} entschuldigt · {{ activeMonth.absent }} fehlt
         </span>
         <span v-else class="month-chart__tooltip-detail">Keine Einträge</span>
+        <span v-if="activePrevious" class="month-chart__tooltip-detail">Vorjahr: {{ formatRate(activePrevious.rate) }}</span>
       </div>
     </div>
     <figcaption class="month-chart__caption">{{ caption }}</figcaption>
@@ -47,12 +57,18 @@ import type { AttendanceReportGroup } from '@/types/servicebook'
 
 const props = defineProps<{
   months: AttendanceReportGroup['months']
+  /** The same months one year earlier, in the same order. */
+  previous?: AttendanceReportGroup['months']
   label: string
   caption: string
 }>()
 
 const active = ref<number | null>(null)
 const activeMonth = computed(() => (active.value === null ? null : props.months[active.value] ?? null))
+
+// Long periods name every quarter or half-year only.
+const labelStep = computed(() => (props.months.length > 36 ? 6 : props.months.length > 14 ? 3 : 1))
+const activePrevious = computed(() => (active.value === null ? null : props.previous?.[active.value] ?? null))
 
 // Keep the tooltip inside the plot at both ends.
 const tooltipStyle = computed(() => {
@@ -61,10 +77,12 @@ const tooltipStyle = computed(() => {
   return { left: `clamp(0px, calc(${center}% - 6.5rem), calc(100% - 13rem))` }
 })
 
-function describe(month: AttendanceReportGroup['months'][number]): string {
+function describe(month: AttendanceReportGroup['months'][number], index: number): string {
   const name = formatMonth(month.month, 'long')
-  if (!month.recorded) return `${name}: keine Einträge`
-  return `${name}: ${formatRate(month.rate)} Teilnahme, ${month.present} anwesend, ${month.excused} entschuldigt, ${month.absent} fehlt`
+  const before = props.previous?.[index]
+  const comparison = before ? `, Vorjahr ${before.recorded ? formatRate(before.rate) : 'keine Einträge'}` : ''
+  if (!month.recorded) return `${name}: keine Einträge${comparison}`
+  return `${name}: ${formatRate(month.rate)} Teilnahme, ${month.present} anwesend, ${month.excused} entschuldigt, ${month.absent} fehlt${comparison}`
 }
 </script>
 
@@ -136,6 +154,46 @@ function describe(month: AttendanceReportGroup['months'][number]): string {
   background: var(--jf-color-primary);
 }
 
+.month-chart__slot.is-paired {
+  gap: 2px;
+}
+
+.is-paired .month-chart__bar {
+  width: min(38%, 1.5rem);
+}
+
+.month-chart__bar--previous,
+.month-chart__key--previous {
+  background: color-mix(in srgb, var(--jf-color-text-muted) 45%, var(--jf-color-card));
+}
+
+.month-chart__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--jf-space-0-5) var(--jf-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--jf-text-xs);
+  color: var(--jf-color-text-muted);
+}
+
+.month-chart__legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--jf-space-0-5);
+}
+
+.month-chart__key {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 3px;
+}
+
+.month-chart__key:not(.month-chart__key--previous) {
+  background: var(--jf-color-primary);
+}
+
 .month-chart__none {
   font-size: var(--jf-text-sm);
   color: var(--jf-color-text-muted);
@@ -176,6 +234,10 @@ function describe(month: AttendanceReportGroup['months'][number]): string {
 .month-chart__caption {
   font-size: var(--jf-text-xs);
   color: var(--jf-color-text-muted);
+}
+
+.month-chart__slot.is-unnamed .month-chart__month {
+  visibility: hidden;
 }
 
 @media (max-width: 640px) {

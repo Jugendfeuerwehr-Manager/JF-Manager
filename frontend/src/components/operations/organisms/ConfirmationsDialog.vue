@@ -1,5 +1,5 @@
 <template>
-  <Dialog v-model:visible="visible" modal header="Einsatzbestätigung" :style="{ width: 'min(52rem, 96vw)' }">
+  <AppDialog v-model:visible="visible" header="Einsatzbestätigung" :style="{ width: 'min(52rem, 96vw)' }">
     <StateView v-if="store.loading" kind="loading" />
     <StateView v-else-if="store.loadError" :kind="stateForError(store.loadError)" @retry="load" />
     <p v-else-if="!rows.length">In diesem Einsatz ist noch niemand eingetragen. Die Namen kommen aus den Fahrzeugberichten und den Kräften im Gerätehaus.</p>
@@ -43,14 +43,14 @@
         />
       </div>
     </template>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import Button from 'primevue/button'
 import Checkbox from 'primevue/checkbox'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import InputNumber from 'primevue/inputnumber'
 import InputText from 'primevue/inputtext'
 import Message from 'primevue/message'

@@ -52,6 +52,18 @@ describe('MemberEditView', () => {
     memberFields.applicableTo.mockReturnValue([])
   })
 
+  it('shows only the age and never sends a birthday the user may not see', async () => {
+    const { birthday: _hidden, ...withoutBirthday } = member
+    members.fetchMemberById.mockResolvedValue(withoutBirthday)
+    const wrapper = render()
+    await flushPromises()
+    expect(wrapper.find('#birthday').exists()).toBe(false)
+    expect(wrapper.text()).toContain('12 Jahre')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect((members.updateMember.mock.calls[0]![1] as FormData).has('birthday')).toBe(false)
+  })
+
   it('sends an empty group list so a member without groups stays without groups', async () => {
     const wrapper = render()
     await flushPromises()

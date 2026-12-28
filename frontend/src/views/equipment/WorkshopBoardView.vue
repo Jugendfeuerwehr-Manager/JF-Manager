@@ -169,7 +169,7 @@ async function move(order: WorkOrder, station: number) {
     await equipmentApi.updateOrder(order.id, { station })
     await load()
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Nicht verschoben', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Nicht verschoben', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 8000 })
   }
 }
 async function reschedule(order: WorkOrder, plannedFor: string | null) {
@@ -178,7 +178,7 @@ async function reschedule(order: WorkOrder, plannedFor: string | null) {
     toast.add({ severity: 'success', summary: plannedFor ? `${order.asset.name}: ${formatDay(plannedFor)}` : 'Termin entfernt', life: 2000 })
     await load()
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Nicht umgeplant', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 4000 })
+    toast.add({ severity: 'error', summary: 'Nicht umgeplant', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 8000 })
   }
 }
 /** Prüfaufträge und Mängel enden mit dem Nachweis am Stück, nicht mit einem Klick auf „Fertig“. */
@@ -219,7 +219,7 @@ async function accept() {
     code.value = ''
     await load()
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Nicht angenommen', detail: getApiErrorMessage(error, value), life: 4000 })
+    toast.add({ severity: 'error', summary: 'Nicht angenommen', detail: getApiErrorMessage(error, value), life: 8000 })
   } finally {
     scanInput.value?.focus()
   }

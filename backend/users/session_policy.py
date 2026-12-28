@@ -5,6 +5,8 @@ inactivity and after the absolute maximum, regardless of client behaviour.
 
 Two profiles: ordinary accounts keep long-running sessions (security changes
 need a fresh confirmation instead), accounts with mandatory MFA get a short one.
+SSO accounts additionally have to return to the identity provider after a while,
+because not every provider reports that an account was disabled.
 """
 
 import time
@@ -15,13 +17,14 @@ from django.contrib.auth.signals import user_logged_in
 from django.dispatch import receiver
 
 from settings_manager.runtime_policy import effective_policy
-from users.devices import touch_device
+from users.devices import device_ended, touch_device
 from users.mfa import REAUTH_KEY
 from users.mfa_policy import privileged_account
 
 STARTED_KEY = "_session_started_at"
 ACTIVITY_KEY = "_session_last_activity"
 PRIVILEGED_KEY = "_session_privileged"
+SSO_KEY = "_session_sso"
 PRIVILEGE_CHECKED_KEY = "_session_privilege_checked_at"
 # Role changes during a session switch the profile within this delay.
 PRIVILEGE_RECHECK_INTERVAL = 300
@@ -43,11 +46,15 @@ def start_session_clock(sender, request, user, **kwargs):
     # the local second factor set the stamp themselves once something was checked.
     if user.auth_source != user.AuthSource.OIDC:
         request.session[REAUTH_KEY] = now
-    _apply_profile(request.session, privileged_account(user), now)
+    _apply_profile(request.session, _profile(user), now)
 
 
-def _apply_profile(session, privileged, now):
-    session[PRIVILEGED_KEY] = privileged
+def _profile(user):
+    return {PRIVILEGED_KEY: privileged_account(user), SSO_KEY: user.auth_source == user.AuthSource.OIDC}
+
+
+def _apply_profile(session, profile, now):
+    session.update(profile)
     session[PRIVILEGE_CHECKED_KEY] = now
     # Cookie and stored session expire with the profile's absolute limit.
     session.set_expiry(lifetimes(session)[1])
@@ -57,7 +64,10 @@ def lifetimes(session):
     """(idle, absolute) seconds for this session's profile."""
     policy = effective_policy()
     prefix = "privileged_" if session.get(PRIVILEGED_KEY) else ""
-    return policy[f"{prefix}session_idle_timeout_seconds"], policy[f"{prefix}session_max_age_seconds"]
+    idle, absolute = policy[f"{prefix}session_idle_timeout_seconds"], policy[f"{prefix}session_max_age_seconds"]
+    if session.get(SSO_KEY):
+        absolute = min(absolute, policy["sso_session_max_age_seconds"])
+    return min(idle, absolute), absolute
 
 
 def session_deadlines(session):
@@ -95,16 +105,19 @@ class SessionPolicyMiddleware:
             # Sessions created outside login() (or before this policy) start now.
             session[STARTED_KEY] = session.get(STARTED_KEY, now)
             session[ACTIVITY_KEY] = now
-            _apply_profile(session, privileged_account(user), now)
+            _apply_profile(session, _profile(user), now)
             return
         if now - session.get(PRIVILEGE_CHECKED_KEY, 0) >= PRIVILEGE_RECHECK_INTERVAL:
-            privileged = privileged_account(user)
-            if privileged != bool(session.get(PRIVILEGED_KEY)):
-                _apply_profile(session, privileged, now)
+            profile = _profile(user)
+            if any(value != bool(session.get(key)) for key, value in profile.items()):
+                _apply_profile(session, profile, now)
                 deadlines = session_deadlines(session)
             else:
                 session[PRIVILEGE_CHECKED_KEY] = now
         if now >= deadlines["idle_expires_at"] or now >= deadlines["absolute_expires_at"]:
+            logout(request)
+            return
+        if user.auth_source == user.AuthSource.OIDC and device_ended(session.session_key):
             logout(request)
             return
         if request.path in PASSIVE_PATHS:

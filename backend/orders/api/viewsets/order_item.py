@@ -104,12 +104,12 @@ class OrderItemViewSet(DepartmentScopeViewSetMixin, viewsets.ModelViewSet):
         request.data.get("notes", "")
 
         if not status_id:
-            return Response({"error": "status is required"}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"error": "Der Status fehlt."}, status=status.HTTP_400_BAD_REQUEST)
 
         try:
             new_status = OrderStatus.objects.get(id=status_id)
         except OrderStatus.DoesNotExist:
-            return Response({"error": "Invalid status"}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"error": "Dieser Status ist ungültig."}, status=status.HTTP_400_BAD_REQUEST)
 
         old_status = order_item.status
 
@@ -158,12 +158,12 @@ class OrderItemViewSet(DepartmentScopeViewSetMixin, viewsets.ModelViewSet):
         request.data.get("notes", "")
 
         if not item_ids or not status_id:
-            return Response({"error": "item_ids and status are required"}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"error": "Artikel und Status sind erforderlich."}, status=status.HTTP_400_BAD_REQUEST)
 
         try:
             new_status = OrderStatus.objects.get(id=status_id)
         except OrderStatus.DoesNotExist:
-            return Response({"error": "Invalid status"}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"error": "Dieser Status ist ungültig."}, status=status.HTTP_400_BAD_REQUEST)
 
         if not isinstance(item_ids, list) or len(item_ids) != len(set(map(str, item_ids))):
             return Response({"item_ids": "Bitte eindeutige Bestellpositionen angeben."}, status=400)

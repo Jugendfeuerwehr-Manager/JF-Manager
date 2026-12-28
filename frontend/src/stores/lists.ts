@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { memberListsApi } from '@/api/lists'
 import { getApiErrorMessage } from '@/utils/apiError'
+import { cachedLoader } from '@/utils/responseCache'
 import { useDepartmentsStore } from '@/stores/departments'
 import type {
   BulkAddResult,
@@ -49,19 +50,18 @@ export const useMemberListsStore = defineStore('memberLists', () => {
   const listAttachments = ref<Record<number, Attachment[]>>({})
 
   // ── Lists CRUD ───────────────────────────────────────────────────────────
+  const loadLists = cachedLoader({
+    name: 'memberLists',
+    request: () => memberListsApi.list(),
+    apply: (data) => { lists.value = data.results },
+    loading,
+    error,
+    message: 'Fehler beim Laden der Listen',
+  })
+
   async function fetchLists() {
-    loading.value = true
-    error.value = null
-    try {
-      const response = await memberListsApi.list()
-      lists.value = response.data.results
-      return lists.value
-    } catch (err) {
-      error.value = getApiErrorMessage(err, 'Fehler beim Laden der Listen')
-      throw err
-    } finally {
-      loading.value = false
-    }
+    await loadLists()
+    return lists.value
   }
 
   async function fetchList(id: number) {
@@ -312,6 +312,7 @@ export const useMemberListsStore = defineStore('memberLists', () => {
     error,
     listAttachments,
     fetchLists,
+    prefetchLists: loadLists.prefetch,
     fetchList,
     createList,
     updateList,

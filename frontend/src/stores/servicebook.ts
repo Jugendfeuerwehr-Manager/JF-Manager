@@ -21,6 +21,7 @@ import type {
 import servicebookApi from '@/api/servicebook'
 import { useDepartmentsStore } from '@/stores/departments'
 import { getApiErrorMessage } from '@/utils/apiError'
+import { cachedLoader, nextPage } from '@/utils/responseCache'
 
 export const useServicebookStore = defineStore('servicebook', () => {
   // ============================================================================
@@ -65,30 +66,26 @@ export const useServicebookStore = defineStore('servicebook', () => {
   /**
    * Fetch services list with optional filters
    */
-  // Only the latest list request may write the list: switching scope or department
-  // quickly must not let an older, slower response replace the current one.
-  let latestServicesRequest = 0
+  // Only the latest list request may write the list (cachedLoader): switching scope or
+  // department quickly must not let an older, slower response replace the current one.
+  const loadServices = cachedLoader({
+    name: 'services',
+    request: (params?: ServiceListParams) => servicebookApi.services.list(params),
+    apply: (data) => {
+      services.value = data.results
+      servicesTotalCount.value = data.count
+    },
+    loading: servicesLoading,
+    error: servicesError,
+    message: 'Fehler beim Laden der Dienste',
+    next: nextPage,
+    // "Kommend" and "Vergangen" carry the current time; the question stays the same.
+    key: (params) => ({ ...params, end__gte: params?.end__gte && 'now', end__lte: params?.end__lte && 'now' }),
+  })
 
   async function fetchServices(params?: ServiceListParams) {
-    const request = ++latestServicesRequest
-    servicesLoading.value = true
-    servicesError.value = null
-
-    try {
-      const response = await servicebookApi.services.list(params)
-      if (request === latestServicesRequest) {
-        services.value = response.data.results
-        servicesTotalCount.value = response.data.count
-      }
-      return services.value
-    } catch (error) {
-      if (request === latestServicesRequest) {
-        servicesError.value = getApiErrorMessage(error, 'Fehler beim Laden der Dienste')
-      }
-      throw error
-    } finally {
-      if (request === latestServicesRequest) servicesLoading.value = false
-    }
+    await loadServices(params)
+    return services.value
   }
 
   /**
@@ -262,20 +259,18 @@ export const useServicebookStore = defineStore('servicebook', () => {
   /**
    * Fetch attendance chart data
    */
-  async function fetchChartData() {
-    chartLoading.value = true
-    chartError.value = null
+  const loadChartData = cachedLoader({
+    name: 'attendanceChart',
+    request: () => servicebookApi.services.getAttendanceChart(),
+    apply: (data) => { chartData.value = data },
+    loading: chartLoading,
+    error: chartError,
+    message: 'Fehler beim Laden der Diagrammdaten',
+  })
 
-    try {
-      const response = await servicebookApi.services.getAttendanceChart()
-      chartData.value = response.data
-      return chartData.value
-    } catch (error) {
-      chartError.value = getApiErrorMessage(error, 'Fehler beim Laden der Diagrammdaten')
-      throw error
-    } finally {
-      chartLoading.value = false
-    }
+  async function fetchChartData() {
+    await loadChartData()
+    return chartData.value
   }
 
   // ============================================================================
@@ -450,6 +445,7 @@ export const useServicebookStore = defineStore('servicebook', () => {
 
     // Actions
     fetchServices,
+    prefetchServices: loadServices.prefetch,
     fetchService,
     createService,
     updateService,

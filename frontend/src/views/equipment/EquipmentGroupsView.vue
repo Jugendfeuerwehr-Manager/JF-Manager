@@ -69,7 +69,7 @@ async function rename(group: EquipmentGroup) {
     toast.add({ severity: 'success', summary: `${group.code}: „${name}“`, life: 2000 })
   } catch (error) {
     group.name = saved.get(group.id) ?? group.name
-    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 4000 })
+    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 8000 })
   }
 }
 
@@ -82,7 +82,7 @@ async function move(index: number, by: -1 | 1) {
   try {
     await equipmentApi.reorderGroups(list.map((g) => g.id))
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Reihenfolge nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 4000 })
+    toast.add({ severity: 'error', summary: 'Reihenfolge nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 8000 })
     await load()
   } finally {
     busy.value = false

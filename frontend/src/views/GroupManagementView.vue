@@ -108,7 +108,9 @@
         v-for="group in store.groups"
         :key="group.id"
         class="group-column"
-        :class="{ 'drop-target': dragOverId === String(group.id) }"
+        :class="{ 'drop-target': dragOverId === String(group.id), 'linked-column': linkedGroupId === group.id }"
+        :data-entry="group.id"
+        :aria-current="linkedGroupId === group.id || undefined"
         @dragover.prevent="dragOverId = String(group.id)"
         @drop.prevent="onDrop(group.id, $event)"
       >
@@ -269,6 +271,7 @@
 <script setup lang="ts">
 import AppPage from '@/components/layout/AppPage.vue'
 import { computed, onMounted, ref } from 'vue'
+import { useLinkedEntry } from '@/composables/useLinkedEntry'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
 import Button from 'primevue/button'
@@ -452,7 +455,7 @@ async function apply(member: Member, gesture: GroupGesture) {
       severity: 'error',
       summary: 'Nicht gespeichert',
       detail: getApiErrorMessage(error, `Die Gruppen von ${member.full_name} bleiben unverändert.`),
-      life: 5000,
+      life: 8000,
     })
   }
 }
@@ -552,12 +555,14 @@ async function deleteGroup(group: Group) {
     await store.deleteGroup(group.id)
     toast.add({ severity: 'success', summary: 'Gelöscht', detail: `Gruppe „${group.name}" entfernt.`, life: 2500 })
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Nicht gelöscht', detail: getApiErrorMessage(error, 'Gruppe konnte nicht gelöscht werden.'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Nicht gelöscht', detail: getApiErrorMessage(error, 'Gruppe konnte nicht gelöscht werden.'), life: 8000 })
   }
 }
 
 // ─── Init ─────────────────────────────────────────────────────────────────────
 const loadState = ref<StateKind | null>('loading')
+/** "?group=5" from the global search */
+const linkedGroupId = useLinkedEntry('group', computed(() => loadState.value === null))
 
 async function load() {
   loadState.value = 'loading'
@@ -684,6 +689,11 @@ kbd {
   border-color: var(--p-primary-400);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--p-primary-500) 25%, transparent);
   background: color-mix(in srgb, var(--p-primary-500) 10%, var(--p-content-background));
+}
+
+.group-column.linked-column {
+  border-color: var(--p-primary-500);
+  box-shadow: 0 0 0 1px var(--p-primary-500);
 }
 
 .unassigned-column {

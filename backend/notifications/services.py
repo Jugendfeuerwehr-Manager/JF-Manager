@@ -15,7 +15,22 @@ from .validation import validate_endpoint
 
 logger = logging.getLogger(__name__)
 MAX_REMINDER_TTL = 12 * 3600
+MAX_DEVICES = 10
 INBOX_PUSH = frozenset({"requests", "participation"})
+
+
+def make_room_for_device(user):
+    """Drop the user's oldest devices: reinstalled apps leave rows behind that nobody can remove (#101)."""
+    devices = PushSubscription.objects.filter(user=user).order_by("-created_at", "-pk")
+    outdated = list(devices.values_list("pk", flat=True)[MAX_DEVICES - 1 :])
+    PushSubscription.objects.filter(pk__in=outdated).delete()
+
+
+def forget_device(user, endpoint):
+    """End the push subscription of a device whose user signs out."""
+    if not user.is_authenticated or not isinstance(endpoint, str) or not endpoint:
+        return
+    PushSubscription.objects.filter(user=user, endpoint=endpoint).delete()
 
 
 def can_read(user, obj, permission):
@@ -97,6 +112,8 @@ def deliver_pending(limit=100):
         return 0
     from pywebpush import WebPushException, webpush
 
+    from .inbox import badge_count
+
     processed = 0
     ids = list(
         PushDelivery.objects.filter(available_at__lte=timezone.now())
@@ -164,6 +181,8 @@ def deliver_pending(limit=100):
                 "test": "/profile",
             }[delivery.kind],
             "tag": f"jf-{delivery.kind}-{delivery.object_id}",
+            # Number on the app icon (service worker); a bare count, no content.
+            "badge": badge_count(subscription.user),
         }
         try:
             validate_endpoint(subscription.endpoint)

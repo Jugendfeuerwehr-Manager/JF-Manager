@@ -1,22 +1,22 @@
 <template>
   <div class="mpf-area-head">
-    <OverviewHeader eyebrow="Verwaltung" title="MPF-Anbindung" :subtitle="subtitle">
+    <OverviewHeader title="MPF-Anbindung" :subtitle="subtitle">
       <template v-if="$slots.actions" #actions><slot name="actions" /></template>
     </OverviewHeader>
-    <AreaTabs :tabs="tabs" label="Bereich MPF-Anbindung" />
+    <SectionTabs :tabs="tabs" label="Bereich MPF-Anbindung" />
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
 import OverviewHeader from '@/components/layout/OverviewHeader.vue'
-import AreaTabs, { type AreaTab } from '@/components/layout/AreaTabs.vue'
+import SectionTabs, { type SectionTab } from '@/components/layout/SectionTabs.vue'
 import { useAuthStore } from '@/stores/auth'
 
 /** Connection and adopted MPF accounts are one area; each tab needs its own right. */
 const props = defineProps<{ active: 'connection' | 'accounts' }>()
 const auth = useAuthStore()
-const tabs = computed<AreaTab[]>(() => [
+const tabs = computed<SectionTab[]>(() => [
   ...(auth.hasPerm('external_sync.view_syncjob')
     ? [{ key: 'connection', label: 'Verbindung', icon: 'pi pi-link', to: { name: 'mpf-connection' }, active: props.active === 'connection' }]
     : []),

@@ -2,70 +2,84 @@
 
 Stand: 06.10.2026. Die [Rollenübersicht](../planning/role-permission-manifest.md) erklärt alle 16 ausgelieferten Vorlagen. Rollen addieren sich innerhalb des zugewiesenen Bereichs. Systemadministration verwaltet Konten, Integrationen und Konfiguration; fachlichen Zugriff erhält sie durch zusätzliche Rollen. Staff allein ist kein Fachrecht.
 
-## Benutzer & Rechte
+## Personen, Rollen und Abteilungen
 
-Konten, Rollen, Einzelrechte und Rollenvorlagen liegen an einer Stelle: **Verwaltung → Benutzer & Rechte** (`/users`). Die früheren Seiten **Rollen und Rechte** (`/roles`) und **Rollenvorlagen** (`/role-templates`) leiten dorthin weiter. Die Seite hat drei Reiter:
+Zugang und Rechte liegen in den **Einstellungen** unter **Zugang**. Frühere Adressen (`/users`, `/roles`, `/role-templates`, `/departments`) leiten dorthin weiter.
 
-- **Benutzer**: Konten, darunter je Person Rollen, Einzelrechte und die Übersicht „Was darf …?“.
-- **Abteilungen**: die Abteilungen der Organisation.
-- **Rollenvorlagen**: Vorlagen ansehen, anpassen, kopieren und neu anlegen.
+- **Personen**: alle Konten, je Person ihre Rollen, was sie damit darf, und das Konto selbst.
+- **Rollen**: was Betreuer, Jugendleiter und andere dürfen. Hier passt du Rollen an und legst neue an.
+- **Abteilungen**: die Abteilungen und ihre Teams.
 
-Wer keine Konten verwaltet, sieht nur den Reiter **Benutzer**: oben die eigenen Rechte, und, wer Rollen weitergeben darf, die Personen der eigenen Abteilungen. Administrierende und delegierende Leitungen benötigen Mehrfaktor-Anmeldung; ist die Bestätigung abgelaufen, fragt die Anwendung vor einer geschützten Aktion erneut.
+Am Handy öffnet ein Eintrag eine eigene Seite, am Computer steht er neben der Liste. Wer keine Konten verwaltet, sieht unter **Personen** nur, was er vergeben darf: Leitungen mit Vergaberecht die Personen, alle anderen ihre eigenen Rechte. Administrierende und delegierende Leitungen brauchen einen zweiten Faktor; ist die Bestätigung abgelaufen, fragt die Anwendung vor einer geschützten Aktion erneut.
+
+Die Liste der Personen lässt sich durchsuchen und filtern: **Ohne Rolle**, je Abteilung, **Ohne Zwei-Faktor**, **Portal** und **Gesperrt**. Portalzugänge von Eltern und Mitgliedern brauchen keine Rolle.
 
 ## Einer Person Rollen geben
 
-1. Unter **Benutzer** die Person auswählen. Das eigene Konto lässt sich nur ansehen, nicht ändern. Deaktivierte Konten werden nur angezeigt.
-2. Im Abschnitt **Rollen** steht jede Rollenvorlage als Zeile, jede Abteilung als Spalte. Organisationsrollen haben eine eigene Spalte **Ganze Organisation**. Ein gesetztes Kästchen heißt: Diese Rolle gilt für die Person in dieser Abteilung.
-3. Kästchen setzen oder entfernen. Ein Klick auf den Namen einer Vorlage zeigt rechts, was diese Rolle erlaubt und in welchen Abteilungen die Person sie schon hat.
-4. Unten zeigt eine Leiste alle ungespeicherten Änderungen (`+` hinzu, `−` weg). **Speichern** prüft jede Änderung gegen den aktuellen Stand und übernimmt sie; **Verwerfen** setzt alles zurück. Hat sich zwischenzeitlich etwas geändert, bleibt die betroffene Änderung offen und wird gemeldet.
+1. Unter **Personen** die Person öffnen. Das eigene Konto lässt sich nur ansehen. Bei gesperrten Konten erscheinen Rollen und Rechte wieder, sobald sie aktiv sind.
+2. Unter **Rollen** steht jeder Ort mit den Rollen, die dort gelten: **Ganze Organisation** oder eine Abteilung. **Ändern** öffnet die Auswahl für diesen Ort, **Rolle an anderem Ort** einen weiteren.
+3. Rollen ein- oder ausschalten. Darunter steht, welche Rechte dazukommen oder wegfallen; besonders geschützte Daten sind mit einem Schloss markiert.
+4. **Übernehmen** speichert. Hat sich zwischenzeitlich etwas geändert, bleibt die Auswahl offen und nennt den Grund.
 
-Gestrichelte Kästchen kommen aus LDAP oder OIDC. Sie lassen sich hier nicht entfernen, sondern nur über das zugehörige Mapping oder den Anbieter. Leitungen sehen und vergeben nur Rollen, die für ihre Abteilungen freigegeben sind.
+Rollen aus LDAP oder Single Sign-On tragen ein Schloss. Sie lassen sich hier nicht entfernen, sondern nur über die zugehörige Zuordnung oder den Anbieter. Leitungen sehen und vergeben nur Rollen, die für ihre Abteilungen freigegeben sind.
 
-## Einzelrechte
+Aus Sicht einer Abteilung geht es auch: Unter **Abteilungen** zeigt jede Abteilung ihr Team. Dort nimmst du Personen auf, gibst ihnen Rollen und entfernst sie wieder.
 
-Für Ausnahmen, die keine Rolle abdeckt, gibt es **Einzelrechte**. Ein Einzelrecht gilt entweder **nur in einer Abteilung** oder **in der ganzen Organisation** (also in jeder Abteilung, der die Person angehört).
+## Ausnahmen für eine Person
 
-1. **Einzelrechte bearbeiten** öffnen und oben wählen, wo die Rechte gelten.
-2. Rechte wie in den Rollenvorlagen setzen. Ein Klick auf ein Recht erklärt rechts, was es erlaubt, was es nicht erlaubt, wo es wirkt und welches Recht es voraussetzt. Voraussetzungen werden automatisch mitgesetzt.
-3. **Speichern**. Einzelne Rechte lassen sich in der Liste auch direkt **Entfernen**.
+Reicht keine Rolle aus, gibst du einzelne Rechte unter **Ausnahmen** (früher „Einzelrechte“). Sie gelten **nur in einer Abteilung** oder **in jeder eigenen Abteilung**.
 
-Einzelrechte vergibt nur, wer Rollen administrativ zuweist. Wer kein Superuser ist, kann nur Rechte weitergeben, die er selbst hat, und keine Verwaltungsrechte (Konten, Rollen, Einstellungen). Rollenzuweisungen lassen Einzelrechte unberührt.
+1. **Ausnahmen bearbeiten** öffnen und wählen, wo sie gelten.
+2. Rechte wie bei einer Rolle setzen. Was ein Recht voraussetzt, wird mitgesetzt.
+3. **Speichern**.
+
+Ausnahmen vergibt nur, wer Rollen administrativ zuweist. Wer kein Superuser ist, kann nur Rechte weitergeben, die er selbst hat, und keine Verwaltungsrechte (Konten, Rollen, Einstellungen). Änderungen an Rollen lassen Ausnahmen unberührt.
 
 ## Was darf diese Person?
 
-Der Abschnitt **Was darf …?** setzt Rollen und Einzelrechte zusammen: je Recht eine Zeile mit kurzer Erklärung, je Abteilung eine Spalte mit der Quelle (Rollenname oder **Einzelrechte**). Ungespeicherte Rollenänderungen sind bereits eingerechnet. **Nur sensible** zeigt die Rechte auf besonders geschützte Daten, etwa Gesundheitsangaben. Bei Superusern steht ein Hinweis, dass sie unabhängig von Rollen alles dürfen.
+**Was darf …?** fasst Rollen und Ausnahmen je Ort zusammen: ansehen (Auge), anlegen und ändern (Stift), löschen (Papierkorb), dazu Sonderrechte wie Exportieren. Unter **Nachschlagen** findest du ein einzelnes Recht und die Rolle, aus der es stammt. Bei Superusern steht ein Hinweis, dass sie unabhängig von Rollen alles dürfen.
 
-## Rollenvorlagen bearbeiten und anlegen
+## Rollen anpassen und anlegen
 
-Unter **Rollenvorlagen** stehen links die Standardvorlagen, eigene Vorlagen und archivierte Vorlagen.
+Unter **Rollen** stehen die Rollen je Abteilung, für die ganze Organisation und archivierte Rollen. Eine Rolle zeigt, wer sie hat und was sie erlaubt.
 
-- **Neue Rollenvorlage**: Name, Beschreibung und Bereich (**je Abteilung** oder **für die ganze Organisation**) eintragen, Rechte setzen, speichern. Der Bereich ist danach fest.
-- **Kopieren** legt eine eigenständige Kopie mit denselben Rechten an, ohne Zuweisungen und ohne Freigabe.
-- **Auf Standard zurücksetzen** übernimmt bei Standardvorlagen die Rechte der aktuellen ausgelieferten Version in den Entwurf. Gespeichert wird erst mit **Speichern**.
-- **Archivieren** verhindert neue Zuweisungen; bestehende bleiben wirksam.
+- **Neue Rolle**: Name, Beschreibung und Geltung (**Je Abteilung** oder **Überall**) eintragen, Rechte setzen, speichern. Die Geltung ist danach fest.
+- **Mehr → Kopieren** legt eine eigenständige Kopie mit denselben Rechten an, ohne Zuweisungen und ohne Freigabe.
+- **Auf Standard zurücksetzen** übernimmt bei mitgelieferten Rollen die Rechte der aktuellen Version in den Entwurf. Gespeichert wird erst mit **Speichern**.
+- **Mehr → Archivieren** verhindert neue Zuweisungen; bestehende bleiben wirksam.
 
-Die Rechte stehen nach Bereichen (Mitglieder, Dienste und Ausbildung, Material, …) mit den Spalten Ansehen, Anlegen, Ändern, Löschen, **Weitere** (Sonderrechte wie Exportieren oder Gesundheit) und **Alle**. Rot markierte Objekte und Rechte betreffen sensible Daten. Die Suche, **Nur gesetzte** und **Systeminterne zeigen** helfen beim Finden. Ein Klick auf ein Recht erklärt es rechts.
+Die Rechte stehen nach Bereichen (Mitglieder, Dienste und Ausbildung, Material, …). Für jedes Thema wählst du eine Stufe:
 
-Vor dem Speichern zeigt die Leiste unten alle Änderungen und wie viele Zuweisungen betroffen sind. Rechteänderungen wirken nach dem Speichern sofort für alle Personen mit dieser Rolle.
+| Stufe | Bedeutung |
+| --- | --- |
+| Nichts | kein Zugriff |
+| Ansehen | lesen |
+| Bearbeiten | lesen, anlegen und ändern |
+| Alles | zusätzlich löschen |
+
+Sonderrechte wie **Exportieren** oder **Gesundheit** schaltest du darunter einzeln dazu; ein Schloss kennzeichnet besonders geschützte Daten. **Was heißt das genau?** zeigt jedes einzelne Recht mit Erklärung. Passt eine Kombination zu keiner Stufe, bleibt sie erhalten und wird als **Eigene Auswahl** angezeigt.
+
+Vor dem Speichern nennt die Leiste unten alle Änderungen und wie viele Personen betroffen sind. Geänderte Rechte wirken nach dem Speichern sofort für alle mit dieser Rolle.
 
 ## Delegation freigeben
 
-Bei Abteilungsvorlagen bedeutet **Abteilungsleitungen dürfen diese Rolle nach Freigabe in ihrer Abteilung vergeben**: Berechtigte Leitungen können die Rolle an andere Personen ihrer Abteilung vergeben, ohne deren Rechte zu verändern. Das Häkchen allein erteilt noch keine Freigabe; dazu dient **Für Abteilungsleitungen freigeben**. Die Freigabe gilt für genau die aktuellen Rechte; jede Rechteänderung macht sie unwirksam. Organisations-, administrative und anonymisierende beziehungsweise löschende Rollen werden nicht als untergeordnete Fachrolle freigegeben.
+Bei Rollen je Abteilung bedeutet **Abteilungsleitungen dürfen sie vergeben**: Berechtigte Leitungen können die Rolle an andere Personen ihrer Abteilung vergeben, ohne deren Rechte zu verändern. Der Schalter allein erteilt noch keine Freigabe; dazu dient **Jetzt freigeben** darunter. Die Freigabe gilt für genau die aktuellen Rechte; jede Rechteänderung macht sie unwirksam. Organisations-, administrative und anonymisierende beziehungsweise löschende Rollen werden nicht als untergeordnete Fachrolle freigegeben.
 
 Der Jugendwart kann Abteilungsjugendwarte und freigegebene untergeordnete Rollen zuweisen. Der Abteilungsjugendwart kann freigegebene Fachrollen seiner Abteilung zuweisen. Organisationsrollen einschließlich Jugendwart und Systemadministration vergibt ausschließlich die Systemadministration. Jugendleiter und Betreuer besitzen selbst kein Delegationsrecht.
 
 ## Entfernen und Herkunft verstehen
 
-Die Erklärung kennzeichnet **Lokal**, **LDAP** und **OIDC**. Eine lokale Rolle wird in der Rollentabelle der Person entfernt und gespeichert. Besteht dieselbe Rolle zusätzlich aus einer externen Quelle, zeigt die Vorschau, dass diese wirksam bleibt. Eine externe Rolle wird über das zugehörige Mapping beziehungsweise den Anbieter entzogen; lokales Entfernen überschreibt sie nicht. LDAP- und OIDC-Quellen sind voneinander unabhängig. Mappinglöschung entzieht ihre eigenen Quellen unmittelbar. Bei fehlender Gruppenzugehörigkeit wirkt die konfigurierte Entzugsregel beim nächsten erfolgreichen Login.
+Die Erklärung kennzeichnet **Lokal**, **LDAP** und **OIDC**. Eine lokale Rolle wird bei der Person über **Ändern** ausgeschaltet. Besteht dieselbe Rolle zusätzlich aus einer externen Quelle, zeigt die Vorschau, dass diese wirksam bleibt. Eine externe Rolle wird über das zugehörige Mapping beziehungsweise den Anbieter entzogen; lokales Entfernen überschreibt sie nicht. LDAP- und OIDC-Quellen sind voneinander unabhängig. Mappinglöschung entzieht ihre eigenen Quellen unmittelbar. Bei fehlender Gruppenzugehörigkeit wirkt die konfigurierte Entzugsregel beim nächsten erfolgreichen Login.
 
 Archivieren verhindert neue Zuweisungen und erhält bestehende Rechte. Für einen Entzug deshalb die einzelnen Zuweisungen beziehungsweise externen Mappings bearbeiten. Vorlagen duplizieren erzeugt eine eigenständige, noch nicht freigegebene Rolle. Rechteänderungen einer bereits zugewiesenen Gruppe wirken unmittelbar auf deren Personen; vorher den Soll/Ist-Vergleich und die Zuweisungszahlen prüfen.
 
 ## Mitgliederdaten nach Erforderlichkeit (DSGVO)
 
-Das Leserecht auf Mitglieder (`members.view_member`) zeigt nur Name, Gruppe, Status, Geburtstag, Ein- und Austritt. Weitere Felder brauchen eigene Rechte in einer Abteilung des Mitglieds:
+Das Leserecht auf Mitglieder (`members.view_member`) zeigt nur Name, Gruppe, Status, Alter, Ein- und Austritt. Weitere Felder brauchen eigene Rechte in einer Abteilung des Mitglieds:
 
 | Recht | Felder | Standardrollen |
 | --- | --- | --- |
+| `members.view_member_birthday` | Geburtsdatum (sonst nur das Alter in Jahren) | Jugendwart, Abteilungsjugendwart, Jugendleiter |
 | `members.view_member_contact` | E-Mail, Adresse, Telefon, Mobil | Jugendwart, Abteilungsjugendwart, Jugendleiter |
 | `members.view_member_sensitive` | Bemerkungen, Ausweisnummer, Schwimmfähigkeit | Jugendwart, Abteilungsjugendwart |
 | `members.view_member_health` | Gesundheitsangaben (verschlüsselt) | Jugendwart, Abteilungsjugendwart, Jugendleiter, Betreuer |
@@ -73,6 +87,24 @@ Das Leserecht auf Mitglieder (`members.view_member`) zeigt nur Name, Gruppe, Sta
 Gesundheitsangaben werden nie mit dem Mitglied ausgeliefert. Sie kommen nur über `GET/PUT /api/v1/members/{id}/health/`, nach erneuter Bestätigung bei jedem Abruf, und jeder Abruf oder jede Änderung landet im Export-Audit (`health_view`, `health_change`). Ändern verlangt zusätzlich `members.change_member`. Felder ohne Recht fehlen in Antworten und im Excel-Export und werden beim Speichern ignoriert.
 
 **Update bestehender Installationen:** Die Migration erhält zunächst den bisherigen Stand. Gruppen und Konten mit Leserecht behalten Kontakt- und vertrauliche Felder, Gruppen mit Änderungsrecht bekommen das Gesundheitsrecht. Für die strengeren Standardrollen (Vorlagenversionen: Jugendwart/Abteilungsjugendwart 8, Jugendleiter/Betreuer 2) die Abweichungen unter **Rollenvorlagen** prüfen und angleichen, z. B. mit `python manage.py reconcile_role_groups --template-key supervisor --group-id <ID>`.
+
+### Geburtsdatum
+
+Ohne `members.view_member_birthday` verlässt das Datum den Server nicht. Die Regel steht in `members/field_access.py` und gilt für:
+
+- **Liste und Profil:** `birthday` fehlt, `age` kommt immer. `?birthday=` findet nur Mitglieder, für die das Recht gilt. `ordering=birthday` wird ignoriert, sobald die Liste Mitglieder ohne dieses Recht enthält.
+- **Exporte und Dokumente:** Die Spalte bleibt leer; eine Vorlage mit `{{ geburtsdatum }}` wird abgelehnt.
+- **Anlegen und Bearbeiten:** Beim Anlegen darf das Datum eingetragen werden, danach zeigt die Anwendung nur das Alter. Beim Bearbeiten bleibt es unverändert, mitgeschickte Werte werden ignoriert.
+- **Portalverwaltung:** Endet ein Elternzugriff mit dem 18. Geburtstag, fehlt der Tag (`end_hidden`). Verlängern setzt das Recht voraus, weil die Höchstdauer am Geburtstag hängt.
+- **Änderungsprotokoll und Django-Admin:** Werte werden ausgeblendet; im Admin steht das Alter.
+
+Nicht betroffen sind Eltern und Mitglieder im Portal (Portal-Freigabe „Geburtsdatum“), die eigenen Daten verknüpfter Betreuender, die Datenauskunft und Aufnahmeanträge (`admissions.view_application`).
+
+**Update:** Die Migration `members.0048` gibt das Recht den Standardrollen Jugendwart, Abteilungsjugendwart und Jugendleiter und erhält deren Delegationsfreigabe. Eigene Rollen, Kopien und Einzelrechte bekommen es nicht.
+
+## Tabellenansichten und Handykarten (#70)
+
+`members.manage_member_table` erlaubt, Ansichten der Mitgliedertabelle für die Abteilung freizugeben und die Angaben auf den Handykarten festzulegen. Es gehört ab Version 15 zu Jugendwart und Abteilungsjugendwart, nicht zu Jugendleitern. Es gibt keine Daten frei: Spalten, Filter und Karten zeigen jedem nur, was die eigenen Rechte erlauben. Die Migration `members.0050` ergänzt das Recht in den beiden Standardrollen; eigene Rollen und Kopien bekommen es nicht.
 
 ## Einträge und Elternrückmeldungen (#58)
 

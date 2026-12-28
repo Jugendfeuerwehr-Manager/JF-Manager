@@ -87,9 +87,16 @@ Tests (`backend/api_tests/test_oidc_assurance.py`, Mocks wie in `test_oidc_flow.
 
 Integrationstest (Phase-0-Umgebung, siehe Abschnitt 5): Login `kc.betreuer` → `aal1`; `kc.jugendwart` mit OTP → `aal2`; `kc.admin` mit IdP-Sitzung von gestern → Zwangs-Neuanmeldung; dieselben Fälle mit `ak.*`.
 
-### Phase 2: Delegiertes Step-up im Popup
+### Phase 2: Delegiertes Step-up im Popup (umgesetzt am 24.12.2026)
 
-Der Rückfall auf den vollen Seitenwechsel und die Prüfungen bestehen seit Phase 1.
+Der Rückfall auf den vollen Seitenwechsel und die Prüfungen bestehen seit Phase 1. Abweichungen vom ursprünglichen Plan unten:
+
+- **Kein eigener Callback.** Das Popup nutzt `login/?confirm=1&popup=1` und den vorhandenen Callback. Sonst müsste jede Installation beim IdP eine zweite Redirect-URI eintragen.
+- `method` im 403 entfällt: Der Dialog weiß aus `/auth/mfa/`, wer bestätigt.
+- Statt `step_up_expires_at` liefert der Sitzungsstatus `step_up_confirmed_at`. Die SPA wiederholt die Anfrage nur, wenn dieser Wert neuer ist als vor dem Popup.
+- `login_hint` entfällt. Der Benutzername in JF-Manager muss nicht dem beim IdP entsprechen.
+- Die installierte App auf iOS bekommt immer den Seitenwechsel.
+- Offen: Prüfung von Hand in Firefox, Safari und als installierte App.
 
 Dateien: `users/oidc_step_up_views.py` (neu), `users/step_up.py`, URL-Datei der Auth-Views, `frontend/src/components/security/StepUpDialog.vue`, `frontend/src/api/index.ts`, `frontend/src/stores/auth.ts`, `frontend/src/views/auth/OidcStepUpDone.vue` (neu, Abschlussseite für das Popup).
 
@@ -105,7 +112,16 @@ Tests:
 - Frontend (Vitest): Nachricht ohne bestätigten Sitzungsstatus löst keine Wiederholung aus; Popup blockiert → Redirect; fehlende Nachricht → Prüfung beim Zurückkehren; Wiederholung genau einmal
 - Integration/E2E (Phase-0-Umgebung): Rollenänderung als `kc.jugendwart` → Popup → OTP → Änderung gespeichert; dieselbe Aktion mit manipuliertem `acr_values=aal1` in der Popup-URL → abgelehnt; mit Keycloak die Manipulation aus Szenario 13 der Matrix (`max_age` entfernt) → durch PAR nicht möglich; mit authentik drei Step-ups hintereinander, jedes fragt nach dem Code
 
-### Phase 3: Back-Channel-Logout und SSO-Sitzungsdauer
+### Phase 3: Back-Channel-Logout und SSO-Sitzungsdauer (umgesetzt am 24.12.2026)
+
+Abweichungen vom ursprünglichen Plan unten:
+
+- **`backchannel_logout_enabled` entfällt.** Die Adresse ist mit SSO aktiv (Begründung: Architektur 5.3). Die Einstellungen zeigen sie schon jetzt zum Kopieren.
+- Die Drossel zählt nur abgelehnte Token.
+- Die `sid` übersteht jetzt auch eine Anmeldung, die auf den lokalen zweiten Faktor wartet. Bisher ging sie dort verloren.
+- **Punkt 4 (Abmelden auch beim IdP) ist nicht umgesetzt.** Ohne `id_token_hint` zeigt Keycloak eine Rückfrage, und die Abmeldung würde alle anderen Anwendungen des Dienstes mit beenden. Das soll die Organisation entscheiden.
+
+`make sso-test` prüft Abmeldung, Deaktivieren und „alle Sitzungen abmelden“ gegen beide IdPs (`jf-logout.cjs`).
 
 Dateien: `users/oidc_logout_views.py` (neu), `users/services/oidc_tokens.py`, `users/session_policy.py`, `settings_manager/models/oidc_config.py`, `settings_manager/models/security_policy.py`, `settings_manager/runtime_policy.py`.
 
@@ -116,7 +132,19 @@ Dateien: `users/oidc_logout_views.py` (neu), `users/services/oidc_tokens.py`, `u
 
 Tests: gefälschte Signatur, falsches `aud`, `nonce` vorhanden, fehlendes `events`, Replay, `sid` unbekannt (200, nichts gelöscht), `sub`-Logout löscht nur OIDC-Sitzungen dieses Kontos, nicht lokale Sitzungen anderer Konten. Integration: Abmeldung bei beiden, Deaktivierung in authentik und „alle Sitzungen abmelden“ in Keycloak beenden die JF-Sitzung (authentik bis 45 s, weil der Versand über den Worker läuft).
 
-### Phase 4: Einrichtungsassistent in der Oberfläche
+### Phase 4: Einrichtungsassistent in der Oberfläche (umgesetzt am 25.12.2026)
+
+Abweichungen vom ursprünglichen Plan unten:
+
+- **Sieben statt acht Schritte:** Issuer und Zugangsdaten stehen zusammen in „Verbindung“.
+- **Microsoft Entra ID ist keine eigene Auswahl.** Der Dienst liefert kein `email_verified`, und wir können ihn nicht testen. Er läuft unter „Anderer Dienst“. Die Nextcloud-Anleitung ist als ungeprüft gekennzeichnet.
+- Der Bericht der Probeanmeldung liegt im Cache (höchstens fünf Minuten, einmal lesbar), die Sitzung hält nur eine zufällige Kennung.
+- Der Nachweis für `provider_*` gilt für Assistent und API gleichermaßen. Er verlangt zwei getrennte Bestätigungen desselben Kontos mit genau den Einstellungen, die gespeichert werden. Eine Probeanmeldung von eben zählt nicht mit.
+- Der zweite Faktor lässt sich nur noch im Assistenten umstellen; das Formular zeigt den Stand.
+- Statt neuer `sso.ts` wurden `types/oidc.ts` und `api/oidc.ts` erweitert.
+- Offen: die Warnung zu `OIDC_SUPERUSER_FROM_CLAIM` in `jfctl doctor`. Der Assistent warnt bereits.
+
+`make sso-test` prüft den Assistenten gegen beide IdPs (`jf-wizard.cjs`, S13), `make sso-handbook` richtet JF-Manager damit ein.
 
 Ziel: Wer SSO einrichtet, wird Schritt für Schritt durch die Konfiguration **beim IdP** und in JF-Manager geführt. Fehlerhafte Einstellungen fallen vor dem Aktivieren auf und nicht erst bei der ersten echten Anmeldung.
 
@@ -149,9 +177,9 @@ Schritte:
 
 Tests: Vitest für Store und Wizard-Logik (Schrittfreigabe, gesperrte Felder bei Umgebungs-Sperre); Backend-Matrix für `test-login` (anonym, ohne Recht, Abteilungsrolle, berechtigt ohne Step-up → 403 `reauthentication_required`, berechtigt mit Step-up); Nachweis, dass `test-login` weder `CustomUser` noch `UserDepartmentRole` anlegt; Browser-E2E des Assistenten gegen Keycloak und authentik aus Phase 0, mit Screenshots fürs Handbuch (`docs/handbook/administrators/integrations.md`).
 
-### Phase 5: SCIM
+### Phase 5: SCIM (zurückgestellt am 25.12.2026)
 
-Beschlossen, Umfang siehe [scim-preplanning.md](scim-preplanning.md), Grenzen siehe [ADR](../architecture/adr-scim-machine-access.md). Beginnt nach Phase 3, weil das Deaktivieren die Zuordnung von Sitzungen zu IdP-Konten nutzt.
+Grundsätzlich beschlossen, aber vorerst nicht begonnen. Umfang siehe [scim-preplanning.md](scim-preplanning.md), Grenzen siehe [ADR](../architecture/adr-scim-machine-access.md). Beginnt nach Phase 3, weil das Deaktivieren die Zuordnung von Sitzungen zu IdP-Konten nutzt.
 
 1. **Erprobung:** authentik-SCIM-Provider gegen einen kleinen Mitschnitt-Endpunkt in `dev/sso/`, um die offenen Fragen aus der Vorplanung zu klären (`externalId` = `sub`, PATCH oder PUT, Verhalten bei 409).
 2. **Konten:** Maschinenzugang, `jfctl`-Befehle, Discovery-Endpunkte, `Users`, Test über alle Routen.
@@ -200,7 +228,7 @@ Szenarienkatalog für `make sso-test` (je IdP, wo die Matrix es zulässt):
 ## 7. Dokumentation
 
 - `docs/operations/session-auth.md`: Abschnitt SSO neu (Modi, Freischaltung, Back-Channel-Logout, Sitzungsdauer)
-- `docs/handbook/administrators/integrations.md`: Assistent mit Screenshots, je Provider eine kurze Anleitung
+- `docs/handbook/administrators/sso.md`: bebilderte Anleitung für Keycloak und authentik (gebaut mit Phase 1, Bilder aus `make sso-handbook`); mit Phase 4 um den Assistenten ergänzen
 - `docs/planning/configuration-catalog.md`: neue Felder und Umgebungs-Sperren
 - `docs/privacy/`: TOM ergänzen (Delegation der Authentisierung an den IdP der Organisation, Auftragsverarbeitung prüfen, falls der IdP extern betrieben wird)
 - Diese Datei und `docs/architecture/sso-assurance.md` nach jeder Phase auf den gebauten Stand bringen

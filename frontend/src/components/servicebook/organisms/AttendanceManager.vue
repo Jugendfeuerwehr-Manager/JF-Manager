@@ -4,9 +4,9 @@
       <div class="manager-head__row">
         <div v-if="!fixedKind" class="kind-switch" role="group" aria-label="Personengruppe">
           <button type="button" :aria-pressed="kind === 'member'" @click="kind = 'member'">Teilnehmende ({{ board.members.length }})</button>
-          <button type="button" :aria-pressed="kind === 'staff'" @click="kind = 'staff'">Team ({{ board.staff.length }})</button>
+          <button type="button" :aria-pressed="kind === 'staff'" @click="kind = 'staff'">{{ configuration.staff_label }} ({{ board.staff.length }})</button>
         </div>
-        <span v-else class="head-title">{{ kind === 'staff' ? `Betreuende (${board.staff.length})` : `Teilnehmende (${tallied.length})` }}</span>
+        <span v-else class="head-title">{{ kind === 'staff' ? `${configuration.staff_label} (${board.staff.length})` : `Teilnehmende (${tallied.length})` }}</span>
         <span class="save-state" :class="`save-state--${syncState}`" role="status">
           <i :class="syncIcon" aria-hidden="true"></i>{{ syncMessage }}
         </span>
@@ -102,7 +102,7 @@
 
     <router-link
       class="report-link"
-      :to="{ name: 'service-report', query: kind === 'staff' ? { group: 'staff' } : {} }"
+      :to="{ name: 'service-report', query: kind === 'staff' ? { people: 'staff' } : {} }"
     >
       <i class="pi pi-chart-bar" aria-hidden="true"></i>Zur Anwesenheitsauswertung
     </router-link>
@@ -129,6 +129,9 @@ import type {
 import { formatDateTime, sourceLabel } from '@/utils/registrationState'
 import { dutyStateMeta } from '@/utils/duties'
 import { getApiErrorMessage } from '@/utils/apiError'
+import { useClientConfiguration } from '@/composables/useClientConfiguration'
+
+const { configuration } = useClientConfiguration()
 
 const props = defineProps<{
   serviceId: number
@@ -335,7 +338,7 @@ async function update(person: Row, state: AttendanceState, replaceLinked = false
         error,
         'Speichern fehlgeschlagen. Der aktuelle Stand wird neu geladen.',
       ),
-      life: 7000,
+      life: 8000,
     })
   } finally {
     pending.value.delete(key)

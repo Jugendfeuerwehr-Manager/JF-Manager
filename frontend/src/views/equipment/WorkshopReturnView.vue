@@ -71,7 +71,7 @@ async function handover() {
     }
     toast.add({ severity: data.done === open.length ? 'success' : 'warn', summary: `${data.done} von ${open.length} übergeben`, life: 3000 })
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Nicht übergeben', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Nicht übergeben', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 8000 })
   } finally {
     busy.value = false
   }

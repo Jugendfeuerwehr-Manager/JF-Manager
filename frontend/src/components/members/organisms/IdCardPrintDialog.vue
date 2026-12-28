@@ -38,6 +38,9 @@
             <InputText v-model="values[field.key]" />
           </label>
         </div>
+        <p v-if="member.birthday === undefined" class="idcard__hint" role="note">
+          Das Geburtsdatum ist für dich nicht sichtbar. Trag es hier ein oder lass es frei und ergänze es von Hand.
+        </p>
 
         <h3>War Mitglied der Jugendfeuerwehr</h3>
         <div class="idcard__grid">

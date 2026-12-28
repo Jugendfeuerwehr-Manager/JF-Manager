@@ -176,7 +176,7 @@ class AccountLinkViewSet(viewsets.GenericViewSet):
     @action(detail=False, methods=["get"], url_path="pending-for-me")
     def pending_for_me(self, request):
         link = links.pending_for(request.user)
-        return Response({"link": links.link_payload(link) if link else None})
+        return Response({"link": links.link_payload(link, own=True) if link else None})
 
     def _decide(self, request, pk, accept):
         try:
@@ -185,7 +185,7 @@ class AccountLinkViewSet(viewsets.GenericViewSet):
             raise NotFound() from None
         except links.LinkError as error:
             return _fail(error)
-        return Response(links.link_payload(link))
+        return Response(links.link_payload(link, own=True))
 
     @extend_schema(request=None, summary="Confirm the own pending link")
     @action(detail=True, methods=["post"])

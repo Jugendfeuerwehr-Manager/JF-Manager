@@ -109,7 +109,7 @@ JF Managers und gleicht feldweise ab.
 
 **Umgesetzt und gegen die Kopie getestet (2026-12-09):**
 
-- Verbindungsstatus, Verbindungsprotokoll und Zeiten ohne Verbindung im Admin-Bereich (Verwaltung → MPF-Anbindung;
+- Verbindungsstatus, Verbindungsprotokoll und Zeiten ohne Verbindung im Admin-Bereich (MPF-Anbindung;
   `ConnectorSession`, `mpf/conflicts.py`). Bricht eine Verbindung ohne Abmeldung ab, gilt der letzte Kontakt
   (Herzschlag alle 30 s) als Ende.
 - Konflikte: Der Connector meldet seine offenen Konflikte (Aktion `conflicts`, bei Änderung sofort, sonst alle 30 s);

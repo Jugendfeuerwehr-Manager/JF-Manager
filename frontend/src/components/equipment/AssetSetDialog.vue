@@ -1,5 +1,5 @@
 <template>
-  <Dialog :visible="visible" modal :header="data ? `Set: ${data.name}` : 'Set'" :style="{ width: 'min(40rem, 96vw)' }" @update:visible="emit('update:visible', $event)">
+  <AppDialog :visible="visible" :header="data ? `Set: ${data.name}` : 'Set'" :style="{ width: 'min(40rem, 96vw)' }" @update:visible="emit('update:visible', $event)">
     <StateView v-if="state" :kind="state" @retry="load" />
     <div v-else-if="data" class="set">
       <p class="muted">Die Stücke werden zusammen ausgegeben und zurückgenommen. Jedes bleibt einzeln (auch in MPF).</p>
@@ -86,7 +86,7 @@
         <Button v-if="canChange" label="Set auflösen" text severity="danger" size="small" @click="dissolve" />
       </div>
     </div>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
@@ -94,7 +94,7 @@ import { computed, nextTick, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import AutoComplete from 'primevue/autocomplete'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import InputText from 'primevue/inputtext'
 import Select from 'primevue/select'
 import { useConfirm } from 'primevue/useconfirm'
@@ -146,7 +146,7 @@ async function update(payload: Parameters<typeof equipmentApi.updateSet>[1]) {
     data.value = (await equipmentApi.updateSet(props.setId, payload)).data
     emit('changed')
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 8000 })
   }
 }
 const swapOut = ref<number | null>(null)
@@ -180,7 +180,7 @@ async function swap() {
     swapOut.value = null
     emit('changed')
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Nicht getauscht', detail: getApiErrorMessage(error, 'Stück nicht gefunden.'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Nicht getauscht', detail: getApiErrorMessage(error, 'Stück nicht gefunden.'), life: 8000 })
   } finally {
     busy.value = false
   }
@@ -197,7 +197,7 @@ async function addMember() {
     addCode.value = ''
   } catch (error) {
     const detail = error instanceof Error && !('isAxiosError' in error) ? error.message : getApiErrorMessage(error, 'Stück nicht gefunden.')
-    toast.add({ severity: 'error', summary: 'Nicht hinzugefügt', detail, life: 5000 })
+    toast.add({ severity: 'error', summary: 'Nicht hinzugefügt', detail, life: 8000 })
   } finally {
     busy.value = false
   }
@@ -224,7 +224,7 @@ async function runCarrier(call: () => Promise<{ data: { changed: number[]; skipp
     await load()
     emit('changed')
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 8000 })
   } finally {
     busy.value = false
   }
@@ -249,7 +249,7 @@ async function inspect(result: 'passed' | 'failed') {
     await load()
     emit('changed')
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Nicht erfasst', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Nicht erfasst', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 8000 })
   } finally {
     busy.value = false
   }

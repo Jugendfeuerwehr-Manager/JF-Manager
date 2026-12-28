@@ -198,7 +198,7 @@ def _event(session, state, link, host):
     event.add("status", "CANCELLED" if cancelled else ("TENTATIVE" if state == "open" else "CONFIRMED"))
     # A declined or cancelled service does not block the time.
     event.add("transp", "TRANSPARENT" if cancelled or state == "no" else "OPAQUE")
-    event.add("class", "PRIVATE")
+    # No CLASS: with "PRIVATE", Google shows subscribers only "busy" instead of the title (#95).
     if session.location and not session.restricted:
         event.add("location", _line(session.location))
     text = "Der Dienst fällt aus." if cancelled else f"Deine Rückmeldung: {LABELS[state]}"

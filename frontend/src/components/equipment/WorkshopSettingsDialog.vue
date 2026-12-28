@@ -1,5 +1,5 @@
 <template>
-  <Dialog :visible="visible" modal :header="form.id ? `${form.name || 'Werkstatt'} einrichten` : 'Neue Werkstatt'" :style="{ width: 'min(46rem, 96vw)' }" @update:visible="emit('update:visible', $event)">
+  <AppDialog :visible="visible" :header="form.id ? `${form.name || 'Werkstatt'} einrichten` : 'Neue Werkstatt'" :style="{ width: 'min(46rem, 96vw)' }" @update:visible="emit('update:visible', $event)">
     <form class="form" @submit.prevent="save">
       <div class="row">
         <label class="field"><span>Name</span><InputText v-model="form.name" maxlength="60" required /></label>
@@ -56,14 +56,14 @@
         <Button label="Speichern" type="submit" :loading="busy" />
       </div>
     </form>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import Button from 'primevue/button'
 import Checkbox from 'primevue/checkbox'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import InputNumber from 'primevue/inputnumber'
 import InputText from 'primevue/inputtext'
 import MultiSelect from 'primevue/multiselect'
@@ -138,7 +138,7 @@ async function save() {
     emit('saved', data)
     emit('update:visible', false)
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 8000 })
   } finally {
     busy.value = false
   }

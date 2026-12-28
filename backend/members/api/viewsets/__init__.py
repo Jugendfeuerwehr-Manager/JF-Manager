@@ -5,6 +5,7 @@ All ViewSets are exported from here so rest_urls.py has a single import point.
 """
 
 from members.api.viewsets.attachment_viewsets import AttachmentViewSet
+from members.api.viewsets.card_fields_viewsets import MemberCardFieldsViewSet
 from members.api.viewsets.email_viewsets import EmailMessageViewSet
 from members.api.viewsets.event_viewsets import EventTypeViewSet, EventViewSet
 from members.api.viewsets.extra_field_viewsets import MemberFieldDefinitionViewSet
@@ -21,6 +22,7 @@ __all__ = [
     "EventViewSet",
     "GroupPolicyViewSet",
     "GroupViewSet",
+    "MemberCardFieldsViewSet",
     "MemberFieldDefinitionViewSet",
     "MemberListViewSet",
     "MemberViewSet",

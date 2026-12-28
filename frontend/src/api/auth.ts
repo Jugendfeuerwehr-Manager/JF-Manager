@@ -37,6 +37,8 @@ export interface SessionStatus {
   /** Short session profile for accounts with mandatory MFA. */
   privileged_session?: boolean
   account_kind?: 'staff' | 'portal'
+  /** Server time (seconds) of the last confirmation; null if there is none. */
+  step_up_confirmed_at?: number | null
   /** Staff account with a link waiting for its confirmation (PORTAL-04.2). */
   account_link_pending?: boolean
   /** Confirmed link: own member record and/or minor children of the own parent record. */
@@ -127,8 +129,9 @@ export const authApi = {
     return apiClient.post<JsonObject>('/auth/reauthenticate/passkey-options/')
   },
 
-  logout() {
-    return apiClient.post<SessionStatus>('/auth/session/logout/')
+  /** `pushEndpoint` also ends this device's push subscription on the server. */
+  logout(pushEndpoint?: string) {
+    return apiClient.post<SessionStatus>('/auth/session/logout/', { push_endpoint: pushEndpoint })
   },
 
   reauthenticate(data: ReauthenticateRequest) {

@@ -1,4 +1,5 @@
 import base64
+import json
 from datetime import timedelta
 from unittest.mock import patch
 
@@ -53,11 +54,47 @@ class PushTests(TestCase):
         self.assertTrue(PushSubscription.objects.filter(pk=subscription.pk).exists())
         self.assertFalse(self.client.get("/api/v1/push/subscription/", {"endpoint": self.endpoint}).data["subscribed"])
 
+    def test_accepts_known_push_services(self):
+        for endpoint in (
+            "https://fcm.googleapis.com/fcm/send/device",
+            "https://jmt17.google.com/fcm/send/device",
+            "https://updates.push.services.mozilla.com/wpush/v2/device",
+            "https://web.push.apple.com/device",
+            "https://wns2-par02p.notify.windows.com/w/?token=device",
+        ):
+            with self.subTest(endpoint=endpoint):
+                self.payload["endpoint"] = endpoint
+                response = self.client.post("/api/v1/push/subscription/", self.payload, format="json")
+                self.assertEqual(response.status_code, 201, response.data)
+
+    def test_eleventh_device_replaces_the_oldest(self):
+        PushSubscription.objects.create(
+            user=self.other, endpoint="https://web.push.apple.com/other", p256dh="p", auth="a"
+        )
+        for number in range(12):
+            self.payload["endpoint"] = f"https://web.push.apple.com/device-{number}"
+            response = self.client.post("/api/v1/push/subscription/", self.payload, format="json")
+            self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual(
+            set(PushSubscription.objects.filter(user=self.user).values_list("endpoint", flat=True)),
+            {f"https://web.push.apple.com/device-{number}" for number in range(2, 12)},
+        )
+        self.assertTrue(PushSubscription.objects.filter(user=self.other).exists())
+
+    def test_saving_a_known_device_keeps_all_others(self):
+        for number in range(10):
+            self.payload["endpoint"] = f"https://web.push.apple.com/device-{number}"
+            self.client.post("/api/v1/push/subscription/", self.payload, format="json")
+        self.client.post("/api/v1/push/subscription/", self.payload, format="json")
+        self.assertEqual(PushSubscription.objects.filter(user=self.user).count(), 10)
+
     def test_rejects_ssrf_and_bad_keys(self):
         for endpoint in (
             "http://fcm.googleapis.com/a",
             "https://127.0.0.1/a",
             "https://fcm.googleapis.com.attacker.test/a",
+            "https://google.com/a",
+            "https://jmt17.google.com.attacker.test/a",
             "https://fcm.googleapis.com:8443/a",
             "https://user@fcm.googleapis.com/a",
         ):
@@ -113,6 +150,20 @@ class PushTests(TestCase):
         self.assertNotIn(self.user.username, send.call_args.kwargs["data"])
         self.assertEqual(send.call_args.kwargs["timeout"], 10)
         self.assertFalse(PushDelivery.objects.exists())
+
+    @patch("pywebpush.webpush")
+    def test_payload_carries_the_number_of_the_bell(self, send):
+        from .inbox import notify
+        from .models import InboxRecipient
+
+        subscription = self.subscribe()
+        notify(kind="a", category="staffing", title="Offen", item_type="task", recipients=[self.user])
+        notify(kind="b", category="staffing", title="Neu", recipients=[self.user])
+        read = notify(kind="c", category="staffing", title="Gelesen", recipients=[self.user])
+        InboxRecipient.objects.filter(item=read).update(read_at=timezone.now())
+        PushDelivery.objects.create(subscription=subscription, kind="test", object_id=self.user.pk)
+        deliver_pending()
+        self.assertEqual(json.loads(send.call_args.kwargs["data"])["badge"], 2)
 
     @patch("pywebpush.webpush")
     def test_expired_provider_subscription_removed(self, send):

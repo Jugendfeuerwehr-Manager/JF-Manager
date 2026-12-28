@@ -6,7 +6,10 @@ import InputText from 'primevue/inputtext'
 import Message from 'primevue/message'
 import Password from 'primevue/password'
 import { setStepUpHandler } from '@/api'
-import { cancelStepUp, confirmStepUp, confirmStepUpWithPasskey, requestStepUp, stepUpState } from '@/composables/useStepUp'
+import { popupUnsupported, providerStepUpState } from '@/composables/useProviderStepUp'
+import {
+  cancelStepUp, confirmStepUp, confirmStepUpAtProvider, confirmStepUpWithPasskey, requestStepUp, stepUpState,
+} from '@/composables/useStepUp'
 import { useAuthStore } from '@/stores/auth'
 import { getApiErrorMessage } from '@/utils/apiError'
 
@@ -14,6 +17,7 @@ const auth = useAuthStore()
 const password = ref('')
 const code = ref('')
 const showRecovery = ref(false)
+const redirectOnly = popupUnsupported()
 const repeatsFactor = computed(() => stepUpState.reason === 'reverification')
 const validity = computed(() => (stepUpState.validMinutes === 1 ? 'eine Minute' : `${stepUpState.validMinutes} Minuten`))
 
@@ -47,7 +51,7 @@ function usePasskey() {
 }
 
 /** Leaves the page; the dialog stays open until the browser has moved on. */
-async function confirmAtProvider() {
+async function redirectToProvider() {
   stepUpState.busy = true
   stepUpState.error = ''
   try {
@@ -113,16 +117,40 @@ onUnmounted(() => setStepUpHandler(null))
     </form>
     <div v-else class="step-up-form">
       <p v-if="repeatsFactor" class="hint">
-        Deine letzte Bestätigung mit dem zweiten Faktor liegt länger zurück. Bitte bestätige ihn beim Anmeldedienst;
-        danach kommst du auf diese Seite zurück.
+        Deine letzte Bestätigung mit dem zweiten Faktor liegt länger zurück. Bitte bestätige ihn beim Anmeldedienst.
       </p>
       <p v-else class="hint">
-        Bitte bestätige diese Aktion beim Anmeldedienst. Danach kommst du auf diese Seite zurück und wiederholst die
-        Aktion. Nicht gespeicherte Eingaben gehen dabei verloren. Die Bestätigung gilt {{ validity }}.
+        Bitte bestätige diese Aktion beim Anmeldedienst. Die Bestätigung gilt {{ validity }}.
       </p>
-      <Message v-if="stepUpState.error" severity="error" role="alert">{{ stepUpState.error }}</Message>
+      <p v-if="providerStepUpState.waiting" class="hint" role="status">
+        <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+        Warte auf die Bestätigung im anderen Fenster. Danach geht es hier von selbst weiter.
+      </p>
+      <p v-else-if="!redirectOnly" class="hint">Dafür öffnet sich ein neues Fenster. Deine Eingaben hier bleiben erhalten.</p>
+      <Message v-if="stepUpState.error || providerStepUpState.error" severity="error" role="alert">
+        {{ stepUpState.error || providerStepUpState.error }}
+      </Message>
+      <p v-if="redirectOnly || providerStepUpState.offerRedirect" class="hint">
+        <template v-if="!redirectOnly">Klappt es mit dem Fenster nicht, geht es auch hier. </template>
+        Du verlässt dabei die Seite, nicht gespeicherte Eingaben gehen verloren. Danach wiederholst du die Aktion.
+      </p>
       <div class="actions">
-        <Button label="Beim Anmeldedienst bestätigen" icon="pi pi-sign-in" :loading="stepUpState.busy" @click="confirmAtProvider" />
+        <Button
+          v-if="!redirectOnly"
+          :label="providerStepUpState.waiting ? 'Fenster erneut öffnen' : 'Beim Anmeldedienst bestätigen'"
+          icon="pi pi-external-link"
+          :severity="providerStepUpState.waiting ? 'secondary' : undefined"
+          :disabled="stepUpState.busy"
+          @click="confirmStepUpAtProvider"
+        />
+        <Button
+          v-if="redirectOnly || providerStepUpState.offerRedirect"
+          :label="redirectOnly ? 'Beim Anmeldedienst bestätigen' : 'Im selben Fenster fortfahren'"
+          icon="pi pi-sign-in"
+          :severity="redirectOnly ? undefined : 'secondary'"
+          :loading="stepUpState.busy"
+          @click="redirectToProvider"
+        />
         <Button label="Abbrechen" severity="secondary" text :disabled="stepUpState.busy" @click="cancelStepUp" />
       </div>
     </div>

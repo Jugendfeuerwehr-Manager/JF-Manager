@@ -1,0 +1,24 @@
+/* Page transitions (router/pageTransitions.ts). Only content moves; the bars stay where they are. */
+::view-transition { pointer-events: none; }
+
+::view-transition-old(root),
+::view-transition-new(root) { animation-duration: var(--jf-duration-page); animation-timing-function: var(--jf-ease-out); }
+::view-transition-old(root) { animation-name: page-out; animation-duration: calc(var(--jf-duration-page) / 2); }
+::view-transition-new(root) { animation-name: page-in; }
+
+[data-page-direction='forward'] { --page-shift: 20px; }
+[data-page-direction='back'] { --page-shift: -20px; }
+
+@keyframes page-out { to { opacity: 0; } }
+@keyframes page-in { from { opacity: 0; transform: translateX(var(--page-shift, 0)); } }
+
+/* Navigation and header keep their place above the moving page. */
+::view-transition-group(app-topbar),
+::view-transition-group(app-sidebar),
+::view-transition-group(app-bottom-nav) { z-index: 1; animation: none; }
+::view-transition-old(app-topbar),
+::view-transition-old(app-sidebar),
+::view-transition-old(app-bottom-nav) { display: none; }
+::view-transition-new(app-topbar),
+::view-transition-new(app-sidebar),
+::view-transition-new(app-bottom-nav) { animation: none; }

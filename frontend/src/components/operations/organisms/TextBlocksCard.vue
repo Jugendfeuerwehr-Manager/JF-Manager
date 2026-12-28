@@ -11,7 +11,7 @@
         <Button v-if="owners.some((owner) => owner.id === block.department)" icon="pi pi-pencil" text rounded severity="secondary" :aria-label="`${block.title} bearbeiten`" @click="edit(block)" />
       </li>
     </ul>
-    <Dialog v-model:visible="open" modal :header="form.id ? 'Textbaustein bearbeiten' : 'Neuer Textbaustein'" :style="{ width: 'min(36rem, 96vw)' }">
+    <AppDialog v-model:visible="open" :header="form.id ? 'Textbaustein bearbeiten' : 'Neuer Textbaustein'" :style="{ width: 'min(36rem, 96vw)' }">
       <form class="form" @submit.prevent="save">
         <label class="field">Titel<InputText v-model="form.title" maxlength="60" required /></label>
         <label class="field">Text<Textarea v-model="form.text" rows="4" auto-resize required /></label>
@@ -26,7 +26,7 @@
           <Button type="submit" label="Speichern" :loading="store.busy" />
         </div>
       </form>
-    </Dialog>
+    </AppDialog>
   </section>
 </template>
 
@@ -34,7 +34,7 @@
 import { computed, reactive, ref } from 'vue'
 import Button from 'primevue/button'
 import Checkbox from 'primevue/checkbox'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import InputNumber from 'primevue/inputnumber'
 import InputText from 'primevue/inputtext'
 import Message from 'primevue/message'

@@ -129,7 +129,8 @@ class AssuranceTestCase(TestCase):
         location = response["Location"]
         if location.startswith(ISSUER):
             return "retry", self.requested(location)
-        self.assertTrue(location.startswith("https://app.example.test/auth/oidc/callback?"), location)
+        page = "step-up/done" if flow["popup"] else "callback"
+        self.assertTrue(location.startswith(f"https://app.example.test/auth/oidc/{page}?"), location)
         return "done", {key: values[0] for key, values in parse_qs(urlparse(location).query).items()}
 
     def signed_in(self):
@@ -346,6 +347,25 @@ class ConfirmationTests(AssuranceTestCase):
             "/api/v1/settings/oidc/", {"provider_name": "Neu"}, content_type="application/json"
         )
         self.assertEqual(response.status_code, 200, response.content)
+
+    def test_popup_ends_on_its_own_page_and_the_session_reports_the_confirmation(self):
+        status = self.client.get("/api/v1/auth/session/").json()
+        self.assertIsNone(status["step_up_confirmed_at"])
+        self.begin(confirm="1", popup="1")
+        self.assertEqual(self.answer(self.admin, acr="aal2"), ("done", {"error": "account_mismatch"}))
+        self.begin(confirm="1", popup="1")
+        self.assertEqual(self.answer(self.leader, acr="aal1"), ("done", {"error": "assurance_insufficient"}))
+        self.assertIsNone(self.client.get("/api/v1/auth/session/").json()["step_up_confirmed_at"])
+        self.begin(confirm="1", popup="1")
+        self.assertEqual(self.answer(self.leader, acr="aal2")[1]["result"], "ok")
+        self.assertGreater(self.client.get("/api/v1/auth/session/").json()["step_up_confirmed_at"], 0)
+        self.assertEqual(self.client.session.session_key, self.key)
+
+    def test_popup_is_ignored_for_a_login(self):
+        self.client.logout()
+        self.assertNotIn("step_up_confirmed_at", self.client.get("/api/v1/auth/session/").json())
+        self.begin(confirm="1", popup="1")
+        self.assertFalse(self.client.session[oidc_flow.FLOW_KEY]["popup"])
 
     def test_insufficient_or_stale_evidence_confirms_nothing(self):
         for claims in (

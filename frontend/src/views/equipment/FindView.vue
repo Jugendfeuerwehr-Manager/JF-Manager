@@ -254,7 +254,7 @@ async function recordPassed() {
     await equipmentApi.inspect(asset.value.id, { type: type.id, date: new Date().toISOString().slice(0, 10), result: 'passed' })
     next(`${asset.value.name} ${asset.value.number}`, true)
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 8000 })
   } finally {
     busy.value = false
   }

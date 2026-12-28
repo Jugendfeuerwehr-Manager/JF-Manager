@@ -1,5 +1,5 @@
 <template>
-  <Dialog :visible="visible" modal :header="row ? 'Bedarf ändern' : 'Funktion hinzufügen'" :style="{ width: 'min(32rem, 96vw)' }" @update:visible="emit('update:visible', $event)">
+  <AppDialog :visible="visible" :header="row ? 'Bedarf ändern' : 'Funktion hinzufügen'" :style="{ width: 'min(32rem, 96vw)' }" @update:visible="emit('update:visible', $event)">
     <form class="form" @submit.prevent="save">
       <label class="field" for="function-name">Funktion<InputText id="function-name" v-model="name" maxlength="80" required placeholder="z. B. Atemschutz" /></label>
       <label class="field" for="function-needed">So viele Personen braucht ihr<InputNumber v-model="needed" input-id="function-needed" :min="0" :max="500" show-buttons /></label>
@@ -15,13 +15,13 @@
         <Button type="submit" label="Speichern" :disabled="!name.trim() || (!types.length && !hiddenMedical)" :loading="store.busy" />
       </div>
     </form>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import InputNumber from 'primevue/inputnumber'
 import InputText from 'primevue/inputtext'
 import MultiSelect from 'primevue/multiselect'

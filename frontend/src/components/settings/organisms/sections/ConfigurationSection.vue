@@ -4,7 +4,7 @@
       Standardwerte für neue Übungen und Bausteine. Bereits geplante Übungen bleiben erhalten.
     </p>
     <p v-if="kind === 'vocabulary'">
-      Passe die Modulnamen in der Navigation an deine Organisation an.
+      Passe die Modulnamen in der Navigation und die Bezeichnung für Betreuende an deine Organisation an.
     </p>
     <p v-if="kind === 'modules'">
       Schalte nur ein, was deine Organisation braucht. Module mit dem Hinweis „Erprobung“ sind neu, können sich noch
@@ -33,7 +33,7 @@
     <Message v-if="error" severity="error" :closable="false">{{ error }}</Message>
     <Button v-if="error && !category" label="Erneut laden" @click="load" />
     <Message v-if="success" severity="success" :closable="false">{{ success }}</Message>
-    <form v-if="category" @submit.prevent="save">
+    <form v-if="category" ref="formElement" @submit.prevent="save">
       <div v-if="kind === 'modules'" class="module-groups">
         <section v-for="group in moduleGroups" :key="group.key" class="module-group" :aria-labelledby="`module-group-${group.key}`">
           <h3 :id="`module-group-${group.key}`">{{ group.label }}</h3>
@@ -58,16 +58,16 @@
         </section>
       </div>
       <template v-else>
-      <div v-for="[name, field] in visibleFields" :key="name" class="configuration-field">
+      <div v-for="[name, field] in visibleFields" :key="name" class="configuration-field" :class="{ 'configuration-field--switch': field.type === 'boolean' }">
         <label :for="`config-${name}`">{{
           kind === 'security' ? field.label.replace(' (Sekunden)', '') : field.label
         }}</label>
-        <input
+        <ToggleSwitch
           v-if="field.type === 'boolean'"
-          :id="`config-${name}`"
-          v-model="form[name]"
-          type="checkbox"
+          :model-value="Boolean(form[name])"
+          :input-id="`config-${name}`"
           :disabled="!category.can_change || field.locked || saving"
+          @update:model-value="form[name] = $event"
         />
         <template v-else-if="kind === 'security'">
           <div class="duration-input">
@@ -128,7 +128,7 @@
         >
       </div>
       </template>
-      <template v-if="kind === 'push'">
+      <div v-if="kind === 'push'" class="push-keys">
         <p>
           {{
             values.has_private_key
@@ -191,27 +191,11 @@
             />
           </div>
         </details>
-      </template>
+      </div>
       <p v-if="!category.can_change">
         Du kannst diese Einstellungen ansehen. Änderungen erfordern das entsprechende
         Verwaltungsrecht.
       </p>
-      <div class="configuration-actions">
-        <Button
-          label="Änderungen verwerfen"
-          severity="secondary"
-          outlined
-          type="button"
-          :disabled="!dirty || saving"
-          @click="reset"
-        />
-        <Button
-          label="Speichern"
-          type="submit"
-          :loading="saving"
-          :disabled="!category.can_change || !dirty || saving"
-        />
-      </div>
       <details class="contract-details">
         <summary>Speicherort, Regeln und Herkunft</summary>
         <p v-for="[name, field] in Object.entries(category.fields)" :key="name">
@@ -226,7 +210,6 @@
 </template>
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router'
 import Button from 'primevue/button'
 import Message from 'primevue/message'
 import ToggleSwitch from 'primevue/toggleswitch'
@@ -237,6 +220,7 @@ import {
   type ConfigurationCategory,
   type ConfigurationValue,
 } from '@/api/configuration'
+import { useSettingsForm } from '@/composables/useSettingsForms'
 import { useClientConfiguration } from '@/composables/useClientConfiguration'
 const props = defineProps<{ kind: string, embedded?: boolean }>()
 const category = ref<ConfigurationCategory | null>(null)
@@ -253,6 +237,8 @@ const SECURITY_HINTS: Record<string, string> = {
     'Wer mit zweitem Faktor angemeldet ist, bestätigt ihn nach dieser Zeit erneut und arbeitet dann ohne neue Anmeldung weiter. Möglich sind 1 bis 30 Tage. Verwaltungskonten brauchen den zweiten Faktor zusätzlich bei jeder Anmeldung.',
   step_up_max_age_seconds:
     'So lange fragt JF-Manager nach einer Bestätigung nicht erneut, etwa bei Exporten oder Änderungen an Rechten. Möglich sind 1 bis 15 Minuten. Abschalten lässt sich die Bestätigung nicht.',
+  sso_session_max_age_seconds:
+    'Wer sich über den Anmeldedienst anmeldet, muss spätestens nach dieser Zeit wieder dorthin. So verliert ein dort gesperrtes Konto auch dann den Zugang, wenn der Anmeldedienst die Sperre nicht meldet. Möglich sind 1 Stunde bis 30 Tage. Ist die Höchstdauer oben kürzer, gilt diese.',
 }
 
 const loading = ref(false),
@@ -423,23 +409,16 @@ async function removeKeys() {
     saving.value = false
   }
 }
-function allowLeave() {
-  return saving.value
-    ? false
-    : !dirty.value || window.confirm('Ungespeicherte Einstellungen verwerfen?')
-}
-onBeforeRouteLeave(allowLeave)
-onBeforeRouteUpdate(allowLeave)
-function beforeUnload(event: BeforeUnloadEvent) {
-  if (dirty.value || saving.value) {
-    event.preventDefault()
-    event.returnValue = ''
-  }
-}
-window.addEventListener('beforeunload', beforeUnload)
+const formElement = ref<HTMLFormElement | null>(null)
+useSettingsForm({
+  title: () => category.value?.label ?? 'Einstellungen',
+  dirty: () => !!category.value?.can_change && dirty.value,
+  saving: () => saving.value,
+  form: formElement,
+  reset,
+})
 onBeforeUnmount(() => {
   generation++
-  window.removeEventListener('beforeunload', beforeUnload)
 })
 watch(() => props.kind, load, { immediate: true })
 </script>
@@ -466,8 +445,39 @@ small {
 }
 .configuration-field {
   display: grid;
-  gap: 0.4rem;
-  margin: 1.25rem 0;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1.4fr);
+  gap: 0.25rem var(--jf-space-3);
+  align-items: center;
+  padding: var(--jf-space-1-5) 0;
+}
+.configuration-field + .configuration-field {
+  border-top: 1px solid var(--jf-color-border);
+}
+/* Name and explanations on the left, the control on the right. */
+.configuration-field > label,
+.configuration-field > small {
+  grid-column: 1;
+}
+.configuration-field > :is(input, textarea, .duration-input) {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+}
+.configuration-field--switch > .p-toggleswitch {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  justify-self: end;
+}
+@media (max-width: 640px) {
+  .configuration-field:not(.configuration-field--switch) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .configuration-field:not(.configuration-field--switch) > :is(input, textarea, .duration-input) {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .configuration-field--switch {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
 }
 .configuration-field label {
   font-weight: 600;
@@ -484,10 +494,6 @@ small {
   border: 1px solid var(--p-form-field-border-color);
   border-radius: 6px;
 }
-.configuration-field input[type='checkbox'] {
-  width: 24px;
-  height: 24px;
-}
 small {
   color: var(--jf-color-text-muted);
 }
@@ -503,14 +509,24 @@ small {
   border: 1px solid var(--p-form-field-border-color);
   border-radius: 6px;
 }
-.configuration-actions {
+.push-keys {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  margin: 1.5rem 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--jf-space-1);
+  padding-top: var(--jf-space-2);
+  border-top: 1px solid var(--jf-color-border);
+}
+.push-keys p {
+  margin: 0;
+}
+.push-keys details {
+  width: 100%;
 }
 .contract-details {
-  margin-top: 2rem;
+  margin-top: var(--jf-space-2);
+  color: var(--jf-color-text-muted);
+  font-size: var(--jf-text-sm);
 }
 .module-groups { display: grid; gap: var(--jf-space-3); margin-top: var(--jf-space-3); }
 .module-group { display: grid; gap: var(--jf-space-1-5); }
@@ -535,7 +551,18 @@ small {
 .module-card__note { margin: 0; color: var(--jf-color-warning); font-size: var(--jf-text-sm); }
 summary {
   cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: var(--jf-space-1);
   min-height: 44px;
+  list-style: none;
+}
+summary::before {
+  content: '›';
+  font-size: 1.25em;
+}
+details[open] > summary::before {
+  transform: rotate(90deg);
 }
 input:focus-visible,
 summary:focus-visible {

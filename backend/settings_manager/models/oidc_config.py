@@ -155,6 +155,10 @@ class OIDCConfig(models.Model):
     def delegates_mfa(self):
         return self.effective_mfa_mode != self.MFAMode.LOCAL
 
+    def acr_level(self, acr):
+        """Level assigned to an ``acr`` value; None if it is not mapped."""
+        return self.acr_mappings.filter(acr_value=acr).values_list("level", flat=True).first()
+
     def clean(self):
         if not self.enabled:
             return

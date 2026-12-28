@@ -287,6 +287,7 @@ import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 import IconField from 'primevue/iconfield'
 import InputIcon from 'primevue/inputicon'
 import { ref, computed, onMounted, watch } from 'vue'
+import { cachedLoader } from '@/utils/responseCache'
 import { RouterLink, useRouter } from 'vue-router'
 import { useEventsStore } from '@/stores/events'
 import { useMembersStore } from '@/stores/members'
@@ -310,6 +311,7 @@ import Column from 'primevue/column'
 import Tag from 'primevue/tag'
 import ProgressSpinner from 'primevue/progressspinner'
 import { toIsoDateLocal } from '@/utils/dateParsing'
+import { getApiErrorMessage } from '@/utils/apiError'
 
 const eventsStore = useEventsStore()
 const membersStore = useMembersStore()
@@ -372,23 +374,26 @@ function selectType(typeId: number | null) {
   loadEvents()
 }
 
-async function loadEvents() {
-  loading.value = true
-  try {
-    const ordering = (sortOrder.value === -1 ? '-' : '') + sortField.value
-    const response = await eventsApi.list({
-      search: search.value || undefined,
-      type: selectedTypeId.value ?? undefined,
-      member: filterMember.value ?? undefined,
-      ordering,
-      limit: pageSize.value,
-      offset: currentPage.value * pageSize.value,
-    })
-    events.value = response.data.results
-    totalCount.value = response.data.count
-  } finally {
-    loading.value = false
-  }
+const fetchEvents = cachedLoader({
+  name: 'log',
+  request: (params: Parameters<typeof eventsApi.list>[0]) => eventsApi.list(params),
+  apply: (data) => {
+    events.value = data.results
+    totalCount.value = data.count
+  },
+  loading,
+})
+
+function loadEvents() {
+  const ordering = (sortOrder.value === -1 ? '-' : '') + sortField.value
+  return fetchEvents({
+    search: search.value || undefined,
+    type: selectedTypeId.value ?? undefined,
+    member: filterMember.value ?? undefined,
+    ordering,
+    limit: pageSize.value,
+    offset: currentPage.value * pageSize.value,
+  })
 }
 
 async function loadTotalAllCount() {
@@ -499,20 +504,21 @@ async function submitCreateList() {
       life: 3000,
     })
     router.push({ name: 'list-detail', params: { id: newList.id } })
-  } catch {
+  } catch (err) {
     toast.add({
       severity: 'error',
       summary: 'Fehler',
-      detail: 'Die Liste konnte nicht erstellt werden.',
-      life: 4000,
+      detail: getApiErrorMessage(err, 'Die Liste konnte nicht erstellt werden.'),
+      life: 8000,
     })
   } finally {
     creatingList.value = false
   }
 }
 
-onMounted(async () => {
-  await Promise.all([eventsStore.fetchEventTypes(), membersStore.fetchMembers({ limit: 1000 })])
+onMounted(() => {
+  // The filters fill in on their own; the entries do not wait for them.
+  void Promise.allSettled([eventsStore.fetchEventTypes(), membersStore.fetchMembers({ limit: 1000 })])
   loadEvents()
   loadTotalAllCount()
 })

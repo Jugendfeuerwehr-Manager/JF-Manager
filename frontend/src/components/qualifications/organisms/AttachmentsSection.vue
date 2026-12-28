@@ -81,7 +81,7 @@ async function ensureAttachmentsLoaded() {
       severity: 'error',
       summary: 'Anhänge',
       detail: getApiErrorMessage(error, 'Anhänge konnten nicht geladen werden.'),
-      life: 4000
+      life: 8000
     })
   }
 }
@@ -226,7 +226,7 @@ function handleDelete(attachment: Attachment) {
           severity: 'error',
           summary: 'Löschen fehlgeschlagen',
           detail: getApiErrorMessage(error, 'Der Anhang konnte nicht gelöscht werden.'),
-          life: 4000
+          life: 8000
         })
       }
     }

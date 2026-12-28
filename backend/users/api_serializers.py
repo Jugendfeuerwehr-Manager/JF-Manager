@@ -41,6 +41,10 @@ class UserInfoSerializer(serializers.ModelSerializer):
         queryset=Department.objects.all(), allow_null=True, required=False
     )
 
+    install_guide_seen = serializers.ListField(
+        child=serializers.ChoiceField(choices=User.INSTALL_GUIDE_DEVICES), required=False, max_length=10
+    )
+
     class Meta:
         model = User
         fields = [
@@ -64,6 +68,8 @@ class UserInfoSerializer(serializers.ModelSerializer):
             "avatar_url",
             "email_signature",
             "theme_mode",
+            "install_guide_seen",
+            "quick_module",
             "auth_source",
             "groups",
             "permissions",
@@ -90,9 +96,9 @@ class UserInfoSerializer(serializers.ModelSerializer):
             "account_kind",
         ]
 
-    # Portal accounts (PORTAL-01.5) only choose their theme; contact data lives on the
+    # Portal accounts (PORTAL-01.5) only choose their theme and close the install guide; contact data lives on the
     # parent/member record and changes through reviewed change requests (E2, PORTAL-03).
-    PORTAL_WRITABLE_FIELDS = frozenset({"theme_mode"})
+    PORTAL_WRITABLE_FIELDS = frozenset({"theme_mode", "install_guide_seen"})
 
     def validate(self, attrs):
         if self.instance is not None and self.instance.is_portal_account:
@@ -102,6 +108,11 @@ class UserInfoSerializer(serializers.ModelSerializer):
                     {field: "Mit einem Portalzugang nicht änderbar." for field in blocked}
                 )
         return super().validate(attrs)
+
+    def validate_install_guide_seen(self, value):
+        """Devices are only added: a second device must not bring the guide back on the first."""
+        known = self.instance.install_guide_seen if self.instance else []
+        return sorted({*known, *value})
 
     def validate_email(self, value):
         if self.instance and self.instance.auth_source != "local" and value != self.instance.email:
@@ -204,7 +215,7 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
     def validate(self, data):
         """Validate that passwords match and meet requirements"""
         if data["new_password"] != data["new_password_confirm"]:
-            raise serializers.ValidationError({"new_password_confirm": "Passwords do not match."})
+            raise serializers.ValidationError({"new_password_confirm": "Die Passwörter stimmen nicht überein."})
 
         # Validate password strength
         try:
@@ -226,13 +237,13 @@ class PasswordChangeSerializer(serializers.Serializer):
         """Check if old password is correct"""
         user = self.context["request"].user
         if not user.check_password(value):
-            raise serializers.ValidationError("Old password is incorrect.")
+            raise serializers.ValidationError("Das bisherige Passwort ist falsch.")
         return value
 
     def validate(self, data):
         """Validate that passwords match and meet requirements"""
         if data["new_password"] != data["new_password_confirm"]:
-            raise serializers.ValidationError({"new_password_confirm": "Passwords do not match."})
+            raise serializers.ValidationError({"new_password_confirm": "Die Passwörter stimmen nicht überein."})
 
         # Validate password strength
         try:

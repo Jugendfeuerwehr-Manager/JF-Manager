@@ -249,11 +249,10 @@
     <SeriesDialog v-if="canManage" v-model:visible="showSeries" :session-id="session?.id ?? null" :can-propagate="!!session?.series_uuid" />
 
     <!-- Session settings dialog -->
-    <Dialog
+    <AppDialog
       v-model:visible="showSessionSettings"
       header="Training bearbeiten"
-      :style="{ width: '640px', maxWidth: 'calc(100vw - 24px)' }"
-      modal
+      :style="{ width: '640px' }"
     >
       <TrainingSessionForm
         v-if="session"
@@ -262,7 +261,7 @@
         @draft="onSessionDraft"
         @cancel="showSessionSettings = false"
       />
-    </Dialog>
+    </AppDialog>
 
     <!-- Block edit dialog -->
     <BlockEditDialog
@@ -282,7 +281,7 @@ onMounted(() => { void refreshDefaults().catch(() => { /* Keep safe fallback dur
 import Button from 'primevue/button'
 import TrainingStatusBadge from '../atoms/TrainingStatusBadge.vue'
 import RestrictedBadge from '@/components/common/RestrictedBadge.vue'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import TrainingBlockTile from '../molecules/TrainingBlockTile.vue'
 import LibraryBlockPicker from '../molecules/LibraryBlockPicker.vue'
 import MobileBlockDetailSheet from '../molecules/MobileBlockDetailSheet.vue'
@@ -310,6 +309,7 @@ import { headerTier, menuLabel, splitHeaderActions, type HeaderAction } from '..
 import { usePlannerLibraryPanel } from '@/composables/usePlannerLibraryPanel'
 import { useAccidentReporting } from '@/composables/useAccidentReporting'
 import { useAuthStore } from '@/stores/auth'
+import { askConfirmation } from '@/utils/confirmation'
 
 interface Props {
   sessionId: number
@@ -733,11 +733,16 @@ function onSessionDraft(data: TrainingSessionCreate, choices: GroupMini[]) {
   showSessionSettings.value = false
 }
 
-function discardForServerVersion() {
-  if (window.confirm('Lokale Änderungen verwerfen und den aktuellen Serverstand laden?')) {
-    plannerStore.discardForServerVersion()
-    saveFailed.value = false
-  }
+async function discardForServerVersion() {
+  const confirmed = await askConfirmation({
+    header: 'Eigene Änderungen verwerfen?',
+    message: 'Der aktuelle Stand vom Server ersetzt deine ungespeicherten Änderungen.',
+    acceptLabel: 'Verwerfen',
+    danger: true,
+  })
+  if (!confirmed) return
+  plannerStore.discardForServerVersion()
+  saveFailed.value = false
 }
 
 async function stageStatus(status: TrainingStatus) {
@@ -773,7 +778,11 @@ onBeforeUnmount(() => clearTimeout(checkTimer))
 
 async function saveAll() {
   const confirmed = !!session.value?.requires_service_confirmation
-  if (confirmed && !window.confirm('Der Dienst hat begonnen oder enthält Dokumentation. Plan und Status ausdrücklich ändern? Bestehende Anwesenheiten bleiben erhalten.')) return
+  if (confirmed && !await askConfirmation({
+    header: 'Begonnenen Dienst ändern?',
+    message: 'Der Dienst hat begonnen oder enthält Dokumentation. Plan und Status werden geändert, bestehende Anwesenheiten bleiben erhalten.',
+    acceptLabel: 'Ändern',
+  })) return
   saving.value = true
   saveFailed.value = false
   try { await plannerStore.savePendingMoves(confirmed) }
@@ -823,7 +832,13 @@ function hasUnsavedChanges() {
   return plannerStore.isDirty || plannerStore.saving || showEditDialog.value || showSessionSettings.value
 }
 function confirmLeave() {
-  return !hasUnsavedChanges() || window.confirm('Ungespeicherte Planänderungen gehen verloren. Seite trotzdem verlassen?')
+  return !hasUnsavedChanges() || askConfirmation({
+    header: 'Seite verlassen?',
+    message: 'Ungespeicherte Planänderungen gehen verloren.',
+    acceptLabel: 'Verlassen',
+    rejectLabel: 'Weiter bearbeiten',
+    danger: true,
+  })
 }
 function beforeUnload(event: BeforeUnloadEvent) {
   if (!hasUnsavedChanges()) return

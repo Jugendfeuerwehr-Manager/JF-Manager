@@ -89,6 +89,8 @@ import { ref, watch } from 'vue'
 import Button from 'primevue/button'
 import Divider from 'primevue/divider'
 import { useBlockMediaUpload } from '@/composables/useBlockMediaUpload'
+import { getApiErrorMessage } from '@/utils/apiError'
+import { useToast } from 'primevue/usetoast'
 import { trainingBlocksApi, libraryApi } from '@/api/training'
 import type { BlockAttachment, TrainingMedia } from '@/types/training'
 
@@ -108,6 +110,7 @@ const uploadingDoc = ref(false)
 const mediaItems = ref<TrainingMedia[]>([])
 const attachmentItems = ref<BlockAttachment[]>([])
 
+const toast = useToast()
 const blockIdRef = ref(props.blockId)
 watch(() => props.blockId, (v) => { blockIdRef.value = v; if (v) loadMedia() })
 
@@ -152,7 +155,7 @@ async function doUpload(file: File) {
   uploading.value = true
   try {
     const media = await uploadImage(file)
-    mediaItems.value.push(media)
+    if (media) mediaItems.value.push(media)
   } finally {
     uploading.value = false
   }
@@ -160,8 +163,12 @@ async function doUpload(file: File) {
 
 async function removeMedia(mediaId: number) {
   const api = props.blockType === 'library' ? libraryApi : trainingBlocksApi
-  await api.deleteMedia(props.blockId!, mediaId)
-  mediaItems.value = mediaItems.value.filter((m) => m.id !== mediaId)
+  try {
+    await api.deleteMedia(props.blockId!, mediaId)
+    mediaItems.value = mediaItems.value.filter((m) => m.id !== mediaId)
+  } catch (err) {
+    toast.add({ severity: 'error', summary: 'Nicht gelöscht', detail: getApiErrorMessage(err, 'Bild konnte nicht gelöscht werden'), life: 8000 })
+  }
 }
 
 function onMediaDragStart(event: DragEvent, item: TrainingMedia) {
@@ -192,6 +199,8 @@ async function doDocUpload(file: File) {
     const api = props.blockType === 'library' ? libraryApi : trainingBlocksApi
     const res = await api.addAttachment(props.blockId, formData)
     attachmentItems.value.push(res.data)
+  } catch (err) {
+    toast.add({ severity: 'error', summary: 'Datei nicht hochgeladen', detail: getApiErrorMessage(err, `„${file.name}“ konnte nicht hochgeladen werden.`), life: 8000 })
   } finally {
     uploadingDoc.value = false
   }
@@ -199,8 +208,12 @@ async function doDocUpload(file: File) {
 
 async function removeAttachment(attachmentId: number) {
   const api = props.blockType === 'library' ? libraryApi : trainingBlocksApi
-  await api.deleteAttachment(props.blockId!, attachmentId)
-  attachmentItems.value = attachmentItems.value.filter((a) => a.id !== attachmentId)
+  try {
+    await api.deleteAttachment(props.blockId!, attachmentId)
+    attachmentItems.value = attachmentItems.value.filter((a) => a.id !== attachmentId)
+  } catch (err) {
+    toast.add({ severity: 'error', summary: 'Nicht gelöscht', detail: getApiErrorMessage(err, 'Datei konnte nicht gelöscht werden'), life: 8000 })
+  }
 }
 
 function docIcon(mimeType: string | null): string {

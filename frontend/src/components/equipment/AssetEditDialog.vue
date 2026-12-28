@@ -1,7 +1,6 @@
 <template>
-  <Dialog
+  <AppDialog
     :visible="visible"
-    modal
     :header="header"
     :style="{ width: 'min(46rem, 96vw)' }"
     :breakpoints="{ '640px': '100vw' }"
@@ -165,14 +164,14 @@
         :disabled="!!busy || (mode === 'edit' && !dirty)"
       />
     </template>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, reactive, ref, watch, type ComponentPublicInstance } from 'vue'
 import { catalogsApi } from '@/api/catalogs'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import InputNumber from 'primevue/inputnumber'
 import InputText from 'primevue/inputtext'
 import Select from 'primevue/select'
@@ -378,7 +377,7 @@ async function save(another: boolean) {
     if (data && typeof data === 'object' && !Array.isArray(data)) {
       for (const [key, value] of Object.entries(data as Record<string, unknown>)) errors[key] = Array.isArray(value) ? String(value[0]) : String(value)
     }
-    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte Eingaben prüfen.'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte Eingaben prüfen.'), life: 8000 })
   } finally {
     busy.value = ''
   }

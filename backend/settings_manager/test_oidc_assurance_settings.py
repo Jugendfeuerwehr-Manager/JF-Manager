@@ -8,6 +8,7 @@ from rest_framework.test import APIClient
 from departments.models import Department, UserDepartmentRole
 from settings_manager.models import OIDCAcrMapping, OIDCConfig, SecurityPolicy
 from users import mfa
+from users.services import oidc_trial
 
 User = get_user_model()
 URL = "/api/v1/settings/oidc/"
@@ -22,6 +23,17 @@ def permissions(*codenames):
     return Permission.objects.filter(content_type__app_label="settings_manager", codename__in=codenames)
 
 
+def prove_factor(client, **connection):
+    """As if the assistant had tested KEYCLOAK; see api_tests.test_oidc_trial for the real way."""
+    values = {"issuer_url": "", "client_id": "", **connection, **KEYCLOAK}
+    session = client.session
+    now = int(mfa.time.time())
+    session[oidc_trial.PROOF_KEY] = {
+        "fingerprint": oidc_trial.fingerprint(values), "subject": "x", "count": 2, "at": now,
+    }  # fmt: skip
+    session.save()
+
+
 @override_settings(OIDC_ALLOW_MFA_DELEGATION=True)
 class OIDCAssuranceSettingsTests(TestCase):
     def setUp(self):
@@ -31,6 +43,7 @@ class OIDCAssuranceSettingsTests(TestCase):
         self.client.force_authenticate(self.user)
 
     def test_mode_and_levels_are_saved_together_and_logged(self):
+        prove_factor(self.client)
         with self.assertLogs("security.settings", "WARNING") as logs:
             response = self.client.patch(URL, KEYCLOAK, format="json")
         self.assertEqual(response.status_code, 200, response.data)
@@ -38,6 +51,11 @@ class OIDCAssuranceSettingsTests(TestCase):
         self.assertTrue(response.data["mfa_delegation_allowed"])
         self.assertIn("old=local new=provider_acr", " ".join(logs.output))
         self.assertEqual(self.client.get(URL).data["mfa_mode"], "provider_acr")
+
+    def test_overview_contains_the_addresses_for_the_provider_as_well(self):
+        overview = self.client.get("/api/v1/settings/").data["oidc"]
+        self.assertTrue(overview["callback_url"].endswith("/api/v1/auth/oidc/callback/"))
+        self.assertEqual(overview["callback_url"], self.client.get(URL).data["callback_url"])
 
     def test_requested_level_must_be_mapped_to_two_factors(self):
         for change in ({"step_up_acr": ""}, {"step_up_acr": "aal1"}, {"step_up_acr": "gold"}, {"acr_mappings": []}):
@@ -61,6 +79,7 @@ class OIDCAssuranceSettingsTests(TestCase):
         self.assertEqual(OIDCConfig.get_or_create_default().mfa_mode, "local")
 
     def test_withdrawn_release_falls_back_to_local_and_keeps_other_fields_editable(self):
+        prove_factor(self.client, issuer_url="https://i.test", client_id="c")
         self.client.patch(
             URL, {**KEYCLOAK, "enabled": True, "issuer_url": "https://i.test", "client_id": "c"}, format="json"
         )
@@ -102,6 +121,8 @@ class OIDCAssuranceSettingsTests(TestCase):
         session[mfa.MFA_VERIFIED_KEY] = int(mfa.time.time())
         session[mfa.REAUTH_KEY] = 0
         session.save()
+        prove_factor(client)
+        session = client.session
         response = client.patch(URL, KEYCLOAK, format="json")
         self.assertEqual((response.status_code, response.data["code"]), (403, "reauthentication_required"))
         session[mfa.REAUTH_KEY] = int(mfa.time.time())

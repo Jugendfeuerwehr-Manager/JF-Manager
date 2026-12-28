@@ -28,6 +28,9 @@ export const useEmailTemplatesStore = defineStore('emailTemplates', () => {
   const saving = ref(false)
   const previewing = ref(false)
   const error = ref<string | null>(null)
+  // Kept apart from `error`: the live preview clears that one while the reason must stay readable.
+  const saveError = ref<string | null>(null)
+  const missingLinks = ref<string[]>([])
 
   // Computed
   const hasTemplates = computed(() => templates.value.length > 0)
@@ -71,16 +74,27 @@ export const useEmailTemplatesStore = defineStore('emailTemplates', () => {
     }
   }
 
+  function clearSaveError() {
+    saveError.value = null
+    missingLinks.value = []
+  }
+
+  function setSaveError(err: unknown, fallback: string) {
+    saveError.value = getApiErrorMessage(err, fallback)
+    const data = (err as { response?: { data?: { missing_links?: unknown } } }).response?.data
+    missingLinks.value = Array.isArray(data?.missing_links) ? data.missing_links.map(String) : []
+  }
+
   async function createTemplate(data: EmailTemplateCreateUpdate) {
     saving.value = true
-    error.value = null
+    clearSaveError()
     try {
       const response = await emailTemplatesApi.create(data)
       templates.value.push(response.data)
       currentTemplate.value = response.data
       return currentTemplate.value
     } catch (err) {
-      error.value = getApiErrorMessage(err, 'Fehler beim Erstellen der E-Mail-Vorlage')
+      setSaveError(err, 'Fehler beim Erstellen der E-Mail-Vorlage')
       throw err
     } finally {
       saving.value = false
@@ -89,7 +103,7 @@ export const useEmailTemplatesStore = defineStore('emailTemplates', () => {
 
   async function updateTemplate(id: number, data: EmailTemplateCreateUpdate) {
     saving.value = true
-    error.value = null
+    clearSaveError()
     try {
       const response = await emailTemplatesApi.update(id, data)
       const index = templates.value.findIndex(t => t.id === id)
@@ -99,7 +113,7 @@ export const useEmailTemplatesStore = defineStore('emailTemplates', () => {
       currentTemplate.value = response.data
       return currentTemplate.value
     } catch (err) {
-      error.value = getApiErrorMessage(err, 'Fehler beim Aktualisieren der E-Mail-Vorlage')
+      setSaveError(err, 'Fehler beim Aktualisieren der E-Mail-Vorlage')
       throw err
     } finally {
       saving.value = false
@@ -177,10 +191,11 @@ export const useEmailTemplatesStore = defineStore('emailTemplates', () => {
     error.value = null
     try {
       const response = await emailTemplatesApi.getVariables(templateType)
-      const data = response.data as { template_type: string; variables: TemplateVariable[]; sample_data: Record<string, unknown> }
+      const data = response.data as { template_type: string; variables: TemplateVariable[]; sample_data: Record<string, unknown>; footer?: string }
       return {
         variables: data.variables,
-        sample_data: data.sample_data
+        sample_data: data.sample_data,
+        footer: data.footer
       }
     } catch (err) {
       error.value = getApiErrorMessage(err, 'Fehler beim Laden der Vorlagenvariablen')
@@ -236,6 +251,8 @@ export const useEmailTemplatesStore = defineStore('emailTemplates', () => {
     saving,
     previewing,
     error,
+    saveError,
+    missingLinks,
     
     // Computed
     hasTemplates,
@@ -255,6 +272,7 @@ export const useEmailTemplatesStore = defineStore('emailTemplates', () => {
     previewTemplate,
     fetchDefaultContent,
     clearError,
+    clearSaveError,
     clearCurrentTemplate
   }
 })

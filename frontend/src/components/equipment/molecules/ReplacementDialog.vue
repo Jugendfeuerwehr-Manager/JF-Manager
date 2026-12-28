@@ -1,5 +1,5 @@
 <template>
-  <Dialog :visible="visible" modal header="Ersatz verladen" :style="{ width: 'min(28rem, 96vw)' }" @update:visible="emit('update:visible', $event)">
+  <AppDialog kind="short" :visible="visible" header="Ersatz verladen" :style="{ width: 'min(28rem, 96vw)' }" @update:visible="emit('update:visible', $event)">
     <p class="muted">Der Ersatz kommt auf {{ order.asset.vehicle?.name }}{{ order.asset.compartment ? `, ${order.asset.compartment}` : '' }}. Sobald {{ assetLabel(order.asset) }} wieder einsatzbereit ist, erinnert die Werkstatt an den Rücktausch.</p>
     <p v-if="loading" class="muted" role="status">Freie Stücke werden gesucht …</p>
     <ul v-else-if="options.length" class="options">
@@ -11,12 +11,12 @@
     </ul>
     <p v-else class="muted">Kein freies, einsatzbereites Stück der gleichen Art gefunden.</p>
     <p v-if="store.error" class="error" role="alert">{{ store.error }}</p>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import { useWorkPackagesStore } from '@/stores/workPackages'
 import type { AssetRef, WorkOrder } from '@/types/equipment'
 import { assetLabel } from '@/utils/workPackages'

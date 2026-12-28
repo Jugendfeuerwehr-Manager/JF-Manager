@@ -111,7 +111,10 @@ class SettingsViewSet(viewsets.ViewSet):
             "prefix": "training",
             "fields": ["training_start_time", "training_end_time", "default_block_duration_minutes"],
         },
-        "vocabulary": {"prefix": "general", "fields": ["member_label", "service_label", "training_label"]},
+        "vocabulary": {
+            "prefix": "general",
+            "fields": ["member_label", "staff_label", "service_label", "training_label"],
+        },
         "login": {
             "prefix": "general",
             "fields": ["login_eyebrow", "login_headline", "login_intro", "login_footer", "login_help"],
@@ -495,6 +498,7 @@ class SettingsViewSet(viewsets.ViewSet):
         settings["has_client_secret"] = bool(config.client_secret)
         if request is not None:
             settings["callback_url"] = request.build_absolute_uri("/api/v1/auth/oidc/callback/")
+            settings["backchannel_logout_url"] = request.build_absolute_uri("/api/v1/auth/oidc/backchannel-logout/")
         return settings
 
     def _save_oidc_settings(self, data):
@@ -528,9 +532,12 @@ class SettingsViewSet(viewsets.ViewSet):
             if category == "oidc":
                 merged["acr_mappings"] = list(config.acr_mappings.values("acr_value", "level"))
                 context["stored_mode"] = self._stored_oidc_mode()
+            stored = dict(merged)
             merged.update(request.data)
             serializer = serializer_class(data=merged, context=context)
             serializer.is_valid(raise_exception=True)
+            if category == "oidc":
+                self._require_factor_proof(request, stored, serializer.validated_data)
             for name in set(request.data) - {"acr_mappings"}:
                 setattr(config, name, serializer.validated_data[name])
             try:
@@ -543,6 +550,24 @@ class SettingsViewSet(viewsets.ViewSet):
                 self._save_oidc_assurance(request, config, serializer.validated_data, context["stored_mode"])
             result = self._get_ldap_settings() if category == "ldap" else self._get_oidc_settings(request)
         return Response(serializer_class(result).data)
+
+    @staticmethod
+    def _require_factor_proof(request, stored, data):
+        """Whatever the provider's second factor depends on must have been tested first."""
+        from users.services import oidc_trial
+
+        if data["mfa_mode"] == OIDCConfig.MFAMode.LOCAL:
+            return
+        wanted = oidc_trial.fingerprint(data)
+        if wanted == oidc_trial.fingerprint(stored) or oidc_trial.factor_proven(request.session, wanted):
+            return
+        raise drf_serializers.ValidationError(
+            {
+                "mfa_mode": "Der Anmeldedienst muss den zweiten Faktor mit genau diesen Einstellungen zuerst zweimal "
+                "nachweisen. Bitte im Einrichtungsassistenten prüfen. Ändert sich die Verbindung (Issuer URL oder "
+                "Client ID), vorher den zweiten Faktor wieder auf JF-Manager stellen."
+            }
+        )
 
     @staticmethod
     def _stored_oidc_mode():
@@ -574,7 +599,7 @@ class SettingsViewSet(viewsets.ViewSet):
             self._check_category_permission(request.user, category, "view") for category in self.CATEGORY_MAPPINGS
         ):
             return Response(
-                {"detail": "You do not have permission to view settings."}, status=status.HTTP_403_FORBIDDEN
+                {"detail": "Keine Berechtigung, die Einstellungen zu sehen."}, status=status.HTTP_403_FORBIDDEN
             )
 
         all_settings = {}
@@ -593,7 +618,7 @@ class SettingsViewSet(viewsets.ViewSet):
                 elif category == "ldap":
                     category_settings = self._get_ldap_settings()
                 elif category == "oidc":
-                    category_settings = self._get_oidc_settings()
+                    category_settings = self._get_oidc_settings(request)
                 else:
                     category_settings = self._get_category_settings(category, tolerate_email_secret_error=True)
                 if category_settings is not None:
@@ -613,7 +638,8 @@ class SettingsViewSet(viewsets.ViewSet):
         if request.method == "GET":
             if not self._check_category_permission(request.user, "general", "view"):
                 return Response(
-                    {"detail": "You do not have permission to view general settings."}, status=status.HTTP_403_FORBIDDEN
+                    {"detail": "Keine Berechtigung, die allgemeinen Einstellungen zu sehen."},
+                    status=status.HTTP_403_FORBIDDEN,
                 )
 
             settings = self._get_category_settings("general")
@@ -623,7 +649,7 @@ class SettingsViewSet(viewsets.ViewSet):
         else:  # PATCH
             if not self._check_category_permission(request.user, "general", "change"):
                 return Response(
-                    {"detail": "You do not have permission to change general settings."},
+                    {"detail": "Keine Berechtigung, die allgemeinen Einstellungen zu ändern."},
                     status=status.HTTP_403_FORBIDDEN,
                 )
 
@@ -640,7 +666,8 @@ class SettingsViewSet(viewsets.ViewSet):
         if request.method == "GET":
             if not self._check_category_permission(request.user, "email", "view"):
                 return Response(
-                    {"detail": "You do not have permission to view email settings."}, status=status.HTTP_403_FORBIDDEN
+                    {"detail": "Keine Berechtigung, die E-Mail-Einstellungen zu sehen."},
+                    status=status.HTTP_403_FORBIDDEN,
                 )
 
             settings = self._get_category_settings("email", tolerate_email_secret_error=True)
@@ -650,7 +677,8 @@ class SettingsViewSet(viewsets.ViewSet):
         else:  # PATCH
             if not self._check_category_permission(request.user, "email", "change"):
                 return Response(
-                    {"detail": "You do not have permission to change email settings."}, status=status.HTTP_403_FORBIDDEN
+                    {"detail": "Keine Berechtigung, die E-Mail-Einstellungen zu ändern."},
+                    status=status.HTTP_403_FORBIDDEN,
                 )
 
             from users.step_up import require_step_up
@@ -669,7 +697,8 @@ class SettingsViewSet(viewsets.ViewSet):
         if request.method == "GET":
             if not self._check_category_permission(request.user, "member", "view"):
                 return Response(
-                    {"detail": "You do not have permission to view member settings."}, status=status.HTTP_403_FORBIDDEN
+                    {"detail": "Keine Berechtigung, die Mitglieder-Einstellungen zu sehen."},
+                    status=status.HTTP_403_FORBIDDEN,
                 )
 
             settings = self._get_category_settings("member")
@@ -679,7 +708,7 @@ class SettingsViewSet(viewsets.ViewSet):
         else:  # PATCH
             if not self._check_category_permission(request.user, "member", "change"):
                 return Response(
-                    {"detail": "You do not have permission to change member settings."},
+                    {"detail": "Keine Berechtigung, die Mitglieder-Einstellungen zu ändern."},
                     status=status.HTTP_403_FORBIDDEN,
                 )
 
@@ -696,7 +725,8 @@ class SettingsViewSet(viewsets.ViewSet):
         if request.method == "GET":
             if not self._check_category_permission(request.user, "service", "view"):
                 return Response(
-                    {"detail": "You do not have permission to view service settings."}, status=status.HTTP_403_FORBIDDEN
+                    {"detail": "Keine Berechtigung, die Dienst-Einstellungen zu sehen."},
+                    status=status.HTTP_403_FORBIDDEN,
                 )
 
             settings = self._get_category_settings("service")
@@ -706,7 +736,7 @@ class SettingsViewSet(viewsets.ViewSet):
         else:  # PATCH
             if not self._check_category_permission(request.user, "service", "change"):
                 return Response(
-                    {"detail": "You do not have permission to change service settings."},
+                    {"detail": "Keine Berechtigung, die Dienst-Einstellungen zu ändern."},
                     status=status.HTTP_403_FORBIDDEN,
                 )
 
@@ -723,7 +753,8 @@ class SettingsViewSet(viewsets.ViewSet):
         if request.method == "GET":
             if not self._check_category_permission(request.user, "order", "view"):
                 return Response(
-                    {"detail": "You do not have permission to view order settings."}, status=status.HTTP_403_FORBIDDEN
+                    {"detail": "Keine Berechtigung, die Bestell-Einstellungen zu sehen."},
+                    status=status.HTTP_403_FORBIDDEN,
                 )
 
             settings = self._get_category_settings("order")
@@ -733,7 +764,8 @@ class SettingsViewSet(viewsets.ViewSet):
         else:  # PATCH
             if not self._check_category_permission(request.user, "order", "change"):
                 return Response(
-                    {"detail": "You do not have permission to change order settings."}, status=status.HTTP_403_FORBIDDEN
+                    {"detail": "Keine Berechtigung, die Bestell-Einstellungen zu ändern."},
+                    status=status.HTTP_403_FORBIDDEN,
                 )
 
             return self._patch_preferences(request, "order", OrderSettingsSerializer)
@@ -749,7 +781,7 @@ class SettingsViewSet(viewsets.ViewSet):
         if request.method == "GET":
             if not self._check_category_permission(request.user, "ldap", "view"):
                 return Response(
-                    {"detail": "You do not have permission to view LDAP settings."},
+                    {"detail": "Keine Berechtigung, die LDAP-Einstellungen zu sehen."},
                     status=status.HTTP_403_FORBIDDEN,
                 )
 
@@ -758,7 +790,7 @@ class SettingsViewSet(viewsets.ViewSet):
 
         if not self._check_category_permission(request.user, "ldap", "change"):
             return Response(
-                {"detail": "You do not have permission to change LDAP settings."},
+                {"detail": "Keine Berechtigung, die LDAP-Einstellungen zu ändern."},
                 status=status.HTTP_403_FORBIDDEN,
             )
 
@@ -774,14 +806,14 @@ class SettingsViewSet(viewsets.ViewSet):
         """POST /api/v1/settings/ldap/test-connection/"""
         if not self._check_category_permission(request.user, "ldap", "change"):
             return Response(
-                {"detail": "You do not have permission to test LDAP settings."},
+                {"detail": "Keine Berechtigung, die LDAP-Einstellungen zu testen."},
                 status=status.HTTP_403_FORBIDDEN,
             )
 
         config = LDAPConfig.get_or_create_default()
         if not config.server_uri:
             return Response(
-                {"ok": False, "detail": "LDAP server URI is not configured."},
+                {"ok": False, "detail": "Die Adresse des LDAP-Servers fehlt."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -807,7 +839,7 @@ class SettingsViewSet(viewsets.ViewSet):
                 connection.search_s(config.group_search_base_dn, ldap.SCOPE_SUBTREE, config.group_search_filter)
 
             connection.unbind_s()
-            return Response({"ok": True, "detail": "LDAP connection test succeeded."})
+            return Response({"ok": True, "detail": "LDAP-Verbindung erfolgreich."})
         except Exception:
             return Response(
                 {"ok": False, "detail": "LDAP-Verbindung fehlgeschlagen; Server, Zertifikat und Zugangsdaten prüfen."},
@@ -914,7 +946,7 @@ class SettingsViewSet(viewsets.ViewSet):
         if request.method == "GET":
             if not self._check_category_permission(request.user, "oidc", "view"):
                 return Response(
-                    {"detail": "You do not have permission to view OIDC settings."},
+                    {"detail": "Keine Berechtigung, die OIDC-Einstellungen zu sehen."},
                     status=status.HTTP_403_FORBIDDEN,
                 )
 
@@ -923,7 +955,7 @@ class SettingsViewSet(viewsets.ViewSet):
 
         if not self._check_category_permission(request.user, "oidc", "change"):
             return Response(
-                {"detail": "You do not have permission to change OIDC settings."},
+                {"detail": "Keine Berechtigung, die OIDC-Einstellungen zu ändern."},
                 status=status.HTTP_403_FORBIDDEN,
             )
 
@@ -939,7 +971,7 @@ class SettingsViewSet(viewsets.ViewSet):
         """POST /api/v1/settings/oidc/test-discovery/"""
         if not self._check_category_permission(request.user, "oidc", "change"):
             return Response(
-                {"detail": "You do not have permission to test OIDC settings."},
+                {"detail": "Keine Berechtigung, die OIDC-Einstellungen zu testen."},
                 status=status.HTTP_403_FORBIDDEN,
             )
 

@@ -2,7 +2,7 @@
 
 ## SMTP und Vorlagen
 
-1. **Einstellungen → E-Mail** öffnen, SMTP-Host, Port, Verschlüsselung und Absender passend zum Anbieter eintragen.
+1. **Einstellungen → E-Mail & Push** öffnen, SMTP-Host, Port, Verschlüsselung und Absender passend zum Anbieter eintragen.
 2. Zugangsdaten speichern. Ein leeres unverändertes Passwortfeld ersetzt kein vorhandenes Passwort.
 3. **Verbindung testen** prüft die Verbindung ohne Nachricht.
 4. **Test-E-Mail senden** mit einer eigenen freigegebenen Empfängeradresse und ausdrücklicher Bestätigung verwenden.
@@ -13,19 +13,21 @@ Bei Verbindungsfehlern Host, Port, TLS und Zugangsdaten mit dem Anbieter abgleic
 
 ## LDAP
 
-Unter **Einstellungen → LDAP** Verbindung, Suchbasis und Bind-/Suchparameter für euer Verzeichnis pflegen. Vor Aktivierung Verbindung testen. Gruppenmappings beziehen sich auf freigegebene Rollenvorlagen und deren erlaubten Bereich. Bei jeder Zuordnung externe Gruppe, Rolle, Abteilung und Entzugsregel prüfen.
+Unter **Einstellungen → Anmeldung & Sicherheit → LDAP** Verbindung, Suchbasis und Bind-/Suchparameter für euer Verzeichnis pflegen. Vor Aktivierung Verbindung testen. Gruppenmappings beziehen sich auf freigegebene Rollenvorlagen und deren erlaubten Bereich. Bei jeder Zuordnung externe Gruppe, Rolle, Abteilung und Entzugsregel prüfen.
 
 Eine lokal zusätzlich zugewiesene Rolle bleibt unabhängig vom Verzeichnis bestehen. Teste Anmeldung, Gruppenzugehörigkeit und späteren Entzug mit einem nicht privilegierten Testkonto. Lade keine unkontrollierte Sammlung von Verzeichnisgruppen als lokale Rechte.
 
 ## Single Sign-On über OIDC
 
-1. Beim Anbieter einen passenden Client für die öffentliche Adresse anlegen. Die Callback-Adresse ist `https://EURE-DOMAIN/api/v1/auth/oidc/callback/`.
-2. Unter **Einstellungen → OIDC / SSO** Issuer, Clientangaben und Anzeigenamen eintragen; Discovery testen.
-3. Der Anbieter muss PKCE mit S256 unterstützen. Authorization- und Token-Endpunkt liegen über HTTPS auf dem Host der Issuer-URL.
-4. Gruppen-Claim und Rollenmapping gezielt konfigurieren. Die tatsächliche Herkunft später auf der Rollenseite prüfen.
-5. Anmeldung und Entzug mit einem Testkonto prüfen, bevor ihr die bisherige Anmeldung einschränkt.
-6. **Zweiter Faktor für SSO-Konten:** Ohne weitere Einstellung prüft JF-Manager ihn selbst, Pflichtkonten richten also einen eigenen ein. Euer Anmeldedienst kann das übernehmen. Dafür muss der Betrieb es zuerst auf dem Server freischalten; bis dahin zeigt die Seite den nötigen Befehl. Danach wählst du „Stufen“ (Keycloak) oder „Verfahren“ (authentik). Die Voraussetzungen je Anmeldedienst stehen unter [Zweiten Faktor dem Anmeldedienst überlassen](../../operations/session-auth.md#mfa-delegation).
-7. Prüfe danach mit einem Testkonto die Anmeldung, eine sensible Aktion (z. B. eine Rolle ändern) und mit einem Verwaltungskonto, dass jede Anmeldung nach dem zweiten Faktor fragt.
+**[Schritt für Schritt mit Bildern: Keycloak und authentik einrichten](sso.md)**
+
+Der Assistent unter **Einstellungen → Anmeldung & Sicherheit → Single Sign-On → Einrichtung starten** führt auch durch andere Dienste. Die Schritte für Nextcloud sind noch nicht an einem echten Server erprobt. Der Ablauf ist überall gleich:
+
+1. Beim Anbieter einen vertraulichen Client anlegen. Die Callback-Adresse ist `https://EURE-DOMAIN/api/v1/auth/oidc/callback/`. Der Anbieter muss PKCE mit S256 unterstützen; Authorization- und Token-Endpunkt liegen über HTTPS auf dem Host der Issuer-URL.
+2. Im Assistenten Issuer und Clientangaben eintragen, den Dienst prüfen und eine Probeanmeldung machen. Sie legt kein Konto an.
+3. Gruppen zu Abteilungen und Rollen zuordnen. Die tatsächliche Herkunft später auf der Rollenseite prüfen.
+4. Entscheiden, [wer den zweiten Faktor prüft](sso.md#zweiter-faktor). Ohne weitere Einstellung macht das JF-Manager.
+5. [Anmeldung, sensible Aktion und Entzug prüfen](sso.md#pruefen), bevor ihr die bisherige Anmeldung einschränkt.
 
 Die Weboberfläche verwendet auch bei SSO Cookie-Sitzungen. Sie speichert kein JWT für spätere API-Anfragen. [Sitzungen, MFA und Passkeys](../../operations/session-auth.md) enthält die technischen Grenzen. Ein lokales Administrationskonto und der Hostzugang bleiben für Störungen nötig.
 

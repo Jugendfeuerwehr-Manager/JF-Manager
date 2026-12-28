@@ -189,7 +189,7 @@ async function createJob() {
     await mpfConnectionApi.create('MPF')
     await load()
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Nicht angelegt', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Nicht angelegt', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 8000 })
   } finally {
     busy.value = false
   }
@@ -207,7 +207,7 @@ async function decide(conflict: SyncConflictRow, take: 'mpf' | 'jfm') {
     const { data } = await mpfConnectionApi.decide(jobId.value, conflict.id, take)
     Object.assign(conflict, data)
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 8000 })
   }
 }
 
@@ -217,7 +217,7 @@ async function createToken() {
   try {
     token.value = (await mpfConnectionApi.token(jobId.value)).data
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Kein Code erzeugt', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Kein Code erzeugt', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 8000 })
   } finally {
     busy.value = false
   }
@@ -244,7 +244,7 @@ function revoke(device: ConnectorDeviceRow) {
         await mpfConnectionApi.revoke(jobId.value!, device.id)
         await load()
       } catch (error) {
-        toast.add({ severity: 'error', summary: 'Nicht gesperrt', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 5000 })
+        toast.add({ severity: 'error', summary: 'Nicht gesperrt', detail: getApiErrorMessage(error, 'Bitte erneut versuchen.'), life: 8000 })
       }
     },
   })

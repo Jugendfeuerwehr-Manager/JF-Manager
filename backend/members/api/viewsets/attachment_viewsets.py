@@ -242,4 +242,4 @@ class AttachmentViewSet(viewsets.ModelViewSet):
         attachment = self.get_object()
         if attachment.file:
             return private_file_response(attachment.file, download=True, filename=attachment.name)
-        return Response({"detail": "No file attached"}, status=404)
+        return Response({"detail": "Keine Datei vorhanden."}, status=404)

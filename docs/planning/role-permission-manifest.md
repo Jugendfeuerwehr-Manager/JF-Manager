@@ -8,9 +8,9 @@ Jede Vorlage erhält einen unveränderlichen Schlüssel, Anzeigenamen, Beschreib
 
 | Schlüssel | Anzeigename | Bereich | Anfangs delegierbar | Permission-Bausteine |
 | --- | --- | --- | --- | --- |
-| `youth_director` | Jugendwart | Organisation | nein | `member_editor`, `member_anonymizer`, `member_field_editor`, `admission_editor`, `admission_committee`, `annual_reporter`, `parent_editor`, `portal_inviter`, `portal_policy_editor`, `portal_reviewer`, `group_editor`, `list_editor`, `list_exporter`, `document_editor`, `service_editor`, `training_editor`, `library_editor`, `qualification_editor`, `task_editor`, `organization_scope`, `delegation`, `leadership_delegation` |
+| `youth_director` | Jugendwart | Organisation | nein | `member_editor`, `member_anonymizer`, `member_field_editor`, `member_table_editor`, `admission_editor`, `admission_committee`, `annual_reporter`, `parent_editor`, `portal_inviter`, `portal_policy_editor`, `portal_reviewer`, `group_editor`, `list_editor`, `list_exporter`, `document_editor`, `service_editor`, `training_editor`, `library_editor`, `qualification_editor`, `task_editor`, `organization_scope`, `delegation`, `leadership_delegation` |
 | `department_youth_director` | Abteilungsjugendwart | Abteilung | nein | Dieselben Fachbausteine ohne `organization_scope` und `leadership_delegation`, mit `delegation` |
-| `youth_leader` | Jugendleiter | Abteilung | ja, nach Freigabe | `member_reader`, `member_contact_reader`, `member_health_reader`, `parent_reader`, `group_reader`, `list_editor`, `service_editor`, `training_editor`, `qualification_reader` |
+| `youth_leader` | Jugendleiter | Abteilung | ja, nach Freigabe | `member_reader`, `member_birthday_reader`, `member_contact_reader`, `member_health_reader`, `parent_reader`, `group_reader`, `list_editor`, `service_editor`, `training_editor`, `qualification_reader` |
 | `supervisor` | Betreuer | Abteilung | ja, nach Freigabe | `member_reader`, `member_health_reader`, `parent_reader`, `service_reader`, `attendance_editor`, `training_reader` |
 | `inventory_manager`, `inventory_manager_organization` | Inventarverwaltung | Abteilung / Organisation | ja, nach Freigabe | `inventory_editor`; Organisationsvariante zusätzlich `organization_scope` |
 | `inventory_counter` | Inventurhelfer | Abteilung | ja, nach Freigabe | `inventory_counter` |
@@ -30,13 +30,15 @@ Die folgenden Namen existieren als Django-Modellpermissions. `view`/`add`/`chang
 | Baustein | Derzeit vorhandene Permissions |
 | --- | --- |
 | `organization_scope` | `departments.can_access_all_departments` |
-| `member_reader` | `members.view_member` |
+| `member_reader` | `members.view_member` (Alter statt Geburtsdatum) |
+| `member_birthday_reader` | `members.view_member_birthday`; auch in `member_editor` enthalten |
 | `member_editor` | `members.view_member`, `members.add_member`, `members.change_member` |
 | `parent_reader` | `members.view_parent` |
 | `parent_editor` | `members.view_parent`, `members.add_parent`, `members.change_parent` |
 | `portal_inviter` | `portal.invite_portal_account` (PORTAL-01.3) |
 | `portal_policy_editor` | `portal.view_portalpolicy`, `portal.change_portalpolicy` (PORTAL-02.1) |
 | `portal_reviewer` | `portal.review_changerequest` (PORTAL-03, D9) |
+| `member_table_editor` | `members.manage_member_table` (Tabellenansichten freigeben, Angaben auf Handykarten) |
 | `member_field_editor` | `members.view/add/change_memberfielddefinition` (Zusatzfelder am Mitglied; Löschen nur ungenutzter Felder bleibt der Administration, sonst deaktivieren) |
 | `admission_editor` | `admissions.view/add/change_admissionform`, `admissions.publish_admissionform`, `admissions.view/add/change_admissiontextblock`, `admissions.view/add/change_admissionvoucher`, `admissions.view_application`, `admissions.export_application`, `admissions.take_over_application`, `admissions.view/add/change_committeemeeting`; Übernahme verlangt zusätzlich `members.add_member` in der Abteilung |
 | `admission_committee` | `admissions.view_application`, `admissions.record_decision`, `admissions.view_committeemeeting`, `admissions.add_committeemeeting`; Beschlüsse werden versiegelt, Übernahme gehört nicht dazu |

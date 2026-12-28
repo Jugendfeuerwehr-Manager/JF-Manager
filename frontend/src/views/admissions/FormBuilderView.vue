@@ -267,6 +267,7 @@ import {
   renameContainer,
   updateElement
 } from '@/utils/admissionSchema'
+import { askConfirmation } from '@/utils/confirmation'
 
 const AUTOSAVE_MS = 1200
 const LEGAL_PENDING = 'Der Rechtstext ist noch nicht veröffentlicht.'
@@ -556,7 +557,7 @@ function addSection() {
 
 function saveFailed() {
   // A toast stays visible on phones, where the header with the error is scrolled away.
-  toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: store.error ?? undefined, life: 6000 })
+  toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: store.error ?? undefined, life: 8000 })
 }
 
 async function saveSettings(data: AdmissionFormUpdate) {
@@ -609,7 +610,13 @@ onBeforeRouteLeave(async () => {
     await store.saveDraft()
     return true
   } catch {
-    return window.confirm('Der Entwurf konnte nicht gespeichert werden. Trotzdem verlassen?')
+    return askConfirmation({
+    header: 'Trotzdem verlassen?',
+    message: 'Der Entwurf konnte nicht gespeichert werden. Deine letzten Änderungen gehen verloren.',
+    acceptLabel: 'Verlassen',
+    rejectLabel: 'Weiter bearbeiten',
+    danger: true,
+  })
   }
 })
 
