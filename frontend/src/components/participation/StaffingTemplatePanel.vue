@@ -1,6 +1,5 @@
 <template>
-  <section class="tpl" aria-labelledby="tpl-title">
-    <h3 id="tpl-title" class="tpl__title">Besetzungsvorlage</h3>
+  <SettingsSection id="template" title="Besetzungsvorlage" :summary="source ? `Übernommen aus „${source.name}“` : 'keine'" :invalid="warnings.length > 0">
     <p v-if="source" class="tpl__hint"><i class="pi pi-copy" aria-hidden="true"></i>Übernommen aus „{{ source.name }}“. Spätere Änderungen der Vorlage wirken nicht auf diesen Dienst.</p>
     <p v-else class="tpl__hint">Modus, Voraussetzungen, Positionen, Zahlen und Warteliste aus einer Vorlage übernehmen oder als Vorlage speichern.</p>
 
@@ -18,7 +17,7 @@
           <option v-for="t in active" :key="t.id" :value="t.id">{{ t.name }}{{ t.scope === 'organization' ? ' (Organisation)' : '' }}</option>
         </select>
       </div>
-      <Button label="Anwenden" icon="pi pi-download" severity="secondary" :disabled="selected === null || store.saving" @click="askApply" />
+      <Button label="Anwenden" icon="pi pi-download" severity="secondary" :disabled="selected === null || store.saving" @click="apply" />
       <Button label="Als Vorlage speichern" icon="pi pi-save" severity="secondary" outlined :disabled="store.dirty" :title="store.dirty ? 'Erst speichern, dann als Vorlage sichern' : undefined" @click="openSave" />
     </div>
     <p v-if="chosen" class="tpl__hint">
@@ -47,16 +46,7 @@
       </ul>
     </details>
 
-    <Dialog v-model:visible="confirmOpen" modal header="Vorlage anwenden" :style="{ width: '28rem', maxWidth: 'calc(100vw - 24px)' }">
-      <p>Die Teilnahme-Einstellungen dieses Dienstes werden durch „{{ chosen?.name }}“ ersetzt (Modus, Voraussetzungen, Positionen, Zahlen, Warteliste). Fristen und Hinweis bleiben.</p>
-      <p v-if="store.dirty" class="tpl__warn"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> Ungespeicherte Änderungen gehen verloren.</p>
-      <template #footer>
-        <Button label="Abbrechen" severity="secondary" text @click="confirmOpen = false" />
-        <Button label="Anwenden" icon="pi pi-check" :loading="store.saving" @click="apply" />
-      </template>
-    </Dialog>
-
-    <Dialog v-model:visible="saveOpen" modal header="Als Besetzungsvorlage speichern" :style="{ width: '30rem', maxWidth: 'calc(100vw - 24px)' }">
+    <AppDialog v-model:visible="saveOpen" kind="short" header="Als Besetzungsvorlage speichern" :style="{ width: '30rem' }">
       <div class="tpl__form">
         <label for="tpl-name">Name</label>
         <input id="tpl-name" v-model="name" class="tpl__input" maxlength="120" placeholder="z. B. Brandsicherheitswache">
@@ -75,24 +65,25 @@
         <Button label="Abbrechen" severity="secondary" text @click="saveOpen = false" />
         <Button label="Speichern" icon="pi pi-save" :disabled="!name.trim()" :loading="templates.busy" @click="save" />
       </template>
-    </Dialog>
-  </section>
+    </AppDialog>
+  </SettingsSection>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
+import SettingsSection from './SettingsSection.vue'
 import { useParticipationStore } from '@/stores/participation'
 import { useStaffingTemplatesStore } from '@/stores/staffingTemplates'
 import type { ParticipationMode } from '@/api/participation'
+import { askConfirmation } from '@/utils/confirmation'
 
 const props = defineProps<{ sessionId: number, department: number | null, readonly?: boolean }>()
 const store = useParticipationStore()
 const templates = useStaffingTemplatesStore()
 
 const selected = ref<number | null>(null)
-const confirmOpen = ref(false)
 const saveOpen = ref(false)
 const name = ref('')
 const description = ref('')
@@ -106,12 +97,15 @@ const active = computed(() => templates.templates.filter(t => !t.archived))
 const chosen = computed(() => active.value.find(t => t.id === selected.value) ?? null)
 const modeLabel = (mode: ParticipationMode | null) => ({ opt_out: 'Abmeldung', opt_in: 'Anmeldung', assignment: 'Zuteilung' }[mode ?? 'opt_in'])
 
-function askApply() { if (selected.value !== null) confirmOpen.value = true }
-
 async function apply() {
   if (selected.value === null) return
+  const confirmed = await askConfirmation({
+    header: 'Vorlage anwenden?',
+    message: `Die Teilnahme-Einstellungen dieses Dienstes werden durch „${chosen.value?.name}“ ersetzt (Modus, Voraussetzungen, Positionen, Zahlen, Warteliste). Fristen und Hinweis bleiben.${store.dirty ? ' Ungespeicherte Änderungen gehen verloren.' : ''}`,
+    acceptLabel: 'Anwenden',
+  })
+  if (!confirmed) return
   const result = await store.applyTemplate(selected.value)
-  confirmOpen.value = false
   warnings.value = result.warnings ?? []
   message.value = result.ok ? `Vorlage übernommen.${warnings.value.length ? ' Bitte die Hinweise prüfen.' : ''}` : result.message ?? null
   messageIcon.value = result.ok ? 'pi pi-check' : 'pi pi-exclamation-circle'
@@ -147,9 +141,6 @@ watch(() => props.department, dept => { if (!props.readonly) void templates.load
 </script>
 
 <style scoped>
-.tpl { display: grid; gap: var(--jf-space-1-5); padding: var(--jf-space-2); border: 1px solid var(--jf-color-border); border-radius: var(--jf-radius-lg); background: var(--jf-color-card); min-width: 0; }
-.tpl p { margin: 0; }
-.tpl__title { margin: 0; font-size: var(--jf-text-lg); font-weight: var(--jf-weight-bold); }
 .tpl__hint { color: var(--jf-color-text-muted); font-size: var(--jf-text-sm); }
 .tpl__hint i, .tpl__notice i, .tpl__error i { margin-right: var(--jf-space-0-5); }
 .tpl__row { display: flex; flex-wrap: wrap; gap: var(--jf-space-1); align-items: flex-end; }
@@ -168,8 +159,6 @@ watch(() => props.department, dept => { if (!props.readonly) void templates.load
 .tpl__list li { display: flex; justify-content: space-between; align-items: center; gap: var(--jf-space-1); }
 .tpl__list li > span { display: grid; }
 .tpl__warnings { margin: 0; padding: 0; list-style: none; font-size: var(--jf-text-sm); color: var(--p-amber-700); }
-.tpl__warn { color: var(--p-amber-700); }
 .tpl__error { color: var(--p-red-600); }
-.app-dark .tpl__warnings, .app-dark .tpl__warn { color: var(--p-amber-300); }
-.app-dark .tpl__error { color: var(--p-red-300); }
+.app-dark .tpl__warnings, .app-dark .app-dark .tpl__error { color: var(--p-red-300); }
 </style>

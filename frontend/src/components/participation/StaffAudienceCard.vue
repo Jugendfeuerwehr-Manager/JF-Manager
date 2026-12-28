@@ -1,6 +1,5 @@
 <template>
-  <fieldset v-if="store.draft && store.config" class="part-card" :disabled="readonly">
-    <legend class="part-card__title">{{ configuration.staff_label }}</legend>
+  <SettingsSection v-if="store.draft && store.config" id="staff" :title="configuration.staff_label" :summary="summary" :disabled="readonly" :invalid="!!(audienceError || store.fieldErrors.staff_response_closes_at || store.fieldErrors.restricted)">
     <div class="part-grid">
       <div class="part-field">
         <label for="part-staff-request">Um Zu- oder Absage bitten</label>
@@ -33,17 +32,19 @@
       </p>
       <span v-if="store.fieldErrors.restricted" class="part-error" role="alert"><i class="pi pi-exclamation-circle" aria-hidden="true"></i>{{ store.fieldErrors.restricted }}</span>
     </div>
-  </fieldset>
+  </SettingsSection>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
 import Button from 'primevue/button'
 import AudiencePicker from './AudiencePicker.vue'
+import SettingsSection from './SettingsSection.vue'
 import { useParticipationStore } from '@/stores/participation'
 import type { AudienceSelection } from '@/types/staffAudience'
 import { toDateTimeLocal } from '@/utils/dateParsing'
 import { hoursLabel } from '@/utils/duties'
+import { formatDeadline } from '@/utils/portalSessions'
 import { useClientConfiguration } from '@/composables/useClientConfiguration'
 
 const { configuration } = useClientConfiguration()
@@ -73,6 +74,11 @@ function setDeadline(event: Event) {
   const value = (event.target as HTMLInputElement).value
   store.draft.staff_response_closes_at = value ? new Date(value).toISOString() : null
 }
+
+const summary = computed(() => [
+  asks.value ? `Antwort bis ${formatDeadline(store.draft?.staff_response_closes_at ?? store.config?.effective.staff_response_closes_at ?? null)}` : 'Werden nicht gefragt',
+  store.draft?.restricted ? 'nur Ausgewählte sehen die Übung' : '',
+].filter(Boolean).join(' · '))
 
 const selection = computed<AudienceSelection>({
   get: () => ({ circles: store.draft?.staff_circles ?? [], users: store.draft?.staff_users ?? [] }),

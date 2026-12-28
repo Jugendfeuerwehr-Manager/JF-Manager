@@ -5,6 +5,9 @@ import { getApiErrorMessage } from '@/utils/apiError'
 
 export const ASSIGNMENT_STALE = 'Die Zuteilung wurde inzwischen von jemand anderem geändert.'
 
+/** The draft saves itself shortly after the last change; applicants only see what is published. */
+export const AUTOSAVE_DELAY_MS = 600
+
 export type SortKey = 'applied' | 'name' | 'fairness'
 
 interface ErrorBody { code?: string, detail?: string, reasons?: string[], current?: AssignmentBoard }
@@ -51,16 +54,17 @@ export const useAssignmentStore = defineStore('assignment', () => {
     return Object.keys(map).sort().map(key => [key, map[key]])
   }
 
-  const unassigned = computed(() => {
+  /** Everybody without a place, in the chosen order. */
+  const waiting = computed(() => {
     const list = (board.value?.applicants ?? []).filter(a => draft.value[a.member_id] === undefined)
-    const filtered = onlyFor.value === 'all' ? list : list.filter(a => a.fits.includes(onlyFor.value as number))
     const byName = (a: BoardApplicant, b: BoardApplicant) => `${a.lastname} ${a.name}`.localeCompare(`${b.lastname} ${b.name}`, 'de')
-    return [...filtered].sort((a, b) => {
+    return [...list].sort((a, b) => {
       if (sort.value === 'name') return byName(a, b)
       if (sort.value === 'fairness') return a.recent_assignments - b.recent_assignments || byName(a, b)
       return a.applied_at.localeCompare(b.applied_at)
     })
   })
+  const unassigned = computed(() => (onlyFor.value === 'all' ? waiting.value : waiting.value.filter(a => a.fits.includes(onlyFor.value as number))))
 
   function inTarget(target: DraftTarget) {
     return (board.value?.applicants ?? []).filter(a => draft.value[a.member_id] === target)
@@ -71,8 +75,30 @@ export const useAssignmentStore = defineStore('assignment', () => {
     if (!keepDraft) draft.value = { ...next.draft }
   }
 
+  const fingerprint = () => JSON.stringify(sorted(draft.value))
+  let saveTimer: ReturnType<typeof setTimeout> | null = null
+  let running: Promise<boolean> | null = null
+
+  function cancelTimer() {
+    if (saveTimer) clearTimeout(saveTimer)
+    saveTimer = null
+  }
+
+  function scheduleSave() {
+    cancelTimer()
+    // Two versions exist: first the person decides which one counts.
+    if (conflict.value) return
+    saveTimer = setTimeout(() => { saveTimer = null; void save() }, AUTOSAVE_DELAY_MS)
+  }
+
+  /** Before leaving the page: do not wait for the delay. */
+  async function flush(): Promise<void> {
+    cancelTimer()
+    if (dirty.value && !conflict.value) await save()
+  }
+
   async function load(id: number) {
-    if (sessionId.value !== id) { board.value = null; draft.value = {}; conflict.value = null }
+    if (sessionId.value !== id) { cancelTimer(); board.value = null; draft.value = {}; conflict.value = null }
     sessionId.value = id
     loading.value = true
     error.value = null
@@ -94,12 +120,14 @@ export const useAssignmentStore = defineStore('assignment', () => {
       const next = { ...draft.value }
       delete next[memberId]
       draft.value = next
+      scheduleSave()
       notice.value = `${person.name} ${person.lastname} zurück zu den Bewerbungen.`
       return null
     }
     const reason = blockReason(board.value, draft.value, person, target)
     if (reason) { notice.value = reason; return reason }
     draft.value = { ...draft.value, [memberId]: target }
+    scheduleSave()
     const label = target === 'extra' ? 'ohne Position' : board.value.slots.find(s => s.id === target)?.label
     notice.value = `${person.name} ${person.lastname} zugeteilt: ${label}.`
     return null
@@ -116,26 +144,45 @@ export const useAssignmentStore = defineStore('assignment', () => {
     error.value = getApiErrorMessage(err, fallback)
   }
 
-  async function save(): Promise<boolean> {
-    if (!board.value || sessionId.value === null) return false
+  async function send(id: number, revision: number): Promise<boolean> {
+    const sent = fingerprint()
     saving.value = true
     error.value = null
     reasons.value = []
     try {
-      adopt((await participationApi.saveAssignment(sessionId.value, { revision: board.value.revision, draft: draft.value })).data)
-      notice.value = 'Entwurf gespeichert.'
+      const next = (await participationApi.saveAssignment(id, { revision, draft: draft.value })).data
+      if (sessionId.value !== id) return true
+      // Changes made while the request was running stay and are saved next.
+      const changed = fingerprint() !== sent
+      adopt(next, changed)
+      if (changed) scheduleSave()
       return true
     } catch (err) {
-      handleError(err, 'Der Entwurf konnte nicht gespeichert werden.')
+      if (sessionId.value === id) handleError(err, 'Der Entwurf konnte nicht gespeichert werden.')
       return false
     } finally {
       saving.value = false
     }
   }
 
+  /** Saves one after the other: each request needs the revision of the one before. */
+  async function save(): Promise<boolean> {
+    while (running) await running
+    if (!board.value || sessionId.value === null) return false
+    if (!dirty.value) return true
+    running = send(sessionId.value, board.value.revision)
+    try {
+      return await running
+    } finally {
+      running = null
+    }
+  }
+
   async function publish(keepOpen: boolean): Promise<boolean> {
     if (!board.value || sessionId.value === null) return false
-    if (dirty.value && !(await save())) return false
+    cancelTimer()
+    if (!(await save())) return false
+    cancelTimer()
     saving.value = true
     error.value = null
     try {
@@ -160,10 +207,11 @@ export const useAssignmentStore = defineStore('assignment', () => {
     if (conflict.value) adopt(conflict.value, true)
     conflict.value = null
     error.value = null
+    if (dirty.value) scheduleSave()
   }
 
   return {
-    sessionId, board, draft, loading, saving, error, reasons, conflict, notice, sort, onlyFor, dirty, unpublished, unassigned,
-    inTarget, load, assign, save, publish, useServerVersion, keepDraftOnServerVersion,
+    sessionId, board, draft, loading, saving, error, reasons, conflict, notice, sort, onlyFor, dirty, unpublished, waiting, unassigned,
+    inTarget, load, assign, save, flush, publish, useServerVersion, keepDraftOnServerVersion,
   }
 })

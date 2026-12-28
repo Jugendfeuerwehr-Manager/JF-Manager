@@ -5,6 +5,7 @@ from .staff_response_views import StaffResponseDetailView, StaffResponsesView
 from .staff_views import (
     AssignmentPublishView,
     AssignmentView,
+    AttendanceCountsView,
     MemberRegistrationView,
     NewResponsesView,
     RegistrationsSeenView,
@@ -39,6 +40,7 @@ urlpatterns = [
     ),
     path("eligibility/validate/", EligibilityValidateView.as_view(), name="participation-eligibility-validate"),
     path("eligibility/preview/", EligibilityPreviewView.as_view(), name="participation-eligibility-preview"),
+    path("sessions/counts/", AttendanceCountsView.as_view(), name="participation-attendance-counts"),
     path("sessions/news/", NewResponsesView.as_view(), name="participation-new-responses"),
     path(
         "sessions/<int:session_id>/registrations/seen/",

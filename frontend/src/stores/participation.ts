@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import {
   participationApi, staffingTemplatesApi, type ConfigUpdate,
-  type ParticipationConfig, type ParticipationMode, type ReasonCategory, type RegistrationOverview,
+  type AttendanceCounts, type ParticipationConfig, type ParticipationMode, type ReasonCategory, type RegistrationOverview,
   type RegistrationTarget, type ReminderSeries, type ResponseRequestResult, type Rule, type RuleErrors, type RulePreviewResult, type WaitlistMode,
 } from '@/api/participation'
 import { getApiErrorMessage } from '@/utils/apiError'
@@ -388,6 +388,24 @@ export const useParticipationStore = defineStore('participation', () => {
     }
   }
 
+  const attendance = ref<Record<number, AttendanceCounts>>({})
+  /** The server answers at most this many services at once. */
+  const COUNTS_CHUNK = 60
+
+  async function loadAttendance(ids: number[]) {
+    const chunks: number[][] = []
+    for (let i = 0; i < ids.length; i += COUNTS_CHUNK) chunks.push(ids.slice(i, i + COUNTS_CHUNK))
+    try {
+      const answers = await Promise.all(chunks.map(chunk => participationApi.counts(chunk)))
+      const next = { ...attendance.value }
+      for (const id of ids) delete next[id]
+      for (const { data } of answers) for (const [id, counts] of Object.entries(data.sessions)) next[Number(id)] = counts
+      attendance.value = next
+    } catch {
+      // The numbers are an extra; the calendar works without them.
+    }
+  }
+
   async function markSeen(id: number) {
     try {
       await participationApi.markSeen(id)
@@ -446,10 +464,10 @@ export const useParticipationStore = defineStore('participation', () => {
 
   return {
     sessionId, config, draft, loading, saving, error, fieldErrors, conflict, notice, dirty,
-    registrations, registrationsLoading, registrationsError, busyMember, newResponses, requesting,
+    registrations, registrationsLoading, registrationsError, busyMember, newResponses, attendance, requesting,
     ruleErrors, preview, previewLoading, previewError,
     loadConfig, setMode, discard, saveConfig, applyTemplate, addSlot, removeSlot, moveSlot, useServerVersion, keepDraftOnServerVersion,
     schedulePreview, runPreview, cancelPreview, loadRegistrations, setRegistration, reset,
-    loadNewResponses, markSeen, requestResponse,
+    loadNewResponses, loadAttendance, markSeen, requestResponse,
   }
 })

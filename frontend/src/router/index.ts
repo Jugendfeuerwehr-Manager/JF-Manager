@@ -647,7 +647,35 @@ const router = createRouter({
           name: 'training-planner',
           component: () => import('@/views/training/TrainingPlannerView.vue'),
           meta: { fullWidth: true, workspace: true },
+          // Phones and tablets get the plan for reading; "Plan bearbeiten" opens the editor.
+          beforeEnter: (to) => {
+            if (to.query.edit === '1' || !window.matchMedia('(pointer: coarse)').matches) return true
+            return { name: 'training-mobile', params: { id: to.params.id } }
+          },
           props: (route) => ({ sessionId: Number(route.params.id) })
+        },
+        {
+          path: 'training/sessions/:id/mobile',
+          name: 'training-mobile',
+          component: () => import('@/views/training/TrainingMobilePlannerView.vue'),
+          meta: { fullWidth: true, workspace: true }
+        },
+        {
+          path: 'training/sessions/:id(\\d+)/participation',
+          name: 'training-participation',
+          component: () => import('@/views/training/TrainingParticipationView.vue'),
+          meta: { fullWidth: true, workspace: true },
+          props: (route) => ({ sessionId: Number(route.params.id) })
+        },
+        {
+          path: 'training/sessions/:id(\\d+)/participation/settings',
+          name: 'training-participation-settings',
+          component: () => import('@/views/training/TrainingParticipationSettingsView.vue'),
+          meta: { fullWidth: true, workspace: true },
+          props: (route) => ({
+            sessionId: Number(route.params.id),
+            section: typeof route.query.section === 'string' ? route.query.section : undefined,
+          })
         },
         {
           path: 'training/sessions/:id/handout',
@@ -679,13 +707,6 @@ const router = createRouter({
         { path: 'einwilligungen', name: 'portal-consents', component: () => import('@/views/portal/PortalConsentsView.vue') },
         { path: 'profil', name: 'portal-profile', component: () => import('@/views/portal/PortalProfileView.vue') }
       ]
-    },
-    // Mobile training planner — full-screen, no shell chrome
-    {
-      path: '/training/sessions/:id/mobile',
-      name: 'training-mobile',
-      component: () => import('@/views/training/TrainingMobilePlannerView.vue'),
-      meta: { requiresAuth: true }
     }
   ]
 })

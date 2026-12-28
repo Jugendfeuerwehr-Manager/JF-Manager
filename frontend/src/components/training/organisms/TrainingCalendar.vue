@@ -53,6 +53,7 @@
             </span>
             <span v-if="newCount(session)" class="news-chip"><i class="pi pi-inbox" aria-hidden="true" />{{ newCount(session) }} neu</span>
             <span v-if="session.location" class="session-location">{{ session.location }}</span>
+            <AttendanceLink v-if="participationStore.attendance[session.id]" :session-id="session.id" :title="session.title" :counts="participationStore.attendance[session.id]!" @click.stop />
           </div>
           <div class="list-item-actions">
             <Button v-if="session.can_manage_plan" icon="pi pi-trash" text severity="danger" :aria-label="`${session.title} löschen`" @click.stop="confirmDeleteSession(session)" />
@@ -177,6 +178,7 @@
             </span>
             <span v-if="newCount(session)" class="news-chip"><i class="pi pi-inbox" aria-hidden="true" />{{ newCount(session) }} neu</span>
             <span v-if="session.location" class="session-location">{{ session.location }}</span>
+            <AttendanceLink v-if="participationStore.attendance[session.id]" :session-id="session.id" :title="session.title" :counts="participationStore.attendance[session.id]!" @click.stop />
           </div>
           <div class="session-actions">
             <Button icon="pi pi-calendar" text title="Planer" :aria-label="`${session.title} im Planer öffnen`" @click.stop="goToPlanner(session.id)" />
@@ -200,6 +202,7 @@ import { useConfirm } from 'primevue/useconfirm'
 import Button from 'primevue/button'
 import AppDialog from '@/components/common/AppDialog.vue'
 import InputText from 'primevue/inputtext'
+import AttendanceLink from '@/components/participation/AttendanceLink.vue'
 import RestrictedBadge from '@/components/common/RestrictedBadge.vue'
 import SegmentedControl, { type SegmentedOption } from '@/components/common/SegmentedControl.vue'
 import StateView from '@/components/common/StateView.vue'
@@ -274,7 +277,8 @@ async function toggleListView() {
   showListView.value = !showListView.value
   if (showListView.value) {
     // Load all upcoming sessions for list mode
-    try { await trainingStore.fetchSessions({ limit: 500 }) } catch { /* visible store error */ }
+    try { await trainingStore.fetchSessions({ limit: 500 }) } catch { /* visible store error */ return }
+    void loadAnswers()
   }
 }
 
@@ -418,9 +422,15 @@ async function loadSessions() {
     if (savesData() || year !== currentYear.value || month !== currentMonth.value) return
     for (const step of [1, -1]) void trainingStore.prefetchSessions(calendarRequest(year, month + step))
   })
+  await loadAnswers()
+}
+
+/** New answers and expected people, only for upcoming services that others can see. */
+async function loadAnswers() {
   const today = toIsoDateLocal(new Date())
   const upcoming = trainingStore.sessions.filter((s) => s.date >= today && s.status !== 'draft').map((s) => s.id)
-  void participationStore.loadNewResponses([...new Set(upcoming)])
+  const ids = [...new Set(upcoming)]
+  await Promise.all([participationStore.loadNewResponses(ids), participationStore.loadAttendance(ids)])
 }
 
 function prevMonth() {

@@ -15,7 +15,6 @@ const sessionId = computed(() => Number(route.params.id))
 
 <style scoped>
 .mobile-planner-page {
-  min-height: 100svh;
   background: var(--p-content-background);
 }
 </style>

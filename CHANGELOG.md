@@ -6,6 +6,8 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ### Neu
 
+- **Teilnahme als eigene Seite:** Jede Übung hat oben einen festen Umschalter „Ablauf | Teilnahme“, am Handy und am Computer. Die Seite zeigt Teilnehmende und Betreuende mit Zusagen, offenen Antworten und Gründen. Offene Antworten werden mit einem Tipp erfasst, der Grund lässt sich danach ergänzen, und ein Versehen ist direkt korrigierbar.
+- **Teilnahme schon in der Übersicht:** Die Liste der Übungen und die Tagesansicht im Kalender zeigen, wie viele dabei sind und wie viele Antworten fehlen. Ein Tipp darauf öffnet die Teilnahme.
 - **Anwesenheit auswerten ohne Excel:** Die Anwesenheitsauswertung zeigt jetzt auch, wer wann bei welchem Dienst war, wo die Dienste stattfanden und wie sich Gruppen und Abteilungen unterscheiden. Zeitraum und Gruppe lassen sich frei wählen, das Vorjahr steht zum Vergleich daneben. Ein Tipp auf einen Namen zeigt alle Dienste dieser Person (#111).
 - **PDF für die Jahresdokumentation:** Mit Logo und Farbe der Organisation, Vorschau und wählbaren Inhalten: Übersicht, Personen, Raster im Querformat, Dienste und Einzelnachweise mit Unterschriftenzeile.
 - **Auswertung als Excel-Datei:** Dieselbe Auswahl als Datei, für Konten mit dem Recht, Mitglieder zu exportieren.
@@ -13,6 +15,10 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ### Geändert
 
+- **Zuteilung:** Am Handy stehen Positionen und Bewerbungen nacheinander, „Platz besetzen“ zeigt passende Personen zuerst. Am Computer geht es weiter mit der Maus oder per Klick. Der Entwurf speichert sich selbst, sichtbar wird er wie bisher erst mit „Veröffentlichen“.
+- **„Um Rückmeldung bitten“ fragt vorher nach**, weil sofort Nachrichten verschickt werden.
+- **Einstellungen der Teilnahme** haben eine eigene Seite. Am Handy ist jedes Thema eine Zeile mit dem aktuellen Wert und klappt beim Antippen auf.
+- **Ablauf am Handy:** Die Seite behält die Navigation der App, weitere Aktionen liegen hinter den drei Punkten.
 - **Mitglieder öffnen sofort:** Die App holt nach dem Start im Hintergrund die Mitglieder der Abteilung. Name, Status, Gruppen, Notfallkontakte und Anschrift stehen damit beim Öffnen gleich da. Bemerkungen, Gesundheitsangaben und Ausweisnummern werden weiterhin erst mit dem einzelnen Mitglied geladen.
 - **Laden, was man sieht:** Am Handy fragt die Mitgliedsseite Teilnahme, Qualifikationen und Einträge erst ab, wenn der Abschnitt ins Bild kommt. Für Änderungsverlauf, Einwilligungen und Kontoverknüpfung gilt das auf allen Geräten.
 - **Mehr im Voraus geladen:** Übungen des Monats, Listen und Bestellungen stehen beim ersten Öffnen meist schon bereit, ebenso die nächste Seite bei Mitgliedern, Eltern und Diensten und die Nachbarmonate im Übungskalender. Ein Dienst zeigt Thema und Zeit sofort. Bei eingeschaltetem Datensparmodus unterbleibt das Vorausladen.
