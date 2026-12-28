@@ -4,6 +4,10 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+### Behoben
+
+- **Tastatur verdeckte Eingaben am Handy:** Fenster, die von unten kommen, lagen beim Tippen hinter der Tastatur. Feld und Tasten bleiben jetzt darüber sichtbar, in kurzen Eingaben, langen Formularen, Filtern und im Elternportal.
+
 ## [3.16.0] – 2026-12-28
 
 Die Teilnahme an Übungen hat eine eigene Seite, die Anwesenheit lässt sich ohne Excel auswerten und als PDF ablegen. Fenster und Rückfragen sind am Handy einheitlich bedienbar. Außerdem laufen die nächtlichen Sicherungen wieder zuverlässig.

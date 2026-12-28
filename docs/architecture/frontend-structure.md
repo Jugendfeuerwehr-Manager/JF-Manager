@@ -204,6 +204,8 @@ if (!confirmed) return
 - `AppDialog` accepts every prop, event and slot of PrimeVue's `Dialog`. Set the width for the computer with `:style`; the phone ignores it.
 - Side panels use `AppDrawer`, a `Drawer` that closes with "back" on a phone.
 - On a phone "back" closes the topmost window instead of leaving the page (`composables/useBackToClose.ts`, `router/backToClose.ts`). A page opened directly as the first one of a tab has no earlier entry to intercept; there "back" leaves the app.
+- The phone's keyboard covers the page without shrinking it. `utils/keyboardViewport.ts` therefore fits every window into the part that stays visible, so the field and the buttons sit above the keyboard. Windows made of `AppDialog`, `AppDrawer` or `PortalSheet` get this for free; an overlay with a frame of its own must be added to `WINDOWS` there and to the rules in `assets/styles.css`.
+- A new kind of window with an input gets a test in `e2e/keyboard.phone.spec.ts`. The keyboard is simulated there (`e2e/keyboard.ts`), because the test browser has none.
 - Buttons belong in the `#footer` slot, where a phone keeps them in reach. A form above them gets an `id`, the submit button `type="submit" form="…"`.
 - A result that is shown only once, e.g. a new code, sets `:closable="false"`: then neither "back" nor Escape closes it.
 - `theme/__tests__/singletons.spec.ts` fails for `window.confirm`, for a separate `ConfirmDialog` and for direct uses of `primevue/dialog`, `primevue/drawer` or `<dialog>`. The only exception is the global search, which has a frame of its own.

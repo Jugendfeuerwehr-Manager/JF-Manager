@@ -139,7 +139,9 @@ const deLocale = {
 }
 
 import { registerPwa } from './utils/pwa'
+import { watchKeyboard } from './utils/keyboardViewport'
 registerPwa()
+watchKeyboard()
 
 const app = createApp(App)
 
