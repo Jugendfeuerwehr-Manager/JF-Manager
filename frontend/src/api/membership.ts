@@ -32,6 +32,8 @@ export const annualReportApi = {
     apiClient.post<AnnualReportResponse>('/membership/annual-reports/finalize/', { department, year }),
   exportXlsx: (department: number, year: number) =>
     apiClient.get<Blob>('/membership/annual-reports/export/', { params: { department, year }, responseType: 'blob' }),
+  exportSlides: (department: number, year: number) =>
+    apiClient.get<Blob>('/membership/annual-reports/slides/', { params: { department, year }, responseType: 'blob' }),
   profiles: (department: number) =>
     apiClient.get<PaginatedResponse<StatisticsProfile>>('/membership/statistics-profiles/', { params: { department } }),
   createProfile: (data: Omit<StatisticsProfile, 'id'>) =>

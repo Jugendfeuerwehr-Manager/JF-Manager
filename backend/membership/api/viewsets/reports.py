@@ -21,8 +21,13 @@ from membership.api.serializers.reports import (
 from membership.models import AnnualReport, StatisticsProfile
 from membership.services import annual_report
 from membership.services.annual_report_export import build_workbook
+from membership.services.annual_slides import build_slides
+from servicebook.models import Service
+from training.visibility import visible_services
 
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+PPTX = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+ATTENDANCE_PERMISSIONS = ("servicebook.view_attendance", "servicebook.change_attendance")
 
 
 class AnnualReportViewSet(
@@ -35,7 +40,7 @@ class AnnualReportViewSet(
     queryset = AnnualReport.objects.all()
     serializer_class = AnnualReportSerializer
     filterset_fields = ["department", "year", "state"]
-    audited_export_actions = ("export",)
+    audited_export_actions = ("export", "slides")
 
     def _department(self, request, data, permission):
         """The department named in the request, checked against the caller's rights there."""
@@ -86,6 +91,30 @@ class AnnualReportViewSet(
         _, data = annual_report.report_for(department, year)
         response = HttpResponse(build_workbook(data), content_type=XLSX)
         response["Content-Disposition"] = f'attachment; filename="jahresmeldung-{year}-{department.code}.xlsx"'
+        return response
+
+    @extend_schema(summary="PowerPoint slides for the talk about the year")
+    @action(detail=False, methods=["get"], permission_classes=[IsAuthenticated], renderer_classes=[PassthroughRenderer])
+    def slides(self, request):
+        """Sums only. Attendance and qualifications join in where the caller may see them anyway."""
+        department, year = self._department(request, request.query_params, "membership.view_annualreport")
+        self.export_department_ids = [department.pk]
+        _, data = annual_report.report_for(department, year)
+
+        def allowed(name):
+            return self._has_right_in_department(request.user, name, department.pk)
+
+        services = None
+        if any(allowed(name) for name in ATTENDANCE_PERMISSIONS):
+            services = visible_services(request.user, Service.objects.all())
+        content = build_slides(
+            department,
+            data,
+            services=services,
+            with_qualifications=allowed("qualifications.view_qualification"),
+        )
+        response = HttpResponse(content, content_type=PPTX)
+        response["Content-Disposition"] = f'attachment; filename="jahresbericht-{year}-{department.code}.pptx"'
         return response
 
 

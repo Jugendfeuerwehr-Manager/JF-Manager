@@ -2,13 +2,15 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { annualReportApi } from '@/api/membership'
 import type { AnnualReportResponse, ReportManual, StatisticsProfile } from '@/types/membership'
-import { getApiErrorMessage } from '@/utils/apiError'
+import { getApiErrorMessage, readBlobError } from '@/utils/apiError'
+import { downloadBlob } from '@/utils/downloadBlob'
 
 export const useAnnualReportStore = defineStore('annualReport', () => {
   const report = ref<AnnualReportResponse | null>(null)
   const profile = ref<StatisticsProfile | null>(null)
   const loading = ref(false)
   const saving = ref(false)
+  const creatingSlides = ref(false)
   const error = ref<string | null>(null)
 
   async function load(department: number, year: number) {
@@ -83,5 +85,21 @@ export const useAnnualReportStore = defineStore('annualReport', () => {
     }, 'Export fehlgeschlagen')
   }
 
-  return { report, profile, loading, saving, error, load, saveManual, finalize, saveProfile, downloadXlsx }
+  async function downloadSlides(department: number, year: number) {
+    creatingSlides.value = true
+    error.value = null
+    try {
+      const { data } = await annualReportApi.exportSlides(department, year)
+      downloadBlob(data, `Jahresbericht ${year}.pptx`)
+    } catch (e) {
+      error.value = getApiErrorMessage(await readBlobError(e), 'Folien konnten nicht erstellt werden')
+    } finally {
+      creatingSlides.value = false
+    }
+  }
+
+  return {
+    report, profile, loading, saving, creatingSlides, error,
+    load, saveManual, finalize, saveProfile, downloadXlsx, downloadSlides
+  }
 })

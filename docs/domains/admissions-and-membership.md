@@ -182,7 +182,12 @@ Both build on the privacy module (`privacy.ConsentRecord`, `privacy.ConsentKind`
   the reference date and seals the numbers. Anonymized members still count; their age comes from
   the birth year. Erased members are missing from later calculations.
 - Endpoints under `/api/v1/membership/annual-reports/`: `preview`, `manual`, `finalize`, `export`
-  (xlsx, audited); profiles under `/api/v1/membership/statistics-profiles/`.
+  (xlsx, audited), `slides` (pptx, audited); profiles under `/api/v1/membership/statistics-profiles/`.
+- `slides` builds the talk about the year: `annual_slides.py` decides what is said,
+  `annual_slides_design.py` holds theme (derived from the brand colour), layouts and native charts.
+  It needs `view_annualreport`; attendance and qualifications join in only with the caller's rights in
+  that department. The file is shown to an audience, so it carries sums only: no names, no exit
+  reasons, no ages by gender and no count of "divers"; restricted services are left out.
 
 ## Rights
 

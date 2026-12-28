@@ -41,6 +41,14 @@
         <div class="report__actions">
           <AdmButton icon="pi pi-file-excel" :loading="store.saving" @click="store.downloadXlsx(departmentId, year)">Excel</AdmButton>
           <AdmButton
+            icon="pi pi-desktop"
+            :loading="store.creatingSlides"
+            aria-describedby="r-slides-hint"
+            @click="store.downloadSlides(departmentId, year)"
+          >
+            Folien (PowerPoint)
+          </AdmButton>
+          <AdmButton
             v-if="canFinalize && !isFinal"
             variant="primary"
             icon="pi pi-lock"
@@ -51,6 +59,9 @@
             Festschreiben
           </AdmButton>
         </div>
+        <p id="r-slides-hint" class="report__hint">
+          Die Folien für euren Jahresbericht enthalten Diagramme und Notizen zum Vortragen, aber keine Namen.
+        </p>
       </section>
 
       <nav class="adm-filters" aria-label="Bereiche der Jahresmeldung">
@@ -391,6 +402,7 @@ onMounted(load)
 
 .report__actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--jf-space-1);
 }
 
