@@ -4,6 +4,23 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+## [3.17.0] – 2026-12-28
+
+Aus der Jahresmeldung entsteht auf Knopfdruck eine fertige PowerPoint-Präsentation. Am Handy bleiben Eingabefelder über der Tastatur sichtbar.
+
+### Hinweise zum Update
+
+Keine Datenbankmigration, keine Änderung an Rollenvorlagen oder vergebenen Rechten. Als root:
+
+```bash
+jfctl backup create
+jfctl update --version 3.17.0
+jfctl doctor
+```
+
+- Bereits geöffnete Browserfenster und die installierte App nach dem Update einmal neu laden.
+- Wer von einer Version vor 3.12.0 aktualisiert, beachtet zusätzlich die Hinweise zu 3.12.0.
+
 ### Neu
 
 - **Folien für den Jahresbericht:** Unter **Mitglieder › Jahresmeldung** erstellt „Folien (PowerPoint)“ eine fertige Präsentation mit Logo und Farbe der Organisation: das Jahr in Zahlen, Zu- und Abgänge, Alter, Teilnahme, Abzeichen und Aktivitäten, dazu Platz für Fotos und den Ausblick. Diagramme und Texte sind änderbar, in den Notizen stehen Hinweise zum Vortragen. Die Folien enthalten keine Namen.
