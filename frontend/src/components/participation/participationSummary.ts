@@ -29,7 +29,8 @@ export function deadlineText(config: ParticipationConfig): string {
 
 export interface SummaryRow { key: SettingsKey, label: string, value: string }
 
-export function summaryRows(config: ParticipationConfig): SummaryRow[] {
+/** `staffLabel` is what the organisation calls its staff. */
+export function summaryRows(config: ParticipationConfig, staffLabel: string): SummaryRow[] {
   const { effective } = config
   const deadlines = config.mode === 'opt_out'
     ? `${deadlineText(config)} Uhr`
@@ -40,7 +41,7 @@ export function summaryRows(config: ParticipationConfig): SummaryRow[] {
   ]
   if (config.mode !== 'opt_out') rows.push({ key: 'places', label: 'Plätze', value: placesText(config.mode, config.capacity, config.waitlist_mode) })
   rows.push(
-    { key: 'staff', label: 'Betreuende', value: effective.staff_request ? `Antwort bis ${formatDeadline(effective.staff_response_closes_at)} Uhr` : 'werden nicht gefragt' },
+    { key: 'staff', label: staffLabel, value: effective.staff_request ? `Antwort bis ${formatDeadline(effective.staff_response_closes_at)} Uhr` : 'werden nicht gefragt' },
     { key: 'eligibility', label: 'Wer darf teilnehmen', value: config.eligibility_summary ?? 'alle der Zielgruppe' },
     { key: 'note', label: 'Portal', value: `${config.portal_visible ? 'sichtbar' : 'nicht sichtbar'}${config.public_note ? `, Hinweis: ${config.public_note}` : ''}` },
   )

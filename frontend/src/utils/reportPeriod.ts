@@ -2,17 +2,29 @@
  * Periods for the attendance evaluation (UX-04.3); all dates are local calendar days.
  */
 
-export type ReportRange = '3m' | '6m' | '12m' | 'year'
+export type ReportRange = 'year' | 'lastyear' | '12m' | '6m' | '3m' | 'custom'
+
+export interface ReportPeriod {
+  date_from: string
+  date_to: string
+}
 
 export const REPORT_RANGES: { value: ReportRange; label: string }[] = [
-  { value: '3m', label: '3 Monate' },
-  { value: '6m', label: '6 Monate' },
-  { value: '12m', label: '12 Monate' },
-  { value: 'year', label: 'Dieses Jahr' }
+  { value: 'year', label: 'Dieses Jahr' },
+  { value: 'lastyear', label: 'Letztes Jahr' },
+  { value: '12m', label: 'Letzte 12 Monate' },
+  { value: '6m', label: 'Letzte 6 Monate' },
+  { value: '3m', label: 'Letzte 3 Monate' },
+  { value: 'custom', label: 'Eigener Zeitraum' }
 ]
 
 export function isReportRange(value: string): value is ReportRange {
   return REPORT_RANGES.some((range) => range.value === value)
+}
+
+/** "2026-03-31" as typed into a date field; rejects impossible days. */
+export function isIsoDate(value: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) && isoDate(new Date(`${value}T12:00:00`)) === value
 }
 
 function isoDate(date: Date): string {
@@ -22,12 +34,37 @@ function isoDate(date: Date): string {
 }
 
 /** Whole months up to today, e.g. 3 months in October start on 1 August. */
-export function reportPeriod(range: ReportRange, today = new Date()): { date_from: string; date_to: string } {
+export function reportPeriod(range: Exclude<ReportRange, 'custom'>, today = new Date()): ReportPeriod {
+  if (range === 'lastyear') {
+    const year = today.getFullYear() - 1
+    return { date_from: `${year}-01-01`, date_to: `${year}-12-31` }
+  }
   const start =
     range === 'year'
       ? new Date(today.getFullYear(), 0, 1)
       : new Date(today.getFullYear(), today.getMonth() - (Number.parseInt(range, 10) - 1), 1)
   return { date_from: isoDate(start), date_to: isoDate(today) }
+}
+
+/** The same days one year earlier; 29 February becomes the 28th. */
+export function previousYear(period: ReportPeriod): ReportPeriod {
+  const back = (value: string) => {
+    const shifted = `${Number(value.slice(0, 4)) - 1}${value.slice(4)}`
+    return shifted.endsWith('-02-29') ? shifted.replace(/29$/, '28') : shifted
+  }
+  return { date_from: back(period.date_from), date_to: back(period.date_to) }
+}
+
+/** "2026-03-31" (or an ISO datetime) → "31.03.2026" */
+export function formatDay(value: string): string {
+  return `${value.slice(8, 10)}.${value.slice(5, 7)}.${value.slice(0, 4)}`
+}
+
+/** "2026" for periods inside one year that start on 1 January, otherwise both days. */
+export function periodTitle(period: ReportPeriod, today = new Date()): string {
+  const year = period.date_from.slice(0, 4)
+  const wholeYear = period.date_from === `${year}-01-01` && (period.date_to === `${year}-12-31` || period.date_to === isoDate(today))
+  return wholeYear && period.date_to.startsWith(year) ? year : `${formatDay(period.date_from)} bis ${formatDay(period.date_to)}`
 }
 
 /** "2026-03" → "Mär 26" */

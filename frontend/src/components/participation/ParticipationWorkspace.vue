@@ -9,6 +9,7 @@ import SegmentedControl from '@/components/common/SegmentedControl.vue'
 import StateView from '@/components/common/StateView.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
 import { useAnswerRecording, type AnswerKind } from '@/composables/useAnswerRecording'
+import { useClientConfiguration } from '@/composables/useClientConfiguration'
 import { useMobile } from '@/composables/useMobile'
 import { useParticipationStore } from '@/stores/participation'
 import { useStaffResponsesStore } from '@/stores/staffResponses'
@@ -25,6 +26,7 @@ const props = defineProps<{ sessionId: number, canManage: boolean }>()
 
 const store = useParticipationStore()
 const staffStore = useStaffResponsesStore()
+const { configuration } = useClientConfiguration()
 // The side column needs a wide screen; below, the most important action stays at the bottom edge.
 const { isMobile: isNarrow } = useMobile(1024)
 const { recorded, problem, record, clear } = useAnswerRecording()
@@ -76,7 +78,7 @@ const staffCard = computed<AudienceCard<AnswerKind> | null>(() => {
   if (!staff.value) return null
   const { counts, request } = staff.value
   if (!request && counts.yes + counts.no === 0) return null
-  return { key: 'staff', title: 'Betreuende', value: counts.yes, unit: `von ${counts.total} zugesagt`, ...openNote(counts.open, counts.total) }
+  return { key: 'staff', title: configuration.staff_label, value: counts.yes, unit: `von ${counts.total} zugesagt`, ...openNote(counts.open, counts.total) }
 })
 const cards = computed(() => [memberCard.value, staffCard.value].filter((card): card is AudienceCard<AnswerKind> => !!card))
 const kind = computed<AnswerKind>({
@@ -219,7 +221,7 @@ watch(() => props.sessionId, id => { void load(id) }, { immediate: true })
         <section v-if="config" class="workspace__card" aria-labelledby="settings-title">
           <h2 id="settings-title">Einstellungen</h2>
           <ul>
-            <li v-for="row in summaryRows(config)" :key="row.key">
+            <li v-for="row in summaryRows(config, configuration.staff_label)" :key="row.key">
               <router-link :to="settingsRoute(row.key)"><span><small>{{ row.label }}</small>{{ row.value }}</span><i class="pi pi-chevron-right" aria-hidden="true"></i></router-link>
             </li>
           </ul>

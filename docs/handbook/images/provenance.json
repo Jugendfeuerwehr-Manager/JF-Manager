@@ -80,5 +80,11 @@
     "captured_on": "2026-12-26",
     "source_commit": "90854f06130af93c2f743090f5e747f663252edc",
     "scope": "Settings: setup page after the redesign."
+  },
+  "report": {
+    "captured_on": "2026-12-28",
+    "source_commit": "70b150e",
+    "script": "manual (demo.py, 1440x1000)",
+    "scope": "Attendance evaluation, captured from the change that introduced it."
   }
 }

@@ -70,7 +70,7 @@ class AppSettingsView(APIView):
         for section, names in {
             "service": ["service_start_time", "service_end_time"],
             "training": ["training_start_time", "training_end_time", "default_block_duration_minutes"],
-            "general": ["member_label", "service_label", "training_label"],
+            "general": ["member_label", "staff_label", "service_label", "training_label"],
         }.items():
             result.update({name: global_preferences[f"{section}__{name}"] for name in names})
         return Response(result)

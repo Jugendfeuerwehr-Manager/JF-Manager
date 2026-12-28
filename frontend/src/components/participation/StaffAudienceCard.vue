@@ -1,5 +1,5 @@
 <template>
-  <SettingsSection v-if="store.draft && store.config" id="staff" title="Betreuende" :summary="summary" :disabled="readonly" :invalid="!!(audienceError || store.fieldErrors.staff_response_closes_at || store.fieldErrors.restricted)">
+  <SettingsSection v-if="store.draft && store.config" id="staff" :title="configuration.staff_label" :summary="summary" :disabled="readonly" :invalid="!!(audienceError || store.fieldErrors.staff_response_closes_at || store.fieldErrors.restricted)">
     <div class="part-grid">
       <div class="part-field">
         <label for="part-staff-request">Um Zu- oder Absage bitten</label>
@@ -45,6 +45,9 @@ import type { AudienceSelection } from '@/types/staffAudience'
 import { toDateTimeLocal } from '@/utils/dateParsing'
 import { hoursLabel } from '@/utils/duties'
 import { formatDeadline } from '@/utils/portalSessions'
+import { useClientConfiguration } from '@/composables/useClientConfiguration'
+
+const { configuration } = useClientConfiguration()
 
 defineProps<{ department: number, readonly?: boolean }>()
 const store = useParticipationStore()

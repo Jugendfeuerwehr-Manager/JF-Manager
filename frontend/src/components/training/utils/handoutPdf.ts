@@ -9,25 +9,20 @@
 import type { Content, ContentStack, TDocumentDefinitions } from 'pdfmake/interfaces'
 import type { BlockKind, TrainingBlock, TrainingSessionHandout } from '@/types/training'
 import { resolveBrand } from '@/theme/brand'
+import type { PdfLogo, PdfTheme } from '@/utils/pdfTheme'
 import { mixHex, safeBlockColor } from './blockColor'
 import {
   blockEnd, blockLaneRuns, byStart, clockTime, handoutLanes, instructorAssignments, laneBlocks, materialSummary,
   stationCards, timeSpan, type HandoutLane, type StationCard,
 } from './handoutSummary'
 
-/** PNG/JPEG data URL or SVG markup. */
-export type HandoutLogo = { image: string } | { svg: string }
+export type HandoutLogo = PdfLogo
 
 /**
  * Everything an organisation may brand. Kept in one object so later
  * user-defined layouts only have to fill it in.
  */
-export interface HandoutTheme {
-  /** Base colour (#rrggbb) as chosen in the settings; print shades are derived from it. */
-  brandColor: string
-  orgName: string
-  logo: HandoutLogo | null
-}
+export type HandoutTheme = PdfTheme
 
 export interface HandoutPdfOptions {
   theme?: Partial<HandoutTheme>

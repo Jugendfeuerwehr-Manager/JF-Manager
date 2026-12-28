@@ -116,6 +116,7 @@ import { toIsoDateLocal } from '@/utils/dateParsing'
 import { useServiceRegistrationsStore } from '@/stores/serviceRegistrations'
 import { useServicebookStore } from '@/stores/servicebook'
 import { useAuthStore } from '@/stores/auth'
+import { useClientConfiguration } from '@/composables/useClientConfiguration'
 import { useToast } from 'primevue/usetoast'
 import type { ServiceFormData } from '@/types/servicebook'
 import { getApiErrorMessage } from '@/utils/apiError'
@@ -123,13 +124,14 @@ import { getApiErrorMessage } from '@/utils/apiError'
 // One service page for every entry point (list, planner, run, dashboard): data, registrations,
 // attendance, staff and notes. The route only picks the first tab.
 type TabId = 'details' | 'registrations' | 'attendance' | 'staff' | 'events'
-const tabs: Array<{ id: TabId; label: string }> = [
+const { configuration } = useClientConfiguration()
+const tabs = computed<Array<{ id: TabId; label: string }>>(() => [
   { id: 'details', label: 'Dienstdaten' },
   { id: 'registrations', label: 'Meldungen' },
   { id: 'attendance', label: 'Anwesenheit' },
-  { id: 'staff', label: 'Betreuende' },
+  { id: 'staff', label: configuration.staff_label },
   { id: 'events', label: 'Vorkommnisse' },
-]
+])
 
 const route = useRoute()
 const router = useRouter()
@@ -183,13 +185,13 @@ const canEdit = computed(() => {
   return has(user.permissions) || user.department_roles.some((role) => role.department_id === service.value?.department && has(role.permissions))
 })
 // The data tab already contains the notes field for editors.
-const visibleTabs = computed(() => tabs.filter((t) => !(t.id === 'events' && canEdit.value)))
+const visibleTabs = computed(() => tabs.value.filter((t) => !(t.id === 'events' && canEdit.value)))
 const leaders = computed(() => (service.value?.operations_manager ?? []).map((m) => m.full_name || m.username).join(', '))
 
 /** The attendance route keeps opening on "Anwesenheit" (taking attendance on site); all others on "Dienstdaten". */
 function initialTab(): TabId {
   const q = route.query.tab
-  if (typeof q === 'string' && tabs.some((t) => t.id === q)) return q as TabId
+  if (typeof q === 'string' && tabs.value.some((t) => t.id === q)) return q as TabId
   return route.name === 'service-attendance' ? 'attendance' : 'details'
 }
 const tab = ref<TabId>(initialTab())
