@@ -182,6 +182,7 @@ class Command(BaseCommand):
         self.seed_inventory_numbers()
         self.seed_applications()
         self.seed_attachments()
+        self.seed_attendance_history()
 
     def seed_organisation(self):
         from departments.models import Department
@@ -1090,6 +1091,35 @@ class Command(BaseCommand):
                     department=self.departments[code],
                 )
                 service.operations_manager.add(self.accounts["leitung.mitte" if code == "mitte" else "leitung.nord"])
+                self.attendance(service, code, Attendance, StaffAttendance)
+
+    def seed_attendance_history(self):
+        """A second year of attendance, so that the evaluation has a previous year to compare with.
+
+        Runs last: earlier steps keep the random values that other demo data relies on.
+        """
+        from servicebook.models import Attendance, Service, StaffAttendance
+
+        plan = [
+            ("Löschangriff", "Übungsplatz am Kanal", 2.5),
+            ("Funk und Kommunikation", "Feuerwehrhaus Musterstadt", 2),
+            ("Leinen und Leitern", "Feuerwehrhaus Musterstadt", 2),
+            ("Sport und Spiel", "Sporthalle", 2),
+            ("Technische Hilfe", "Feuerwehrhaus Musterstadt", 2),
+            ("Unfallverhütung", "Feuerwehrhaus Musterstadt", 2),
+            ("Nachtwanderung", "Stadtwald", 3),
+        ]
+        for code in ("mitte", "nord"):
+            for index in range(38):
+                topic, place, hours = plan[index % len(plan)]
+                start = self.aware(self.today - timedelta(days=210 + 14 * index), time(18, 0))
+                service = Service.objects.create(
+                    start=start,
+                    end=start + timedelta(hours=hours),
+                    place=place,
+                    topic=topic,
+                    department=self.departments[code],
+                )
                 self.attendance(service, code, Attendance, StaffAttendance)
 
     def seed_communication(self):

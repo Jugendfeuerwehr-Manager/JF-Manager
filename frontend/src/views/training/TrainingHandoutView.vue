@@ -23,18 +23,16 @@
 </template>
 
 <script setup lang="ts">
-import { mediaBlob } from '@/utils/privateMedia'
 import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import Button from 'primevue/button'
 import ProgressSpinner from 'primevue/progressspinner'
 import TrainingHandout from '@/components/training/organisms/TrainingHandout.vue'
 import { brandingApi } from '@/api/branding'
-import { buildHandoutPdf, type HandoutTheme } from '@/components/training/utils/handoutPdf'
+import { buildHandoutPdf } from '@/components/training/utils/handoutPdf'
 import { htmlToPdfContent } from '@/components/training/utils/handoutPdfHtml'
 import { useTrainingStore } from '@/stores/training'
-import { currentBrandColor } from '@/theme/applyBrand'
-import { BRAND_MARK_SVG } from '@/theme/brandMark'
+import { downloadPdfDocument, loadPdfImage, loadPdfTheme } from '@/utils/pdfTheme'
 import type { PublicBranding } from '@/types/settings'
 
 const route = useRoute()
@@ -56,74 +54,16 @@ function printPage() {
   window.print()
 }
 
-/**
- * Loads an image as a data URL pdfmake can embed. pdfmake only reads PNG and
- * JPEG, so other formats (SVG logos, WebP photos) are redrawn as PNG.
- */
-async function loadImage(src: string): Promise<string | null> {
-  try {
-    const blob = await mediaBlob(src)
-    if (blob.type === 'image/png' || blob.type === 'image/jpeg') {
-      return await new Promise((resolve) => {
-        const reader = new FileReader()
-        reader.onload = () => resolve(reader.result as string)
-        reader.onerror = () => resolve(null)
-        reader.readAsDataURL(blob)
-      })
-    }
-    const url = URL.createObjectURL(blob)
-    try {
-      const img = new Image()
-      img.src = url
-      await img.decode()
-      // Upscale small vector logos so they stay sharp in print.
-      const scale = Math.max(1, 400 / (img.naturalWidth || 400))
-      const canvas = document.createElement('canvas')
-      canvas.width = Math.round((img.naturalWidth || 400) * scale)
-      canvas.height = Math.round((img.naturalHeight || 400) * scale)
-      canvas.getContext('2d')?.drawImage(img, 0, 0, canvas.width, canvas.height)
-      return canvas.toDataURL('image/png')
-    } finally {
-      URL.revokeObjectURL(url)
-    }
-  } catch {
-    return null
-  }
-}
-
-/**
- * Organisation branding as the app shows it: the colour currently applied,
- * the organisation logo, or the product mark when there is none.
- */
-async function loadTheme(): Promise<Partial<HandoutTheme>> {
-  const logoUrl = branding.value?.logo_url
-  const logo = logoUrl ? await loadImage(logoUrl) : null
-  return {
-    brandColor: currentBrandColor(),
-    orgName: branding.value?.title ?? '',
-    logo: logo ? { image: logo } : { svg: BRAND_MARK_SVG },
-  }
-}
-
 async function downloadPdf() {
   if (!handout.value) return
   generatingPdf.value = true
   pdfError.value = ''
   try {
-    const [{ default: pdfMake }, { default: pdfFonts }, theme] = await Promise.all([
-      import('pdfmake/build/pdfmake'),
-      import('pdfmake/build/vfs_fonts'),
-      loadTheme(),
-    ])
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const pdfMakeTyped = pdfMake as any
-    pdfMakeTyped.addVirtualFileSystem(pdfFonts)
-
     const docDef = await buildHandoutPdf(handout.value, {
-      theme,
-      renderHtml: (html) => htmlToPdfContent(html, loadImage),
+      theme: await loadPdfTheme(branding.value),
+      renderHtml: (html) => htmlToPdfContent(html, loadPdfImage),
     })
-    await pdfMakeTyped.createPdf(docDef).download(`handout-${sessionId.value}.pdf`)
+    await downloadPdfDocument(docDef, `handout-${sessionId.value}.pdf`)
   } catch {
     pdfError.value = 'PDF konnte nicht erstellt werden. Bitte erneut versuchen.'
   } finally {

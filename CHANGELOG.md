@@ -4,6 +4,13 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+### Neu
+
+- **Anwesenheit auswerten ohne Excel:** Die Anwesenheitsauswertung zeigt jetzt auch, wer wann bei welchem Dienst war, wo die Dienste stattfanden und wie sich Gruppen und Abteilungen unterscheiden. Zeitraum und Gruppe lassen sich frei wählen, das Vorjahr steht zum Vergleich daneben. Ein Tipp auf einen Namen zeigt alle Dienste dieser Person (#111).
+- **PDF für die Jahresdokumentation:** Mit Logo und Farbe der Organisation, Vorschau und wählbaren Inhalten: Übersicht, Personen, Raster im Querformat, Dienste und Einzelnachweise mit Unterschriftenzeile.
+- **Auswertung als Excel-Datei:** Dieselbe Auswahl als Datei, für Konten mit dem Recht, Mitglieder zu exportieren.
+- **Eigener Begriff für Betreuende:** Unter **Einstellungen → Auftritt → Bezeichnungen** lässt sich festlegen, ob sie Betreuende, Trainer oder Ausbilder heißen. Der Begriff steht in der Auswertung, im PDF, in der Excel-Datei und als Überschrift im Dienst.
+
 ### Geändert
 
 - **Rückfragen einheitlich:** Rückfragen wie „Löschen?“ oder „Seite verlassen?“ sehen überall gleich aus. Am Handy kommen sie von unten mit großen Tasten. Die Abfragen des Browsers, die manche Handys unterdrücken, gibt es nicht mehr.

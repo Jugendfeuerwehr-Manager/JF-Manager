@@ -58,16 +58,27 @@ Beachte die Statuszeile: Bei unterbrochener Verbindung wird der Abgleich erneut 
 ### Anwesenheiten auswerten
 
 1. Öffne **Dienstbuch → Auswertung** (eigene Ansicht „Anwesenheitsauswertung“).
-2. Wähle **Mitglieder** oder **Team** sowie den Zeitraum: 3, 6 oder 12 Monate beziehungsweise dieses Jahr.
-3. Prüfe Kennzahlen und Monatsverlauf. Mit **Mit Hinweis** grenzt du die Personenliste auf Auffälligkeiten ein.
-4. Vergleiche Quote, erfasste Status, Stunden und Trend; prüfe bei Rückfragen die einzelnen Dienste.
+2. Wähle den Zeitraum (dieses oder letztes Jahr, die letzten Monate oder eigene Daten), die Personen und bei Bedarf eine Gruppe. Die Abteilung wählst du wie überall oben in der Leiste.
+3. Wechsle zwischen den Ansichten:
+   - **Überblick**: Kennzahlen, Monatsverlauf mit Vorjahr, Orte, Gruppen und bei mehreren Abteilungen deren Vergleich.
+   - **Personen**: Quote, erfasste Status und Stunden je Person. **Mit Hinweis** grenzt auf Auffälligkeiten ein, ein Tipp auf den Namen zeigt alle Dienste dieser Person.
+   - **Wer war wann da**: Raster aus Personen und Diensten. Ein Tipp auf einen Eintrag nennt Datum, Thema und Ort.
+   - **Dienste**: alle Dienste mit Ort, Dauer und Teilnahme.
 
-![Anwesenheitsauswertung mit Zeitraumwahl, Quote und Monatsverlauf](../images/report.png)
+![Anwesenheitsauswertung mit Filtern, Kennzahlen und Monatsverlauf im Vergleich zum Vorjahr](../images/report.png)
 
 *Die Auswertung fasst erfasste Anwesenheiten zusammen. Hinweise sind Gesprächsanlässe, keine automatische Bewertung einer Person.*
 
 Die Quote ist **anwesend geteilt durch alle erfassten Einträge**. Entschuldigte und fehlende Einträge zählen im Nenner; nicht erfasste Einträge zählen nicht. Stunden entsprechen der Dienstdauer bei Anwesenheit, ohne individuelle Ankunfts- oder Pausenzeiten. Die Dienstzeit-Kennzahl bezeichnet die Summe der Dienstdauern, keine Summe der Personenstunden.
 
 Der Trend vergleicht die frühere mit der späteren Hälfte der eigenen Einträge; jede Hälfte braucht mindestens vier Einträge. Hinweise erscheinen bei unter 50 % Quote ab vier Einträgen, mindestens 25 Prozentpunkten Rückgang oder mindestens drei zuletzt nicht anwesenden Einträgen. Auch entschuldigte Einträge zählen in dieser Serie. Prüfe deshalb Gründe und Datenvollständigkeit, bevor du Schlüsse ziehst. Ausgewertet werden nur Dienste, deren Anwesenheiten du sehen darfst.
+
+Betreuende haben eine eigene Auswertung und zählen nie zur Quote der Mitglieder. Wie sie heißen (Trainer, Ausbilder …), legt ihr unter **Einstellungen → Auftritt → Bezeichnungen** fest; der Begriff steht dann auch im PDF und in der Excel-Datei. Beim Gruppenvergleich zählt die heutige Gruppe, frühere Gruppenwechsel sind nicht gespeichert.
+
+**PDF für die Jahresdokumentation:** Mit **PDF erstellen** wählst du die Inhalte und siehst vor dem Herunterladen eine Vorschau. Name, Logo und Farbe kommen aus den Einstellungen. Das Raster steht im Querformat und verteilt sich bei vielen Personen auf mehrere Blätter. **Einzelnachweise** ergeben ein Blatt je Person mit Unterschriftenzeile; für eine einzelne Person gibt es den Nachweis auch nach einem Tipp auf ihren Namen. Hinweise wie „Geringe Teilnahme“ stehen nicht im PDF.
+
+**Excel:** Der Knopf lädt dieselbe Auswahl als Datei mit Blättern für Personen, Raster und Dienste. Er erscheint nur mit dem Recht, Mitglieder zu exportieren, verlangt eine frische Bestätigung deiner Anmeldung und wird protokolliert.
+
+Dienste, die nur ausgewählte Betreuende sehen, stehen in PDF und Excel als „Interner Dienst“ ohne Thema und Ort. Beide Dateien enthalten personenbezogene Daten: Gib sie nur an Berechtigte weiter.
 
 Für einzelne Mitglieder findest du den Verlauf zusätzlich im Mitgliederprofil unter **Anwesenheit**.

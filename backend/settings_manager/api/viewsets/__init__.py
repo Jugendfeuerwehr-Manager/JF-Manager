@@ -101,7 +101,10 @@ class SettingsViewSet(viewsets.ViewSet):
             "prefix": "training",
             "fields": ["training_start_time", "training_end_time", "default_block_duration_minutes"],
         },
-        "vocabulary": {"prefix": "general", "fields": ["member_label", "service_label", "training_label"]},
+        "vocabulary": {
+            "prefix": "general",
+            "fields": ["member_label", "staff_label", "service_label", "training_label"],
+        },
         "login": {
             "prefix": "general",
             "fields": ["login_eyebrow", "login_headline", "login_intro", "login_footer", "login_help"],

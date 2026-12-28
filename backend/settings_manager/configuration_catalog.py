@@ -43,6 +43,7 @@ FIELD_LABELS = {
     "training_end_time": "Standardende neuer Übungen",
     "default_block_duration_minutes": "Bausteindauer (Minuten)",
     "member_label": "Bezeichnung für Mitglieder",
+    "staff_label": "Bezeichnung für Betreuende",
     "service_label": "Bezeichnung für das Dienstbuch",
     "training_label": "Bezeichnung für die Ausbildungsplanung",
     "login_eyebrow": "Kopfzeile",
