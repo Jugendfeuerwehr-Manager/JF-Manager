@@ -4,6 +4,10 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+### Geändert
+
+- **Bibliothek im Ablaufplan über die volle Höhe:** Die Bausteine stehen jetzt neben Kopfzeile und Plan statt nur neben dem Plan. So sind mehr Bausteine auf einen Blick zu sehen.
+
 ## [3.17.0] – 2026-12-28
 
 Aus der Jahresmeldung entsteht auf Knopfdruck eine fertige PowerPoint-Präsentation. Am Handy bleiben Eingabefelder über der Tastatur sichtbar.

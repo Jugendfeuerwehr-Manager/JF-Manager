@@ -136,6 +136,16 @@ describe('planner deletion and new responses', () => {
 })
 
 describe('planner library panel', () => {
+  it('stands beside header and plan, so it gets the full height', async () => {
+    localStorage.setItem('jf-planner-library:1', JSON.stringify({ width: 320, open: true }))
+    const wrapper = mount()
+    await flushPromises()
+    expect(wrapper.find('.library-panel').exists()).toBe(true)
+    expect(wrapper.find('.planner-main .library-panel').exists()).toBe(false)
+    wrapper.unmount()
+    localStorage.clear()
+  })
+
   it('reopens with the remembered width and resizes from the keyboard', async () => {
     localStorage.setItem('jf-planner-library:1', JSON.stringify({ width: 500, open: true }))
     const wrapper = mount()
