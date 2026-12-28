@@ -44,20 +44,20 @@
 
     <AccessDetailDialog v-model:visible="detailOpen" @reload="reloadDetail" />
 
-    <Dialog :visible="!!store.bulkResults" modal header="Ergebnis der Einladungen" :style="{ width: '34rem', maxWidth: '96vw' }" @update:visible="store.bulkResults = null">
+    <AppDialog :visible="!!store.bulkResults" header="Ergebnis der Einladungen" :style="{ width: '34rem', maxWidth: '96vw' }" @update:visible="store.bulkResults = null">
       <p role="status"><i class="pi pi-send" aria-hidden="true"></i> {{ sentCount }} gesendet, {{ skipped.length }} übersprungen.</p>
       <ul v-if="skipped.length" class="skipped">
         <li v-for="entry in skipped" :key="entry.parent"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> {{ nameOf(entry.parent) }}: {{ entry.detail || skipReason(entry.code) }}</li>
       </ul>
       <template #footer><Button label="Schließen" @click="store.bulkResults = null" /></template>
-    </Dialog>
+    </AppDialog>
   </section>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import Paginator from 'primevue/paginator'
 import SegmentedControl from '@/components/common/SegmentedControl.vue'
 import StateView from '@/components/common/StateView.vue'

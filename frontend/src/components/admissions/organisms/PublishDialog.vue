@@ -1,7 +1,6 @@
 <template>
-  <dialog ref="dialog" class="adm-dialog" aria-labelledby="publish-title" @close="emit('close')">
-    <form class="adm-dialog__body" @submit.prevent="emit('publish', note)">
-      <h2 id="publish-title">Version {{ nextVersion }} veröffentlichen</h2>
+  <AppDialog :visible="open" :header="`Version ${nextVersion} veröffentlichen`" :style="{ width: '34rem' }" @update:visible="emit('close')">
+    <form id="publish-form" class="adm-form" @submit.prevent="emit('publish', note)">
       <p class="publish__lead">
         Neue Anträge nutzen ab sofort diese Fassung. Eingereichte Anträge behalten ihre Version und ihr Siegel.
       </p>
@@ -12,7 +11,7 @@
           <div>
             <strong>{{ check.title }}</strong>
             <p v-if="check.detail">{{ check.detail }}</p>
-            <RouterLink v-if="check.link" :to="check.link.to" class="publish__link" @click="close">{{ check.link.label }} →</RouterLink>
+            <RouterLink v-if="check.link" :to="check.link.to" class="publish__link" @click="emit('close')">{{ check.link.label }} →</RouterLink>
           </div>
         </li>
       </ul>
@@ -22,19 +21,20 @@
       </AdmField>
       <p v-if="error" class="publish__error" role="alert">{{ error }}</p>
 
-      <div class="adm-dialog__actions">
-        <AdmButton variant="ghost" @click="close">Abbrechen</AdmButton>
-        <AdmButton variant="primary" type="submit" icon="pi pi-send" :loading="saving" :disabled="openCount > 0">
-          {{ openCount ? `Erst ${openCount} ${openCount === 1 ? 'Punkt' : 'Punkte'} klären` : 'Veröffentlichen' }}
-        </AdmButton>
-      </div>
     </form>
-  </dialog>
+    <template #footer>
+      <AdmButton variant="ghost" @click="emit('close')">Abbrechen</AdmButton>
+      <AdmButton variant="primary" type="submit" form="publish-form" icon="pi pi-send" :loading="saving" :disabled="openCount > 0">
+        {{ openCount ? `Erst ${openCount} ${openCount === 1 ? 'Punkt' : 'Punkte'} klären` : 'Veröffentlichen' }}
+      </AdmButton>
+    </template>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
+import AppDialog from '@/components/common/AppDialog.vue'
 import AdmButton from '../atoms/AdmButton.vue'
 import AdmField from '../atoms/AdmField.vue'
 import '../atoms/admInput.css'
@@ -60,51 +60,18 @@ const emit = defineEmits<{
   (e: 'publish', note: string): void
 }>()
 
-const dialog = ref<HTMLDialogElement | null>(null)
 const note = ref('')
 const openCount = computed(() => props.checks.filter((check) => !check.ok).length)
 
 watch(
   () => props.open,
   (open) => {
-    if (!dialog.value) return
-    if (!open) return dialog.value.open && dialog.value.close()
-    note.value = ''
-    dialog.value.showModal()
+    if (open) note.value = ''
   }
 )
-
-function close() {
-  dialog.value?.close()
-}
 </script>
 
 <style scoped>
-.adm-dialog {
-  width: min(34rem, calc(100vw - 2rem));
-  padding: 0;
-  border: 1px solid var(--jf-color-border);
-  border-radius: var(--jf-radius-lg);
-  background: var(--jf-color-card);
-  color: var(--jf-color-text);
-}
-
-.adm-dialog::backdrop {
-  background: var(--jf-color-backdrop);
-}
-
-.adm-dialog__body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--jf-space-1-5);
-  padding: var(--jf-space-3);
-}
-
-.adm-dialog__body h2 {
-  margin: 0;
-  font-size: var(--jf-text-lg);
-}
-
 .publish__lead {
   margin: 0;
   font-size: var(--jf-text-sm);
@@ -173,12 +140,5 @@ function close() {
 .publish__error {
   margin: 0;
   color: var(--jf-color-danger);
-}
-
-.adm-dialog__actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--jf-space-1);
 }
 </style>

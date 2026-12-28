@@ -145,11 +145,10 @@
     </div>
 
     <!-- Create/Edit Dialog -->
-    <Dialog
+    <AppDialog
       v-model:visible="showCreateDialog"
       :header="editingQualificationId ? 'Qualifikation bearbeiten' : 'Neue Qualifikation'"
       :style="{ width: '600px' }"
-      modal
     >
       <QualificationForm
         :qualification-id="editingQualificationId || undefined"
@@ -157,7 +156,7 @@
         @success="handleSuccess"
         @cancel="closeDialog"
       />
-    </Dialog>
+    </AppDialog>
   </div>
 </template>
 
@@ -170,7 +169,7 @@ import type { Qualification } from '@/types/qualifications'
 import Button from 'primevue/button'
 import EntryAuthor from '@/components/common/EntryAuthor.vue'
 import { useAuthStore } from '@/stores/auth'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
 import ProgressSpinner from 'primevue/progressspinner'

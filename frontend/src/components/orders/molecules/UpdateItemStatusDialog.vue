@@ -1,7 +1,6 @@
 <template>
-  <Dialog 
+  <AppDialog 
     v-model:visible="isVisible" 
-    modal 
     :header="`Status aktualisieren - ${item?.item_name || ''}`"
     :style="{ width: '600px' }"
     @hide="handleClose"
@@ -25,7 +24,7 @@
         </div>
       </div>
 
-      <form @submit.prevent="handleSubmit">
+      <form id="order-item-status-form" @submit.prevent="handleSubmit">
         <!-- Status Selection -->
         <div class="field">
           <label for="status" class="font-semibold">Neuer Status *</label>
@@ -119,23 +118,6 @@
             placeholder="Optional: Zusätzliche Bemerkungen zum Status-Wechsel"
           />
         </div>
-
-        <!-- Actions -->
-        <div class="flex gap-2 justify-content-end mt-4">
-          <Button
-            label="Abbrechen"
-            severity="secondary"
-            outlined
-            @click="handleClose"
-            type="button"
-          />
-          <Button
-            label="Status aktualisieren"
-            icon="pi pi-check"
-            :loading="loading"
-            type="submit"
-          />
-        </div>
       </form>
 
       <!-- Status Help -->
@@ -178,13 +160,17 @@
         </div>
       </div>
     </div>
-  </Dialog>
+    <template #footer>
+      <Button label="Abbrechen" severity="secondary" outlined @click="handleClose" />
+      <Button type="submit" form="order-item-status-form" label="Status aktualisieren" icon="pi pi-check" :loading="loading" />
+    </template>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { useToast } from 'primevue/usetoast'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import Button from 'primevue/button'
 import Dropdown from 'primevue/dropdown'
 import Calendar from 'primevue/calendar'

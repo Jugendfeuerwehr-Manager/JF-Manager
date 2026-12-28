@@ -1,9 +1,8 @@
 <template>
-  <Dialog
+  <AppDialog
     v-model:visible="visible"
     :header="isEdit ? 'Artikel bearbeiten' : 'Neuer Artikel'"
     :style="{ width: '600px' }"
-    modal
     :closable="!loading"
   >
     <div class="item-form">
@@ -188,14 +187,13 @@
         :disabled="!isValid"
       />
     </template>
-  </Dialog>
+  </AppDialog>
 
   <!-- Variant Dialog -->
-  <Dialog
+  <AppDialog
     v-model:visible="showVariantDialog"
     :header="editingVariant ? 'Variante bearbeiten' : 'Neue Variante'"
     :style="{ width: '450px' }"
-    modal
   >
     <div class="variant-form">
       <div class="field">
@@ -240,7 +238,7 @@
         :disabled="Object.keys(variantForm.attributes).length === 0"
       />
     </template>
-  </Dialog>
+  </AppDialog>
 
   <!-- Confirm Delete Variant -->
   <AppConfirmDialog group="variant" />
@@ -248,7 +246,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import InputText from 'primevue/inputtext'
 import Dropdown from 'primevue/dropdown'
 import Checkbox from 'primevue/checkbox'

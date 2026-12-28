@@ -1,5 +1,5 @@
 <template>
-  <Drawer
+  <AppDrawer
     :visible="blockId !== null"
     position="right"
     class="library-drawer"
@@ -100,12 +100,12 @@
         />
       </section>
     </article>
-  </Drawer>
+  </AppDrawer>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import Drawer from 'primevue/drawer'
+import AppDrawer from '@/components/common/AppDrawer.vue'
 import Button from 'primevue/button'
 import ProgressSpinner from 'primevue/progressspinner'
 import { useConfirm } from 'primevue/useconfirm'

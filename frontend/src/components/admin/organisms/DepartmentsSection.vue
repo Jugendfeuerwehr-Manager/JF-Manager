@@ -53,7 +53,7 @@
     </template>
   </MasterDetail>
 
-  <Dialog v-model:visible="addOpen" modal header="Person hinzufügen" :draggable="false" :style="{ width: 'min(28rem, 94vw)' }">
+  <AppDialog kind="short" v-model:visible="addOpen" header="Person hinzufügen" :style="{ width: 'min(28rem, 94vw)' }">
     <div class="form">
       <label for="team-person">Wer kommt dazu?</label>
       <Select v-model="addId" label-id="team-person" :options="candidates" option-label="name" option-value="id" filter filter-placeholder="Suchen …" placeholder="Person auswählen" aria-label="Wer kommt dazu?" fluid />
@@ -64,9 +64,9 @@
       <Button label="Abbrechen" severity="secondary" outlined @click="addOpen = false" />
       <Button label="Hinzufügen" icon="pi pi-check" :disabled="!addId" :loading="teams.saving" @click="add" />
     </template>
-  </Dialog>
+  </AppDialog>
 
-  <Dialog v-model:visible="editOpen" modal :header="editing ? 'Abteilung bearbeiten' : 'Neue Abteilung'" :draggable="false" :style="{ width: 'min(34rem, 94vw)' }">
+  <AppDialog v-model:visible="editOpen" :header="editing ? 'Abteilung bearbeiten' : 'Neue Abteilung'" :style="{ width: 'min(34rem, 94vw)' }">
     <form id="department-form" class="form" @submit.prevent="save">
       <SettingsRow label="Name" field-id="department-name" required><InputText id="department-name" v-model="form.name" required fluid /></SettingsRow>
       <SettingsRow label="Kürzel" field-id="department-code" help-text="Kurz und eindeutig, z. B. NORD" required><InputText id="department-code" v-model="form.code" required maxlength="10" fluid /></SettingsRow>
@@ -81,14 +81,14 @@
       <Button label="Abbrechen" severity="secondary" outlined @click="editOpen = false" />
       <Button label="Speichern" icon="pi pi-check" type="submit" form="department-form" :loading="teams.saving" />
     </template>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import InputText from 'primevue/inputtext'
 import Message from 'primevue/message'
 import Select from 'primevue/select'

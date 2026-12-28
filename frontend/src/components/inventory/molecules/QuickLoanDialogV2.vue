@@ -1,9 +1,8 @@
 <template>
-  <Dialog
+  <AppDialog
     v-model:visible="visible"
     header="Artikel ausleihen"
     :style="{ width: '550px' }"
-    modal
     :closable="!loading"
   >
     <Message v-if="memberChoices.error.value" severity="error" :closable="false">{{ memberChoices.error.value }}</Message>
@@ -96,12 +95,12 @@
         :disabled="!canSubmit"
       />
     </template>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import Dropdown from 'primevue/dropdown'
 import InputNumber from 'primevue/inputnumber'
 import InputText from 'primevue/inputtext'

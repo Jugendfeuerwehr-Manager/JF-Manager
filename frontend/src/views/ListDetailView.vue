@@ -160,10 +160,9 @@
     <StateView v-else-if="loadErrorKind" :kind="loadErrorKind" title="Liste konnte nicht geladen werden" @retry="loadList" />
 
     <!-- Edit dialog -->
-    <Dialog
+    <AppDialog
       v-model:visible="showEditDialog"
       header="Liste bearbeiten"
-      modal
       :style="{ width: 'min(480px, 95vw)' }"
     >
       <div class="dialog-form">
@@ -203,7 +202,7 @@
           @click="saveEdit"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
     <BulkPreviewDialog
       :visible="bulk !== null"
@@ -240,7 +239,7 @@ import { useToast } from 'primevue/usetoast'
 import { useConfirm } from 'primevue/useconfirm'
 import AutoComplete from 'primevue/autocomplete'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import IconField from 'primevue/iconfield'
 import InputIcon from 'primevue/inputicon'
 import InputText from 'primevue/inputtext'

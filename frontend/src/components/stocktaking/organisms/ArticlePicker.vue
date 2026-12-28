@@ -1,5 +1,5 @@
 <template>
-  <Dialog :visible="visible" modal header="Artikel wählen" :style="{ width: 'min(32rem, 96vw)' }" position="top" @update:visible="v => !v && emit('close')">
+  <AppDialog :visible="visible" header="Artikel wählen" :style="{ width: 'min(32rem, 96vw)' }" position="top" @update:visible="v => !v && emit('close')">
     <label class="picker__search">
       <span class="sr-only">Artikel suchen</span>
       <i class="pi pi-search" aria-hidden="true"></i>
@@ -15,12 +15,12 @@
         </button>
       </li>
     </ul>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
 import { nextTick, ref, watch } from 'vue'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import { useStocktakingStore } from '@/stores/stocktaking'
 import type { CatalogArticle } from '@/types/stocktaking'
 

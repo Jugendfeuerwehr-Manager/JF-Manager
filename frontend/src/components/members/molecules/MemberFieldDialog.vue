@@ -1,13 +1,9 @@
 <template>
-  <dialog ref="dialog" class="mf-dialog" aria-labelledby="mf-title" @close="emit('close')">
-    <form class="mf-dialog__body" @submit.prevent="submit">
-      <div>
-        <p class="mf-dialog__eyebrow">Zusatzfeld am Mitglied</p>
-        <h2 id="mf-title">Neues Zusatzfeld</h2>
-        <p class="mf-dialog__lead">
-          Die Angabe wird am Mitglied gespeichert und erscheint in der Mitgliedsbearbeitung unter „Zusatzangaben“.
-        </p>
-      </div>
+  <AppDialog :visible="open" header="Neues Zusatzfeld" :style="{ width: '32rem' }" @update:visible="emit('close')">
+    <form id="member-field-form" class="mf-form" @submit.prevent="submit">
+      <p class="mf-note">
+        Die Angabe wird am Mitglied gespeichert und erscheint in der Mitgliedsbearbeitung unter „Zusatzangaben“.
+      </p>
 
       <label class="mf-field">
         <span>Bezeichnung</span>
@@ -47,19 +43,18 @@
         Gesundheitsangaben gehören nicht hierher: Dafür gibt es das geschützte Feld „Gesundheit“ mit eigenem Zugriffsrecht.
       </p>
       <p v-if="store.error" class="mf-error" role="alert">{{ store.error }}</p>
-
-      <div class="mf-dialog__actions">
-        <button type="button" class="mf-button" @click="close">Abbrechen</button>
-        <button type="submit" class="mf-button mf-button--primary" :disabled="store.saving || !label.trim()">
-          {{ submitLabel }}
-        </button>
-      </div>
     </form>
-  </dialog>
+    <template #footer>
+      <Button label="Abbrechen" severity="secondary" outlined @click="emit('close')" />
+      <Button type="submit" form="member-field-form" :label="submitLabel" :loading="store.saving" :disabled="!label.trim()" />
+    </template>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import Button from 'primevue/button'
+import AppDialog from '@/components/common/AppDialog.vue'
 import { useMemberFieldsStore } from '@/stores/memberFields'
 import type { MemberFieldDefinition, MemberFieldType } from '@/types/members'
 
@@ -91,7 +86,6 @@ const TYPE_OPTIONS: { value: MemberFieldType; label: string }[] = [
 ]
 
 const store = useMemberFieldsStore()
-const dialog = ref<HTMLDialogElement | null>(null)
 const label = ref('')
 const fieldType = ref<MemberFieldType>('text')
 const optionsText = ref('')
@@ -115,16 +109,9 @@ function reset() {
 watch(
   () => props.open,
   (open) => {
-    if (!dialog.value) return
-    if (!open) return dialog.value.open && dialog.value.close()
-    reset()
-    dialog.value.showModal()
+    if (open) reset()
   }
 )
-
-function close() {
-  dialog.value?.close()
-}
 
 async function submit() {
   try {
@@ -136,7 +123,7 @@ async function submit() {
       help_text: ''
     })
     emit('created', definition)
-    close()
+    emit('close')
   } catch {
     // store.error is shown in the dialog
   }
@@ -144,43 +131,14 @@ async function submit() {
 </script>
 
 <style scoped>
-.mf-dialog {
-  width: min(32rem, calc(100vw - 2rem));
-  padding: 0;
-  border: 1px solid var(--jf-color-border);
-  border-radius: var(--jf-radius-lg);
-  background: var(--jf-color-card);
-  color: var(--jf-color-text);
-}
-
-.mf-dialog::backdrop {
-  background: var(--jf-color-backdrop);
-}
-
-.mf-dialog__body {
+.mf-form {
   display: flex;
   flex-direction: column;
   gap: var(--jf-space-2);
-  padding: var(--jf-space-3);
 }
 
-.mf-dialog__eyebrow {
-  margin: 0;
-  font-size: var(--jf-text-xs);
-  font-weight: var(--jf-weight-semibold);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--jf-color-primary);
-}
-
-.mf-dialog h2 {
-  margin: var(--jf-space-0-5) 0 0;
-  font-size: var(--jf-text-lg);
-}
-
-.mf-dialog__lead,
 .mf-note {
-  margin: var(--jf-space-0-5) 0 0;
+  margin: 0;
   font-size: var(--jf-text-sm);
   color: var(--jf-color-text-muted);
 }
@@ -204,8 +162,7 @@ async function submit() {
 }
 
 .mf-input:focus-visible,
-.mf-type:focus-visible,
-.mf-button:focus-visible {
+.mf-type:focus-visible {
   outline: var(--jf-focus-ring);
   outline-offset: 2px;
 }
@@ -247,35 +204,6 @@ async function submit() {
 .mf-error {
   margin: 0;
   color: var(--jf-color-danger);
-}
-
-.mf-dialog__actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--jf-space-1);
-}
-
-.mf-button {
-  min-height: var(--jf-touch-target, 44px);
-  padding: 0 var(--jf-space-2);
-  border: 1px solid var(--jf-color-border);
-  border-radius: var(--jf-radius-md);
-  background: var(--jf-color-card);
-  color: var(--jf-color-text);
-  font: inherit;
-  cursor: pointer;
-}
-
-.mf-button--primary {
-  border-color: var(--jf-color-primary);
-  background: var(--jf-color-primary);
-  color: var(--jf-color-on-primary);
-  font-weight: var(--jf-weight-semibold);
-}
-
-.mf-button:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
 }
 
 @media (max-width: 480px) {

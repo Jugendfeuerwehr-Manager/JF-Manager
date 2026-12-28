@@ -45,4 +45,10 @@ describe('AppDialog', () => {
     expect(dialog.classList.contains('app-dialog--sheet')).toBe(true)
     expect(dialog.querySelector('.pi-arrow-left')).toBeNull()
   })
+
+  it('stays open on Escape while it must not be closed', async () => {
+    await open(390, { closable: false })
+    document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' }))
+    expect(wrapper.emitted('update:visible')).toBeUndefined()
+  })
 })

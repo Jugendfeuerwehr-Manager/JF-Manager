@@ -4,7 +4,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import Button from 'primevue/button'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import Dropdown from 'primevue/dropdown'
 import InputText from 'primevue/inputtext'
 import Message from 'primevue/message'
@@ -165,7 +165,7 @@ onMounted(async () => {
 
     <Button v-if="canEdit" type="button" label="Zuordnung hinzufügen" icon="pi pi-plus" severity="secondary" outlined @click="openDialog()" />
 
-    <Dialog v-model:visible="dialogVisible" header="Gruppe zuordnen" modal :style="{ width: 'min(40rem, 95vw)' }" :draggable="false">
+    <AppDialog v-model:visible="dialogVisible" header="Gruppe zuordnen" :style="{ width: 'min(40rem, 95vw)' }">
       <form id="mapping-form" class="mapping-form" @submit.prevent="submit">
         <div class="field">
           <label for="mapping-group">Gruppe beim Anmeldedienst</label>
@@ -192,7 +192,7 @@ onMounted(async () => {
         <Button type="button" label="Abbrechen" severity="secondary" @click="dialogVisible = false" />
         <Button type="submit" form="mapping-form" label="Hinzufügen" icon="pi pi-check" :loading="saving" :disabled="!draft.group_claim_value.trim() || !draft.auth_group_ids?.length" />
       </template>
-    </Dialog>
+    </AppDialog>
   </div>
 </template>
 

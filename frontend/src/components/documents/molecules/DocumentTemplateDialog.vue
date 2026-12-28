@@ -1,9 +1,7 @@
 <template>
-  <Dialog
+  <AppDialog
     :visible="visible"
     :header="template ? 'Vorlage bearbeiten' : 'Vorlage hochladen'"
-    modal
-    :draggable="false"
     :closable="!store.saving"
     :style="{ width: 'min(560px, 95vw)' }"
     @update:visible="(value: boolean) => { if (!value) emit('close') }"
@@ -42,14 +40,14 @@
         :loading="store.saving"
       />
     </template>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import Button from 'primevue/button'
 import Checkbox from 'primevue/checkbox'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import InputText from 'primevue/inputtext'
 import Message from 'primevue/message'
 import Select from 'primevue/select'

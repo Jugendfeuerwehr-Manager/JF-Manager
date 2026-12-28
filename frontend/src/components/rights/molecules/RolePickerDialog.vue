@@ -1,12 +1,10 @@
 <template>
-  <Dialog
+  <AppDialog
+    kind="short"
     :visible="visible"
-    modal
-    :position="narrow ? 'bottom' : 'center'"
-    :draggable="false"
     :closable="!store.saving"
     class="role-picker"
-    :style="{ width: narrow ? '100vw' : 'min(34rem, 94vw)', maxHeight: '90dvh', margin: narrow ? '0' : undefined }"
+    :style="{ width: 'min(34rem, 94vw)', maxHeight: '90dvh' }"
     @update:visible="close"
   >
     <template #header>
@@ -60,17 +58,16 @@
         </div>
       </div>
     </template>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import Message from 'primevue/message'
 import ToggleSwitch from 'primevue/toggleswitch'
 import { useToast } from 'primevue/usetoast'
-import { useMobile } from '@/composables/useMobile'
 import { usePermissionCatalogStore } from '@/stores/permissionCatalog'
 import { useUserRightsStore } from '@/stores/userRights'
 import { diffRights, rightsAt } from '@/utils/permissionMatrix'
@@ -91,7 +88,6 @@ const emit = defineEmits<{ 'update:visible': [value: boolean]; saved: [] }>()
 const store = useUserRightsStore()
 const catalog = usePermissionCatalogStore()
 const toast = useToast()
-const { isMobile: narrow } = useMobile(600)
 const chosen = ref('')
 
 watch(() => props.visible, (visible) => {

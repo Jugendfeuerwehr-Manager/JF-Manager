@@ -40,9 +40,16 @@
       </table>
     </div>
 
-    <dialog ref="dialog" class="adm-dialog" aria-labelledby="voucher-title" @close="created = null">
-      <form v-if="!created" class="adm-dialog__body" @submit.prevent="create">
-        <h2 id="voucher-title">Voucher erstellen</h2>
+    <!-- The code is shown only once, so only "Fertig" closes the window then. -->
+    <AppDialog
+      v-model:visible="dialogOpen"
+      :header="created ? `Voucher für ${created.label || 'neues Mitglied'}` : 'Voucher erstellen'"
+      :closable="!created"
+      :style="{ width: '34rem' }"
+      @hide="created = null"
+    >
+      <form v-if="!created" id="voucher-form" class="adm-form" @submit.prevent="create">
+        <p v-if="store.error" class="adm-page__error" role="alert">{{ store.error }}</p>
         <AdmField input-id="v-form" label="Formular" required>
           <select id="v-form" v-model.number="draft.form" class="adm-input" required>
             <option v-for="form in publishedForms" :key="form.id" :value="form.id">{{ form.title }}</option>
@@ -74,14 +81,9 @@
         <AdmField input-id="v-days" label="Gültig (Tage)">
           <input id="v-days" v-model.number="draft.valid_days" type="number" min="1" max="365" class="adm-input" />
         </AdmField>
-        <div class="adm-dialog__actions">
-          <AdmButton variant="ghost" @click="dialog?.close()">Abbrechen</AdmButton>
-          <AdmButton variant="primary" type="submit" icon="pi pi-check" :loading="store.saving" :disabled="!draft.form || (selectedForm?.department === null && !draft.department)">Erstellen</AdmButton>
-        </div>
       </form>
 
-      <section v-else class="adm-dialog__body" aria-live="polite">
-        <h2 id="voucher-title">Voucher für {{ created.label || 'neues Mitglied' }}</h2>
+      <section v-else class="adm-form" aria-live="polite">
         <!-- QR markup is generated locally by the qrcode library from our own URL -->
         <!-- eslint-disable-next-line vue/no-v-html -->
         <div class="voucher__qr" v-html="qrSvg"></div>
@@ -90,21 +92,29 @@
           Der Code ist nur jetzt sichtbar. Karte drucken oder den QR-Code direkt scannen lassen. Gültig bis
           {{ formatDate(created.expires_at) }}.
         </p>
-        <div class="adm-dialog__actions">
+      </section>
+
+      <template #footer>
+        <template v-if="!created">
+          <AdmButton variant="ghost" @click="dialogOpen = false">Abbrechen</AdmButton>
+          <AdmButton variant="primary" type="submit" form="voucher-form" icon="pi pi-check" :loading="store.saving" :disabled="!draft.form || (selectedForm?.department === null && !draft.department)">Erstellen</AdmButton>
+        </template>
+        <template v-else>
           <AdmButton icon="pi pi-copy" @click="copyLink">{{ copied ? 'Kopiert' : 'Link kopieren' }}</AdmButton>
           <AdmButton variant="primary" icon="pi pi-print" @click="printCard">Karte als PDF</AdmButton>
-          <AdmButton variant="ghost" @click="dialog?.close()">Fertig</AdmButton>
-        </div>
-      </section>
-    </dialog>
+          <AdmButton variant="ghost" @click="dialogOpen = false">Fertig</AdmButton>
+        </template>
+      </template>
+    </AppDialog>
   </AppPage>
 </template>
 
 <script setup lang="ts">
 import AppPage from '@/components/layout/AppPage.vue'
 import OverviewHeader from '@/components/layout/OverviewHeader.vue'
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import QRCode from 'qrcode'
+import AppDialog from '@/components/common/AppDialog.vue'
 import AdmButton from '@/components/admissions/atoms/AdmButton.vue'
 import AdmField from '@/components/admissions/atoms/AdmField.vue'
 import '@/components/admissions/atoms/admInput.css'
@@ -124,7 +134,7 @@ const formsStore = useAdmissionFormsStore()
 const auth = useAuthStore()
 const departments = useDepartmentsStore()
 
-const dialog = ref<HTMLDialogElement | null>(null)
+const dialogOpen = ref(false)
 const created = ref<CreatedVoucher | null>(null)
 const qrSvg = ref('')
 const copied = ref(false)
@@ -149,8 +159,13 @@ function openCreate() {
   draft.department = departments.activeDepartmentId ?? null
   draft.vorname = ''
   draft.nachname = ''
-  dialog.value?.showModal()
+  dialogOpen.value = true
 }
+
+// The window may be open before the forms have arrived.
+watch(publishedForms, (forms) => {
+  if (!draft.form) draft.form = forms[0]?.id ?? 0
+})
 
 async function create() {
   try {
@@ -159,7 +174,7 @@ async function create() {
     qrSvg.value = await QRCode.toString(voucherUrl(created.value.code), { type: 'svg', errorCorrectionLevel: 'M', margin: 2 })
     copied.value = false
   } catch {
-    // store.error is shown on the page
+    // store.error is shown in the dialog
   }
 }
 

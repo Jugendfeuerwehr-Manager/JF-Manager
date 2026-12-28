@@ -1,8 +1,8 @@
 <template>
-  <Dialog
+  <AppDialog
+    kind="short"
     :visible="visible"
     :header="title"
-    modal
     :closable="!busy"
     :style="{ width: 'min(520px, 95vw)' }"
     @update:visible="(value: boolean) => { if (!value) emit('cancel') }"
@@ -26,12 +26,12 @@
         @click="emit('confirm')"
       />
     </template>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 
 /** Shows exactly who a bulk action changes before it runs (UX-03.1). */
 withDefaults(

@@ -5,7 +5,7 @@
       subtitle="Digitale Aufnahmeanträge gestalten. Antragstellende erreichen ein Formular über einen Voucher-Code oder einen öffentlichen Link."
     >
       <template v-if="canCreate" #actions>
-        <AdmButton variant="primary" icon="pi pi-plus" @click="createDialog?.showModal()">Neues Formular</AdmButton>
+        <AdmButton variant="primary" icon="pi pi-plus" @click="createOpen = true">Neues Formular</AdmButton>
       </template>
     </OverviewHeader>
     <AreaTabs />
@@ -39,9 +39,9 @@
       </li>
     </ul>
 
-    <dialog ref="createDialog" class="forms__dialog" aria-labelledby="create-title">
-      <form class="forms__dialog-body" @submit.prevent="create">
-        <h2 id="create-title">Neues Aufnahmeformular</h2>
+    <AppDialog v-model:visible="createOpen" header="Neues Aufnahmeformular" :style="{ width: '30rem' }">
+      <form id="admission-form-create" class="adm-form" @submit.prevent="create">
+        <p v-if="store.error" class="forms__error" role="alert">{{ store.error }}</p>
         <AdmField input-id="new-title" label="Titel" required>
           <input id="new-title" v-model="draft.title" class="adm-input" required maxlength="200" />
         </AdmField>
@@ -61,12 +61,12 @@
           <input v-model="draft.from_template" type="checkbox" class="adm-check" />
           Mit Vorlage „Jugendfeuerwehr“ beginnen
         </label>
-        <div class="forms__dialog-actions">
-          <AdmButton variant="ghost" @click="createDialog?.close()">Abbrechen</AdmButton>
-          <AdmButton variant="primary" type="submit" icon="pi pi-check" :loading="creating">Anlegen</AdmButton>
-        </div>
       </form>
-    </dialog>
+      <template #footer>
+        <AdmButton variant="ghost" @click="createOpen = false">Abbrechen</AdmButton>
+        <AdmButton variant="primary" type="submit" form="admission-form-create" icon="pi pi-check" :loading="creating">Anlegen</AdmButton>
+      </template>
+    </AppDialog>
 
     <AdmConfirmDialog
       :open="removing !== null"
@@ -93,6 +93,7 @@ import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useToast } from 'primevue/usetoast'
+import AppDialog from '@/components/common/AppDialog.vue'
 import AdmButton from '@/components/admissions/atoms/AdmButton.vue'
 import AdmField from '@/components/admissions/atoms/AdmField.vue'
 import AdmConfirmDialog from '@/components/admissions/molecules/AdmConfirmDialog.vue'
@@ -109,7 +110,7 @@ const router = useRouter()
 const toast = useToast()
 const removing = ref<AdmissionForm | null>(null)
 
-const createDialog = ref<HTMLDialogElement | null>(null)
+const createOpen = ref(false)
 const creating = ref(false)
 const draft = reactive<{ title: string; department: number | null; from_template: boolean }>({
   title: 'Aufnahmeantrag',
@@ -150,10 +151,10 @@ async function create() {
   creating.value = true
   try {
     const form = await store.createForm({ ...draft })
-    createDialog.value?.close()
+    createOpen.value = false
     router.push({ name: 'admission-form-builder', params: { id: form.id } })
   } catch {
-    // store.error is shown above the list
+    // store.error is shown in the dialog
   } finally {
     creating.value = false
   }
@@ -250,42 +251,10 @@ onMounted(() => {
   color: var(--jf-color-warning);
 }
 
-.forms__dialog {
-  max-width: 30rem;
-  width: calc(100vw - 2rem);
-  padding: 0;
-  border: 1px solid var(--jf-color-border);
-  border-radius: var(--jf-radius-lg);
-  background: var(--jf-color-card);
-  color: var(--jf-color-text);
-}
-
-.forms__dialog::backdrop {
-  background: var(--jf-color-backdrop);
-}
-
-.forms__dialog-body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--jf-space-1-5);
-  padding: var(--jf-space-3);
-}
-
-.forms__dialog-body h2 {
-  margin: 0;
-  font-size: var(--jf-text-lg);
-}
-
 .forms__check {
   display: flex;
   align-items: center;
   gap: var(--jf-space-1);
   min-height: var(--jf-touch-target, 44px);
-}
-
-.forms__dialog-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--jf-space-1);
 }
 </style>

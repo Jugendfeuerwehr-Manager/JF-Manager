@@ -1,10 +1,8 @@
 <template>
-  <Dialog
+  <AppDialog
     v-model:visible="visible"
     :header="`Mitglied löschen: ${memberName}`"
-    :modal="true"
     :closable="!loading"
-    :close-on-escape="!loading"
     style="max-width: 560px; width: 95vw"
   >
     <div class="deletion-dialog-content">
@@ -90,12 +88,12 @@
         @click="confirm"
       />
     </template>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import Button from 'primevue/button'
 import RadioButton from 'primevue/radiobutton'
 import Message from 'primevue/message'

@@ -12,7 +12,7 @@
     <p v-else class="muted">Keine. Meist reichen die Rollen.</p>
     <Button v-if="editable" label="Ausnahmen bearbeiten" icon="pi pi-pencil" severity="secondary" outlined class="edit" @click="openEditor()" />
 
-    <Dialog v-model:visible="editorOpen" modal :header="`Ausnahmen für ${personName}`" :draggable="false" :style="{ width: 'min(48rem, 96vw)', maxHeight: '92dvh' }">
+    <AppDialog v-model:visible="editorOpen" :header="`Ausnahmen für ${personName}`" :style="{ width: 'min(48rem, 96vw)', maxHeight: '92dvh' }">
       <div class="editor">
         <label for="exception-place" class="place-label">Wo gelten sie?</label>
         <Select v-model="areaKey" label-id="exception-place" :options="areas" option-label="label" option-value="value" aria-label="Wo gelten sie?" :disabled="store.saving || dirty" fluid />
@@ -33,14 +33,14 @@
         <Button :label="dirty ? 'Verwerfen' : 'Schließen'" severity="secondary" outlined :disabled="store.saving" @click="closeEditor" />
         <Button label="Speichern" icon="pi pi-check" :loading="store.saving" :disabled="!dirty" @click="saveDraft" />
       </template>
-    </Dialog>
+    </AppDialog>
   </SettingsCard>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import Message from 'primevue/message'
 import Select from 'primevue/select'
 import { useToast } from 'primevue/usetoast'

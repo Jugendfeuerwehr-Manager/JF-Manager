@@ -127,10 +127,9 @@
     </TransitionGroup>
 
     <!-- Create / Edit Dialog -->
-    <Dialog
+    <AppDialog
       v-model:visible="showFormDialog"
       :header="editingList ? 'Liste bearbeiten' : 'Neue Liste erstellen'"
-      modal
       :style="{ width: 'min(480px, 95vw)' }"
     >
       <div class="dialog-form">
@@ -203,7 +202,7 @@
           @click="saveForm"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
   </AppPage>
 </template>
@@ -216,7 +215,7 @@ import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
 import Button from 'primevue/button'
 import Card from 'primevue/card'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import InputText from 'primevue/inputtext'
 import Message from 'primevue/message'
 import Select from 'primevue/select'

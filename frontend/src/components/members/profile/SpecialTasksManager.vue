@@ -161,11 +161,10 @@
     </div>
 
     <!-- Create/Edit Dialog -->
-    <Dialog
+    <AppDialog
       v-model:visible="showCreateDialog"
       :header="editingTaskId ? 'Sonderaufgabe bearbeiten' : 'Neue Sonderaufgabe'"
       :style="{ width: '600px' }"
-      modal
     >
       <SpecialTaskForm
         :task-id="editingTaskId || undefined"
@@ -173,14 +172,14 @@
         @success="handleSuccess"
         @cancel="closeDialog"
       />
-    </Dialog>
+    </AppDialog>
 
     <!-- End Task Dialog -->
-    <Dialog
+    <AppDialog
+      kind="short"
       v-model:visible="showEndDialog"
       header="Sonderaufgabe beenden"
       :style="{ width: '500px' }"
-      modal
     >
       <div class="end-task-dialog">
         <p>Möchten Sie die Sonderaufgabe "{{ endingTask?.task_name }}" beenden?</p>
@@ -207,7 +206,7 @@
           :loading="loading"
         />
       </template>
-    </Dialog>
+    </AppDialog>
   </div>
 </template>
 
@@ -221,7 +220,7 @@ import Button from 'primevue/button'
 import EntryAuthor from '@/components/common/EntryAuthor.vue'
 import { useAuthStore } from '@/stores/auth'
 import Tag from 'primevue/tag'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
 import InputText from 'primevue/inputtext'

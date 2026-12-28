@@ -293,12 +293,10 @@
   </SettingsCategoryCard>
 
   <!-- Browse LDAP dialog -->
-  <Dialog
+  <AppDialog
     v-model:visible="browseDialogVisible"
     header="LDAP durchsuchen"
-    :modal="true"
     :style="{ width: '60rem', maxWidth: '95vw' }"
-    :draggable="false"
   >
     <div class="mb-3">
       <label class="block mb-1 font-medium text-sm">Base DN</label>
@@ -359,15 +357,13 @@
     <template #footer>
       <Button label="Schließen" severity="secondary" @click="browseDialogVisible = false" />
     </template>
-  </Dialog>
+  </AppDialog>
 
   <!-- Add mapping dialog -->
-  <Dialog
+  <AppDialog
     v-model:visible="addMappingDialogVisible"
     header="Abteilungsrollen-Mapping hinzufügen"
-    :modal="true"
     :style="{ width: '50rem', maxWidth: '95vw' }"
-    :draggable="false"
   >
     <div class="field">
       <label class="block mb-1 font-medium">LDAP Group DN</label>
@@ -437,7 +433,7 @@
         @click="submitNewMapping"
       />
     </template>
-  </Dialog>
+  </AppDialog>
 
 </template>
 
@@ -447,7 +443,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import Button from 'primevue/button'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import Dropdown from 'primevue/dropdown'
 import InputText from 'primevue/inputtext'
 import Message from 'primevue/message'

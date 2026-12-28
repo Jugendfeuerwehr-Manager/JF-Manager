@@ -1,9 +1,7 @@
 <template>
-  <Dialog
+  <AppDialog
     :visible="visible"
     header="Dokument erstellen"
-    modal
-    :draggable="false"
     :closable="!store.generating"
     :style="{ width: 'min(620px, 95vw)' }"
     @update:visible="(value: boolean) => { if (!value) emit('close') }"
@@ -67,13 +65,13 @@
         :loading="store.generating"
       />
     </template>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import Message from 'primevue/message'
 import RadioButton from 'primevue/radiobutton'
 import Select from 'primevue/select'

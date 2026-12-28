@@ -55,9 +55,9 @@
       </table>
     </div>
 
-    <dialog ref="editDialog" class="adm-dialog" aria-labelledby="meeting-title">
-      <form class="adm-dialog__body" @submit.prevent="saveMeeting">
-        <h2 id="meeting-title">{{ editing ? 'Sitzung bearbeiten' : 'Sitzung anlegen' }}</h2>
+    <AppDialog v-model:visible="editOpen" :header="editing ? 'Sitzung bearbeiten' : 'Sitzung anlegen'" :style="{ width: '34rem' }">
+      <form id="meeting-form" class="adm-form" @submit.prevent="saveMeeting">
+        <p v-if="store.error" class="adm-page__error" role="alert">{{ store.error }}</p>
         <p v-if="sealedFieldsLocked" class="meeting__hint">
           <i class="pi pi-lock" aria-hidden="true"></i>
           In dieser Sitzung wurden schon Beschlüsse versiegelt. Abteilung, Datum und Protokoll stehen darin und lassen sich
@@ -80,18 +80,18 @@
         <AdmField input-id="m-note" label="Notiz">
           <textarea id="m-note" v-model="draft.note" class="adm-input" rows="3"></textarea>
         </AdmField>
-        <div class="adm-dialog__actions">
-          <AdmButton variant="ghost" @click="editDialog?.close()">Abbrechen</AdmButton>
-          <AdmButton variant="primary" type="submit" icon="pi pi-check" :loading="store.saving">
-            {{ editing ? 'Speichern' : 'Anlegen' }}
-          </AdmButton>
-        </div>
       </form>
-    </dialog>
+      <template #footer>
+        <AdmButton variant="ghost" @click="editOpen = false">Abbrechen</AdmButton>
+        <AdmButton variant="primary" type="submit" form="meeting-form" icon="pi pi-check" :loading="store.saving">
+          {{ editing ? 'Speichern' : 'Anlegen' }}
+        </AdmButton>
+      </template>
+    </AppDialog>
 
-    <dialog ref="decideDialog" class="adm-dialog" aria-labelledby="decide-title">
-      <form v-if="selected" class="adm-dialog__body" @submit.prevent="decide">
-        <h2 id="decide-title">{{ selected.body }} am {{ formatDate(selected.date) }}</h2>
+    <AppDialog v-model:visible="decideOpen" :header="selected ? `${selected.body} am ${formatDate(selected.date)}` : ''" :style="{ width: '34rem' }">
+      <form v-if="selected" id="decide-form" class="adm-form" @submit.prevent="decide">
+        <p v-if="store.error" class="adm-page__error" role="alert">{{ store.error }}</p>
         <fieldset class="meeting__list">
           <legend>Offene Anträge</legend>
           <p v-if="!openApplications.length" class="adm-page__lead">Keine offenen Anträge in dieser Abteilung.</p>
@@ -107,14 +107,14 @@
             <option value="rejected">Abgelehnt</option>
           </select>
         </AdmField>
-        <div class="adm-dialog__actions">
-          <AdmButton variant="ghost" @click="decideDialog?.close()">Abbrechen</AdmButton>
-          <AdmButton variant="primary" type="submit" icon="pi pi-check" :loading="store.saving" :disabled="!chosen.length">
-            {{ chosen.length }} Beschlüsse versiegeln
-          </AdmButton>
-        </div>
       </form>
-    </dialog>
+      <template #footer>
+        <AdmButton variant="ghost" @click="decideOpen = false">Abbrechen</AdmButton>
+        <AdmButton variant="primary" type="submit" form="decide-form" icon="pi pi-check" :loading="store.saving" :disabled="!chosen.length">
+          {{ chosen.length }} Beschlüsse versiegeln
+        </AdmButton>
+      </template>
+    </AppDialog>
 
     <AdmConfirmDialog
       :open="removing !== null"
@@ -154,6 +154,7 @@
 import AppPage from '@/components/layout/AppPage.vue'
 import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
+import AppDialog from '@/components/common/AppDialog.vue'
 import AdmButton from '@/components/admissions/atoms/AdmButton.vue'
 import AdmField from '@/components/admissions/atoms/AdmField.vue'
 import AdmConfirmDialog from '@/components/admissions/molecules/AdmConfirmDialog.vue'
@@ -168,8 +169,8 @@ const store = useAdmissionsStore()
 const auth = useAuthStore()
 const departments = useDepartmentsStore()
 
-const editDialog = ref<HTMLDialogElement | null>(null)
-const decideDialog = ref<HTMLDialogElement | null>(null)
+const editOpen = ref(false)
+const decideOpen = ref(false)
 const selected = ref<CommitteeMeeting | null>(null)
 const editing = ref<CommitteeMeeting | null>(null)
 const removing = ref<CommitteeMeeting | null>(null)
@@ -206,7 +207,7 @@ const openApplications = computed(() =>
 function openCreate() {
   editing.value = null
   Object.assign(draft, emptyDraft())
-  editDialog.value?.showModal()
+  editOpen.value = true
 }
 
 function openEdit(meeting: CommitteeMeeting) {
@@ -218,7 +219,7 @@ function openEdit(meeting: CommitteeMeeting) {
     protocol_ref: meeting.protocol_ref,
     note: meeting.note
   })
-  editDialog.value?.showModal()
+  editOpen.value = true
 }
 
 /** Only what may still change: sealed fields are left out once the meeting has decisions. */
@@ -231,9 +232,9 @@ async function saveMeeting() {
   try {
     if (editing.value) await store.updateMeeting(editing.value.id, editableFields(editing.value))
     else await store.createMeeting({ ...draft })
-    editDialog.value?.close()
+    editOpen.value = false
   } catch {
-    // store.error is shown on the page
+    // store.error is shown in the dialog
   }
 }
 
@@ -267,16 +268,16 @@ async function openDecide(meeting: CommitteeMeeting) {
   selected.value = meeting
   chosen.value = []
   await store.fetchApplications()
-  decideDialog.value?.showModal()
+  decideOpen.value = true
 }
 
 async function decide() {
   if (!selected.value) return
   try {
     await store.decideInMeeting(selected.value.id, { outcome: outcome.value, applications: chosen.value })
-    decideDialog.value?.close()
+    decideOpen.value = false
   } catch {
-    // store.error is shown on the page
+    // store.error is shown in the dialog
   }
 }
 

@@ -33,6 +33,7 @@ useBackToClose(computed(() => isMobile.value && visible.value), () => {
     v-model:visible="visible"
     modal
     :closable="closable"
+    :close-on-escape="closable"
     :draggable="!isMobile"
     :position="isSheet ? 'bottom' : 'center'"
     :class="['app-dialog', { 'app-dialog--page': isPage, 'app-dialog--sheet': isSheet }]"
@@ -54,7 +55,7 @@ useBackToClose(computed(() => isMobile.value && visible.value), () => {
   width: 100vw !important;
   max-width: none !important;
   height: 100dvh;
-  max-height: none;
+  max-height: none !important;
   margin: 0;
   border: 0;
   border-radius: 0;
@@ -77,7 +78,7 @@ useBackToClose(computed(() => isMobile.value && visible.value), () => {
   width: 100vw !important;
   max-width: none !important;
   max-height: 92dvh;
-  margin: 0;
+  margin: 0 !important;
   border: 0;
   border-radius: 20px 20px 0 0;
 }
@@ -96,5 +97,14 @@ useBackToClose(computed(() => isMobile.value && visible.value), () => {
   border-top: 1px solid var(--jf-color-border);
 }
 
-:is(.app-dialog--page, .app-dialog--sheet) .p-dialog-footer > .p-button { flex: 1; min-height: 48px; }
+/* Buttons share the row and wrap when their labels do not fit; notes and wrappers get a row of their own. */
+:is(.app-dialog--page, .app-dialog--sheet) .p-dialog-footer { flex-wrap: wrap; }
+:is(.app-dialog--page, .app-dialog--sheet) .p-dialog-footer > :is(button, a) { flex: 1 1 auto; min-height: 48px; }
+:is(.app-dialog--page, .app-dialog--sheet) .p-dialog-footer > :not(button, a) { flex: 1 0 100%; }
+
+/* Small buttons are small for a mouse, not for a thumb. */
+:is(.app-dialog--page, .app-dialog--sheet) .p-dialog-content .p-button { min-width: 44px; min-height: 44px; }
+
+/* The window already fills the screen. */
+.app-dialog--page .p-dialog-maximize-button { display: none; }
 </style>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import InstallSteps from '@/components/install/molecules/InstallSteps.vue'
 import { useAuthStore } from '@/stores/auth'
 import { detectInstallTarget } from '@/utils/installGuide'
@@ -32,14 +32,14 @@ watch(standalone, (installed) => { if (installed) visible.value = false })
 </script>
 
 <template>
-  <Dialog v-model:visible="visible" modal header="JF-Manager als App nutzen" :style="{ width: 'min(30rem, calc(100vw - 2rem))' }">
+  <AppDialog kind="short" v-model:visible="visible" header="JF-Manager als App nutzen" :style="{ width: 'min(30rem, calc(100vw - 2rem))' }">
     <p class="lead">Mit eigenem Symbol und Mitteilungen auf diesem Gerät.</p>
     <InstallSteps />
     <template #footer>
       <span class="hint">Die Anleitung findest du später im Profil.</span>
       <Button label="Schließen" severity="secondary" class="touch" @click="visible = false" />
     </template>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <style scoped>

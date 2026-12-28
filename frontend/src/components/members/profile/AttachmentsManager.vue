@@ -10,12 +10,10 @@
     </div>
 
     <!-- Upload Dialog -->
-    <Dialog 
+    <AppDialog 
       v-model:visible="showUploadDialog" 
-      header="Anhang hochladen" 
-      :modal="true"
-      :style="{ width: '50vw' }"
-      :breakpoints="{ '960px': '75vw', '640px': '90vw' }"
+      header="Anhang hochladen"
+      :style="{ width: 'min(44rem, 94vw)' }"
     >
       <div class="upload-form">
         <div class="field">
@@ -77,7 +75,7 @@
           :loading="uploading"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
     <!-- Drag and Drop Upload Area -->
     <div 
@@ -187,7 +185,7 @@ import { useConfirm } from 'primevue/useconfirm'
 import { useAttachmentsStore } from '@/stores/attachments'
 import type { Attachment } from '@/types/api'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import InputText from 'primevue/inputtext'
 import Textarea from 'primevue/textarea'
 import FileUpload from 'primevue/fileupload'

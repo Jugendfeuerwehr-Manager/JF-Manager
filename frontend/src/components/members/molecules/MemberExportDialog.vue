@@ -1,10 +1,8 @@
 <template>
-  <Dialog
+  <AppDialog
     v-model:visible="visible"
     header="Excel-Export – Spalten auswählen"
     :style="{ width: '640px' }"
-    :modal="true"
-    :draggable="false"
   >
     <div class="export-dialog-content">
       <p class="hint">Wähle die Spalten, die in der Excel-Datei stehen sollen.</p>
@@ -78,12 +76,12 @@
         @click="handleExport"
       />
     </template>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import Button from 'primevue/button'
 import Checkbox from 'primevue/checkbox'
 import RadioButton from 'primevue/radiobutton'

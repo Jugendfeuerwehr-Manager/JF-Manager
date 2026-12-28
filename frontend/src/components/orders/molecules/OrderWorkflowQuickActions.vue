@@ -76,40 +76,21 @@
         Keine Aktion verfügbar
       </span>
     </template>
-    <Dialog v-model:visible="receiptDialogVisible" modal header="Wareneingang buchen" :style="{ width: '26rem' }">
-      <label for="workflow-receipt-location">Lagerort für die Lieferung *</label>
-      <p v-if="legacyReceiptCount" class="text-sm">
-        {{ legacyReceiptCount }} Altartikel ohne Inventarverknüpfung: Für diese wird kein Bestand gebucht.
-      </p>
-      <Select id="workflow-receipt-location" v-model="receiptLocationId" :options="receiptLocations"
-        optionLabel="name" optionValue="id" placeholder="Lagerort wählen" class="w-full mt-2" />
-      <template #footer>
-        <Button label="Abbrechen" severity="secondary" text @click="receiptDialogVisible = false" />
-        <Button label="Eingang buchen" :disabled="!receiptLocationId" @click="confirmReceipt" />
-      </template>
-    </Dialog>
-    <Dialog v-model:visible="loanDialogVisible" modal header="Ausleihe anlegen?" :style="{ width: '29rem' }">
-      <p>Sollen die ausgegebenen Artikel als Ausleihe für das Mitglied gebucht werden?</p>
-      <p v-if="legacyLoanCount" class="text-sm">
-        {{ legacyLoanCount }} Altartikel ohne Inventarverknüpfung können nicht automatisch ausgeliehen werden.
-      </p>
-      <p v-if="missingReceiptCount" class="text-sm">
-        Für {{ missingReceiptCount }} Artikel fehlt ein gebuchter Wareneingang. Die automatische Ausleihe ist für diese Artikel nicht möglich.
-      </p>
-      <template #footer>
-        <Button label="Abbrechen" severity="secondary" text @click="loanDialogVisible = false" />
-        <Button label="Nur Status ändern" severity="secondary" outlined @click="confirmDelivery(false)" />
-        <Button label="Ausleihe anlegen" :disabled="missingReceiptCount > 0" @click="confirmDelivery(true)" />
-      </template>
-    </Dialog>
+    <OrderReceiptDialog v-model:visible="receiptDialogVisible" :legacy-count="legacyItemCount" @confirm="confirmReceipt" />
+    <OrderLoanDialog
+      v-model:visible="loanDialogVisible"
+      :legacy-count="legacyItemCount"
+      :missing-receipt-count="missingReceiptCount"
+      @confirm="confirmDelivery"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
-import Select from 'primevue/select'
+import OrderLoanDialog from './OrderLoanDialog.vue'
+import OrderReceiptDialog from './OrderReceiptDialog.vue'
 import { useToast } from 'primevue/usetoast'
 import { orderItemsApi } from '@/api/orderItems'
 import { ordersApi } from '@/api/orders'
@@ -148,12 +129,9 @@ const inventoryStore = useInventoryStore()
 const loadingStatusId = ref<number | null>(null)
 const receiptDialogVisible = ref(false)
 const loanDialogVisible = ref(false)
-const receiptLocationId = ref<number | null>(null)
-const legacyReceiptCount = ref(0)
-const legacyLoanCount = ref(0)
+const legacyItemCount = ref(0)
 const missingReceiptCount = ref(0)
 const pendingStatusId = ref<number | null>(null)
-const receiptLocations = computed(() => inventoryStore.locations.filter(location => !location.is_member))
 const itemsCache = ref<Record<number, OrderItem[]>>({})
 
 // Workflow transitions mapping (must match backend)
@@ -260,15 +238,14 @@ const handleStatusClick = async (statusId: number) => {
     const items = await fetchOrderItems()
     const statusCode = statusStore.sortedStatuses.find(status => status.id === statusId)?.code.toUpperCase()
     if (statusCode === 'RECEIVED' && items.some(item => item.status !== statusId && item.item_details?.inventory_item)) {
-      legacyReceiptCount.value = items.filter(item => item.status !== statusId && !item.item_details?.inventory_item).length
+      legacyItemCount.value = items.filter(item => item.status !== statusId && !item.item_details?.inventory_item).length
       pendingStatusId.value = statusId
-      receiptLocationId.value = null
       await inventoryStore.fetchLocations({ limit: 1000 })
       receiptDialogVisible.value = true
       return
     }
     if (statusCode === 'DELIVERED' && items.some(item => item.status !== statusId && item.item_details?.inventory_item)) {
-      legacyLoanCount.value = items.filter(item => item.status !== statusId && !item.item_details?.inventory_item).length
+      legacyItemCount.value = items.filter(item => item.status !== statusId && !item.item_details?.inventory_item).length
       missingReceiptCount.value = items.filter(item => item.status !== statusId && item.item_details?.inventory_item && !item.receipt_transaction).length
       pendingStatusId.value = statusId
       loanDialogVisible.value = true
@@ -280,15 +257,13 @@ const handleStatusClick = async (statusId: number) => {
   }
 }
 
-const confirmReceipt = async () => {
-  if (!pendingStatusId.value || !receiptLocationId.value) return
-  receiptDialogVisible.value = false
-  await submitStatus(pendingStatusId.value, await fetchOrderItems(), receiptLocationId.value)
+const confirmReceipt = async (locationId: number) => {
+  if (!pendingStatusId.value) return
+  await submitStatus(pendingStatusId.value, await fetchOrderItems(), locationId)
 }
 
 const confirmDelivery = async (createLoan: boolean) => {
   if (!pendingStatusId.value) return
-  loanDialogVisible.value = false
   await submitStatus(pendingStatusId.value, await fetchOrderItems(), undefined, createLoan)
 }
 

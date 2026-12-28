@@ -98,6 +98,7 @@ import SearchScanner from '@/components/search/molecules/SearchScanner.vue'
 import SearchRow from '@/components/search/molecules/SearchRow.vue'
 import { hasCamera } from '@/composables/useBarcodeScanner'
 import { useGlobalSearch } from '@/composables/useGlobalSearch'
+import { useBackToClose } from '@/composables/useBackToClose'
 import { useMobile } from '@/composables/useMobile'
 import { useScannerKeys } from '@/composables/useScannerKeys'
 import { useDepartmentsStore } from '@/stores/departments'
@@ -133,6 +134,7 @@ const visible = computed({
   get: () => store.visible,
   set: (value: boolean) => { if (!value) store.close() },
 })
+useBackToClose(computed(() => isMobile.value && store.visible), () => store.close())
 const chips = computed(() => [{ kind: '', label: 'Alle' }, ...kinds.value])
 const selectedRecord = computed(() => (selected.value?.type === 'record' ? selected.value.result : null))
 const showDepartments = computed(() => departments.isAllDepartments && departments.departments.length > 1)

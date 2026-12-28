@@ -35,9 +35,11 @@ const report = attendanceReport(
 
 const calls = () => vi.mocked(servicesApi.getAttendanceReport).mock.calls.map(([params]) => params)
 
+const DialogStub = { template: '<div role="dialog"><slot /><slot name="footer" /></div>' }
+
 async function mountView(query: Record<string, string> = {}) {
   route.query = query
-  const wrapper = mount(ServiceReportView, { global: { stubs: { RouterLink: { template: '<a><slot /></a>' } }, directives: { tooltip: () => {} } } })
+  const wrapper = mount(ServiceReportView, { global: { stubs: { RouterLink: { template: '<a><slot /></a>' }, Dialog: DialogStub }, directives: { tooltip: () => {} } } })
   await flushPromises()
   return wrapper
 }

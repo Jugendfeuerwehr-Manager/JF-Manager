@@ -23,10 +23,13 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 - **Laden, was man sieht:** Am Handy fragt die Mitgliedsseite Teilnahme, Qualifikationen und Einträge erst ab, wenn der Abschnitt ins Bild kommt. Für Änderungsverlauf, Einwilligungen und Kontoverknüpfung gilt das auf allen Geräten.
 - **Mehr im Voraus geladen:** Übungen des Monats, Listen und Bestellungen stehen beim ersten Öffnen meist schon bereit, ebenso die nächste Seite bei Mitgliedern, Eltern und Diensten und die Nachbarmonate im Übungskalender. Ein Dienst zeigt Thema und Zeit sofort. Bei eingeschaltetem Datensparmodus unterbleibt das Vorausladen.
 - **Rückfragen einheitlich:** Rückfragen wie „Löschen?“ oder „Seite verlassen?“ sehen überall gleich aus. Am Handy kommen sie von unten mit großen Tasten. Die Abfragen des Browsers, die manche Handys unterdrücken, gibt es nicht mehr.
-- **Fenster im Ausbildungsmodul am Handy:** Formulare füllen den Bildschirm und haben oben einen Zurück-Pfeil, kurze Eingaben kommen von unten. Die Zurück-Taste schließt zuerst das offene Fenster, statt die Seite zu verlassen.
+- **Fenster am Handy:** In der ganzen App füllen Formulare den Bildschirm und haben oben einen Zurück-Pfeil, die Tasten bleiben unten in Reichweite. Kurze Eingaben kommen von unten. Die Zurück-Taste schließt zuerst das offene Fenster, statt die Seite zu verlassen.
+- **Aufnahme:** Der einmalige Code eines neuen Vouchers bleibt sichtbar, bis „Fertig“ angetippt wird. Fehler beim Speichern stehen direkt im Formular.
 
 ### Behoben
 
+- Die Liste der Bestellungen zeigt die Status der Artikel wieder an.
+- Die Tabellen der Aufnahme (Voucher, Sitzungen, Textbausteine) machen die Seite am Handy nicht mehr breiter als den Bildschirm.
 - **Zurück zur selben Stelle, auch über die Links der App:** „Mitglieder“, „Dienstbuch“ und die anderen Zurück-Links führten immer an den Anfang der Liste und auf Seite 1. Sie führen jetzt zur selben Stelle, Seite und Filterung zurück, auch nach dem Bearbeiten.
 - **Schwimmen ohne Leserecht:** Wer die Angabe nicht sehen darf, las auf der Mitgliedsseite „Kann nicht schwimmen“. Die Zeile fehlt jetzt.
 

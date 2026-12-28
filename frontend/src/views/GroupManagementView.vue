@@ -228,10 +228,10 @@
     </div>
 
     <!-- Create group dialog -->
-    <Dialog
+    <AppDialog
+      kind="short"
       v-model:visible="showCreateDialog"
       header="Gruppe anlegen"
-      modal
       :style="{ width: 'min(420px, 92vw)' }"
     >
       <div class="dialog-field">
@@ -259,7 +259,7 @@
           @click="createGroup"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
     <div v-if="dragPreview" class="drag-preview" role="status" aria-live="polite">
       <span>{{ dragPreview.text }}</span>
@@ -275,7 +275,7 @@ import { useLinkedEntry } from '@/composables/useLinkedEntry'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import IconField from 'primevue/iconfield'
 import InputIcon from 'primevue/inputicon'
 import InputText from 'primevue/inputtext'

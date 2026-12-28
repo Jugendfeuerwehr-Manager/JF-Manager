@@ -127,9 +127,9 @@
       @edit-cards="editCards"
     />
 
-    <Dialog v-model:visible="showCardFields" modal :draggable="false" header="Handykarten einstellen" :style="{ width: 'min(34rem, 94vw)' }">
+    <AppDialog v-model:visible="showCardFields" header="Handykarten einstellen" :style="{ width: 'min(34rem, 94vw)' }">
       <MemberCardFieldsForm standalone />
-    </Dialog>
+    </AppDialog>
 
     <MembersSearchOverlay
       v-if="isMobileSearchMode"
@@ -187,7 +187,7 @@ import { useRouter } from 'vue-router'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import { useMembersStore } from '@/stores/members'
 import { useDepartmentsStore } from '@/stores/departments'
 import { membersApi, parentsApi } from '@/api/members'

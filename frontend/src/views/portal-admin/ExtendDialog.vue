@@ -1,5 +1,5 @@
 <template>
-  <Dialog :visible="visible" modal header="Elternzugriff verlängern" :style="{ width: '30rem', maxWidth: '96vw' }" @update:visible="$emit('update:visible', $event)">
+  <AppDialog kind="short" :visible="visible" header="Elternzugriff verlängern" :style="{ width: '30rem', maxWidth: '96vw' }" @update:visible="$emit('update:visible', $event)">
     <form v-if="target" class="form" @submit.prevent="submit">
       <p class="lead">Elternzugriff für <strong>{{ target.name }}</strong> (Elternteil: {{ target.parentName }}) verlängern.</p>
       <p v-if="target.endsOn" class="hint">Aktuell bis {{ formatDate(target.endsOn) }}. Die Verlängerung darf höchstens 12 Monate nach dem 18. Geburtstag reichen.</p>
@@ -13,13 +13,13 @@
       <Button label="Abbrechen" severity="secondary" outlined :disabled="store.busy" @click="$emit('update:visible', false)" />
       <Button label="Verlängern" icon="pi pi-calendar-plus" :loading="store.busy" :disabled="!until || !reason.trim()" @click="submit" />
     </template>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import Message from 'primevue/message'
 import { usePortalAdminStore } from '@/stores/portalAdmin'
 import { formatDate } from './accessState'

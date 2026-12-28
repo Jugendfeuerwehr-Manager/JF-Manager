@@ -1,9 +1,9 @@
 <template>
-  <Dialog
+  <AppDialog
+    kind="short"
     v-model:visible="visible"
     :header="isEdit ? 'Kategorie bearbeiten' : 'Neue Kategorie'"
     :style="{ width: '400px' }"
-    modal
     :closable="!loading"
   >
     <div class="category-form">
@@ -23,12 +23,12 @@
         :disabled="!isValid"
       />
     </template>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import InputText from 'primevue/inputtext'
 import Button from 'primevue/button'
 import { useInventoryStore } from '@/stores/inventory'

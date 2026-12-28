@@ -1,7 +1,6 @@
 <template>
-  <Dialog
+  <AppDialog
     :visible="visible"
-    modal
     header="DJF-Mitgliedsausweis drucken"
     class="idcard-dialog"
     :style="{ width: 'min(76rem, calc(100vw - 2rem))' }"
@@ -125,13 +124,13 @@
       <Button label="Als PDF speichern" icon="pi pi-download" severity="secondary" :loading="busy === 'download'" @click="run('download')" />
       <Button :label="guides ? 'Probedruck' : 'Drucken'" icon="pi pi-print" :loading="busy === 'print'" @click="run('print')" />
     </template>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import InputNumber from 'primevue/inputnumber'
 import InputText from 'primevue/inputtext'
 import { useIdCardPrintSettings } from '@/composables/useIdCardPrintSettings'

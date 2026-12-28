@@ -7,9 +7,9 @@
     </div>
     <Button :label="count ? 'Kalender-Abos verwalten' : 'Kalender abonnieren'" severity="secondary" outlined @click="open = true" />
     <!-- Closing removes the content and with it an address that was just shown. -->
-    <Dialog v-model:visible="open" modal header="Kalender-Abo" :style="{ width: '40rem', maxWidth: 'calc(100vw - 24px)' }">
+    <AppDialog v-model:visible="open" header="Kalender-Abo" :style="{ width: '40rem', maxWidth: 'calc(100vw - 24px)' }">
       <CalendarSubscriptions embedded />
-    </Dialog>
+    </AppDialog>
   </section>
 </template>
 
@@ -17,7 +17,7 @@
 /** Offers the calendar subscription next to the own services; hidden while the organisation has it switched off. */
 import { computed, onMounted, ref } from 'vue'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import CalendarSubscriptions from '@/components/CalendarSubscriptions.vue'
 import { useCalendarSubscriptionsStore } from '@/stores/calendarSubscriptions'
 

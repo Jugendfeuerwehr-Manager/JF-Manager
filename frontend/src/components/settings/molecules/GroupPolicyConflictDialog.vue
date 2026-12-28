@@ -1,8 +1,8 @@
 <template>
-  <Dialog
+  <AppDialog
+    kind="short"
     :visible="conflict !== null"
     :header="conflict ? `${conflict.label} kann nicht umgestellt werden` : ''"
-    modal
     style="max-width: 560px; width: 95vw"
     @update:visible="(open: boolean) => { if (!open) emit('close') }"
   >
@@ -28,14 +28,14 @@
       <Button label="Abbrechen" severity="secondary" @click="emit('close')" />
       <Button label="Zur Gruppenübersicht" icon="pi pi-sitemap" @click="openGroups" />
     </template>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import Message from 'primevue/message'
 import type { GroupPolicyConflictState } from '@/stores/groupPolicies'
 

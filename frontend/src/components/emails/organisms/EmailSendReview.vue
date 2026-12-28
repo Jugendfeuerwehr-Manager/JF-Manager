@@ -1,11 +1,9 @@
 <template>
-  <Dialog
+  <AppDialog
     :visible="visible"
-    modal
     header="Vor dem Versand prüfen"
     class="email-send-review"
     :style="{ width: 'min(60rem, calc(100vw - 2rem))' }"
-    :breakpoints="{ '768px': '100vw' }"
     @update:visible="emit('update:visible', $event)"
   >
     <StateView v-if="loading && !check" kind="loading" title="Empfänger werden geprüft …" />
@@ -122,13 +120,13 @@
         />
       </div>
     </template>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import Select from 'primevue/select'
 import SafeEmailPreview from '@/components/common/SafeEmailPreview.vue'
 import StateView from '@/components/common/StateView.vue'

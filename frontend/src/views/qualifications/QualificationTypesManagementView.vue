@@ -115,12 +115,10 @@
       </template>
     </Card>
 
-    <Dialog
+    <AppDialog
       v-model:visible="showForm"
       :header="editingType ? 'Qualifikationstyp bearbeiten' : 'Neuer Qualifikationstyp'"
-      modal
-      :style="{ width: '50vw' }"
-      :breakpoints="{ '1200px': '60vw', '960px': '75vw', '640px': '95vw' }"
+      :style="{ width: 'min(44rem, 94vw)' }"
     >
       <QualificationTypeForm
         :typeId="editingType?.id"
@@ -128,7 +126,7 @@
         @success="handleFormSuccess"
         @cancel="handleFormCancel"
       />
-    </Dialog>
+    </AppDialog>
   </AppPage>
 </template>
 
@@ -142,7 +140,7 @@ import Card from 'primevue/card'
 import Button from 'primevue/button'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import ProgressSpinner from 'primevue/progressspinner'
 import InputText from 'primevue/inputtext'
 import Tag from 'primevue/tag'

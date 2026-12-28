@@ -16,7 +16,7 @@
     <Button v-if="changed" label="Speichern" icon="pi pi-save" severity="secondary" text class="view-menu__save" aria-label="Ansicht speichern" @click="open(false)" />
     <Menu ref="menu" :model="items" popup class="view-menu__popup" />
 
-    <Dialog v-model:visible="dialogOpen" modal :draggable="false" :header="renaming ? 'Ansicht umbenennen' : 'Ansicht speichern'" :style="{ width: 'min(26rem, 92vw)' }">
+    <AppDialog kind="short" v-model:visible="dialogOpen" :header="renaming ? 'Ansicht umbenennen' : 'Ansicht speichern'" :style="{ width: 'min(26rem, 92vw)' }">
       <div v-if="!renaming && changed && canChange" class="view-menu__overwrite">
         <Button :label="overwriteLabel" icon="pi pi-save" fluid :loading="saving" @click="overwrite" />
         <span>oder als neue Ansicht</span>
@@ -35,7 +35,7 @@
         <Button label="Abbrechen" severity="secondary" outlined @click="dialogOpen = false" />
         <Button type="submit" form="member-view-form" label="Speichern" :loading="saving" :disabled="!name.trim()" />
       </template>
-    </Dialog>
+    </AppDialog>
   </div>
 </template>
 
@@ -43,7 +43,7 @@
 import { computed, ref } from 'vue'
 import Button from 'primevue/button'
 import Checkbox from 'primevue/checkbox'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import InputText from 'primevue/inputtext'
 import Menu from 'primevue/menu'
 import type { MenuItem } from 'primevue/menuitem'
