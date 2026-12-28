@@ -1,9 +1,8 @@
 <template>
-  <Dialog
+  <AppDialog
     :visible="visible"
     header="Nachbereitung"
-    modal
-    :style="{ width: '640px', maxWidth: 'calc(100vw - 24px)' }"
+    :style="{ width: '640px' }"
     @update:visible="emit('update:visible', $event)"
   >
     <p v-if="loading" role="status">Wird geladen …</p>
@@ -64,14 +63,14 @@
       <Button label="Abbrechen" severity="secondary" @click="emit('update:visible', false)" />
       <Button label="Speichern" icon="pi pi-check" :loading="saving" :disabled="loading || !!loadError" @click="save()" />
     </template>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import Button from 'primevue/button'
 import Checkbox from 'primevue/checkbox'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import Message from 'primevue/message'
 import Textarea from 'primevue/textarea'
 import { trainingSessionsApi } from '@/api/training'

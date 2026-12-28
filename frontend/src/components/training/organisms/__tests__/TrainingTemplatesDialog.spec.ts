@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import TrainingTemplatesDialog from '../TrainingTemplatesDialog.vue'
+import { askConfirmation } from '@/utils/confirmation'
 
 const api = vi.hoisted(() => ({ list: vi.fn(), instantiate: vi.fn(), delete: vi.fn() }))
+vi.mock('@/utils/confirmation', () => ({ askConfirmation: vi.fn() }))
 vi.mock('@/api/training', () => ({ trainingTemplatesApi: api }))
 
 const template = {
@@ -47,7 +49,7 @@ describe('TrainingTemplatesDialog', () => {
   })
 
   it('deletes only after confirmation', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
+    vi.mocked(askConfirmation).mockResolvedValueOnce(false).mockResolvedValueOnce(true)
     api.delete.mockResolvedValue({})
     const wrapper = mountDialog('2099-04-01')
     await flushPromises()
@@ -58,6 +60,5 @@ describe('TrainingTemplatesDialog', () => {
     await flushPromises()
     expect(api.delete).toHaveBeenCalledWith(3)
     expect(wrapper.text()).toContain('Keine Vorlagen gefunden.')
-    confirm.mockRestore()
   })
 })

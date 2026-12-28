@@ -1,5 +1,5 @@
 <template>
-  <Dialog :visible="visible" header="Übungsvorlagen" modal :style="{ width: '760px', maxWidth: 'calc(100vw - 24px)' }" @update:visible="emit('update:visible', $event)">
+  <AppDialog :visible="visible" header="Übungsvorlagen" :style="{ width: '760px' }" @update:visible="emit('update:visible', $event)">
     <div class="templates">
       <p>
         Eine neue Übung aus einer Vorlage ist ein eigenständiger Entwurf mit eigenen Bild- und Anhangkopien. Vorlagen
@@ -37,18 +37,19 @@
     <template #footer>
       <Button label="Schließen" severity="secondary" @click="emit('update:visible', false)" />
     </template>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import InputText from 'primevue/inputtext'
 import Message from 'primevue/message'
 import { trainingTemplatesApi } from '@/api/training'
 import TemplateStaffingPicker from '@/components/participation/TemplateStaffingPicker.vue'
 import type { TrainingSessionDetail, TrainingTemplate } from '@/types/training'
+import { askConfirmation } from '@/utils/confirmation'
 
 const props = defineProps<{ visible: boolean; defaultDate?: string | null; department?: number | null }>()
 const emit = defineEmits<{ 'update:visible': [visible: boolean]; created: [session: TrainingSessionDetail] }>()
@@ -109,7 +110,12 @@ async function instantiate(template: TrainingTemplate) {
 }
 
 async function remove(template: TrainingTemplate) {
-  if (!window.confirm(`Vorlage „${template.title}“ löschen? Bereits erstellte Übungen bleiben unverändert.`)) return
+  if (!await askConfirmation({
+    header: 'Vorlage löschen?',
+    message: `„${template.title}“ wird gelöscht. Bereits erstellte Übungen bleiben unverändert.`,
+    acceptLabel: 'Löschen',
+    danger: true,
+  })) return
   busyId.value = template.id
   error.value = ''
   try {

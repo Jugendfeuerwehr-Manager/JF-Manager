@@ -115,6 +115,7 @@ import EmailTemplatePreview from '../molecules/EmailTemplatePreview.vue'
 import TemplateVariablesList from '../molecules/TemplateVariablesList.vue'
 import { classifyApiError, getApiErrorMessage } from '@/utils/apiError'
 import type { EmailTemplateCreateUpdate, TemplatePreviewResponse, TemplateVariables } from '@/types/email-templates'
+import { askConfirmation } from '@/utils/confirmation'
 
 const props = defineProps<{
   /** `null` creates a new template. */
@@ -345,7 +346,13 @@ function formatDate(dateString: string): string {
 }
 
 function allowLeave() {
-  return saving.value ? false : !hasChanges.value || window.confirm('Ungespeicherte Änderungen an der Vorlage verwerfen?')
+  return saving.value ? false : !hasChanges.value || askConfirmation({
+    header: 'Änderungen verwerfen?',
+    message: 'Die Vorlage hat ungespeicherte Änderungen.',
+    acceptLabel: 'Verwerfen',
+    rejectLabel: 'Weiter bearbeiten',
+    danger: true,
+  })
 }
 onBeforeRouteLeave(allowLeave)
 

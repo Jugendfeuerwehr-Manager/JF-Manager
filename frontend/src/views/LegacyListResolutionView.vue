@@ -95,6 +95,7 @@ import { useDepartmentsStore } from '@/stores/departments'
 import { getApiErrorMessage } from '@/utils/apiError'
 import type { PendingLegacyList } from '@/types/legacy-list-resolution'
 import type { MemberList } from '@/types/lists'
+import { askConfirmation } from '@/utils/confirmation'
 
 const auth = useAuthStore()
 const departments = useDepartmentsStore()
@@ -172,7 +173,12 @@ async function loadTargets(source: PendingLegacyList, departmentId: number | nul
 async function submit(source: PendingLegacyList, complete: boolean) {
   const state = stateFor(source.id)
   if (!state.department) return
-  if (complete && !window.confirm(`Quellliste „${source.name}“ jetzt endgültig abschließen? Danach ist keine weitere Zuordnung möglich.`)) return
+  if (complete && !await askConfirmation({
+    header: 'Quellliste endgültig abschließen?',
+    message: `Danach ist für „${source.name}“ keine weitere Zuordnung möglich.`,
+    acceptLabel: 'Abschließen',
+    danger: true,
+  })) return
   state.message = ''
   busyId.value = source.id
   try {

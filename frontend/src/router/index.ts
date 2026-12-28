@@ -1,12 +1,16 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useSettingsStore } from '@/stores/settings'
+import { installBackToClose } from '@/router/backToClose'
 import { installPageTransitions } from '@/router/pageTransitions'
 import { installReturnPlace } from '@/router/returnPlace'
 import { installNavigationProgress } from '@/router/navigationProgress'
 import { reloadOnMissingChunk } from '@/router/preload'
 import { scrollBehavior } from '@/router/scroll'
 import { inventoryPath, isInventoryTab } from '@/utils/inventoryPages'
+
+// Before the router, whose own listener must not see a "back" that only closes a window.
+installBackToClose()
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),

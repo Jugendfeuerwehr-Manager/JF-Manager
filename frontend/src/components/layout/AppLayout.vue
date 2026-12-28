@@ -28,7 +28,7 @@
       <QuickModuleDialog v-model:visible="quickDialogVisible" />
     </template>
     <Menu ref="userMenu" :model="userMenuItems" popup />
-    <ConfirmDialog group="session-timeout" />
+    <AppConfirmDialog group="session-timeout" />
     <GlobalSearch />
   </div>
 </template>
@@ -50,7 +50,7 @@ import SettingsNavigation from '@/components/settings/organisms/SettingsNavigati
 import StaffNotificationBell from '@/components/notifications/StaffNotificationBell.vue'
 import Button from 'primevue/button'
 import Menu from 'primevue/menu'
-import ConfirmDialog from 'primevue/confirmdialog'
+import AppConfirmDialog from '@/components/common/AppConfirmDialog.vue'
 import { useSessionTimeout } from '@/composables/useSessionTimeout'
 import DepartmentSwitcher from '@/components/departments/atoms/DepartmentSwitcher.vue'
 import { useDutiesStore } from '@/stores/duties'

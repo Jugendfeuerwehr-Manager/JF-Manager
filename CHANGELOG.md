@@ -9,6 +9,8 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 - **Mitglieder öffnen sofort:** Die App holt nach dem Start im Hintergrund die Mitglieder der Abteilung. Name, Status, Gruppen, Notfallkontakte und Anschrift stehen damit beim Öffnen gleich da. Bemerkungen, Gesundheitsangaben und Ausweisnummern werden weiterhin erst mit dem einzelnen Mitglied geladen.
 - **Laden, was man sieht:** Am Handy fragt die Mitgliedsseite Teilnahme, Qualifikationen und Einträge erst ab, wenn der Abschnitt ins Bild kommt. Für Änderungsverlauf, Einwilligungen und Kontoverknüpfung gilt das auf allen Geräten.
 - **Mehr im Voraus geladen:** Übungen des Monats, Listen und Bestellungen stehen beim ersten Öffnen meist schon bereit, ebenso die nächste Seite bei Mitgliedern, Eltern und Diensten und die Nachbarmonate im Übungskalender. Ein Dienst zeigt Thema und Zeit sofort. Bei eingeschaltetem Datensparmodus unterbleibt das Vorausladen.
+- **Rückfragen einheitlich:** Rückfragen wie „Löschen?“ oder „Seite verlassen?“ sehen überall gleich aus. Am Handy kommen sie von unten mit großen Tasten. Die Abfragen des Browsers, die manche Handys unterdrücken, gibt es nicht mehr.
+- **Fenster im Ausbildungsmodul am Handy:** Formulare füllen den Bildschirm und haben oben einen Zurück-Pfeil, kurze Eingaben kommen von unten. Die Zurück-Taste schließt zuerst das offene Fenster, statt die Seite zu verlassen.
 
 ### Behoben
 

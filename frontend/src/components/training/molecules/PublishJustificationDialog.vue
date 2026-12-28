@@ -1,5 +1,5 @@
 <template>
-  <Dialog :visible="visible" header="Trotz Warnungen veröffentlichen?" modal :style="{ width: '600px', maxWidth: 'calc(100vw - 24px)' }" @update:visible="emit('update:visible', $event)">
+  <AppDialog kind="short" :visible="visible" header="Trotz Warnungen veröffentlichen?" :style="{ width: '600px' }" @update:visible="emit('update:visible', $event)">
     <form class="justify" @submit.prevent="confirm">
       <p>Die Übung hat folgende Planungswarnungen. Die Begründung wird mit der Veröffentlichung gespeichert.</p>
       <ul>
@@ -12,13 +12,13 @@
         <Button type="submit" label="Mit Begründung veröffentlichen" :disabled="!text.trim()" />
       </div>
     </form>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import Textarea from 'primevue/textarea'
 
 const props = defineProps<{ visible: boolean; warnings: string[]; initial?: string }>()

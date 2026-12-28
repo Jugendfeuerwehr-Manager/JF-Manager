@@ -48,11 +48,11 @@
       </section>
     </div>
 
-    <Dialog
+    <AppDialog
+      kind="short"
       v-model:visible="showCategory"
       :header="editing ? 'Kategorie bearbeiten' : 'Neue Kategorie'"
-      :style="{ width: '420px', maxWidth: 'calc(100vw - 24px)' }"
-      modal
+      :style="{ width: '420px' }"
     >
       <form id="category-form" class="library-manage__form" @submit.prevent="saveCategory">
         <div class="field">
@@ -72,7 +72,7 @@
         <Button label="Abbrechen" severity="secondary" outlined @click="showCategory = false" />
         <Button type="submit" form="category-form" label="Speichern" icon="pi pi-check" :loading="savingCategory" :disabled="!categoryForm.name.trim()" />
       </template>
-    </Dialog>
+    </AppDialog>
 
     <LibraryImportExportDialog v-model:visible="showExchange" @imported="emit('changed')" />
   </Drawer>
@@ -82,7 +82,7 @@
 import { ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import Drawer from 'primevue/drawer'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
 import { useConfirm } from 'primevue/useconfirm'

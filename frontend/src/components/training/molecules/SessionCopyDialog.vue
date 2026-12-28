@@ -1,5 +1,5 @@
 <template>
-  <Dialog :visible="visible" :header="mode === 'copy' ? 'Übung kopieren' : 'Als Vorlage speichern'" modal :style="{ width: '520px', maxWidth: 'calc(100vw - 24px)' }" @update:visible="emit('update:visible', $event)">
+  <AppDialog kind="short" :visible="visible" :header="mode === 'copy' ? 'Übung kopieren' : 'Als Vorlage speichern'" :style="{ width: '520px' }" @update:visible="emit('update:visible', $event)">
     <form class="copy-dialog" @submit.prevent="submit">
       <p v-if="mode === 'copy'">
         Es entsteht ein eigenständiger Entwurf mit dem gespeicherten Ablauf, eigenen Bild- und Anhangkopien und ohne
@@ -21,13 +21,13 @@
         <Button type="submit" :label="mode === 'copy' ? 'Kopie anlegen' : 'Vorlage speichern'" icon="pi pi-check" :loading="saving" :disabled="saving || (mode === 'copy' && !date)" />
       </div>
     </form>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import InputText from 'primevue/inputtext'
 import Message from 'primevue/message'
 import { trainingSessionsApi } from '@/api/training'

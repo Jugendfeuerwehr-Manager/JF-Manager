@@ -1,5 +1,5 @@
 <template>
-  <Dialog :visible="visible" header="Rotation planen" modal :style="{ width: '980px', maxWidth: 'calc(100vw - 24px)' }" @update:visible="emit('update:visible', $event)">
+  <AppDialog :visible="visible" header="Rotation planen" :style="{ width: '980px' }" @update:visible="emit('update:visible', $event)">
     <div class="rotation">
       <p v-if="!groupChoices.length" role="alert">Die Übung hat noch keine Gruppen. Gruppen in den Einstellungen der Übung festlegen.</p>
       <template v-else>
@@ -116,14 +116,14 @@
       <Button label="Abbrechen" severity="secondary" @click="emit('update:visible', false)" />
       <Button label="In den Entwurf übernehmen" icon="pi pi-check" :disabled="!preview.plan || applying" :loading="applying" @click="apply" />
     </template>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import AutoComplete from 'primevue/autocomplete'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import InputNumber from 'primevue/inputnumber'
 import InputText from 'primevue/inputtext'
 import Message from 'primevue/message'

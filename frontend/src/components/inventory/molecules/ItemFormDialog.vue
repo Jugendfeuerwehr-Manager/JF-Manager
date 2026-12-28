@@ -243,7 +243,7 @@
   </Dialog>
 
   <!-- Confirm Delete Variant -->
-  <ConfirmDialog group="variant" />
+  <AppConfirmDialog group="variant" />
 </template>
 
 <script setup lang="ts">
@@ -255,7 +255,7 @@ import Checkbox from 'primevue/checkbox'
 import Divider from 'primevue/divider'
 import Button from 'primevue/button'
 import Tag from 'primevue/tag'
-import ConfirmDialog from 'primevue/confirmdialog'
+import AppConfirmDialog from '@/components/common/AppConfirmDialog.vue'
 import { useConfirm } from 'primevue/useconfirm'
 import { useInventoryStore } from '@/stores/inventory'
 import { useToast } from 'primevue/usetoast'

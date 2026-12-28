@@ -281,7 +281,7 @@
       @success="onTransactionComplete"
     />
 
-    <ConfirmDialog group="location" />
+    <AppConfirmDialog group="location" />
   </div>
 </template>
 
@@ -295,7 +295,7 @@ import Tree from 'primevue/tree'
 import Tag from 'primevue/tag'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
-import ConfirmDialog from 'primevue/confirmdialog'
+import AppConfirmDialog from '@/components/common/AppConfirmDialog.vue'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
 import LocationFormDialog from '../molecules/LocationFormDialog.vue'
