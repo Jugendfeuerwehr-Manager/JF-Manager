@@ -4,6 +4,24 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+## [3.16.0] – 2026-12-28
+
+Die Teilnahme an Übungen hat eine eigene Seite, die Anwesenheit lässt sich ohne Excel auswerten und als PDF ablegen. Fenster und Rückfragen sind am Handy einheitlich bedienbar. Außerdem laufen die nächtlichen Sicherungen wieder zuverlässig.
+
+### Hinweise zum Update
+
+Keine Datenbankmigration, keine Änderung an Rollenvorlagen oder vergebenen Rechten. Als root:
+
+```bash
+jfctl backup create
+jfctl update --version 3.16.0
+jfctl doctor
+```
+
+- **Nächtliche Sicherung prüfen:** Auf Systemen mit älterem systemd, etwa Synology-NAS, kann sie bisher unbemerkt ausgefallen sein. `jfctl backup list` zeigt, wann zuletzt eine Sicherung der Art `scheduled` entstand. `jfctl doctor` meldet jetzt, wenn sie älter als 26 Stunden ist, und kann deshalb bis zur ersten Nacht nach dem Update eine Warnung zeigen.
+- Bereits geöffnete Browserfenster und die installierte App nach dem Update einmal neu laden.
+- Wer von einer Version vor 3.12.0 aktualisiert, beachtet zusätzlich die Hinweise zu 3.12.0.
+
 ### Neu
 
 - **Teilnahme als eigene Seite:** Jede Übung hat oben einen festen Umschalter „Ablauf | Teilnahme“, am Handy und am Computer. Die Seite zeigt Teilnehmende und Betreuende mit Zusagen, offenen Antworten und Gründen. Offene Antworten werden mit einem Tipp erfasst, der Grund lässt sich danach ergänzen, und ein Versehen ist direkt korrigierbar.
@@ -32,6 +50,9 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 - Die Tabellen der Aufnahme (Voucher, Sitzungen, Textbausteine) machen die Seite am Handy nicht mehr breiter als den Bildschirm.
 - **Zurück zur selben Stelle, auch über die Links der App:** „Mitglieder“, „Dienstbuch“ und die anderen Zurück-Links führten immer an den Anfang der Liste und auf Seite 1. Sie führen jetzt zur selben Stelle, Seite und Filterung zurück, auch nach dem Bearbeiten.
 - **Schwimmen ohne Leserecht:** Wer die Angabe nicht sehen darf, las auf der Mitgliedsseite „Kann nicht schwimmen“. Die Zeile fehlt jetzt.
+- **Nächtliche Sicherung und Wartung fielen aus:** Startete eine Aufgabe gleichzeitig mit der Synchronisation, die alle fünf Minuten läuft, brach sie ohne Fehlermeldung ab. Betroffen waren neben der Sicherung auch das Löschen nach Aufbewahrungsfristen, das Beenden von Elternzugängen und die Tageszusammenfassung. Die Aufgaben warten jetzt bis zu 30 Minuten und melden einen Fehlschlag, wenn es dann immer noch nicht geht.
+- **`jfctl doctor` prüft die geplante Sicherung:** Eine frische Sicherung von einem Update verdeckt nicht mehr, dass der Zeitplan nicht läuft.
+- **Restic auf NAS-Systemen:** Die mitgelieferte Aktualisierung von Restic scheiterte mit „startet nicht auf diesem System“, wenn `/tmp` keine Programme ausführen darf, zum Beispiel auf Synology.
 
 ## [3.15.0] – 2026-12-27
 

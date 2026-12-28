@@ -13,7 +13,9 @@ Gilt ab OPS-04. Ersetzt `scripts/backup.sh`, `scripts/restore.sh`, `deploy.sh` u
 5. Wartungsfenster endet – auch bei Fehlern.
 6. Aufbewahrung: reguläre Sicherungen 7 täglich, 4 wöchentlich, 6 monatlich (`JF_BACKUP_KEEP_*`; Restic behält je Zeitraum die jüngste) und zusätzlich die letzten drei. Sicherheitskopien `pre-update`/`pre-restore` bleiben unabhängig davon 30 Tage erhalten (mindestens die letzten zwei), damit eine spätere Sicherung am selben Tag sie nicht verdrängt.
 
-Ergebnis und letzte erfolgreiche Sicherung stehen in `/var/lib/jf-manager/state/last-backup.json`, in `jfctl status` und `jfctl doctor` (Warnung ab 26 Stunden).
+Ergebnis und letzte erfolgreiche Sicherung stehen in `/var/lib/jf-manager/state/last-backup.json`, in `jfctl status` und `jfctl doctor` (Warnung ab 26 Stunden). `doctor` prüft zusätzlich die letzte **geplante** Sicherung: Eine frische Sicherung vor einem Update oder von Hand verdeckt damit keinen Zeitplan, der nicht läuft.
+
+Hält ein anderer `jfctl`-Vorgang die Sperre, wartet die geplante Sicherung bis zu 30 Minuten. Bleibt die Sperre belegt, endet sie mit Rückgabecode 4, und `systemctl status jf-manager-backup` zeigt den Fehlschlag.
 
 **Backup-Passwort:** `/etc/jf-manager/backup.pass`. Ohne dieses Passwort ist keine Sicherung lesbar. Es gehört zusätzlich an einen Ort außerhalb des Servers (Passwortmanager, Tresor). Das Repository sollte auf einem anderen Gerät liegen: lokaler Pfad auf zweitem Datenträger, `sftp:benutzer@host:/pfad` oder S3-kompatibler Speicher. Zugangsdaten für entfernte Repositorys gehören in `/etc/jf-manager/restic.env` (0600, z. B. `AWS_ACCESS_KEY_ID=…`).
 

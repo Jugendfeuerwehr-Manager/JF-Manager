@@ -118,9 +118,15 @@ cmd_maintenance() {
         run)
             cmd=$(_maint_field "$task" 3) || die "$EX_USAGE" "Unbekannte Aufgabe: ${task:-–} (jfctl maintenance list)"
             load_adapter
-            # Never interfere with updates/restores; the next run catches up.
-            exec 9>"$JF_LOCK_FILE"
-            if ! flock -n 9; then log "Wartung $task übersprungen: anderer jfctl-Vorgang läuft"; return 0; fi
+            # Never interfere with updates/restores. sync-due runs again in five
+            # minutes; daily tasks wait, or they would lose the whole day.
+            if [ "$task" = sync-due ]; then
+                exec 9>"$JF_LOCK_FILE"
+                if ! flock -n 9; then log "Wartung $task übersprungen: anderer jfctl-Vorgang läuft"; return 0; fi
+            else
+                acquire_lock_waiting "maintenance run $task" ||
+                    die "$EX_LOCKED" "Wartung $task ausgefallen: Ein anderer jfctl-Vorgang läuft noch immer."
+            fi
             if [ "$task" = sync-due ] && workers_held; then log "Wartung $task übersprungen: Worker angehalten"; return 0; fi
             if ad_manage "$cmd"; then ok "Wartung $task ($cmd) erledigt"; else die "$EX_ERROR" "Wartung $task ($cmd) fehlgeschlagen"; fi ;;
         enable|disable)

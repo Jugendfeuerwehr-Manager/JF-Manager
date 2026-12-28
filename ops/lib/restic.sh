@@ -76,7 +76,9 @@ restic_install_bundled() {
     [ -x "$(_restic_bundled)" ] && current=$("$(_restic_bundled)" version 2>/dev/null | awk '{print $2; exit}')
     mkdir -p "$JF_TOOLS_DIR"
     if [ "$current" = "$latest" ]; then _restic_checked; ok "Restic $latest ist aktuell"; return 0; fi
-    tmp=$(mktemp -d)
+    # Not in /tmp: the download is started once to test it, and NAS systems
+    # (Synology) mount /tmp noexec.
+    tmp=$(mktemp -d "$JF_TOOLS_DIR/.restic.XXXXXX") || { err "$JF_TOOLS_DIR ist nicht beschreibbar"; return 1; }
     file="restic_${latest}_linux_${arch}.bz2"
     if ! curl -fsSL --proto '=https' --max-time 300 -o "$tmp/$file" "$JF_RESTIC_DOWNLOAD/v$latest/$file" ||
         ! curl -fsSL --proto '=https' --max-time 30 -o "$tmp/SHA256SUMS" "$JF_RESTIC_DOWNLOAD/v$latest/SHA256SUMS"; then

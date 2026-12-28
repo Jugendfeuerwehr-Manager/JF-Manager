@@ -31,12 +31,31 @@ setup() {
     [ "$status" -eq 2 ]
 }
 
-@test "run is skipped while another jfctl operation holds the lock" {
+@test "sync-due is skipped while another jfctl operation holds the lock" {
+    ( exec 9>"$JFCTL_LOCK_FILE"; flock 9; sleep 3 ) &
+    sleep 1
+    run "$OPS_DIR/jfctl" maintenance run sync-due
+    [ "$status" -eq 0 ]
+    [[ $output == *übersprungen* ]]
+    [ ! -f "$BATS_TEST_TMPDIR/calls" ] || ! grep -q run_due_sync_jobs "$BATS_TEST_TMPDIR/calls"
+    wait
+}
+
+@test "daily tasks wait for the lock and then run" {
     ( exec 9>"$JFCTL_LOCK_FILE"; flock 9; sleep 3 ) &
     sleep 1
     run "$OPS_DIR/jfctl" maintenance run sessions
     [ "$status" -eq 0 ]
-    [[ $output == *übersprungen* ]]
+    grep -q clearsessions "$BATS_TEST_TMPDIR/calls"
+    wait
+}
+
+@test "a daily task that never gets the lock fails visibly" {
+    ( exec 9>"$JFCTL_LOCK_FILE"; flock 9; sleep 4 ) &
+    sleep 1
+    JFCTL_LOCK_WAIT=1 run "$OPS_DIR/jfctl" maintenance run sessions
+    [ "$status" -eq 4 ]
+    [[ $output == *ausgefallen* ]]
     [ ! -f "$BATS_TEST_TMPDIR/calls" ] || ! grep -q clearsessions "$BATS_TEST_TMPDIR/calls"
     wait
 }

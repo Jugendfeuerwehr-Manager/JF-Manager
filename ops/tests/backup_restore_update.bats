@@ -79,6 +79,66 @@ exit 0'
     [ "$(jq -r .last_success.snapshot "$BATS_TEST_TMPDIR/data/state/last-backup.json")" = abcdef12 ]
 }
 
+@test "scheduled backup waits for a short task that holds the lock" {
+    ( exec 9>"$JFCTL_LOCK_FILE"; flock 9; sleep 3 ) &
+    sleep 1
+    run "$OPS_DIR/jfctl" backup create --scheduled
+    [ "$status" -eq 0 ]
+    grep -q "restic backup .*--tag kind=scheduled" "$BATS_TEST_TMPDIR/calls"
+    wait
+}
+
+@test "scheduled backup continues with the version of an update it waited for" {
+    ( exec 9>"$JFCTL_LOCK_FILE"; flock 9; sleep 2; sed -i "s/^JF_VERSION=.*/JF_VERSION=1.1.0/" "$JFCTL_ETC/jfctl.conf" ) &
+    sleep 1
+    run "$OPS_DIR/jfctl" backup create --scheduled
+    [ "$status" -eq 0 ]
+    grep -q "restic backup .*--tag version=1.1.0" "$BATS_TEST_TMPDIR/calls"
+    wait
+}
+
+@test "scheduled backup that never gets the lock fails visibly" {
+    ( exec 9>"$JFCTL_LOCK_FILE"; flock 9; sleep 4 ) &
+    sleep 1
+    JFCTL_LOCK_WAIT=1 run "$OPS_DIR/jfctl" backup create --scheduled
+    [ "$status" -eq 4 ]
+    [[ $output == *"Geplante Sicherung ausgefallen"* ]]
+    ! grep -q "^restic backup" "$BATS_TEST_TMPDIR/calls"
+    wait
+}
+
+@test "doctor reports a missing schedule although other backups are fresh" {
+    state="$BATS_TEST_TMPDIR/data/state/last-backup.json"
+    run "$OPS_DIR/jfctl" backup create --scheduled
+    [ "$(jq -r .last_scheduled "$state")" = "$(jq -r .finished "$state")" ]
+    run "$OPS_DIR/jfctl" doctor
+    [[ $output == *"✓ Letzte geplante Sicherung"* ]]
+    # A manual backup keeps the old time of the schedule.
+    jq '.last_scheduled = "2026-01-01T00:00:00Z"' "$state" >"$state.new" && mv "$state.new" "$state"
+    run "$OPS_DIR/jfctl" backup create
+    run "$OPS_DIR/jfctl" doctor
+    [ "$status" -ne 0 ]
+    [[ $output == *"✓ Letzte Sicherung"* ]]
+    [[ $output == *"Letzte geplante Sicherung älter als 26 h (2026-01-01T00:00:00Z)"* ]]
+}
+
+@test "doctor asks the repository when the status has no scheduled time yet" {
+    printf '{"status":"ok","finished":"%s","last_success":null}' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >"$BATS_TEST_TMPDIR/data/state/last-backup.json"
+    snapshots() { # json
+        jf_stub restic "case \"\$1\" in snapshots) echo '$1' ;; esac; exit 0"
+    }
+    snapshots '[{"time":"2026-01-02T02:30:42.5+01:00","tags":["jf-manager","kind=scheduled"]},{"time":"2026-02-02T02:30:42.5+01:00","tags":["jf-manager","kind=manual"]}]'
+    run "$OPS_DIR/jfctl" doctor
+    [[ $output == *"Letzte geplante Sicherung älter als 26 h (2026-01-02"* ]]
+    snapshots '[{"time":"2026-01-02T02:30:42.5+01:00","tags":["jf-manager","kind=manual"]}]'
+    run "$OPS_DIR/jfctl" doctor
+    [[ $output == *"Noch nie eine geplante Sicherung"* ]]
+    # A new installation has not reached its first night yet.
+    snapshots "[{\"time\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\",\"tags\":[\"jf-manager\",\"kind=manual\"]}]"
+    run "$OPS_DIR/jfctl" doctor
+    [[ $output != *"geplante Sicherung"* ]]
+}
+
 @test "backup publishes a readable status copy for the web view without secrets" {
     run "$OPS_DIR/jfctl" backup create
     [ "$status" -eq 0 ]
