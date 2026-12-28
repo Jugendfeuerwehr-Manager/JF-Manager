@@ -47,6 +47,14 @@ _publish() { # version [checksum-override]
     [ "$(restic_source)" = "von jfctl verwaltet" ]
 }
 
+@test "never unpacks or starts the download in the temporary directory (noexec on NAS)" {
+    _publish 0.99.1
+    TMPDIR="$BATS_TEST_TMPDIR/does-not-exist" run restic_install_bundled
+    [ "$status" -eq 0 ]
+    [ "$(restic_version)" = 0.99.1 ]
+    [ -z "$(find "$JFCTL_OPT/tools" -maxdepth 1 -name '.restic.*')" ]
+}
+
 @test "updates an older bundled restic and keeps a current one" {
     _publish 0.98.0
     restic_install_bundled

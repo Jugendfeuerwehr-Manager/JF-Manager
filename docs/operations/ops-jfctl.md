@@ -10,7 +10,7 @@ Ohne Argument öffnet `sudo jfctl` ein Menü. Jeder Menüpunkt ruft denselben Un
 | --- | --- |
 | `jfctl install [--answers DATEI] [--expert] [--ignore-memory-check]` | Assistent für Neuinstallation oder Wiederherstellung auf einem neuen Host ([ops-install.md](ops-install.md)) |
 | `jfctl status` | Instanz, Modus, Version, Adresse, letzte Sicherung, Update- und Workerzustand, Dienststatus |
-| `jfctl doctor` | Prüft Rechte und Inhalt der Konfiguration, Plattform, Speicher, Erreichbarkeit, `check --deploy`, offene Migrationen, Zeichensatz der Datenbank, Alter der letzten Sicherung und Timer; bietet die [Umstellung auf UTF8](#datenbank-zeichensatz-utf8) an |
+| `jfctl doctor` | Prüft Rechte und Inhalt der Konfiguration, Plattform, Speicher, Erreichbarkeit, `check --deploy`, offene Migrationen, Zeichensatz der Datenbank, Alter der letzten und der letzten geplanten Sicherung und Timer; bietet die [Umstellung auf UTF8](#datenbank-zeichensatz-utf8) an |
 | `jfctl start \| stop \| restart` | Anwendung starten/stoppen; `start` wartet auf Backend und Nginx |
 | `jfctl logs [dienst] [-f] [-n N]` | Protokolle der Dienste (`backend`, `worker`, `push-worker`, `frontend`, nativ `web`, `worker`, `push`, `nginx`); `jfctl logs jfctl` zeigt das eigene Protokoll |
 | `jfctl update --version X.Y.Z` | Geprüfter Releasewechsel ([ops-backup-restore-update.md](ops-backup-restore-update.md)) |
@@ -96,7 +96,8 @@ Die Weboberfläche zeigt sie unter **Einstellungen → System → Betriebsstatus
 | Sicherung | `JF_BACKUP_SCHEDULE`, Standard täglich 02:30 | `jfctl backup create --scheduled` | an |
 
 - `jfctl maintenance list` zeigt Aufgaben und Zustand, `enable`/`disable` schaltet einzelne Aufgaben, `run` führt sie sofort aus.
-- Läuft gerade ein Update, eine Wiederherstellung oder eine Sicherung, überspringt die Wartung ihren Lauf ohne Fehler; der nächste Lauf holt ihn nach. `sync-due` pausiert zusätzlich, solange Worker angehalten sind.
+- Läuft gerade ein Update, eine Wiederherstellung oder eine Sicherung, warten die Aufgaben und die geplante Sicherung bis zu 30 Minuten; danach enden sie mit Rückgabecode 4. Nur `sync-due` überspringt seinen Lauf ohne Fehler, der nächste folgt nach fünf Minuten. `sync-due` pausiert zusätzlich, solange Worker angehalten sind.
+- Wird der Zeitplan der Sicherung auf eine Uhrzeit verschoben, die heute schon vorbei ist, holt systemd den Lauf mit `jfctl maintenance install-timers` sofort nach. Die Anwendung ist dabei kurz nicht erreichbar.
 - Ergebnisse stehen im Journal: `journalctl -u 'jf-manager-maint@*' -u jf-manager-backup`.
 
 ## Mitgliedschaftsverlauf prüfen

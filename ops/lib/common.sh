@@ -61,6 +61,9 @@ warn() { _log_file "WARN  $*"; printf '  ! %s\n' "$(redact "$*")" >&2; }
 err()  { _log_file "ERROR $*"; printf 'Fehler: %s\n' "$(redact "$*")" >&2; }
 step() { _log_file "STEP  $*"; printf '\n==> %s\n' "$(redact "$*")"; }
 
+# Seconds since a timestamp; an unreadable one counts as very old.
+age_seconds() { echo $(( $(date +%s) - $(date -d "$1" +%s 2>/dev/null || echo 0) )); }
+
 die() { local code=$1; shift; err "$*"; exit "$code"; }
 
 need_root() {
@@ -82,6 +85,20 @@ acquire_lock() {
         die "$EX_LOCKED" "Ein anderer jfctl-Vorgang läuft bereits ($holder). Bitte warten."
     fi
     printf '%s pid=%s seit %s\n' "$what" "$$" "$(_ts)" >"$JF_LOCK_FILE.owner" 2>/dev/null || true
+}
+
+# For scheduled runs: short jobs like sync-due hold the lock for a few seconds,
+# often at the very second another timer starts (systemd before 229 ignores
+# RandomizedDelaySec). Waits instead of giving up; returns 1 when still busy.
+acquire_lock_waiting() { # what
+    local wait=${JFCTL_LOCK_WAIT:-1800}
+    exec 9>"$JF_LOCK_FILE" || die "$EX_ERROR" "Sperrdatei $JF_LOCK_FILE nicht beschreibbar."
+    if ! flock -n 9; then
+        flock -w "$wait" 9 || return 1
+        # An update may have finished meanwhile: continue with its version.
+        require_installed
+    fi
+    printf '%s pid=%s seit %s\n' "$1" "$$" "$(_ts)" >"$JF_LOCK_FILE.owner" 2>/dev/null || true
 }
 
 release_lock() { rm -f "$JF_LOCK_FILE.owner" 2>/dev/null || true; flock -u 9 2>/dev/null || true; }

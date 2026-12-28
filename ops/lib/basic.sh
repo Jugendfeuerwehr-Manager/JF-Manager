@@ -123,13 +123,18 @@ cmd_doctor() {
 
     step "Sicherung und Wartung"
     if [ -r "$JF_STATE_DIR/last-backup.json" ]; then
-        local status finished age
+        local status finished
         status=$(jq -r .status "$JF_STATE_DIR/last-backup.json"); finished=$(jq -r .finished "$JF_STATE_DIR/last-backup.json")
-        age=$(( $(date +%s) - $(date -d "$finished" +%s 2>/dev/null || echo 0) ))
         if [ "$status" != ok ]; then _bad "Letzte Sicherung fehlgeschlagen ($finished)"
-        elif [ "$age" -gt $((26 * 3600)) ]; then _bad "Letzte erfolgreiche Sicherung älter als 26 h ($finished)"
+        elif [ "$(age_seconds "$finished")" -gt "$BACKUP_MAX_AGE" ]; then _bad "Letzte erfolgreiche Sicherung älter als 26 h ($finished)"
         else ok "Letzte Sicherung $finished"; fi
     else _bad "Noch keine Sicherung"; fi
+    # Backups before updates or by hand must not hide a schedule that never runs.
+    local scheduled; scheduled=$(backup_last_scheduled)
+    if [ "$scheduled" = never ]; then _bad "Noch nie eine geplante Sicherung – siehe journalctl -u jf-manager-backup"
+    elif [ -n "$scheduled" ] && [ "$(age_seconds "$scheduled")" -gt "$BACKUP_MAX_AGE" ]; then
+        _bad "Letzte geplante Sicherung älter als 26 h ($scheduled) – siehe journalctl -u jf-manager-backup"
+    elif [ -n "$scheduled" ]; then ok "Letzte geplante Sicherung $scheduled"; fi
     if have systemctl && [ -d /run/systemd/system ]; then
         systemctl is-enabled --quiet jf-manager-backup.timer 2>/dev/null && ok "Backup-Timer aktiv" || _bad "Backup-Timer nicht aktiv"
     fi

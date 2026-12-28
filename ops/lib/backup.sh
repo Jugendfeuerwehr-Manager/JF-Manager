@@ -7,6 +7,7 @@
 # The logical format is identical for Compose and native installs.
 
 BACKUP_FORMAT=1
+BACKUP_MAX_AGE=$((26 * 3600)) # doctor warns when the daily backup is older
 
 _backup_window_end() {
     step "Wartungsfenster beenden"
@@ -88,14 +89,16 @@ backup_repo_ready() {
     esac
 }
 
-_backup_status() { # status snapshot message
-    local prev_success='null' now
+_backup_status() { # status snapshot message (the kind on success)
+    local prev_success='null' prev_scheduled='null' now
     now=$(_ts)
     if [ -r "$JF_STATE_DIR/last-backup.json" ]; then
         prev_success=$(jq -c '.last_success // null' "$JF_STATE_DIR/last-backup.json" 2>/dev/null || echo null)
+        prev_scheduled=$(jq -c '.last_scheduled // null' "$JF_STATE_DIR/last-backup.json" 2>/dev/null || echo null)
     fi
+    if [ "$1" = ok ] && [ "$3" = scheduled ]; then prev_scheduled=$(json_str "$now"); fi
     if [ "$1" = ok ]; then prev_success="{\"finished\": $(json_str "$now"), \"snapshot\": $(json_str "$2")}"; fi
-    state_write_json last-backup.json "{\"status\": $(json_str "$1"), \"finished\": $(json_str "$now"), \"snapshot\": $(json_str "$2"), \"message\": $(json_str "$3"), \"last_success\": $prev_success}"
+    state_write_json last-backup.json "{\"status\": $(json_str "$1"), \"finished\": $(json_str "$now"), \"snapshot\": $(json_str "$2"), \"message\": $(json_str "$3"), \"last_success\": $prev_success, \"last_scheduled\": $prev_scheduled}"
     write_ops_status
 }
 
@@ -185,6 +188,22 @@ backup_retention() {
     restic prune --quiet >/dev/null
 }
 
+# Time of the last scheduled backup, "never" when the repository is older than
+# a day without one, empty when unknown (new installation, repository unreadable).
+backup_last_scheduled() {
+    local last json oldest
+    last=$(jq -r '.last_scheduled // empty' "$JF_STATE_DIR/last-backup.json" 2>/dev/null || true)
+    [ -z "$last" ] || { echo "$last"; return 0; }
+    # Status written before this field existed: ask the repository.
+    restic_env
+    json=$(restic snapshots --tag jf-manager --json 2>/dev/null) || return 0
+    last=$(jq -r '[.[] | select((.tags // []) | index("kind=scheduled")) | .time] | max // empty' <<<"$json" 2>/dev/null || true)
+    [ -z "$last" ] || { echo "$last"; return 0; }
+    oldest=$(jq -r '[.[].time] | min // empty' <<<"$json" 2>/dev/null || true)
+    [ -n "$oldest" ] || return 0
+    if [ "$(age_seconds "$oldest")" -gt "$BACKUP_MAX_AGE" ]; then echo never; fi
+}
+
 backup_list() {
     restic_env
     local json
@@ -271,8 +290,8 @@ cmd_backup() {
             local kind=manual
             [ "${1:-}" = --scheduled ] && kind=scheduled
             if [ "$kind" = scheduled ]; then
-                exec 9>"$JF_LOCK_FILE"
-                flock -n 9 || { log "Geplante Sicherung übersprungen: anderer jfctl-Vorgang läuft"; return 0; }
+                acquire_lock_waiting "backup create --scheduled" ||
+                    die "$EX_LOCKED" "Geplante Sicherung ausgefallen: Ein anderer jfctl-Vorgang läuft noch immer."
             else
                 acquire_lock "backup create"
             fi
