@@ -220,6 +220,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useDepartmentsStore } from '@/stores/departments'
 import { EXIT_REASON_LABELS, type GenderCounts, type StatisticsProfile } from '@/types/membership'
 import { askConfirmation } from '@/utils/confirmation'
+import { reportYears } from '@/utils/reportPeriod'
 
 const GENDERS = ['m', 'w', 'd'] as const
 const TABS = [
@@ -287,7 +288,7 @@ const now = new Date()
 const departmentId = ref<number>(departments.activeDepartmentId ?? departments.departments[0]?.id ?? 0)
 // Reports are due early in the following year; until March the previous year is the one to report.
 const year = ref(now.getMonth() < 3 ? now.getFullYear() - 1 : now.getFullYear())
-const years = Array.from({ length: 6 }, (_, index) => now.getFullYear() - index)
+const years = reportYears(now)
 const tab = ref<(typeof TABS)[number]['value']>('members')
 const supervisors = reactive({ m: 0, w: 0, d: 0 })
 const activities = ref<{ label: string; value: number }[]>([])

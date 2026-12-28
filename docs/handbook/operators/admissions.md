@@ -81,6 +81,8 @@ Austritte erfasst du im Mitglied über **Austritt erfassen**, mit Datum, Art und
 
 *Die Zeilen stehen in derselben Reihenfolge wie im Statistikportal der DJF. **Excel** lädt die Werte als Tabelle herunter.*
 
+<a id="folien-jahresbericht"></a>
+
 ### Folien für den Jahresbericht
 
 Mit **Folien (PowerPoint)** lädst du eine fertige Präsentation für die Hauptversammlung herunter, mit dem Logo und in der Farbe eurer Organisation. Beides stellt die Administration unter **Einstellungen › Auftritt** ein; ohne eigenes Logo steht dort das Zeichen des JF-Managers. Sie enthält, soweit Daten vorhanden sind:

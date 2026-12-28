@@ -17,3 +17,16 @@ test('Auswertung passt auf das Handy und zeigt eine Person', async ({ page }) =>
   await expect(sheet.getByText('Teilnahmequote')).toBeVisible()
   await expect(sheet.getByRole('button', { name: 'Nachweis als PDF' })).toBeVisible()
 })
+
+test('Folien für den Jahresbericht gibt es neben dem PDF', async ({ page }) => {
+  await page.goto('/servicebook/report?range=lastyear')
+  await expect(page.getByRole('button', { name: 'PDF erstellen' })).toBeVisible()
+  await page.getByRole('button', { name: 'Folien (PowerPoint)' }).click()
+  const sheet = page.getByRole('dialog', { name: 'Folien für den Jahresbericht' })
+  const year = String(new Date().getFullYear() - 1)
+  await expect(sheet.getByLabel('Berichtsjahr')).toHaveValue(year)
+  const download = page.waitForEvent('download')
+  await sheet.getByRole('button', { name: 'Herunterladen' }).click()
+  expect((await download).suggestedFilename()).toBe(`Jahresbericht ${year}.pptx`)
+  await expect(sheet).toBeHidden()
+})
