@@ -53,6 +53,19 @@ describe('fireToday', () => {
     for (const call of Object.values(api)) expect(call).not.toHaveBeenCalled()
   })
 
+  it('drops late answers of an earlier run, e.g. after a change of department', async () => {
+    let answerLate = (_value: unknown) => {}
+    api.services.mockReturnValueOnce(new Promise((resolve) => { answerLate = resolve }))
+    api.accidents.mockResolvedValueOnce({ data: { count: 3 } })
+    const store = useFireTodayStore()
+    const first = store.load()
+    await store.load()
+    answerLate({ data: { results: [{ id: 9, start: `${iso(1)}T18:00:00+01:00`, topic: 'Andere Abteilung', place: '' }] } })
+    await first
+    expect(store.dates.map((entry) => entry.title)).toEqual(['Löschangriff', 'Leiterprüfung'])
+    expect(store.tiles.map((tile) => tile.key)).toEqual(['equipment', 'readiness', 'submissions'])
+  })
+
   it('keeps the rest when one source fails', async () => {
     api.readiness.mockRejectedValue(new Error('offline'))
     const store = useFireTodayStore()
