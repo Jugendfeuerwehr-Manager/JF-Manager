@@ -24,7 +24,8 @@ class SeedDemoTests(TestCase):
         call_command("seed_demo", password="demo-pass-123", stdout=cls.output)
 
     def test_fills_every_module_consistently(self):
-        self.assertEqual(Member.objects.count(), 55)
+        # 55 in the departments plus three who left, for the annual report.
+        self.assertEqual(Member.objects.count(), 58)
         self.assertEqual(Member.objects.filter(departments__isnull=True).count(), 0)
         self.assertTrue(Attendance.objects.exists())
         self.assertTrue(Service.objects.filter(training_session__isnull=False).exists())

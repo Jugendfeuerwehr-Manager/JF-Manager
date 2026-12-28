@@ -2,10 +2,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { useAnnualReportStore } from '../annualReport'
 import { annualReportApi } from '@/api/membership'
+import { brandingApi } from '@/api/branding'
+import { downloadBlob } from '@/utils/downloadBlob'
+import { loadPdfImage } from '@/utils/pdfTheme'
+
+vi.mock('@/utils/downloadBlob', () => ({ downloadBlob: vi.fn() }))
+vi.mock('@/utils/pdfTheme', () => ({ loadPdfImage: vi.fn() }))
+vi.mock('@/api/branding', () => ({ brandingApi: { getPublicBranding: vi.fn() } }))
 
 vi.mock('@/api/membership', () => ({
   annualReportApi: {
-    preview: vi.fn(), saveManual: vi.fn(), finalize: vi.fn(), exportXlsx: vi.fn(), profiles: vi.fn(), createProfile: vi.fn(), updateProfile: vi.fn()
+    preview: vi.fn(), saveManual: vi.fn(), finalize: vi.fn(), exportXlsx: vi.fn(), createSlides: vi.fn(), profiles: vi.fn(), createProfile: vi.fn(), updateProfile: vi.fn()
   }
 }))
 
@@ -36,6 +43,37 @@ describe('annual report store', () => {
     expect(annualReportApi.createProfile).toHaveBeenCalledWith(expect.objectContaining({ department: 3, djf_org_id: 'DE08215015001100001JF' }))
     await store.saveProfile(3, { org_kind: 'KF' })
     expect(annualReportApi.updateProfile).toHaveBeenCalledWith(9, { org_kind: 'KF' })
+  })
+
+  it('sends the logo of the organisation and offers the slides as a file', async () => {
+    vi.mocked(brandingApi.getPublicBranding).mockResolvedValue({ data: { logo_url: 'https://example.invalid/logo.png' } } as never)
+    vi.mocked(loadPdfImage).mockResolvedValue('data:image/png;base64,aGFsbG8=')
+    const blob = new Blob(['x'])
+    vi.mocked(annualReportApi.createSlides).mockResolvedValue({ data: blob } as never)
+    const store = useAnnualReportStore()
+    await store.downloadSlides(3, 2026)
+    expect(annualReportApi.createSlides).toHaveBeenCalledWith(3, 2026, expect.objectContaining({ type: 'image/png', size: 5 }))
+    expect(downloadBlob).toHaveBeenCalledWith(blob, 'Jahresbericht 2026.pptx')
+    expect(store.creatingSlides).toBe(false)
+  })
+
+  it('creates the slides without a logo that cannot be loaded', async () => {
+    vi.mocked(brandingApi.getPublicBranding).mockRejectedValue(new Error('offline'))
+    vi.mocked(annualReportApi.createSlides).mockResolvedValue({ data: new Blob(['x']) } as never)
+    const store = useAnnualReportStore()
+    await store.downloadSlides(3, 2026)
+    expect(annualReportApi.createSlides).toHaveBeenCalledWith(3, 2026, null)
+    expect(store.error).toBeNull()
+  })
+
+  it('shows why the slides were refused', async () => {
+    const refusal = new Blob([JSON.stringify({ detail: 'Keine Berechtigung für diese Abteilung.' })], { type: 'application/json' })
+    vi.mocked(annualReportApi.createSlides).mockRejectedValue({ isAxiosError: true, response: { status: 403, data: refusal } })
+    const store = useAnnualReportStore()
+    await store.downloadSlides(3, 2026)
+    expect(downloadBlob).not.toHaveBeenCalled()
+    expect(store.error).toBeTruthy()
+    expect(store.creatingSlides).toBe(false)
   })
 
   it('keeps the error of a refused finalization', async () => {

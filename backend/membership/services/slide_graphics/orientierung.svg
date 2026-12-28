@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" role="img" aria-label="Ein Kompass mit gestrichelter Spur und einer Fahne">
+<title>Ein Kompass mit gestrichelter Spur und einer Fahne</title>
+<g fill="none" stroke="#0F2238" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<path d="M50 180 C50 54.0 173.5 33.0 259.0 40 C382.5 47.0 430 124.0 430 194.0 C430 292.0 316.0 320 211.5 313.0 C107.0 306.0 50 257.0 50 180Z" fill="#FDEEDC" stroke="none"/><path d="M50 300 C110 300 120 250 170 250" stroke="#0B4EA2" stroke-dasharray="2 12"/><circle cx="250" cy="170" r="96" fill="#fff"/><circle cx="250" cy="170" r="78"/><path d="M250 92 L250 104"/><path d="M250 236 L250 248"/><path d="M172 170 L184 170"/><path d="M316 170 L328 170"/><path d="M250 110 L266 170 L250 230 L234 170 Z" fill="#FDEEDC"/><path d="M250 110 L266 170 L234 170 Z" fill="#E57A00" stroke="#E57A00"/><circle cx="250" cy="170" r="6" fill="#0F2238"/><path d="M244 64 L244 46 L256 64 L256 46" stroke="#0B4EA2"/><path d="M382 82 L382 90" stroke="#E57A00"/><path d="M370 92 L376 96" stroke="#E57A00"/><path d="M394 92 L388 96" stroke="#E57A00"/><path d="M380 270 L380 228 L410 240 L380 252" fill="#FDEEDC"/>
+</g>
+</svg>

@@ -4,6 +4,7 @@ from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied
+from rest_framework.parsers import JSONParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
@@ -16,13 +17,20 @@ from membership.api.serializers.reports import (
     AnnualReportSerializer,
     ManualSerializer,
     ReportQuerySerializer,
+    SlidesSerializer,
     StatisticsProfileSerializer,
 )
 from membership.models import AnnualReport, StatisticsProfile
 from membership.services import annual_report
 from membership.services.annual_report_export import build_workbook
+from membership.services.annual_slides import build_slides
+from membership.services.annual_slides_graphics import clean_logo
+from servicebook.models import Service
+from training.visibility import visible_services
 
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+PPTX = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+ATTENDANCE_PERMISSIONS = ("servicebook.view_attendance", "servicebook.change_attendance")
 
 
 class AnnualReportViewSet(
@@ -35,7 +43,7 @@ class AnnualReportViewSet(
     queryset = AnnualReport.objects.all()
     serializer_class = AnnualReportSerializer
     filterset_fields = ["department", "year", "state"]
-    audited_export_actions = ("export",)
+    audited_export_actions = ("export", "slides")
 
     def _department(self, request, data, permission):
         """The department named in the request, checked against the caller's rights there."""
@@ -86,6 +94,44 @@ class AnnualReportViewSet(
         _, data = annual_report.report_for(department, year)
         response = HttpResponse(build_workbook(data), content_type=XLSX)
         response["Content-Disposition"] = f'attachment; filename="jahresmeldung-{year}-{department.code}.xlsx"'
+        return response
+
+    @extend_schema(summary="PowerPoint slides for the talk about the year", request=SlidesSerializer)
+    @action(
+        detail=False,
+        methods=["post"],
+        permission_classes=[IsAuthenticated],
+        parser_classes=[MultiPartParser, JSONParser],
+        renderer_classes=[PassthroughRenderer],
+    )
+    def slides(self, request):
+        """Sums only. Attendance and qualifications join in where the caller may see them anyway.
+
+        POST because of the logo; nothing is stored.
+        """
+        department, year = self._department(request, request.data, "membership.view_annualreport")
+        self.export_department_ids = [department.pk]
+        query = SlidesSerializer(data=request.data)
+        query.is_valid(raise_exception=True)
+        upload = query.validated_data.get("logo")
+        logo = clean_logo(upload) if upload else None
+        _, data = annual_report.report_for(department, year)
+
+        def allowed(name):
+            return self._has_right_in_department(request.user, name, department.pk)
+
+        services = None
+        if any(allowed(name) for name in ATTENDANCE_PERMISSIONS):
+            services = visible_services(request.user, Service.objects.all())
+        content = build_slides(
+            department,
+            data,
+            services=services,
+            with_qualifications=allowed("qualifications.view_qualification"),
+            logo=logo,
+        )
+        response = HttpResponse(content, content_type=PPTX)
+        response["Content-Disposition"] = f'attachment; filename="jahresbericht-{year}-{department.code}.pptx"'
         return response
 
 

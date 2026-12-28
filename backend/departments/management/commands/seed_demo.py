@@ -7,7 +7,7 @@ Nothing is sent: no e-mail, no push (push stays unconfigured).
 
 import random
 import secrets
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 from io import StringIO
 from types import SimpleNamespace
 
@@ -183,6 +183,7 @@ class Command(BaseCommand):
         self.seed_applications()
         self.seed_attachments()
         self.seed_attendance_history()
+        self.seed_annual_reports()
 
     def seed_organisation(self):
         from departments.models import Department
@@ -1126,6 +1127,54 @@ class Command(BaseCommand):
                     department=self.departments[code],
                 )
                 self.attendance(service, code, Attendance, StaffAttendance)
+
+    def seed_annual_reports(self):
+        """Leaves, finalized earlier years and activities, so that report and slides have a history."""
+        from members.models import Member
+        from membership.models import MembershipEvent
+        from membership.services import annual_report, lifecycle
+        from qualifications.models import Qualification, QualificationType
+
+        kinds = MembershipEvent.Kind
+        year, department = self.today.year, self.departments["mitte"]
+        former = [
+            ("Tim", "Falk", "male", 17, kinds.EXIT_EA, ""),
+            ("Jule", "Heinrich", "female", 17, kinds.EXIT_EA, ""),
+            ("Nils", "Otto", "male", 14, kinds.EXIT_OTHER, "relocation"),
+        ]
+        for index, (first, last, gender, age, kind, reason) in enumerate(former):
+            joined = date(year - 5, 3, 1 + index)
+            member = Member.objects.create(
+                name=first,
+                lastname=last,
+                gender=gender,
+                birthday=date(year - age, 5, 10 + index),
+                joined=joined,
+                status=self.statuses["Aktiv"],
+            )
+            member.departments.add(department)
+            lifecycle.admit(member, on=joined)
+            lifecycle.record_exit(
+                member, left_at=min(self.today, date(year, 1, 8 + index)), kind=kind, exit_reason=reason
+            )
+        for past in range(year - 4, year):
+            annual_report.finalize(department, past, by=self.accounts["jugendwart"])
+        quiz = QualificationType.objects.create(name="Wissenstest")
+        for index, member in enumerate(self.members["mitte"][:9]):
+            acquired = max(member.joined, self.today - timedelta(days=30 + index))
+            Qualification.objects.create(type=quiz, member=member, date_acquired=acquired)
+        annual_report.save_manual(
+            department,
+            year,
+            {
+                "supervisors": {"m": 3, "w": 2, "d": 0, "total": 5},
+                "activities": [
+                    {"label": "Tage Zeltlager", "value": 7},
+                    {"label": "Euro beim Christbaumsammeln", "value": 1240},
+                    {"label": "Wettkämpfe", "value": 3},
+                ],
+            },
+        )
 
     def seed_communication(self):
         from members.models import EmailMessage, EmailRecipient, MemberList, MemberListEntry

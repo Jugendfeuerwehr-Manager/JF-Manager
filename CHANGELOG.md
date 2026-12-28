@@ -4,6 +4,10 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+### Neu
+
+- **Folien für den Jahresbericht:** Unter **Mitglieder › Jahresmeldung** erstellt „Folien (PowerPoint)“ eine fertige Präsentation mit Logo und Farbe der Organisation: das Jahr in Zahlen, Zu- und Abgänge, Alter, Teilnahme, Abzeichen und Aktivitäten, dazu Platz für Fotos und den Ausblick. Diagramme und Texte sind änderbar, in den Notizen stehen Hinweise zum Vortragen. Die Folien enthalten keine Namen.
+
 ### Behoben
 
 - **Tastatur verdeckte Eingaben am Handy:** Fenster, die von unten kommen, lagen beim Tippen hinter der Tastatur. Feld und Tasten bleiben jetzt darüber sichtbar, in kurzen Eingaben, langen Formularen, Filtern und im Elternportal.
