@@ -172,10 +172,17 @@ export const useTrainingPlannerStore = defineStore('trainingPlanner', () => {
     const requestGeneration = generation
     let content = data.content ?? ''
     let color = data.color ?? ''
+    let learningObjective = data.learning_objective ?? ''
+    let safetyNotes = data.safety_notes ?? ''
+    let materials = data.materials ?? []
     if (data.library_block && !content) {
-      const source = await libraryApi.get(data.library_block)
-      content = source.data.content
-      color ||= source.data.color
+      // The library form has the same content fields; the planned block starts as a copy.
+      const source = (await libraryApi.get(data.library_block)).data
+      content = source.content
+      color ||= source.color
+      learningObjective ||= source.learning_objective ?? ''
+      safetyNotes ||= source.safety_notes ?? ''
+      if (!data.materials) materials = (source.materials ?? []).map(({ item, variant, quantity, label }) => ({ item, variant, quantity, label }))
     }
     if (requestGeneration !== generation) return
     assertEditable()
@@ -185,9 +192,9 @@ export const useTrainingPlannerStore = defineStore('trainingPlanner', () => {
       library_block_title: null, duration_minutes: data.duration_minutes ?? 15,
       start_offset_minutes: data.start_offset_minutes ?? 0, position_order: data.position_order ?? 0,
       color, nextcloud_folder_url: data.nextcloud_folder_url ?? '',
-      kind: data.kind ?? 'block', location: data.location ?? '', learning_objective: data.learning_objective ?? '',
-      safety_notes: data.safety_notes ?? '', station_key: data.station_key ?? null,
-      instructors: data.instructors ?? [], materials: data.materials ?? [],
+      kind: data.kind ?? 'block', location: data.location ?? '', learning_objective: learningObjective,
+      safety_notes: safetyNotes, station_key: data.station_key ?? null,
+      instructors: data.instructors ?? [], materials,
       created_at: '', updated_at: '', media: [], attachments: [],
     }
     mutate(() => { blocks.value.push(normalize(b)) })

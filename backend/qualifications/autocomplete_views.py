@@ -5,6 +5,7 @@ from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
 
 from members.models import Member
+from members.services.groups import group_names
 
 User = get_user_model()
 
@@ -59,7 +60,7 @@ def member_autocomplete(request):
         return JsonResponse({"results": [], "pagination": {"more": False}})
 
     # Basis-Queryset - alle Mitglieder
-    members_qs = Member.objects.select_related("group", "status")
+    members_qs = Member.objects.select_related("status").prefetch_related("groups")
 
     # Weitere Einschränkungen basierend auf Berechtigungen
     user = request.user
@@ -86,8 +87,9 @@ def member_autocomplete(request):
         detail_parts = []
 
         # Nur grundlegende Informationen hinzufügen
-        if member.group and member.group.name:
-            detail_parts.append(member.group.name)
+        names = group_names(member)
+        if names:
+            detail_parts.append(names)
 
         detail = " • ".join(detail_parts) if detail_parts else ""
 

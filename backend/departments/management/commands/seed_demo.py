@@ -1,6 +1,6 @@
 """Fill an EMPTY database with fictitious, reproducible demo data for all modules.
 
-Usage: python manage.py seed_demo [--password PW] [--allow-non-debug]
+Usage: python manage.py seed_demo [--password PW] [--allow-non-debug] [--feuerwehr]
 All names, addresses and e-mail addresses are invented (domain example.invalid).
 Nothing is sent: no e-mail, no push (push stays unconfigured).
 """
@@ -131,6 +131,11 @@ class Command(BaseCommand):
             help="Auch ohne DEBUG ausführen (nur für eigene Vorführsysteme ohne echte Daten).",
         )
         parser.add_argument("--seed", type=int, default=112, help="Startwert für reproduzierbare Daten.")
+        parser.add_argument(
+            "--feuerwehr",
+            action="store_true",
+            help="Zusätzlich Einsatzabteilungen, Geräte, Werkstätten und Einsätze anlegen und die Module einschalten.",
+        )
 
     def handle(self, *args, **options):
         if not settings.DEBUG and not options["allow_non_debug"]:
@@ -146,6 +151,8 @@ class Command(BaseCommand):
         # Seeding never sends anything, whatever SMTP configuration exists.
         with override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend"), transaction.atomic():
             self.seed(password)
+            if options["feuerwehr"]:
+                self.seed_brigade(password)
         self.report(password)
 
     # ------------------------------------------------------------------ helpers
@@ -167,6 +174,7 @@ class Command(BaseCommand):
         self.seed_organisation()
         self.seed_accounts(password)
         self.seed_members()
+        self.seed_multiple_groups()
         self.seed_portal(password)
         self.seed_qualifications()
         self.seed_staff_link()
@@ -174,6 +182,7 @@ class Command(BaseCommand):
         self.seed_orders()
         self.seed_training()
         self.seed_staffing()
+        self.seed_staff_responses()
         self.seed_services()
         self.seed_communication()
 
@@ -209,9 +218,6 @@ class Command(BaseCommand):
     def seed_accounts(self, password):
         from departments.assignment_sources import set_local_groups
         from departments.models import RoleTemplate, UserDepartmentRole
-        from users.mfa import generate_secret
-        from users.mfa_policy import mfa_required
-        from users.models import MFADevice
 
         model = get_user_model()
         self.accounts = {}
@@ -240,14 +246,30 @@ class Command(BaseCommand):
             for code, groups in by_scope.items():
                 set_local_groups(user, self.departments[code].pk if code else None, groups)
             self.accounts[username] = user
-        # Privileged demo accounts get a confirmed authenticator, readable via `manage.py demo_totp`.
         self.totp_accounts = []
+        self.seed_authenticators()
+        self.instructors = [self.accounts[name] for name in ("ausbilder", "betreuer.mitte", "leitung.mitte")]
+
+    def seed_brigade(self, password):
+        from departments.demo_brigade import BrigadeSeeder
+
+        seeder = BrigadeSeeder(self.today, self.rng, self.accounts["admin"], password, DEMO_DOMAIN)
+        self.accounts.update(seeder.run())
+        self.departments.update(seeder.departments)
+        self.seed_authenticators()
+
+    def seed_authenticators(self):
+        from users.mfa import generate_secret
+        from users.mfa_policy import mfa_required
+        from users.models import MFADevice
+
+        model = get_user_model()
+        # Privileged demo accounts get a confirmed authenticator, readable via `manage.py demo_totp`.
         for user in self.accounts.values():
             user = model.objects.get(pk=user.pk)
-            if mfa_required(user):
+            if user.username not in self.totp_accounts and mfa_required(user):
                 MFADevice.objects.create(user=user, secret=generate_secret(), confirmed_at=timezone.now())
                 self.totp_accounts.append(user.username)
-        self.instructors = [self.accounts[name] for name in ("ausbilder", "betreuer.mitte", "leitung.mitte")]
 
     def seed_members(self):
         from members.models import Event, EventType, Member, Parent
@@ -275,7 +297,6 @@ class Command(BaseCommand):
                     gender=gender,
                     birthday=birthday,
                     joined=self.today - timedelta(days=self.rng.randint(30, 6 * 365)),
-                    group=self.groups[code][index % len(self.groups[code])],
                     status=status,
                     email=f"{first.lower()}.{last.lower()}@{DEMO_DOMAIN}".replace("ü", "ue").replace("ö", "oe"),
                     mobile=self.phone() if age >= 12 else "",
@@ -285,6 +306,7 @@ class Command(BaseCommand):
                     **self.address(),
                 )
                 member.departments.add(department)
+                member.groups.add(self.groups[code][index % len(self.groups[code])])
                 parent = Parent.objects.create(
                     name=self.rng.choice(["Kerstin", "Michael", "Sandra", "Thomas", "Julia", "Andreas"]),
                     lastname=last,
@@ -301,6 +323,16 @@ class Command(BaseCommand):
                     datetime=self.today - timedelta(days=self.rng.randint(20, 400)),
                     notes="Mit Bravour bestanden.",
                 )
+
+    def seed_multiple_groups(self):
+        """Mitte allows several groups per member (issue #76): some of Gruppe 1 also train in the
+        Leistungsgruppe. The other departments keep one group per member."""
+        from members.models import GroupPolicy
+
+        GroupPolicy.objects.create(department=self.departments["mitte"], allow_multiple_groups=True)
+        first, _second, special = self.groups["mitte"]
+        for member in [m for m in self.members["mitte"] if first in m.groups.all()][:3]:
+            member.groups.add(special)
 
     def seed_portal(self, password):
         """Fictitious portal access (PORTAL-01.2b): one parent with two children, one member.
@@ -328,7 +360,6 @@ class Command(BaseCommand):
             gender="female",
             birthday=self.today.replace(year=self.today.year - 8) - timedelta(days=40),
             joined=self.today - timedelta(days=200),
-            group=self.groups["kinder"][0],
             status=self.statuses["Aktiv"],
             canSwimm=True,
             street=parent.street,
@@ -336,6 +367,7 @@ class Command(BaseCommand):
             city=parent.city,
         )
         sibling.departments.add(self.departments["kinder"])
+        sibling.groups.add(self.groups["kinder"][0])
         parent.children.add(sibling)
         self.members["kinder"].append(sibling)
 
@@ -496,12 +528,12 @@ class Command(BaseCommand):
             gender="female",
             birthday=self.today.replace(year=self.today.year - 12) - timedelta(days=80),
             joined=self.today - timedelta(days=400),
-            group=self.groups["mitte"][0],
             status=self.statuses["Aktiv"],
             canSwimm=True,
             **address,
         )
         daughter.departments.add(self.departments["mitte"])
+        daughter.groups.add(self.groups["mitte"][0])
         self.members["mitte"].append(daughter)
         parent = Parent.objects.create(
             name=leader.first_name, lastname=leader.last_name, email=leader.email, mobile=leader.mobile_phone, **address
@@ -976,6 +1008,43 @@ class Command(BaseCommand):
         draft = {str(m.pk): slots[i % 2].pk for i, m in enumerate(members[:4])}
         board = assignment.save_draft(lager.pk, draft, participation.revision)
         assignment.publish(lager.pk, board["revision"], actor=planner, keep_open=True)
+
+    def seed_staff_responses(self):
+        """PART-05: Mitte asks its staff, reminds twice and has one service for selected people only."""
+        from participation.models import ParticipationDefaults, StaffCircle
+        from participation.service import participation_for
+        from participation.staff_responses import set_staff_response
+        from training.models import TrainingSession
+        from training.workflow import sync_linked_service
+
+        mitte = self.departments["mitte"]
+        leader, carer = self.accounts["leitung.mitte"], self.accounts["betreuer.mitte"]
+        ParticipationDefaults.objects.create(
+            department=mitte, staff_request=True, reminders_open=[24], reminders_start=[24]
+        )
+        circle = StaffCircle.objects.create(department=mitte, name="Führung")
+        circle.users.set([leader, self.accounts["jugendwart"]])
+
+        meeting = TrainingSession.objects.create(
+            title="Führungsbesprechung",
+            date=self.today + timedelta(days=9),
+            start_time=time(19, 0),
+            end_time=time(20, 30),
+            location="Besprechungsraum",
+            department=mitte,
+            created_by=leader,
+            status=TrainingSession.Status.PUBLISHED,
+            restricted=True,
+        )
+        config, _ = participation_for(meeting)
+        config.session, config.portal_visible, config.staff_request = meeting, False, True
+        config.save()
+        config.staff_circles.set([circle])
+        sync_linked_service(meeting)
+
+        exercise = TrainingSession.objects.get(title="Stationsausbildung Wasserförderung", department=mitte)
+        set_staff_response(exercise.pk, carer.pk, "yes", actor=carer)
+        set_staff_response(meeting.pk, leader.pk, "yes", actor=leader)
 
     def attendance(self, service, code, attendance_model, staff_model):
         for member in self.members[code]:

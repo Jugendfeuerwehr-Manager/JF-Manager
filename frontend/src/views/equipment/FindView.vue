@@ -81,9 +81,9 @@
       </template>
       <div v-else class="serial__buttons">
         <Button label="Bestanden" icon="pi pi-check" size="large" :loading="busy" @click="recordPassed" />
-        <Button label="Mängel …" icon="pi pi-exclamation-triangle" size="large" severity="danger" outlined @click="defectOpen = true" />
+        <Button label="Mängel …" icon="pi pi-exclamation-triangle" size="large" severity="danger" outlined @click="dialogOpen = true" />
       </div>
-      <InspectDialog v-if="defectOpen" v-model:visible="defectOpen" :asset="asset" :preset-code="serialType?.code" @recorded="onSerialDefect" />
+      <InspectDialog v-if="dialogOpen" v-model:visible="dialogOpen" :asset="asset" :preset-code="serialType?.code" @recorded="onSerialRecorded" />
     </section>
 
     <section v-else-if="asset" class="card">
@@ -104,6 +104,7 @@ import { useToast } from 'primevue/usetoast'
 import InspectDialog from '@/components/equipment/InspectDialog.vue'
 import { useAuthStore } from '@/stores/auth'
 import { getApiErrorMessage } from '@/utils/apiError'
+import { requiredPoints } from '@/utils/inspectionChecks'
 import StateView, { type StateKind } from '@/components/common/StateView.vue'
 import AssetActions from '@/components/equipment/AssetActions.vue'
 import AssetDetailPanel from '@/components/equipment/AssetDetailPanel.vue'
@@ -111,7 +112,7 @@ import AssetEditDialog from '@/components/equipment/AssetEditDialog.vue'
 import AssetSetDialog from '@/components/equipment/AssetSetDialog.vue'
 import { equipmentApi } from '@/api/equipment'
 import { useBarcodeScanner } from '@/composables/useBarcodeScanner'
-import type { Asset, AssetDetail, InspectionTypeOption } from '@/types/equipment'
+import type { Asset, AssetDetail, Inspection, InspectionTypeOption } from '@/types/equipment'
 
 const route = useRoute()
 const router = useRouter()
@@ -211,7 +212,7 @@ const serialType = ref<InspectionTypeOption | null>(null)
 const serialTypes = ref<InspectionTypeOption[]>([])
 const serialTypeId = ref<number | null>(null)
 const serialDone = ref<{ key: string; label: string; passed: boolean }[]>([])
-const defectOpen = ref(false)
+const dialogOpen = ref(false)
 const currentTypes = ref<InspectionTypeOption[]>([])
 const serialTypeFits = computed(() => !!serialType.value && currentTypes.value.some((t) => t.code.toUpperCase() === serialType.value!.code.toUpperCase()))
 
@@ -244,6 +245,10 @@ async function recordPassed() {
   if (!asset.value || !serialType.value) return
   const type = currentTypes.value.find((t) => t.code.toUpperCase() === serialType.value!.code.toUpperCase())
   if (!type) return
+  if (requiredPoints(type.checklist).length) {
+    dialogOpen.value = true // Prüfart mit Messwerten: „Bestanden“ braucht die Werte
+    return
+  }
   busy.value = true
   try {
     await equipmentApi.inspect(asset.value.id, { type: type.id, date: new Date().toISOString().slice(0, 10), result: 'passed' })
@@ -255,8 +260,9 @@ async function recordPassed() {
   }
 }
 
-function onSerialDefect(updated: AssetDetail) {
-  next(`${updated.name} ${updated.number} (Mängel)`, false)
+function onSerialRecorded(updated: AssetDetail & { recorded: Inspection }) {
+  const passed = updated.recorded.result === 'passed'
+  next(`${updated.name} ${updated.number}${passed ? '' : ' (Mängel)'}`, passed)
 }
 
 onMounted(() => {

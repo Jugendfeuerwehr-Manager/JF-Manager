@@ -35,9 +35,10 @@ def configure(session, **values):
     return row
 
 
-def make_member(department, name="Mia", group=None, **kw):
-    member = Member.objects.create(name=name, lastname="Test", group=group, **kw)
+def make_member(department, name="Mia", group=None, groups=(), **kw):
+    member = Member.objects.create(name=name, lastname="Test", **kw)
     member.departments.add(department)
+    member.groups.set([*groups, *([group] if group else [])])
     return member
 
 

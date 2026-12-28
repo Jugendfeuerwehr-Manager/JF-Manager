@@ -15,6 +15,7 @@ def serialize(device, current_key):
         "created_at": device.created_at.isoformat(),
         "last_seen_at": device.last_seen_at.isoformat(),
         "current": device.session_id == current_key,
+        "second_factor": device.assurance_level == "aal2",
     }
 
 

@@ -9,6 +9,7 @@ import MultiSelect from 'primevue/multiselect'
 import InputSwitch from 'primevue/inputswitch'
 import Button from 'primevue/button'
 import Message from 'primevue/message'
+import { moduleEnabled } from '@/composables/useClientConfiguration'
 import { getApiErrorMessage } from '@/utils/apiError'
 
 interface Props {
@@ -33,6 +34,9 @@ const formData = ref<QualificationTypeCreate>({
   validity_period: null,
   description: '',
   is_medical: false,
+  needs_document: true,
+  licence_classes: '',
+  for_respiratory: false,
   includes: []
 })
 
@@ -51,6 +55,9 @@ onMounted(async () => {
       validity_period: props.initialData.validity_period,
       description: props.initialData.description || '',
       is_medical: props.initialData.is_medical ?? false,
+      needs_document: props.initialData.needs_document ?? true,
+      licence_classes: props.initialData.licence_classes ?? '',
+      for_respiratory: props.initialData.for_respiratory ?? false,
       includes: [...(props.initialData.includes ?? [])]
     }
   } else if (props.typeId) {
@@ -64,6 +71,9 @@ onMounted(async () => {
         validity_period: type.validity_period,
         description: type.description || '',
         is_medical: type.is_medical ?? false,
+        needs_document: type.needs_document ?? true,
+        licence_classes: type.licence_classes ?? '',
+        for_respiratory: type.for_respiratory ?? false,
         includes: [...(type.includes ?? [])]
       }
     }
@@ -196,6 +206,36 @@ const handleCancel = () => {
           </div>
           <small class="text-gray-600">
             Z. B. G26 oder Belastungsübung: Nachweise und Anhänge sieht nur, wer das Gesundheitsrecht hat
+          </small>
+        </div>
+
+        <!-- Document -->
+        <div class="flex flex-column gap-2">
+          <div class="flex items-center gap-3">
+            <InputSwitch input-id="needs_document" v-model="formData.needs_document" :disabled="loading" />
+            <label for="needs_document" class="font-semibold cursor-pointer">Dokument nötig</label>
+          </div>
+          <small class="text-gray-600">
+            Nur dann erscheint ein Nachweis ohne Datei in der Liste „Ohne Nachweis“
+          </small>
+        </div>
+
+        <!-- Driving licence -->
+        <div v-if="moduleEnabled('operations')" class="flex flex-column gap-2">
+          <label for="licence_classes" class="font-semibold">Führerscheinklassen</label>
+          <InputText id="licence_classes" v-model="formData.licence_classes" maxlength="40" placeholder="z. B. C, C1" :disabled="loading" class="w-full" />
+          <small class="text-gray-600">
+            Nur bei Führerscheinen: Im Fahrzeugbericht erscheint ein Hinweis, wenn dem Maschinisten die Klasse des Fahrzeugs fehlt
+          </small>
+        </div>
+
+        <div v-if="moduleEnabled('operations')" class="flex flex-column gap-2">
+          <div class="flex items-center gap-3">
+            <InputSwitch input-id="for_respiratory" v-model="formData.for_respiratory" :disabled="loading" />
+            <label for="for_respiratory" class="font-semibold cursor-pointer">Für Atemschutz nötig</label>
+          </div>
+          <small class="text-gray-600">
+            Fehlt jemandem einer dieser Nachweise, steht im Fahrzeugbericht „Atemschutz prüfen“. Der Grund wird nicht genannt.
           </small>
         </div>
 

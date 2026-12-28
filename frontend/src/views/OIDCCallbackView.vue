@@ -9,10 +9,10 @@
     <!-- Error state -->
     <div v-else-if="errorMessage" class="callback-state callback-error" role="alert">
       <i class="pi pi-times-circle error-icon" aria-hidden="true"></i>
-      <h2>Anmeldung fehlgeschlagen</h2>
+      <h2>{{ signedIn ? 'Bestätigung fehlgeschlagen' : 'Anmeldung fehlgeschlagen' }}</h2>
       <p>{{ errorMessage }}</p>
       <p class="hint">Details stehen für Administratoren im Serverprotokoll.</p>
-      <Button label="Zurück zum Login" icon="pi pi-arrow-left" @click="goToLogin" />
+      <Button :label="signedIn ? 'Zur Startseite' : 'Zurück zum Login'" icon="pi pi-arrow-left" @click="leave" />
     </div>
   </div>
 </template>
@@ -21,6 +21,7 @@
 import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { useToast } from 'primevue/usetoast'
 import Button from 'primevue/button'
 import ProgressSpinner from 'primevue/progressspinner'
 import { hardNavigate, isServerPath, safeReturnPath } from '@/utils/navigation'
@@ -33,18 +34,24 @@ const ERROR_MESSAGES: Record<string, string> = {
   disabled: 'SSO ist deaktiviert.',
   unavailable: 'Der Identity Provider ist derzeit nicht erreichbar.',
   verification_failed: 'Die Anmeldung konnte nicht bestätigt werden.',
+  assurance_insufficient: 'Der Anmeldedienst hat den nötigen zweiten Faktor nicht bestätigt. Bitte richte ihn dort ein oder wende dich an die Administration.',
+  account_mismatch: 'Beim Anmeldedienst ist ein anderes Konto angemeldet. Die Aktion wurde nicht bestätigt.',
   account_rejected: 'Für dieses Konto ist keine Anmeldung möglich. Bitte wende dich an die Administration.',
 }
 
 const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
+const toast = useToast()
 
 const loading = ref(true)
 const errorMessage = ref('')
 
-function goToLogin() {
-  router.push('/login')
+// A failed confirmation leaves the running session untouched.
+const signedIn = ref(false)
+
+function leave() {
+  router.push(signedIn.value ? '/' : '/login')
 }
 
 onMounted(async () => {
@@ -52,6 +59,7 @@ onMounted(async () => {
   if (errorCode) {
     loading.value = false
     errorMessage.value = ERROR_MESSAGES[errorCode] ?? 'Die SSO-Anmeldung ist fehlgeschlagen.'
+    signedIn.value = authStore.isAuthenticated
     return
   }
 
@@ -67,6 +75,9 @@ onMounted(async () => {
     } else if (isServerPath(next)) {
       hardNavigate(next)
     } else {
+      if (route.query.confirmed === '1') {
+        toast.add({ severity: 'success', summary: 'Bestätigt', detail: 'Bitte wiederhole jetzt die Aktion.', life: 8000 })
+      }
       await router.replace(next.startsWith('/auth/oidc/callback') ? '/' : next)
     }
   } catch {

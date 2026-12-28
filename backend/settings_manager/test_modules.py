@@ -5,7 +5,45 @@ from django.contrib.auth.models import Permission
 from django.test import TestCase
 from rest_framework.test import APIClient
 
+from jf_manager_backend.test_runner import restore_modules, switch_modules_on
 from settings_manager.modules import MODULES, is_enabled
+
+FIRE_MODULES = ("equipment", "operations", "briefings", "readiness", "accidents", "awards", "contacts", "mpf")
+
+
+class ShippedDefaultsTests(TestCase):
+    """The test runner switches preview modules on; here the shipped defaults count."""
+
+    def setUp(self):
+        restore_modules({entry: False for entry in switch_modules_on()})
+        self.addCleanup(switch_modules_on)
+        self.client = APIClient()
+        self.client.force_authenticate(get_user_model().objects.create_superuser("synthetic-shipped", password="x"))
+
+    def test_fire_brigade_modules_are_off_until_someone_needs_them(self):
+        modules = self.client.get("/api/v1/settings/client-defaults/").data["modules"]
+        self.assertEqual({key: modules[key] for key in FIRE_MODULES}, dict.fromkeys(FIRE_MODULES, False))
+        self.assertTrue(modules["annual_report"])
+        for path in ("equipment/assets/", "equipment/workshops/", "operations/", "operations/briefings/", "contacts/"):
+            response = self.client.get(f"/api/v1/{path}")
+            self.assertEqual((response.status_code, response.json()["code"]), (404, "module_disabled"), path)
+
+    def test_handing_in_evidence_is_off_everywhere(self):
+        for path in ("qualifications/submissions/", "my/evidence/", "portal/evidence/", "accidents/"):
+            response = self.client.get(f"/api/v1/{path}")
+            self.assertEqual((response.status_code, response.json()["code"]), (404, "module_disabled"), path)
+        self.assertEqual(self.client.get("/api/v1/qualifications/").status_code, 200)
+
+    def test_every_preview_module_ships_switched_off(self):
+        self.assertEqual({m.key for m in MODULES if m.preview}, set(FIRE_MODULES))
+        self.assertFalse(any(m.default for m in MODULES if m.preview))
+
+    def test_an_installation_that_uses_a_module_keeps_it(self):
+        from dynamic_preferences.registries import global_preferences_registry
+
+        global_preferences_registry.manager()["modules__equipment"] = True
+        self.assertTrue(is_enabled("equipment"))
+        self.assertFalse(is_enabled("operations"))
 
 
 class ModuleSwitchTests(TestCase):
@@ -25,10 +63,10 @@ class ModuleSwitchTests(TestCase):
         self.assertEqual(response.status_code, 200, response.data)
         return response
 
-    def test_all_modules_are_on_by_default_and_reported_to_the_client(self):
-        self.assertEqual(self.client.get("/api/v1/settings/modules/").data, {m.key: m.default for m in MODULES})
-        defaults = self.client.get("/api/v1/settings/client-defaults/").data
-        self.assertEqual(defaults["modules"], {m.key: m.default for m in MODULES})
+    def test_switches_are_reported_to_the_client(self):
+        expected = {m.key: m.default or m.preview for m in MODULES}
+        self.assertEqual(self.client.get("/api/v1/settings/modules/").data, expected)
+        self.assertEqual(self.client.get("/api/v1/settings/client-defaults/").data["modules"], expected)
 
     def test_switching_off_hides_the_api_and_switching_on_restores_it(self):
         superuser = get_user_model().objects.create_superuser(username="synthetic-modules-root", password="x")
@@ -66,7 +104,6 @@ class ModuleSwitchTests(TestCase):
         # Einsätze off: the briefings below the same URL prefix keep working (most specific prefix wins).
         self.switch(operations=False)
         self.assertEqual(client.get(paths["operations"]).json()["code"], "module_disabled")
-        self.assertEqual(client.get("/api/v1/operations/open-for-me/").status_code, 404)
         self.assertEqual(client.get(paths["briefings"]).status_code, 200)
 
         self.switch(operations=True, briefings=False, awards=False, contacts=False)

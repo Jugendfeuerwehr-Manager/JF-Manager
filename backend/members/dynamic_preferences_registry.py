@@ -91,7 +91,68 @@ class ServiceEndTime(StringPreference):
     required = False
 
 
+@global_preferences_registry.register
+class PushShowTitle(BooleanPreference):
+    section = service
+    name = "push_show_title"
+    verbose_name = "Titel in Push-Mitteilungen zeigen"
+    help_text = "Aus: Push-Mitteilungen auf dem Sperrbildschirm nennen nur Datum und Uhrzeit eines Dienstes."
+    default = True
+    required = False
+
+
+@global_preferences_registry.register
+class CalendarFeed(BooleanPreference):
+    section = service
+    name = "calendar_feed"
+    verbose_name = "Kalender-Abos erlauben"
+    help_text = (
+        "Verwaltende können ihre eigenen Dienste über eine geheime Adresse in einer Kalender-App abonnieren. "
+        "Aus: Alle Adressen liefern sofort nichts mehr."
+    )
+    default = False
+    required = False
+
+
+@global_preferences_registry.register
+class QualificationReminders(BooleanPreference):
+    section = service
+    name = "qualification_reminders"
+    verbose_name = "An ablaufende Nachweise erinnern"
+    help_text = (
+        "Personen mit Zugang bekommen 90 und 30 Tage vor Ablauf eines Nachweises eine Mitteilung, Eltern für ihr Kind "
+        "nur bei nicht medizinischen Nachweisen."
+    )
+    default = False
+    required = False
+
+
+@global_preferences_registry.register
+class CrossDepartmentCrew(BooleanPreference):
+    section = service
+    name = "cross_department_crew"
+    verbose_name = "Besatzung aus allen Einsatzabteilungen"
+    help_text = (
+        "Bei Einsätzen lassen sich auch Mitglieder anderer Einsatzabteilungen eintragen. Die Auswahl zeigt dafür deren "
+        "Namen und Abteilung. Jugend- und Kinderabteilungen sind ausgenommen."
+    )
+    default = False
+    required = False
+
+
 # Email settings
+@global_preferences_registry.register
+class ConfirmationExtraMinutes(IntegerPreference):
+    section = service
+    name = "confirmation_extra_minutes"
+    verbose_name = "Einsatzbestätigung: Aufschlag in Minuten"
+    help_text = (
+        "Zeit nach dem Einsatzende für Duschen, Umziehen und Heimweg. Ende plus Aufschlag ist „nicht arbeitsfähig bis“."
+    )
+    default = 60
+    required = False
+
+
 @global_preferences_registry.register
 class EmailHost(StringPreference):
     section = email

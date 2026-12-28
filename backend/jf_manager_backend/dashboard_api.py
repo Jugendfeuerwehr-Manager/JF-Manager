@@ -16,6 +16,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from members.models import MemberListEntry
+from members.selectors import current_members
 from orders.models import OrderItem
 from qualifications.api.filters import EXPIRY_WINDOWS, current_qualifications, expiring_within, without_evidence
 
@@ -39,7 +40,8 @@ def scoped_list_queryset(request, viewset_class):
 
 
 def members_section(qs):
-    return {"total": qs.count()}
+    # The tile shows current members, like the members statistics: no former or anonymized ones.
+    return {"total": current_members(qs).count()}
 
 
 def parents_section(qs):

@@ -22,6 +22,7 @@ import { AnnotationEditorType, getDocument, GlobalWorkerOptions, type PDFDocumen
 import { EventBus, PDFViewer } from 'pdfjs-dist/web/pdf_viewer.mjs'
 import 'pdfjs-dist/web/pdf_viewer.css'
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
+import { readBytes } from '@/utils/openFile'
 
 /**
  * PDF markieren (Stift, Text, Hervorheben) mit dem Editor von pdf.js. Gespeichert wird nie still: entweder als
@@ -29,7 +30,7 @@ import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
  */
 GlobalWorkerOptions.workerSrc = workerUrl
 
-const props = defineProps<{ src: string; name: string; canReplace: boolean }>()
+const props = defineProps<{ data: Blob; name: string; canReplace: boolean }>()
 const emit = defineEmits<{ replace: [file: Blob] }>()
 
 type Tool = 'none' | 'ink' | 'freetext' | 'highlight'
@@ -96,7 +97,7 @@ onMounted(async () => {
       if (viewer) viewer.currentScaleValue = 'page-width'
       ready.value = true
     })
-    task = getDocument({ url: props.src })
+    task = getDocument({ data: new Uint8Array(await readBytes(props.data)) }) // Bytes statt blob:-Adresse, s. PdfPages (CSP)
     doc = await task.promise
     viewer.setDocument(doc)
   } catch {

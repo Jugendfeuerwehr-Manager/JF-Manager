@@ -229,6 +229,7 @@
 </template>
 
 <script setup lang="ts">
+import { groupNames } from '@/utils/groupNames'
 import AppPage from '@/components/layout/AppPage.vue'
 import PageBackLink from '@/components/layout/PageBackLink.vue'
 import { useAuthStore } from '@/stores/auth'
@@ -357,7 +358,7 @@ function formatCheckedAt(value: string) {
 
 function entryMeta(entry: MemberListEntry) {
   if (entry.checked) return entry.checked_at ? `erledigt ${formatCheckedAt(entry.checked_at)}` : 'erledigt'
-  return [entry.member.group?.name, 'offen'].filter(Boolean).join(' · ')
+  return [groupNames(entry.member.groups), 'offen'].filter(Boolean).join(' · ')
 }
 
 const emptyTitle = computed(() => {
@@ -446,7 +447,7 @@ function addAllMembers() {
 function addGroup(groupId: number) {
   const alreadyIds = new Set(store.currentList?.entries.map((e) => e.member.id) ?? [])
   const toAdd = membersStore.members
-    .filter((m) => !alreadyIds.has(m.id) && m.group?.id === groupId)
+    .filter((m) => !alreadyIds.has(m.id) && m.groups.some((g) => g.id === groupId))
     .map((m) => m.id)
   const group = groupsStore.groups.find((g) => g.id === groupId)
   void previewAdd(toAdd, `Gruppe „${group?.name ?? ''}“ hinzufügen`, 'Alle Mitglieder der Gruppe sind bereits in der Liste')

@@ -10,4 +10,5 @@ class MemberRightsPermissions(DepartmentRoleModelPermissions):
         "HEAD": [],
         "PUT": ["members.change_member"],
         "PATCH": ["members.change_member"],
+        "DELETE": ["members.change_member"],
     }

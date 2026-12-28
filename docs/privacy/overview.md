@@ -5,6 +5,7 @@
 - **Verantwortlich** (Art. 4 Nr. 7 DSGVO) ist der Träger der Jugendfeuerwehr bzw. des Vereins, in der Regel die Gemeinde/Stadt oder der Feuerwehrverein. Teilen sich mehrere Abteilungen eine Installation, bleibt der Träger verantwortlich; die Abteilungstrennung der Anwendung setzt das „Need-to-know“ zwischen den Abteilungen um.
 - **Auftragsverarbeiter** (Art. 28) ist, wer die Installation für den Träger betreibt, ohne selbst über Zwecke zu entscheiden: externer Dienstleister, Rechenzentrum, ggf. eine ehrenamtliche Einzelperson mit eigenem Server. Dafür braucht es einen Vertrag ([Vorlage](templates/dpa-outline.md)).
 - **Unterauftragsverarbeiter:** Hoster, E-Mail-Versand (SMTP-Anbieter), Speicherort der Sicherungen, ggf. Push-Dienste der Browserhersteller (Inhalte Ende-zu-Ende-verschlüsselt, ohne Namen), Spond/Hi-Org bei aktivierter Synchronisation.
+- **Kalender-Abo** (standardmäßig aus): Abonniert eine Person ihre Dienste in einem Online-Kalender wie Google oder Outlook, ruft dessen Anbieter die Termine von seinen Servern ab. Diesen Dienst wählt die Person selbst. Der Träger entscheidet mit dem Schalter unter Einstellungen → Dienste, ob er das zulässt, und nennt den Abruf in seinen Datenschutzhinweisen.
 
 ## Betroffene und Daten
 
@@ -12,7 +13,7 @@
 | --- | --- | --- |
 | Mitglieder (überwiegend minderjährig) | Name, Geburtstag, Geschlecht, Kontakt, Adresse, Gruppe, Status, Ein-/Austritt, Anwesenheit, Teilnahme, Qualifikationen, Ausrüstung, Bestellungen, Bemerkungen, Ausweisbild, Anhänge, Einwilligungen | Gesundheitsangaben (Art. 9), Daten Minderjähriger (Art. 8, ErwGr. 38) |
 | Eltern / Sorgeberechtigte | Name, Kontakt, Adresse, Zuordnung zu Kindern, Portalzugang, Einwilligungen | – |
-| Betreuende / Leitung | Konto, Rollen, Kontakt, Anwesenheit im Dienst, Qualifikationen, Sitzungen | – |
+| Betreuende / Leitung | Konto, Rollen, Kontakt, Zu- und Absagen mit Grund, Anwesenheit im Dienst, Qualifikationen, Sitzungen, Kalender-Abos | – |
 
 ## Rechtsgrundlagen (Orientierung)
 

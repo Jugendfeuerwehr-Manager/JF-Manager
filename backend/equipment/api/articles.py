@@ -13,10 +13,10 @@ from rest_framework.response import Response
 from equipment import articles
 from equipment.api import documents
 from equipment.api import permissions as rights
-from members.models import Attachment
 from equipment.api.rooms import may_manage
 from equipment.models import Article, Asset, EquipmentGroup
 from equipment.services import recompute
+from members.models import Attachment
 
 
 class ArticleSerializer(serializers.ModelSerializer):

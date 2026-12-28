@@ -22,7 +22,9 @@ class RecipientCheckTests(APITestCase):
         cls.group_b = Group.objects.create(name="Gruppe B", department=cls.dept_b)
 
         def member(name, email="", dept=None, group=None):
-            created = Member.objects.create(name=name, lastname="Beispiel", email=email, group=group)
+            created = Member.objects.create(name=name, lastname="Beispiel", email=email)
+            if group is not None:
+                created.groups.add(group)
             created.departments.add(dept or cls.dept_a)
             return created
 

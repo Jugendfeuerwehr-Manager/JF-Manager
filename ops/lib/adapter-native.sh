@@ -11,6 +11,7 @@ NATIVE_ENTRY_UNITS=(jf-manager-nginx.service)
 NATIVE_PACKAGES=(python3 python3-venv python3-dev build-essential pkg-config libpq-dev
     libldap2-dev libsasl2-dev libssl-dev default-libmysqlclient-dev
     postgresql redis-server nginx bzip2 curl jq openssl ca-certificates)
+NATIVE_PDF_PACKAGES=(libreoffice-writer-nogui fonts-liberation)
 SYSTEMD_DIR=${JFCTL_SYSTEMD_DIR:-/etc/systemd/system}
 LOGROTATE_DIR=${JFCTL_LOGROTATE_DIR:-/etc/logrotate.d}
 
@@ -23,6 +24,7 @@ _entry_units() {
 ad_install_packages() {
     local pkgs=("${NATIVE_PACKAGES[@]}")
     [ "$JF_TLS" = caddy ] && pkgs+=(caddy)
+    [ "${JF_PDF:-off}" = on ] && pkgs+=("${NATIVE_PDF_PACKAGES[@]}")
     step "Debian-Pakete installieren"
     DEBIAN_FRONTEND=noninteractive apt-get update -q
     DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends "${pkgs[@]}"
@@ -166,7 +168,19 @@ ad_db_init() {
 
 _pg() { runuser -u postgres -- psql -v ON_ERROR_STOP=1 -q -d postgres "$@"; }
 
+ad_pdf_ready() { have soffice; }
+
+_pdf_install() { # optional: a failed installation never keeps the application down
+    [ "${JF_PDF:-off}" = on ] || return 0
+    ad_pdf_ready && return 0
+    step "LibreOffice für PDF installieren"
+    { DEBIAN_FRONTEND=noninteractive apt-get update -q &&
+        DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends "${NATIVE_PDF_PACKAGES[@]}"; } ||
+        warn "LibreOffice ließ sich nicht installieren; Word-Dateien gibt es trotzdem"
+}
+
 ad_start() {
+    _pdf_install
     systemctl start postgresql.service redis-server.service
     if workers_held; then
         systemctl start jf-manager-web.service "${NATIVE_ENTRY_UNITS[@]}"

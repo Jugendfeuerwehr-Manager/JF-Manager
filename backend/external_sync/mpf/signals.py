@@ -186,11 +186,12 @@ def _connect_departments():
 _connect_departments()
 
 
+@receiver(m2m_changed, sender=Member.groups.through, dispatch_uid="mpf_member_groups")
 @receiver(m2m_changed, sender=Member.departments.through, dispatch_uid="mpf_member_departments")
 def _member_departments_changed(sender, instance, action, reverse, pk_set, **kwargs):
     if action not in {"post_add", "post_remove", "post_clear"}:
         return
-    if reverse:  # department.members.add(...)
+    if reverse:  # department.members.add(...) / group.members.add(...)
         for member_id in pk_set or ():
             _queue(ObjectType.MEMBER, member_id)
         return

@@ -7,6 +7,7 @@ from django.db.models import Count
 from rest_framework import serializers
 
 from jf_manager_backend.permissions import DepartmentRoleModelPermissions
+from members.services.groups import group_names
 from orders.api.permissions import CanManageOrders
 from orders.models import Order
 
@@ -35,7 +36,7 @@ class OrderSerializer(serializers.ModelSerializer):
     """Read serializer with full order details"""
 
     member_name = serializers.CharField(source="member.get_full_name", read_only=True)
-    member_group = serializers.CharField(source="member.group.name", read_only=True)
+    member_group = serializers.SerializerMethodField()
     ordered_by_name = serializers.CharField(source="ordered_by.get_full_name", read_only=True)
 
     items = OrderItemMinimalSerializer(many=True, read_only=True)
@@ -74,6 +75,9 @@ class OrderSerializer(serializers.ModelSerializer):
             "common_status",
             "status_summary",
         ]
+
+    def get_member_group(self, obj) -> str:
+        return group_names(obj.member)
 
     def get_items_count(self, obj):
         """Get total number of items"""
@@ -180,7 +184,7 @@ class OrderListSerializer(serializers.ModelSerializer):
     """Lightweight serializer for list views"""
 
     member_name = serializers.CharField(source="member.get_full_name", read_only=True)
-    member_group = serializers.CharField(source="member.group.name", read_only=True)
+    member_group = serializers.SerializerMethodField()
     ordered_by_name = serializers.CharField(source="ordered_by.get_full_name", read_only=True)
     items_count = serializers.SerializerMethodField()
     items_summary = serializers.SerializerMethodField()
@@ -203,6 +207,9 @@ class OrderListSerializer(serializers.ModelSerializer):
             "common_status",
             "status_summary",
         ]
+
+    def get_member_group(self, obj) -> str:
+        return group_names(obj.member)
 
     def get_items_count(self, obj):
         """Get total number of items"""

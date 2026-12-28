@@ -1,7 +1,8 @@
 <template>
   <div class="shops">
-    <OverviewHeader eyebrow="Feuerwehr" title="Werkstätten" subtitle="Jede Werkstatt arbeitet ihren eigenen Ablauf ab – auf demselben Bestand">
+    <OverviewHeader eyebrow="Feuerwehr" title="Werkstätten" subtitle="Jede Werkstatt arbeitet ihren eigenen Ablauf ab, auf demselben Bestand">
       <template #actions>
+        <Button label="Prüfkalender" icon="pi pi-calendar" severity="secondary" outlined @click="router.push({ name: 'workshop-calendar' })" />
         <Button label="Rücklauf erfassen" icon="pi pi-qrcode" severity="secondary" outlined @click="router.push({ name: 'workshop-return' })" />
         <Button v-if="mayManage" label="Neue Werkstatt" icon="pi pi-plus" @click="editing = null; settingsOpen = true" />
       </template>
@@ -33,6 +34,8 @@
       </article>
     </div>
 
+    <LoadStateCard />
+
     <WorkshopSettingsDialog v-if="settingsOpen" v-model:visible="settingsOpen" :workshop="editing" @saved="load" @delete="remove" />
   </div>
 </template>
@@ -46,6 +49,7 @@ import { useToast } from 'primevue/usetoast'
 import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 import StateView, { stateForError, type StateKind } from '@/components/common/StateView.vue'
 import WorkshopSettingsDialog from '@/components/equipment/WorkshopSettingsDialog.vue'
+import LoadStateCard from '@/components/equipment/organisms/LoadStateCard.vue'
 import { equipmentApi } from '@/api/equipment'
 import type { Workshop } from '@/types/equipment'
 import { classifyApiError, getApiErrorMessage } from '@/utils/apiError'
@@ -100,9 +104,9 @@ onMounted(load)
 <style scoped>
 .shops { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--jf-space-2); }
 .muted { margin: 0; color: var(--jf-color-text-muted); font-size: var(--jf-text-sm); }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(22rem, 100%), 1fr)); gap: var(--jf-space-2); }
-.shop { display: grid; border: 1px solid var(--jf-color-border); border-radius: var(--jf-radius-lg); background: var(--jf-color-card); overflow: hidden; }
-.shop__link { display: grid; gap: var(--jf-space-1-5); padding: var(--jf-space-2); color: var(--jf-color-text); text-decoration: none; }
+.grid { margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr)); gap: var(--jf-space-2); }
+.shop { padding: 0; display: grid; grid-template-rows: 1fr auto; border: 1px solid var(--jf-color-border); border-radius: var(--jf-radius-lg); background: var(--jf-color-card); overflow: hidden; }
+.shop__link { display: grid; align-content: start; gap: var(--jf-space-1-5); padding: var(--jf-space-2); color: var(--jf-color-text); text-decoration: none; }
 .shop__link:hover { background: var(--surface-hover); }
 .shop__link:focus-visible { outline: var(--jf-focus-ring); outline-offset: -2px; }
 .shop__head { display: flex; align-items: center; gap: var(--jf-space-1-5); }

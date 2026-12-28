@@ -44,6 +44,7 @@
         </ul>
       </section>
 
+      <OpenDutiesCard class="dashboard-card" />
       <OwnAreaEntry v-if="authStore.hasOwnArea" class="dashboard-card" />
 
       <section v-if="inboxTasks.length || inboxNotices.length" class="dashboard-card dashboard-card--inbox" aria-labelledby="inbox-title">
@@ -134,6 +135,7 @@
 </template>
 
 <script setup lang="ts">
+import { moduleEnabled, type ModuleKey } from '@/composables/useClientConfiguration'
 import AppPage from '@/components/layout/AppPage.vue'
 import { computed, nextTick, onMounted, ref } from 'vue'
 import Button from 'primevue/button'
@@ -146,6 +148,7 @@ import { categoryLabel } from '@/utils/inbox'
 import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 import StateView from '@/components/common/StateView.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
+import OpenDutiesCard from '@/components/duties/OpenDutiesCard.vue'
 import OwnAreaEntry from '@/components/own/OwnAreaEntry.vue'
 import FireTodayCard from '@/components/dashboard/FireTodayCard.vue'
 
@@ -166,6 +169,7 @@ interface ModuleTile {
   icon: string
   route: string
   viewPerm?: string
+  module?: ModuleKey
 }
 
 interface ServiceTrendData {
@@ -289,11 +293,13 @@ const moduleTiles: ModuleTile[] = [
   { label: 'Ausbildung', icon: 'pi pi-calendar', route: '/training', viewPerm: 'view_trainingsession' },
   { label: 'Qualifikationen', icon: 'pi pi-crown', route: '/qualifications', viewPerm: 'view_qualification' },
   { label: 'Inventar', icon: 'pi pi-box', route: '/inventory', viewPerm: 'view_item' },
-  { label: 'Bestellungen', icon: 'pi pi-shopping-cart', route: '/orders', viewPerm: 'view_order' }
+  { label: 'Bestellungen', icon: 'pi pi-shopping-cart', route: '/orders', viewPerm: 'view_order' },
+  { label: 'Einsätze', icon: 'pi pi-bolt', route: '/einsaetze', viewPerm: 'operations.view_operation', module: 'operations' },
+  { label: 'Geräte & PSA', icon: 'pi pi-shield', route: '/geraete', viewPerm: 'equipment.view_asset', module: 'equipment' }
 ]
 
 const visibleModuleTiles = computed(() => {
-  return moduleTiles.filter((tile) => !tile.viewPerm || authStore.canAccessModule(tile.viewPerm))
+  return moduleTiles.filter((tile) => moduleEnabled(tile.module) && (!tile.viewPerm || authStore.canAccessModule(tile.viewPerm)))
 })
 
 const serviceTrendData = computed<ServiceTrendData[]>(() => {

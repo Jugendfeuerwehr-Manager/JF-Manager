@@ -8,6 +8,7 @@ import { useQualificationsStore } from '@/stores/qualifications'
 const route = reactive({ query: {} as Record<string, string> })
 const replace = vi.fn((target: { query: Record<string, string> }) => { route.query = target.query })
 vi.mock('vue-router', () => ({ useRoute: () => route, useRouter: () => ({ push: vi.fn(), replace }) }))
+vi.mock('@/stores/auth', () => ({ useAuthStore: () => ({ hasPerm: () => true }) }))
 vi.mock('primevue/usetoast', () => ({ useToast: () => ({ add: vi.fn() }) }))
 vi.mock('primevue/useconfirm', () => ({ useConfirm: () => ({ require: vi.fn() }) }))
 

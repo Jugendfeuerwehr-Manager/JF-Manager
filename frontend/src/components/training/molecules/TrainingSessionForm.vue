@@ -43,6 +43,14 @@
         />
       </div>
 
+      <div v-if="mayAward" class="field">
+        <label for="training-awards">Lehrgang: vermittelt diese Qualifikation</label>
+        <Select v-model="form.awards_type" input-id="training-awards" :options="qualifications.qualificationTypes" option-label="name" option-value="id" show-clear filter placeholder="Kein Lehrgang" class="w-full" />
+        <small>Voraussetzungen und Plätze stellst du unter „Teilnahme“ ein. Nach dem Dienst übernimmst du die Anwesenden als Ergebnis.</small>
+      </div>
+
+      <NewServiceAudience v-if="!initialData?.id && !draftOnly && newDepartment" v-model="audience" :department="newDepartment" uid="training-audience" />
+
       <Divider />
 
       <!-- Recurrence -->
@@ -90,7 +98,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, onMounted } from 'vue'
+import { computed, ref, watch, onMounted } from 'vue'
 import InputText from 'primevue/inputtext'
 import Textarea from 'primevue/textarea'
 import Select from 'primevue/select'
@@ -99,7 +107,11 @@ import Checkbox from 'primevue/checkbox'
 import Button from 'primevue/button'
 import Divider from 'primevue/divider'
 import DatePicker from 'primevue/datepicker'
+import NewServiceAudience from '@/components/participation/NewServiceAudience.vue'
+import { audienceInput, emptyAudience } from '@/types/staffAudience'
 import { useDepartmentsStore } from '@/stores/departments'
+import { useAuthStore } from '@/stores/auth'
+import { useQualificationsStore } from '@/stores/qualifications'
 import { useTrainingStore } from '@/stores/training'
 import type { TrainingSessionDetail, TrainingSessionCreate, RecurrenceRule } from '@/types/training'
 import apiClient from '@/api'
@@ -116,6 +128,7 @@ interface SessionFormData {
   notes: string
   group_ids: number[]
   recurrence_rule: RecurrenceRule | null
+  awards_type: number | null
 }
 
 interface Props {
@@ -132,12 +145,17 @@ const emit = defineEmits<{
 }>()
 
 const trainingStore = useTrainingStore()
+const qualifications = useQualificationsStore()
+const mayAward = computed(() => useAuthStore().hasPerm('qualifications.view_qualificationtype'))
 const saving = ref(false)
 const submitted = ref(false)
 const error = ref('')
 const groups = ref<{ id: number; name: string }[]>([])
 
 const hasRecurrence = ref(false)
+// Only while creating; later the "Teilnahme" of the service changes it (issue #57).
+const audience = ref(emptyAudience())
+const newDepartment = computed(() => props.initialData?.department ?? useDepartmentsStore().activeDepartmentId)
 
 const form = ref<SessionFormData>({
   title: '',
@@ -149,6 +167,7 @@ const form = ref<SessionFormData>({
   notes: '',
   group_ids: [],
   recurrence_rule: null,
+  awards_type: null,
 })
 
 const formDate = ref<Date | null>(null)
@@ -166,6 +185,7 @@ const frequencyOptions = [
 ]
 
 onMounted(async () => {
+  if (mayAward.value) void qualifications.fetchQualificationTypes().catch(() => { /* the field stays empty */ })
   if (props.initialData) populateForm(props.initialData)
   else {
     const initialStart = form.value.start_time
@@ -223,6 +243,7 @@ function populateForm(data: Partial<TrainingSessionDetail>) {
     notes: data.notes ?? '',
     group_ids: data.groups?.map((g) => g.id) ?? [],
     recurrence_rule: data.recurrence_rule ?? null,
+    awards_type: data.awards_type ?? null,
   }
   hasRecurrence.value = !!data.recurrence_rule
   recurrenceRule.value = data.recurrence_rule ? { ...data.recurrence_rule } : { frequency: 'WEEKLY', end_date: '' }
@@ -262,7 +283,7 @@ async function submit() {
       await trainingStore.updateSession(props.initialData.id, payload)
       emit('success', props.initialData.id)
     } else {
-      const session = await trainingStore.createSession(payload)
+      const session = await trainingStore.createSession({ ...payload, ...audienceInput(audience.value) })
       if (session) emit('success', session.id)
     }
   } catch (e: unknown) {

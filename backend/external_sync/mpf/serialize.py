@@ -146,7 +146,10 @@ def serialize(object_type, obj, job=None):
         return serialize_briefing(obj, job)
     fields = {name: canonical(getattr(obj, name)) for name in FIELDS_BY_TYPE[object_type]}
     if object_type == SyncBinding.ObjectType.MEMBER:
-        fields["group"] = obj.group.name if obj.group_id else ""
+        from members.services.groups import latest_group
+
+        group = latest_group(obj)  # MPF kennt nur eine Gruppe je Person
+        fields["group"] = group.name if group else ""
         fields["departments"] = sorted(obj.departments.values_list("id", flat=True))
         fields["functions"] = member_functions(obj)
     elif object_type == SyncBinding.ObjectType.PARENT:

@@ -28,6 +28,28 @@ describe('service lead picker', () => {
   })
 })
 
+describe('hidden services (issue #57)', () => {
+  it('sends the audience with the create call, because the exercise is published at once', async () => {
+    localStorage.clear()
+    setActivePinia(createPinia())
+    vi.spyOn(useUsersStore(), 'fetchUsers').mockResolvedValue([] as never)
+    vi.spyOn(useAuthStore(), 'hasPerm').mockReturnValue(true)
+    const store = useDepartmentsStore()
+    store.departments = [{ id: 1, name: 'Mitte' }] as never
+    store.setActiveDepartment(1)
+    const wrapper = shallowMount(ServiceForm)
+    await flushPromises()
+    const vm = wrapper.vm as unknown as { formData: { start: Date, end: Date, topic: string }, createTrainingSession: boolean, audience: unknown }
+    Object.assign(vm.formData, { start: new Date('2026-11-01T18:00:00Z'), end: new Date('2026-11-01T19:00:00Z'), topic: 'Besprechung' })
+    vm.audience = { circles: [5], users: [], restricted: true }
+    await wrapper.find('form').trigger('submit')
+    expect(wrapper.emitted('submit')![0]![0]).not.toHaveProperty('restricted')
+    vm.createTrainingSession = true
+    await wrapper.find('form').trigger('submit')
+    expect(wrapper.emitted('submit')![1]![0]).toMatchObject({ create_training_session: true, restricted: true, staff_circles: [5] })
+  })
+})
+
 describe('service department', () => {
   const departments = [{ id: 1, name: 'Süd-Ost' }, { id: 2, name: 'Mitte' }] as never
   const service = { start: '2026-11-01T18:00:00Z', end: '2026-11-01T20:00:00Z', operations_manager: [] }

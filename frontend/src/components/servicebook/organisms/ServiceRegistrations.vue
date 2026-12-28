@@ -26,7 +26,7 @@
             <li v-for="person in group.people" :key="person.member_id" class="reg-row">
               <div class="reg-row__main">
                 <span class="reg-row__name">{{ person.name }}</span>
-                <RegistrationStatus :person="person" />
+                <RegistrationStatus v-if="group.key !== 'staff'" :person="person" />
                 <span v-if="detail(person)" class="reg-row__detail">{{ detail(person) }}</span>
               </div>
               <button
@@ -84,8 +84,12 @@ const groups = computed(() => {
     { key: 'expected', title: 'Erwartet ohne Meldung', match: (p) => p.state === 'expected' },
     { key: 'pending', title: 'Keine Rückmeldung', match: (p) => p.state === 'no_response' },
   ]
-  return defs
-    .map((d) => ({ key: d.key, title: d.title, people: people.filter(d.match) }))
+  // Answers as staff and has no registration: not expected as a participant (issue #57).
+  const asStaff = (p: RegistrationPerson) => !!p.asked_as_staff && !p.source
+  return [
+    ...defs.map((d) => ({ key: d.key, title: d.title, people: people.filter((p) => !asStaff(p) && d.match(p)) })),
+    { key: 'staff', title: 'Als Betreuer/in gefragt', people: people.filter(asStaff) },
+  ]
     .filter((g) => g.people.length)
 })
 </script>

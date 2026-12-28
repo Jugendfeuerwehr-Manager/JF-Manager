@@ -14,6 +14,13 @@ const router = createRouter({
       component: () => import('@/views/LoginView.vue'),
       meta: { requiresAuth: false }
     },
+    // Fahrzeugbericht am Einsatztablet: ganzer Bildschirm, ohne Navigation
+    {
+      path: '/einsaetze/:id(\\d+)/fahrzeug/:line(\\d+)',
+      name: 'vehicle-report',
+      component: () => import('@/views/operations/VehicleReportView.vue'),
+      meta: { requiresPerm: 'operations.view_operation', module: 'operations' }
+    },
     {
       path: '/auth/oidc/callback',
       name: 'oidc-callback',
@@ -189,6 +196,12 @@ const router = createRouter({
           path: 'members/create',
           name: 'members-create',
           component: () => import('@/views/MemberEditView.vue')
+        },
+        {
+          path: 'members/document-templates',
+          name: 'document-templates',
+          component: () => import('@/views/documents/DocumentTemplatesView.vue'),
+          meta: { requiresPerm: 'documents.view_documenttemplate' }
         },
         {
           path: 'members/:id',
@@ -373,7 +386,26 @@ const router = createRouter({
           component: () => import('@/views/stocktaking/StockCountPrintView.vue'),
           meta: { requiresPerm: 'stocktaking.count_stockcount' }
         },
-        // Einsätze (mit Atemschutz FwDV 7), Selbst-Einbuchen am Handy, Einweisungen
+        // Unfallmeldungen: melden und lesen sind getrennte Rechte, die Liste erklärt das selbst
+        {
+          path: 'unfallmeldungen',
+          name: 'accidents',
+          component: () => import('@/views/accidents/AccidentsView.vue'),
+          meta: { module: 'accidents' }
+        },
+        {
+          path: 'unfallmeldungen/neu',
+          name: 'accident-new',
+          component: () => import('@/views/accidents/AccidentFormView.vue'),
+          meta: { requiresPerm: 'accidents.add_accidentreport', module: 'accidents' }
+        },
+        {
+          path: 'unfallmeldungen/:id(\\d+)',
+          name: 'accident',
+          component: () => import('@/views/accidents/AccidentDetailView.vue'),
+          meta: { requiresPerm: 'accidents.view_accidentreport', module: 'accidents' }
+        },
+        // Einsätze: Liste, Gesamtbericht, Auswertung und Berichtsvorlagen
         {
           path: 'einsaetze',
           name: 'operations',
@@ -381,10 +413,40 @@ const router = createRouter({
           meta: { requiresPerm: 'operations.view_operation', module: 'operations' }
         },
         {
-          path: 'einsatz-einbuchen',
-          name: 'operation-check-in',
-          component: () => import('@/views/operations/CheckInView.vue'),
-          meta: { module: 'operations' }
+          path: 'einsaetze/:id(\\d+)',
+          name: 'operation-detail',
+          component: () => import('@/views/operations/OperationDetailView.vue'),
+          meta: { requiresPerm: 'operations.view_operation', module: 'operations' }
+        },
+        {
+          path: 'einsaetze/:id(\\d+)/drucken',
+          name: 'operation-print',
+          component: () => import('@/views/operations/OperationPrintView.vue'),
+          meta: { requiresPerm: 'operations.view_operation', module: 'operations' }
+        },
+        {
+          path: 'einsaetze/auswertung',
+          name: 'operation-statistics',
+          component: () => import('@/views/operations/OperationStatisticsView.vue'),
+          meta: { requiresPerm: 'operations.view_operation', module: 'operations' }
+        },
+        {
+          path: 'einsaetze/sitzplaene',
+          name: 'seat-plans',
+          component: () => import('@/views/operations/SeatPlansView.vue'),
+          meta: { requiresPerm: 'operations.change_seatplan', module: 'operations' }
+        },
+        {
+          path: 'einsaetze/vorlagen',
+          name: 'report-templates',
+          component: () => import('@/views/operations/ReportTemplatesView.vue'),
+          meta: { requiresPerm: 'operations.change_reporttemplate', module: 'operations' }
+        },
+        {
+          path: 'einsaetze/vorlagen/:id(\\d+)',
+          name: 'report-template',
+          component: () => import('@/views/operations/ReportTemplateEditorView.vue'),
+          meta: { requiresPerm: 'operations.change_reporttemplate', module: 'operations' }
         },
         {
           path: 'einweisungen',
@@ -498,6 +560,18 @@ const router = createRouter({
           meta: { requiresPerm: 'equipment.change_asset', module: 'equipment' }
         },
         {
+          path: 'werkstaetten/pruefkalender',
+          name: 'workshop-calendar',
+          component: () => import('@/views/equipment/InspectionCalendarView.vue'),
+          meta: { requiresPerm: 'equipment.view_asset', module: 'equipment' }
+        },
+        {
+          path: 'werkstaetten/serienpruefung',
+          name: 'workshop-series',
+          component: () => import('@/views/equipment/SerialInspectionView.vue'),
+          meta: { requiresPerm: 'equipment.add_assetinspection', module: 'equipment' }
+        },
+        {
           path: 'werkstaetten/:id(\\d+)',
           name: 'workshop-board',
           component: () => import('@/views/equipment/WorkshopBoardView.vue'),
@@ -564,6 +638,19 @@ const router = createRouter({
           path: 'qualifications/types',
           name: 'qualification-types',
           component: () => import('@/views/qualifications/QualificationTypesManagementView.vue')
+        },
+        {
+          // One course for several people; ?art= type, ?person= member, ?dienst= service book entry
+          path: 'qualifications/sammelerfassung',
+          name: 'qualification-bulk',
+          component: () => import('@/views/qualifications/BulkQualificationView.vue'),
+          meta: { requiresPerm: 'qualifications.add_qualification' }
+        },
+        {
+          path: 'qualifications/eingereicht',
+          name: 'evidence-submissions',
+          component: () => import('@/views/qualifications/EvidenceSubmissionsView.vue'),
+          meta: { requiresPerm: 'qualifications.add_qualification', module: 'readiness' }
         },
         {
           path: 'qualifications/create',
@@ -738,11 +825,18 @@ const router = createRouter({
         // Own area of staff accounts linked to their member/parent record (PORTAL-04.3)
         { path: 'ich', redirect: '/ich/dienste' },
         {
-          path: 'ich/:section(dienste|daten|kinder)',
+          path: 'ich/:section(dienste|daten|nachweise|kinder)',
           name: 'own-area',
           component: () => import('@/views/own/OwnAreaView.vue'),
           meta: { ownArea: true },
           props: route => ({ section: route.params.section })
+        },
+        {
+          // Target of push messages and the calendar subscription (issue #57)
+          path: 'ich/dienste/:id(\\d+)',
+          name: 'own-duty',
+          component: () => import('@/views/own/DutyDetailView.vue'),
+          props: route => ({ id: Number(route.params.id) })
         },
         {
           path: 'profile',
@@ -763,6 +857,18 @@ const router = createRouter({
           component: () => import('@/views/training/LibraryView.vue'),
           // Block list next to the editor: uses the full width of large screens.
           meta: { wide: true }
+        },
+        {
+          path: 'training/library/new',
+          name: 'training-library-new',
+          component: () => import('@/views/training/LibraryBlockEditView.vue'),
+          props: (route) => ({ initialTitle: typeof route.query.title === 'string' ? route.query.title : '' })
+        },
+        {
+          path: 'training/library/:id(\\d+)/edit',
+          name: 'training-library-edit',
+          component: () => import('@/views/training/LibraryBlockEditView.vue'),
+          props: (route) => ({ blockId: Number(route.params.id) })
         },
         {
           path: 'training/sessions/:id/plan',
@@ -798,6 +904,7 @@ const router = createRouter({
         { path: 'termine/:id(\\d+)', name: 'portal-session', component: () => import('@/views/portal/PortalSessionDetailView.vue'), props: route => ({ id: Number(route.params.id) }) },
         { path: 'rueckmeldungen', name: 'portal-feedback', component: () => import('@/views/portal/PortalFeedbackView.vue') },
         { path: 'daten', name: 'portal-data', component: () => import('@/views/portal/PortalDataView.vue') },
+        { path: 'nachweise', name: 'portal-evidence', component: () => import('@/views/portal/PortalEvidenceView.vue') },
         { path: 'einwilligungen', name: 'portal-consents', component: () => import('@/views/portal/PortalConsentsView.vue') },
         { path: 'profil', name: 'portal-profile', component: () => import('@/views/portal/PortalProfileView.vue') }
       ]
@@ -838,7 +945,8 @@ router.beforeEach(async (to, from, next) => {
   ) {
     // A pending link waits for the account's decision before anything else (E13).
     next({ name: 'account-link-confirm', query: to.fullPath === '/' ? {} : { next: to.fullPath } })
-  } else if (to.meta.ownArea && authStore.isAuthenticated && !authStore.hasOwnArea) {
+  } else if (to.meta.ownArea && to.params.section !== 'dienste' && authStore.isAuthenticated && !authStore.hasOwnArea) {
+    // "Meine Dienste" is open to every staff account: it may be asked as staff without a linked record.
     next('/')
   } else if (to.meta.requiresSettings && authStore.isAuthenticated) {
     try {
@@ -858,6 +966,8 @@ router.beforeEach(async (to, from, next) => {
     // Missing permission for this route → redirect to dashboard
     next('/')
   } else {
+    // The page asks for the module switches while it is set up, so they have to be there first (CFG-MOD).
+    if (authStore.isAuthenticated && !authStore.mfaSetupRequired && !authStore.isPortalAccount) await ensureClientConfiguration()
     // Load settings if authenticated and not already loaded. Accounts that must
     // still set up MFA get 403 for everything except the setup itself.
     if (authStore.isAuthenticated && !authStore.mfaSetupRequired && !authStore.isPortalAccount && !settingsStore.general) {

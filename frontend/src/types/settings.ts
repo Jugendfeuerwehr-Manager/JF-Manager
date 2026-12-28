@@ -54,6 +54,15 @@ export interface MemberSettings {
 export interface ServiceSettings {
   service_start_time: string  // Format: "HH:MM"
   service_end_time: string    // Format: "HH:MM"
+  push_show_title: boolean
+  /** Staff may subscribe to their services with a secret address (CAL-01). */
+  calendar_feed: boolean
+  /** Vehicle reports may list members of every fire brigade department. */
+  cross_department_crew: boolean
+  /** Minutes after the end of an operation until somebody can work again. */
+  confirmation_extra_minutes: number
+  /** People with an account are told 90 and 30 days before a record expires. */
+  qualification_reminders: boolean
 }
 
 export interface OrderSettings {

@@ -90,6 +90,28 @@ class ConflictTests(TestCase):
         self.assertEqual(self.check(self.block("A", 0), self.block("B", 30)), [])
         self.assertFalse(TrainingBlock.objects.exists())
 
+    def test_member_in_two_groups_cannot_be_in_two_places(self):
+        from members.models import Member
+
+        mia = Member.objects.create(name="Mia", lastname="Muster")
+        mia.departments.add(self.department)
+        mia.groups.add(self.red, self.blue)
+        warnings = self.check(
+            self.block("Knoten", 0, groups=[self.red.pk]),
+            self.block("Schläuche", 15, groups=[self.blue.pk]),
+        )
+        self.assertEqual([w["code"] for w in warnings], ["group"])
+        self.assertIn("1 Mitglied ist in „Rot“ und „Blau“", warnings[0]["message"])
+        self.assertIn("18:15–18:30", warnings[0]["message"])
+        self.assertNotIn("Mia", warnings[0]["message"])
+        # One after the other is fine.
+        self.assertEqual(
+            self.check(
+                self.block("Knoten", 0, groups=[self.red.pk]), self.block("Schläuche", 30, groups=[self.blue.pk])
+            ),
+            [],
+        )
+
     def test_instructor_and_location_conflicts_within_and_across_exercises(self):
         warnings = self.check(
             self.block("Station 1", 0, groups=[self.red.pk], instructor_ids=[self.trainer.pk], location="Hof"),

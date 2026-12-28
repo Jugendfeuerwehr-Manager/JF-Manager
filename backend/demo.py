@@ -1,7 +1,7 @@
 """Create fictitious demo data in a NEW temporary database and serve locally.
 
-Usage: pipenv run python demo.py [--port 8011]
-Never reads or writes the normal application database. No real emails or push.
+Usage: pipenv run python demo.py [--port 8011] [--feuerwehr]
+Never reads or writes the normal application database. No real emails or push; e-mails become files in ``mails``.
 """
 
 import argparse
@@ -14,6 +14,7 @@ from pathlib import Path
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8011)
+    parser.add_argument("--feuerwehr", action="store_true", help="Einsatzabteilungen, Geräte und Einsätze dazu anlegen")
     args = parser.parse_args()
     directory = Path(tempfile.mkdtemp(prefix="jf-manager-demo-"))
     from cryptography.fernet import Fernet
@@ -38,7 +39,7 @@ def main():
 
     call_command("migrate", verbosity=0)
     password = secrets.token_urlsafe(16)
-    call_command("seed_demo", password=password)
+    call_command("seed_demo", password=password, feuerwehr=args.feuerwehr)
     # Credentials and the run's environment stay in the temporary demo directory (0600).
     (directory / "login.json").write_text(json.dumps({"username": "admin", "password": password}))
     keys = (

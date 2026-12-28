@@ -1,6 +1,6 @@
 # Geräte & PSA – Architektur
 
-Stand: 2026-12-09 (PoC-Branch `poc/mpf-connector`). Ergänzt die Domänen-Doku
+Stand: 2026-12-24 (PoC-Branch `poc/mpf-connector`). Ergänzt die Domänen-Doku
 [MPF-Connector](../domains/external-sync-mpf.md), die die einzelnen Abgleich-Phasen im Detail beschreibt; den
 Abgleich selbst beschreibt [MPF-Abgleich](mpf-sync.md).
 
@@ -18,8 +18,9 @@ Prüfverlauf und Dokumenten.
 | MPF | – | Module `KLD`, `GAS`, `GSO`, `GSL`, `GEL`, `GFU`, `FZG` |
 
 Beide Bereiche erklären sich gegenseitig (`EquipmentExplainer`) und stehen am Mitglied im Reiter „Ausrüstung“
-untereinander. Das Modul ist abschaltbar (Einstellungen → Module, `settings_manager/modules.py`): aus = keine
-Navigation, keine Seiten, API antwortet 404; die Daten bleiben erhalten.
+untereinander. Das Modul ist in Erprobung und ab Werk **aus** (Einstellungen → Module,
+`settings_manager/modules.py`): keine Navigation, keine Seiten, API antwortet 404. Beim Ausschalten bleiben die Daten
+erhalten.
 
 ## Datenmodell
 
@@ -87,6 +88,9 @@ Stammdaten → Lagerplätze als Lagerort anlegen.
 | `equipment/inspection-types/` | Prüfarten und Prüfvorlagen pflegen |
 | `equipment/rooms/` (+ `{id}/store/`, `adopt/`) | Lagerplätze (= Inventar-Lagerorte) mit Zählern, Stücke einlagern, Text-Standorte als Lagerort anlegen |
 | `equipment/sets/` (+ `lookup/`, `{id}/inspect/`, `swap/`, `assign/`, `release/`) | Sets bilden/ändern, gemeinsam prüfen, Bestandteil tauschen |
+| `equipment/assets/batch-rows/`, `inspect-batch/` | Serienprüfung mit Messwerten je Stück |
+| `equipment/work-orders/` (+ `packages/`, `plan/`, `move/`, `recall/`, `{id}/replacement/`, `{id}/swap-back/`, `swap-backs/`) | Aufträge, Arbeitspakete, Rückruf, Ersatz und Rücktausch |
+| `equipment/fills/` | Füllprotokoll der Atemluftflaschen; Einträge werden nicht geändert, sondern durch neue berichtigt |
 | `catalogs/values/` | Auswahllisten |
 
 ## Prüfbericht-Import
@@ -113,9 +117,17 @@ gleicher Gruppe/Bezeichnung/Typ/Hersteller (`articles/suggestions/`, `adopt/`).
 **Werkstätten** (`/werkstaetten`, `equipment/workshops.py`): `Workshop` (zuständig über Gerätegruppen und Artikel;
 Artikel vor Gruppe), `WorkshopStation` (frei wählbar; `auto_due_days` plant fällige Prüfungen als Auftrag ein,
 `asset_status` setzt den Status des Stücks beim Hineinlegen – geht nach MPF –, `is_done` schließt), `WorkOrder`
-(Herkunft Rücklauf/Mangel/Fälligkeit/von Hand, `planned_for` als Grundlage für einen Werkstattkalender; Aufträge aus
-Fälligkeiten schließen, sobald die Prüfung erfasst ist). Rücklauf per Scan (`workshops/intake/`), Mängel als Auftrag
+(Herkunft Rücklauf/Mangel/Fälligkeit/von Hand; `due_date` ist die Frist, `planned_for` der frei wählbare Termin im
+Werkstattkalender). Je Stück und Prüfart gibt es höchstens einen offenen Prüfauftrag; er schließt erst mit einer
+bestandenen Prüfung. Ein defektes Stück verlässt die Werkstatt nur nach bestandener Prüfung oder Reparatur
+(`release_blocker`), „bestanden“ verlangt alle Zahlen- und Ja/Nein-Prüfpunkte im Soll (`inspections.record`). Der Kalender
+nutzt dieselben Komponenten wie der Übungsdienst (`components/common/calendar/`). Rücklauf per Scan (`workshops/intake/`), Mängel als Auftrag
 (`work-orders/`, `source=defect`). Fahrten-/Tankbuch: `VehicleLogEntry` (`vehicle-log/`), noch ohne MPF-Abgleich.
+
+**Arbeitspakete** (`workshops.packages`) werden berechnet: Rückläufe, Rückrufe und Fehlendes nach Anlass, Prüfungen nach
+Prüfart, Artikel und Termin. **Prüfkalender** (`/werkstaetten/pruefkalender`) und **Serienprüfung**
+(`/werkstaetten/serienpruefung`) zeigen alle Werkstätten, die man sehen darf. **`MissingItem`** hält ein bei der
+Beladungskontrolle fehlendes Stück fest; solange es offen ist, gilt das Fahrzeug als unvollständig.
 
 ## Abgleich mit MPF
 

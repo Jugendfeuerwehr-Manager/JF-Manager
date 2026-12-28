@@ -11,7 +11,9 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from equipment.api import permissions as rights
+from equipment.inspections import AFTER_USE_CODE
 from equipment.models import Asset, AssetInspection, EquipmentGroup, InspectionSchedule
+from equipment.workshops import open_missing
 
 ACTIVE = ~Q(status=Asset.Status.RETIRED)
 STALE_DAYS = 30
@@ -53,6 +55,10 @@ class OverviewView(APIView):
                 "count": schedules.filter(due_date__gte=today, due_date__lte=today + timedelta(days=7)).count()
                 if can_see_dues
                 else None,
+            },
+            {
+                "key": "after_use",  # used at an operation, not checked yet
+                "count": schedules.filter(code=AFTER_USE_CODE).count() if can_see_dues else None,
             },
             {
                 "key": "broken",
@@ -180,6 +186,7 @@ def vehicle_rows(user, today, limit=None):
         .annotate(last=Max("date"))
         .values_list("asset_id", "last")
     )
+    gaps = _load_gaps(user, ids)
     return [
         {
             "id": vehicle.pk,
@@ -193,9 +200,32 @@ def vehicle_rows(user, today, limit=None):
             "overdue": due.get(vehicle.pk, {}).get("overdue", 0),
             "due30": due.get(vehicle.pk, {}).get("due30", 0),
             "last_load_check": last_check.get(vehicle.pk),
+            **gaps.get(vehicle.pk, {"missing": [], "in_workshop": []}),
         }
         for vehicle in vehicles
     ]
+
+
+def _load_gaps(user, vehicle_ids):
+    """Was auf den Fahrzeugen gerade fehlt: vermisste Stücke und solche, die defekt oder in der Werkstatt sind."""
+    gaps = {}
+
+    def add(vehicle_id, kind, asset):
+        entry = gaps.setdefault(vehicle_id, {"missing": [], "in_workshop": []})
+        entry[kind].append({"id": asset.pk, "name": asset.name, "number": asset.number})
+
+    lost = set()
+    for item in rights.filter_visible(open_missing(vehicle_ids), user, prefix="asset__").select_related("asset"):
+        lost.add(item.asset_id)
+        add(item.vehicle_id, "missing", item.asset)
+    away = (
+        rights.filter_visible(Asset.objects.filter(vehicle_id__in=vehicle_ids), user)
+        .filter(status__in=[Asset.Status.DEFECT, Asset.Status.WORKSHOP])
+        .exclude(pk__in=lost)
+    )
+    for asset in away.order_by("name", "number"):
+        add(asset.vehicle_id, "in_workshop", asset)
+    return gaps
 
 
 class VehicleListView(APIView):

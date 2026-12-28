@@ -37,7 +37,7 @@
       </fieldset>
 
       <Message v-if="outOfRange && result === 'passed'" severity="warn" :closable="false">
-        {{ outOfRange }} Prüfpunkt{{ outOfRange === 1 ? '' : 'e' }} außerhalb des Solls.
+        {{ outOfRange }} Prüfpunkt{{ outOfRange === 1 ? ' ist' : 'e sind' }} nicht in Ordnung. „Bestanden“ ist so nicht möglich.
         <Button label="Als nicht bestanden erfassen" text size="small" @click="result = 'failed'" />
       </Message>
 
@@ -55,16 +55,19 @@
       </div>
       <label class="field"><span>Bemerkung</span><Textarea v-model="notes" rows="2" auto-resize /></label>
       <p class="muted small">Ein offener Prüftermin wird damit erledigt; der nächste Termin ergibt sich aus dem Intervall und wird auch in MPF eingetragen.</p>
+      <p v-if="result === 'passed' && !outOfRange && missing" :id="missingId" class="muted" aria-live="polite">
+        Für „Bestanden“ {{ missing === 1 ? 'fehlt noch 1 Prüfpunkt' : `fehlen noch ${missing} Prüfpunkte` }}.
+      </p>
       <div class="buttons">
         <Button label="Abbrechen" text severity="secondary" type="button" @click="emit('update:visible', false)" />
-        <Button :label="result === 'passed' ? 'Bestanden speichern' : 'Mängel speichern'" :severity="result === 'passed' ? undefined : 'danger'" type="submit" :disabled="!selected" :loading="busy" />
+        <Button :label="result === 'passed' ? 'Bestanden speichern' : 'Mängel speichern'" :severity="result === 'passed' ? undefined : 'danger'" type="submit" :disabled="!selected || blocked" :aria-describedby="blocked ? missingId : undefined" :loading="busy" />
       </div>
     </form>
   </Dialog>
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, useId, watch } from 'vue'
 import Button from 'primevue/button'
 import Checkbox from 'primevue/checkbox'
 import Dialog from 'primevue/dialog'
@@ -76,13 +79,13 @@ import { useToast } from 'primevue/usetoast'
 import SegmentedControl, { type SegmentedOption } from '@/components/common/SegmentedControl.vue'
 import StateView, { stateForError, type StateKind } from '@/components/common/StateView.vue'
 import { equipmentApi } from '@/api/equipment'
-import type { AssetDetail, ChecklistPoint, InspectionTypeOption } from '@/types/equipment'
+import type { AssetDetail, ChecklistPoint, Inspection, InspectionTypeOption } from '@/types/equipment'
 import { classifyApiError, getApiErrorMessage } from '@/utils/apiError'
 import { formatDay } from '@/utils/equipmentDue'
-import { checkPoint } from '@/utils/inspectionChecks'
+import { checkPoint, requiredPoints } from '@/utils/inspectionChecks'
 
 const props = defineProps<{ visible: boolean; asset: AssetDetail; presetCode?: string }>()
-const emit = defineEmits<{ 'update:visible': [value: boolean]; recorded: [asset: AssetDetail] }>()
+const emit = defineEmits<{ 'update:visible': [value: boolean]; recorded: [asset: AssetDetail & { recorded: Inspection }] }>()
 const toast = useToast()
 
 const types = ref<InspectionTypeOption[]>([])
@@ -105,6 +108,9 @@ const typeLabel = (t: InspectionTypeOption) => (t.due_date ? `${t.name} · fäll
 const range = (p: ChecklistPoint) => [p.min ?? '…', p.max ?? '…'].join(' – ').replace(/\./g, ',')
 const status = (p: ChecklistPoint) => checkPoint(p, values[p.position])
 const outOfRange = computed(() => selected.value?.checklist.filter((p) => status(p) === false).length ?? 0)
+const missing = computed(() => requiredPoints(selected.value?.checklist ?? []).filter((p) => status(p) === null).length)
+const blocked = computed(() => result.value === 'passed' && (outOfRange.value > 0 || missing.value > 0))
+const missingId = useId()
 
 async function load() {
   state.value = 'loading'
@@ -132,7 +138,7 @@ watch(
 watch(typeId, () => Object.keys(values).forEach((k) => delete values[Number(k)]))
 
 async function submit() {
-  if (!selected.value) return
+  if (!selected.value || blocked.value) return
   busy.value = true
   try {
     const payload = {
@@ -157,8 +163,8 @@ async function submit() {
 </script>
 
 <style scoped>
-.inspect { display: grid; gap: var(--jf-space-2); }
-.field { display: grid; gap: var(--jf-space-0-5); font-size: var(--jf-text-sm); font-weight: var(--jf-weight-semibold); min-width: 0; }
+.inspect { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--jf-space-2); }
+.field { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--jf-space-0-5); font-size: var(--jf-text-sm); font-weight: var(--jf-weight-semibold); min-width: 0; }
 .field :deep(input), .field :deep(.p-select), .field :deep(textarea) { width: 100%; }
 .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--jf-space-1-5); }
 .muted { margin: 0; color: var(--jf-color-text-muted); font-size: var(--jf-text-sm); font-weight: normal; }

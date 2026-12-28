@@ -6,7 +6,10 @@
 
 1. Öffne **Mitglieder** und lege einen neuen Eintrag an.
 2. Trage die verfügbaren Stammdaten und Kontaktinformationen ein.
-3. Ordne das Mitglied der passenden Gruppe und Abteilung zu.
+3. Ordne das Mitglied der passenden Abteilung und Gruppe zu. Wo die Abteilung mehrere Gruppen erlaubt, wählst du im Feld **Gruppen** auch mehrere aus, etwa „Dienstbetrieb“ und „Leistungsspange“. Angeboten werden nur Gruppen der Abteilungen des Mitglieds.
+
+   ![Feld „Gruppen“ mit Mehrfachauswahl im Mitgliederformular](../images/member-edit-groups.png)
+
 4. Ergänze Eltern beziehungsweise Erziehungsberechtigte und speichere den Datensatz.
 5. Öffne anschließend das Mitgliederprofil und prüfe die Angaben.
 
@@ -18,7 +21,7 @@ Felder, die eure Organisation zusätzlich braucht (z. B. Schule oder T-Shirt-Gr�
 
 ### Mitgliedschaft und Verlauf
 
-Der Reiter **Mitgliedschaft** zeigt Zugänge, Stufenwechsel und Abgänge mit Datum, Abteilung und wer sie eingetragen hat. Aus diesem Verlauf entsteht die [Jahresmeldung](admissions.md#jahresmeldung). Fehlt bei einem Abgang der Grund, kannst du ihn hier nachtragen.
+Der Reiter **Mitgliedschaft** zeigt Zugänge, Stufenwechsel und Abgänge mit Datum, Abteilung und wer sie eingetragen hat. Aus diesem Verlauf entsteht die [Jahresmeldung](admissions.md#jahresmeldung). Fehlt bei einem Abgang der Grund, kannst du ihn hier nachtragen oder den Abgang als Übertritt in die Einsatzabteilung zählen lassen. Mit **Falschen Eintrag entfernen** löschst du einen Zu- oder Abgang, der nie stattgefunden hat. Der Zugang zum Eintrittsdatum und der Abgang zum Austrittsdatum bleiben geschützt; sie änderst du unter **Bearbeiten** bzw. mit **Austritt zurücknehmen**.
 
 ![Reiter Mitgliedschaft mit einem Abgang und Grund](../images/member-membership.png)
 
@@ -45,6 +48,14 @@ Texte für Eltern sind verschlüsselt und zunächst verborgen. **Einblenden** fr
 
 Das Mitglied bleibt sichtbar und ist als ausgetreten gekennzeichnet. Anwesenheiten und Qualifikationen bleiben für Dienstbuch und Statistik erhalten. Nach Ablauf der Aufbewahrungsfrist (Standard 12 Monate, einstellbar unter **Einstellungen › Datenschutz**) wird es automatisch anonymisiert; 30 Tage vorher bekommt die Leitung eine Aufgabe im Eingang. Bis dahin lässt sich der Austritt über **Austritt zurücknehmen** rückgängig machen.
 
+### Wechsel in die Einsatzabteilung oder eine andere Abteilung
+
+Führt ihr die Einsatzabteilung als eigene Abteilung im JF-Manager, ändere beim Wechsel unter **Bearbeiten** die **Abteilungen** und erfasse **keinen Austritt**. Ein Austritt startet die Aufbewahrungsfrist, danach würde das Mitglied anonymisiert. Abteilungen ändert die Organisationsverwaltung.
+
+- Gehört das Mitglied danach nur noch zur Einsatzabteilung, zählt der Wechsel in der Jahresmeldung der Jugend als **Abgang in die Einsatzabteilung**. Dafür muss die Abteilung unter **Mitglieder › Jahresmeldung › Organisation** die Art **Einsatzabteilung** haben.
+- Gehört es vorerst zu beiden, zählt es in der Jugend weiter mit. Der Abgang entsteht erst, wenn du die Jugendabteilung entfernst.
+- Ein Wechsel in eine andere Jugendabteilung zählt als sonstiger Abgang; den Grund trägst du im Reiter **Mitgliedschaft** nach.
+
 ### DJF-Mitgliedsausweis drucken
 
 Der JF-Manager bedruckt den vorgedruckten gelben Ausweis der Deutschen Jugendfeuerwehr. Gedruckt werden nur die Angaben, nicht der Rahmen.
@@ -63,9 +74,37 @@ Im Bereich **Eltern** pflegst du die zugehörigen Kontaktdaten. Halte insbesonde
 
 In der Mitgliederübersicht helfen Suche und Filter beim Finden von Personen. Mit dem entsprechenden Exportrecht kannst du die benötigten Spalten auswählen. Exportiere für den jeweiligen Zweck nur die Angaben, die du tatsächlich brauchst.
 
+### Urkunden und Serienbriefe erstellen
+
+Kreuze Mitglieder an und wähle **Dokument erstellen**, um eine Word- oder PowerPoint-Vorlage für sie auszufüllen. Alle Schritte mit Bildern stehen unter [Urkunden und Serienbriefe](documents.md).
+
 ### Gruppen organisieren
 
 Unter **Gruppen** legst du organisatorische Gruppen an und ordnest Mitglieder zu, zum Beispiel nach Ausbildungsgruppe. Gruppen können auch bei der Auswahl von Empfängern oder Teilnehmern helfen.
+
+![Gruppenübersicht einer Abteilung mit mehreren Gruppen pro Mitglied](../images/groups-board.png)
+
+*Spalten je Gruppe; „auch Leistungsgruppe“ zeigt eine weitere Gruppe des Mitglieds. Oben steht, was in der Abteilung gilt.*
+
+Jede Gruppe ist eine Spalte. **Ohne Gruppe** zeigt alle, die in keiner der angezeigten Gruppen sind. Oben steht, was in der Abteilung gilt: **Eine Gruppe pro Mitglied** oder **Mehrere Gruppen pro Mitglied erlaubt**. Das stellt die Verwaltung unter [Einstellungen → Mitglieder → Gruppen](../administrators/settings.md#gruppen-eine-oder-mehrere-pro-mitglied) ein.
+
+| Was du tust | Eine Gruppe pro Mitglied | Mehrere Gruppen erlaubt |
+| --- | --- | --- |
+| Karte in eine andere Spalte ziehen | verschiebt | fügt hinzu; das Mitglied bleibt in der bisherigen Gruppe |
+| **Shift** gedrückt halten und ziehen | verschiebt | verschiebt |
+| **✕** auf der Karte | entfernt aus dieser Gruppe | entfernt nur aus dieser Gruppe |
+| Karte nach **Ohne Gruppe** ziehen | entfernt aus der Gruppe | entfernt aus der Gruppe, aus der du ziehst |
+| Menü **⋮** der Karte | Gruppe wechseln (eine Auswahl, auch „Ohne Gruppe“) | Häkchen je Gruppe setzen oder entfernen |
+
+Während du ziehst, steht unten eine Vorschau, was beim Loslassen passiert, etwa „Loslassen fügt hinzu zu „Leistungsspange““. Wo Ziehen hinzufügt, erinnert sie an **Shift** zum Verschieben; hältst du Shift gedrückt, wechselt die Vorschau sofort auf „verschiebt nach …“.
+
+![Kartenmenü mit Häkchen je Gruppe](../images/groups-card-menu.png)
+
+*Das Menü ⋮ einer Karte: Häkchen setzen oder entfernen, auch per Tastatur.*
+
+Ist ein Mitglied in weiteren Gruppen, zeigt die Karte „auch …“ beziehungsweise „+2 Gruppen“; die vollständige Liste erscheint, wenn du mit der Maus darauf zeigst. Das Menü ist auch per Tastatur (Tab, Enter) und auf dem Telefon bedienbar, wo Ziehen unpraktisch ist. Jede Änderung wird sofort gespeichert und bestätigt. Lehnt der Server sie ab, etwa weil die Abteilung nur eine Gruppe erlaubt, bleibt das Board unverändert und eine Meldung nennt den Grund. Ohne das Recht, Mitglieder zu bearbeiten, ist die Übersicht nur lesbar.
+
+Beispiel: Mia ist im „Dienstbetrieb“ und bereitet sich zusätzlich auf die Leistungsspange vor. Ziehe ihre Karte in „Leistungsspange“; sie steht danach in beiden Spalten und wird zu Übungen beider Gruppen eingeladen, aber nie doppelt.
 
 **Mitgliedergruppen** und **Berechtigungsgruppen** erfüllen unterschiedliche Aufgaben: Mitgliedergruppen organisieren Jugendliche; Rollen und Einzelrechte unter **Benutzer & Rechte** bestimmen Zugriffsrechte für angemeldete Benutzer.
 

@@ -8,10 +8,15 @@ from datetime import date
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group, Permission
 from django.test import override_settings
+from django.utils import timezone
+from dynamic_preferences.registries import global_preferences_registry
 from rest_framework.test import APITestCase
 
 from departments.models import Department, UserDepartmentRole
 from members.models import ExportAudit, Member, Parent
+from participation.calendar_feed import create_subscription
+from participation.models import StaffResponse
+from participation.tests.helpers import make_session
 from privacy.models import ConsentRecord
 from qualifications.models import Qualification, QualificationType
 
@@ -94,6 +99,26 @@ class SubjectAccessTests(APITestCase):
         data = json.loads(self.archive(response).read("daten.json"))
         self.assertNotIn("password", data["konto"])
         self.assertEqual(data["abteilungsrollen"][0]["abteilung"], "Mitte")
+
+    def test_own_account_has_answers_and_calendar_links_without_their_secret(self):
+        global_preferences_registry.manager()["service__calendar_feed"] = True
+        subscription, token = create_subscription(self.exporter, "Handy")
+        StaffResponse.objects.create(
+            session=make_session(self.mitte),
+            user=self.exporter,
+            state="no",
+            source="self",
+            responded_at=timezone.now(),
+            reason_category="urlaub",
+        )
+        self.client.force_authenticate(self.exporter)
+        raw = self.archive(self.client.get(f"{URL}?user={self.exporter.pk}")).read("daten.json").decode()
+        data = json.loads(raw)
+        self.assertEqual(len(data["rueckmeldungen_dienste"]), 1)
+        self.assertEqual(len(data["kalender_abos"]), 1)
+        self.assertIn("Handy", raw)
+        for secret in (token, subscription.token_hash, "token_hash"):
+            self.assertNotIn(secret, raw)
 
     # Session test about scope/step-up, not MFA (covered in privacy.tests.test_hardening).
 

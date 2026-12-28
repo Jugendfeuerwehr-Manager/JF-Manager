@@ -188,10 +188,10 @@ const groupOptions: { value: DueGroupBy; label: string }[] = [
 ]
 
 const query = route.query
-const filters = reactive<{ bucket: DueBucket | '' }>({ bucket: (query.bucket as DueBucket) || 'overdue' })
+const filters = reactive<{ bucket: DueBucket | '' }>({ bucket: query.bucket === 'all' ? '' : (query.bucket as DueBucket) || 'overdue' })
 const groupBy = ref<DueGroupBy>((query.group_by as DueGroupBy) || 'due')
 const selectedGroups = ref<string[]>(typeof query.group === 'string' && query.group ? query.group.split(',') : [])
-const selectedTypes = ref<string[]>([])
+const selectedTypes = ref<string[]>(typeof query.type === 'string' && query.type ? [query.type] : [])
 const searchText = ref(typeof query.q === 'string' ? query.q : '')
 const search = ref(searchText.value)
 

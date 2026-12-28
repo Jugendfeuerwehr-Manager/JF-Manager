@@ -6,7 +6,7 @@ from settings_manager.modules import MODULES, SECTION
 
 modules = Section(SECTION)
 
-# One switch per optional module; existing features on by default, new opt-in features (e.g. PDF annotations) off.
+# One switch per optional module; existing features on by default, opt-in and preview features off.
 for _module in MODULES:
     global_preferences_registry.register(
         type(

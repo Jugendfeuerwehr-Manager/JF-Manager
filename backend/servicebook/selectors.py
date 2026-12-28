@@ -67,6 +67,7 @@ def get_attandance_alert_by_member(member: Member, n_not_present=5, n_last_items
     n_last_items = global_preferences["members__alert_threshold_last_entries"]
     services = (
         Attendance.objects.filter(person=member)
+        .exclude(service__restricted=True)
         .order_by("-service__start")[:n_last_items]
         .values_list("state", flat=True)
     )

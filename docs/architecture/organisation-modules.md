@@ -1,7 +1,21 @@
 # Adressbuch, Ehrungen und Einsätze – Architektur
 
-Stand: 2026-12-13 (PoC). Drei Module, die im Zuge der MPF-Ablösung dazugekommen sind (Phase I und K). Nutzungs-
+Stand: 2026-12-24 (PoC). Module, die im Zuge der MPF-Ablösung dazugekommen sind (Phase I und K). Nutzungs-
 szenarien: [usage-scenarios.md](usage-scenarios.md); Abgleich allgemein: [mpf-sync.md](mpf-sync.md).
+
+## Ein- und Ausschalten
+
+Alle Module aus dem Feuerwehr-PoC sind in Erprobung und ab Werk **aus**: Geräte & PSA (mit Werkstätten, Prüfungen und
+Fahrzeugen), Einsätze, Einweisungen, Einsatzbereitschaft, Unfallmeldungen, Ehrungen & Beförderungen, Adressbuch und die MPF-Anbindung. Die Systemverwaltung
+schaltet sie einzeln unter Einstellungen → Module ein; dort tragen sie den Hinweis „Erprobung“. Ein Sportverein sieht
+damit nichts davon.
+
+- Die Liste steht in `settings_manager/modules.py` (`default=False, preview=True`). Eine neue Funktion, die nur
+  Einsatzabteilungen brauchen, bekommt dort einen Eintrag oder gehört zu einem vorhandenen Modul.
+- Ist ein Modul aus, antwortet seine API mit 404 (`module_disabled`), auch für Superuser.
+- Ein gespeicherter Schalter geht vor. Eine PoC-Installation, die ein Modul schon benutzt, behält es nach dem Update.
+- Im Testlauf schaltet `jf_manager_backend/test_runner.py` die Erprobungsmodule ein. Die ausgelieferten
+  Voreinstellungen prüft `settings_manager/test_modules.py`.
 
 ## Adressbuch (`backend/contacts`)
 
@@ -60,7 +74,7 @@ FwDV 7 und automatischer Prüf-Vormerkung der benutzten Geräte. Dazu Einweisung
 ```mermaid
 stateDiagram-v2
     [*] --> Laufend: Einsatz anlegen (Stichwort, Ort, Alarm = jetzt)
-    Laufend --> Laufend: Kräfte buchen sich ein (Fahrzeug, PA/Maske per QR)\nEinsatzleitung ergänzt Fahrzeuge, Geräte, Tagebuch
+    Laufend --> Laufend: Fahrzeugführung schreibt den Fahrzeugbericht (Besatzung, Atemschutz, Zeiten)\nFunkzentrale ergänzt Kräfte im Gerätehaus und Tagebuch
     Laufend --> Abgeschlossen: Abschließen (Atemschutz bestätigen)
     Abgeschlossen --> Abgeschlossen: Änderung nur mit Begründung (OperationChange)
     Abgeschlossen --> [*]
@@ -75,21 +89,66 @@ stateDiagram-v2
 |---|---|---|
 | `Operation` | Abteilung, Nummer, Kategorie, Art, Stichwort, Alarmierung, Leitung, Notruf/Alarm/Ende, Ort (Objekt, Straße, PLZ, Ort, Koordinaten), Lage, Ursache, Verlauf, Wetter, Bericht, Gerettete/Verletzte/Tote/Tiere, Status, Abschluss | `EIN_STAMM` |
 | `OperationVehicle` | Fahrzeug mit Statuszeiten (aus, an, ab, ein) und Kilometern | `EIN_FAHRZ` |
-| `OperationPerson` | Mitglied, Fahrzeug, Aufgabe, Zeiten, selbst eingebucht; Atemschutz: PA, Maske, Druck, Minuten, bestätigt von/am | `EIN_PERS` (`PER_MERKMAL_AS`) |
+| `OperationPerson` | Abschnitt einer Person: Mitglied, Ort, Fahrzeug, Sitzplatz, Aufgabe, Zeiten (mehrere je Person möglich); Atemschutz: PA, Maske, Druck, Minuten, bestätigt von/am | `EIN_PERS` (`PER_MERKMAL_AS`) |
+| `OperationUnit` | Einheit einer anderen Wehr mit Stärke, ohne Personalien | – |
+| `ReportTemplate`, `ReportTemplateVersion`, `ReportTextBlock` | Berichtsvorlagen je Abteilung oder Organisation, eingefrorene Versionen, Textbausteine | – |
+| `SeatPlan`, `SeatPlanAssignment` | Sitzplan (Plätze mit Reihe und Atemschutz) je Abteilung oder Organisation und seine Fahrzeuge | – |
+| `OperationConfirmation` | versendete Einsatzbestätigung: Mitglied, Zeiten, Aufschlag, Versandstand; nicht das Dokument | – |
+| `OperationReport` | Fahrzeugbericht oder Gesamtbericht mit Vorlagenversion, Antworten und Text | (Berichtstext) |
 | `OperationEquipment` | eingesetztes Gerät, „nach Einsatz prüfen“ | `EIN_MAT` |
 | `DiaryEntry` | Einsatztagebuch | `EIN_TBUCH` |
 | `OperationChange` | Änderung nach Abschluss mit Begründung | (`SPERR_DATUM`) |
 | `Briefing`, `BriefingParticipant`, `BriefingMaterial` | Einweisung mit Wiederholungsdatum, Teilnahme und Rückmeldung (verstanden/Rückfrage), behandelte Geräte | `EIW_STAMM`, `EIW_PERS`, `EIW_MAT` |
 
 - **Rechte (je Abteilung):** `operations.view/add/change/delete_operation`; `operations.finalize_operation`
-  (abschließen, Atemschutz bestätigen, nach Abschluss ändern); `operations.view/add/change/delete_briefing`.
-  Selbst einbuchen und Rückmeldung zur Einweisung: jedes Mitglied mit bestätigter Kontoverknüpfung, nur für sich und nur
-  in Einsätzen der eigenen Abteilung (letzte 24 Stunden, nicht abgeschlossen).
-- **REST:** `/operations/` (+ `people/`, `vehicles/`, `equipment/`, `diary/`, `confirm/`, `finalize/`),
-  `/operations/open-for-me/`, `/operations/{id}/check-in/`, `/operations/briefings/` (+ `due/`, `{id}/answer/`).
-- **Oberfläche:** `/einsaetze` (Liste + Detail, „Einsatz anlegen“ in drei Feldern), `/einsatz-einbuchen` (Handy, im
-  Bereich „Mein Bereich“), `/einweisungen` (Liste mit fälligen Wiederholungen, Dialog mit Teilnehmenden und Antworten).
+  (abschließen, Atemschutz bestätigen, nach Abschluss ändern); `operations.write_vehicle_report` (nur Fahrzeugberichte);
+  `operations.view/add/change_reporttemplate` und `…_reporttextblock` (Vorlagen); `operations.add/change_seatplan`
+  (Sitzpläne, gelesen mit `view_operation`); `operations.view/add/change/delete_briefing`.
+  Rückmeldung zur Einweisung: jedes Mitglied mit bestätigter Kontoverknüpfung, nur für sich. Mitglieder buchen sich
+  nicht selbst in Einsätze ein.
+- **Besatzung:** `operations/access.py` bestimmt, wer am Einsatz stehen darf: Mitglieder der eigenen Abteilung und, mit der
+  Einstellung `service__cross_department_crew` (ab Werk aus), die anderer Einsatzabteilungen. Jugend- und
+  Kinderabteilungen kommen nie vor. `crew-candidates/?vehicle=` nennt dazu, ob ein Führerschein der Fahrzeugklasse
+  nachgewiesen ist und ob alle Nachweise mit „Für Atemschutz nötig“ gültig sind (`respiratory_ready`). Was fehlt, steht nie
+  in der Antwort.
+- **Sitzpläne:** `operations/seats.py` hält Vorlagen und Regeln. Maschinist und Einheitsführung gehören in jeden Plan. Ohne
+  Zuordnung entscheidet die Besatzung in den Stammdaten des Fahrzeugs. Besetzte Plätze bleiben am Einsatz sichtbar, auch
+  wenn der Plan sie nicht mehr hat.
+- **Einsatzbestätigung:** `operations/confirmations.py`. Zeiten je Person: eigene, sonst Alarm bis Einrücken des Fahrzeugs,
+  sonst Einsatzende. Aufschlag aus `service__confirmation_extra_minutes` (60). Verlangt `change_operation`. Word entsteht im
+  Request, das PDF im RQ-Worker mit LibreOffice (`documents/services/pdf.py`); je Person geht eine Mail mit nur dem eigenen
+  Blatt an die Adresse des Mitglieds, sonst an die des bestätigten Kontos, nie an Eltern. Ohne PDF-Umwandlung (`JF_PDF=off`, Standard) bleibt Word.
+- **REST:** `/operations/` (+ `people/`, `vehicles/`, `units/`, `equipment/`, `diary/`, `confirm/`, `finalize/`,
+  `crew-candidates/`, `vehicle-options/`, `vehicles/{id}/report/`, `report/`, `cost-export/`), `/operations/report-templates/`,
+  `/operations/{id}/confirmations/` (+ `download/`), `/operations/seat-plans/` (+ `options/`, `assign/`),
+  `/operations/text-blocks/`, `/operations/briefings/` (+ `due/`, `{id}/answer/`).
+- **Oberfläche:** `/einsaetze` (Liste + Detail, „Einsatz anlegen“ in drei Feldern), Fahrzeugbericht
+  (Tablet), Druckansicht, `/einsaetze/auswertung`, `/einsaetze/vorlagen`, `/einsaetze/sitzplaene`, `/einweisungen` (Liste mit fälligen Wiederholungen, Dialog mit Teilnehmenden und Antworten).
 - **MPF:** Einweisungen gehen vollständig nach MPF (`EIW_STAMM` mit `EIW_PERS` inkl. Rückmeldung und `EIW_MAT`;
   Objekttyp `briefing`; Teilnehmende/Geräte ohne MPF-Gegenstück werden ausgelassen). Einsätze: Das Zurückschreiben ist
   vorbereitet (Feldzuordnung oben), aber noch nicht gebaut: Für `EIN_STAMM` müssen die Codes von `EIN_KATEGORIE`/
   `EIN_TYP` und die Tagebuch-Codes am MPF-Client gegen die Kopie bestimmt werden.
+
+## Einsatzbereitschaft (Modul `readiness`, App `qualifications`)
+
+`FunctionRequirement` hält je Abteilung eine Funktion, ihren Bedarf und die nötigen Qualifikationstypen.
+`qualifications/readiness.py` zählt, wer alle gültig hat. Medizinische Typen entfernt der Server ohne
+`members.view_member_health` vor der Auswertung und nennt die Zahl „vorläufig“, damit sie nichts über einzelne Personen
+verrät. Ist das Modul aus, bleiben Qualifikationen und Sammelerfassung erhalten; Bereitschaft, Matrix, „Meine Nachweise“
+und das Einreichen entfallen.
+
+- **Rechte:** Bedarf festlegen mit `qualifications.manage_functionrequirement` (Einsatzleitung, Zugführung).
+- **REST:** `/readiness/`, `/qualifications/bulk/`, `/qualifications/submissions/` (+ `file/`, `decide/`), `/my/evidence/`
+  für Verwaltungskonten, `/portal/evidence/` für Portalkonten.
+- **Erinnerung:** 90 und 30 Tage vor Ablauf (`notifications/qualification_producers.py`).
+
+## Unfallmeldungen (Modul und App `accidents`)
+
+`AccidentReport` hängt an Einsatz oder Dienst. Personenbezogene und medizinische Texte sind verschlüsselt.
+
+- **Rechte (je Abteilung):** `add_accidentreport` meldet, `view_accidentreport` liest, `change_accidentreport` bearbeitet und
+  schließt ab. Das Leserecht hat ab Werk nur die Rolle „Unfallmeldungen“, die nicht delegiert werden kann.
+- **Nachweis:** Anlegen, Öffnen und Ändern erzeugen einen Eintrag im Export-Audit.
+- **REST:** `/accidents/`, `/accidents/{id}/`, `/accidents/options/`. **Oberfläche:** `/unfallmeldungen`.
+- **Aufbewahrung:** `accident_report_days`, 1827 Tage nach dem Unfall
+  ([data-retention.md](../operations/data-retention.md)). Offene Meldungen bleiben.

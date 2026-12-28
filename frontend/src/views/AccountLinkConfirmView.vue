@@ -27,7 +27,7 @@
             <div><dt>Name</dt><dd>{{ link.member.name }}</dd></div>
             <div><dt>Geburtsjahr</dt><dd>{{ link.member.birth_year ?? 'nicht erfasst' }}</dd></div>
             <div><dt>Abteilung</dt><dd>{{ link.member.departments.join(', ') || '–' }}</dd></div>
-            <div><dt>Gruppe</dt><dd>{{ link.member.group ?? '–' }}</dd></div>
+            <div><dt>Gruppe</dt><dd>{{ link.member.groups.join(', ') || '–' }}</dd></div>
           </dl>
         </article>
 
@@ -37,7 +37,7 @@
             <div><dt>Name</dt><dd>{{ link.parent.name }}</dd></div>
             <div>
               <dt>Kinder</dt>
-              <dd>{{ link.parent.children.map(c => c.group ? `${c.first_name} (${c.group})` : c.first_name).join(', ') || '–' }}</dd>
+              <dd>{{ link.parent.children.map(c => c.groups.length ? `${c.first_name} (${c.groups.join(', ')})` : c.first_name).join(', ') || '–' }}</dd>
             </div>
           </dl>
         </article>

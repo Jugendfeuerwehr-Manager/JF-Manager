@@ -54,10 +54,31 @@ Infrastrukturwerte (`DATABASE_URL`, `REDIS_URL`, `STATIC_ROOT`, `MEDIA_ROOT`) st
 | `backend` | uWSGI/Django; migriert beim Start **nicht** (`DJANGO_MANAGEPY_MIGRATE=off`), Migrationen führt `jfctl` nach einer Sicherung aus |
 | `worker` | `rqworker default` für Synchronisationsaufträge (fehlte in den bisherigen Compose-Dateien) |
 | `push-worker` | Web-Push-Auslieferung |
+| `pdf` | Profil `pdf`, nur mit `JF_PDF=on`: wandelt Word in PDF um ([PDF-Umwandlung](#pdf-umwandlung)) |
 | `frontend` | Nginx; bei integriertem HTTPS nur an `127.0.0.1:8080` gebunden |
 | `caddy` | Profil `tls`: integriertes HTTPS mit automatischen Zertifikaten |
 
 Datenbank und Redis liegen in einem internen Netz ohne Außenverbindung. Backend und Worker benötigen ausgehende Verbindungen (SMTP, OIDC, Spond, Web Push) und hängen deshalb zusätzlich am Netz `edge`.
+
+### PDF-Umwandlung
+
+Einsatzbestätigungen lassen sich als PDF verschicken. Das ist ab Werk aus und wird so eingeschaltet:
+
+```bash
+sudo jfctl config set JF_PDF on
+sudo jfctl restart
+```
+
+Unter Compose läuft dann der Container `pdf` mit Gotenberg und LibreOffice, Version und Prüfsumme sind in `compose.yml` festgelegt. Weil er Dokumente öffnet, ist er abgeschottet:
+
+- Er hängt nur im Netz `pdf`, das allein der Worker mitbenutzt. Datenbank, Redis, Backend und Internet erreicht er nicht.
+- Er bekommt keine Umgebungswerte der Anwendung und keine Verzeichnisse des Hosts. Dokumente liegen nur während der Umwandlung im Arbeitsspeicher (`/tmp` als tmpfs).
+- Er läuft ohne root und ohne Linux-Capabilities, das Dateisystem ist schreibgeschützt, Speicher (1 GB) und Prozesse (256) sind begrenzt.
+- LibreOffice beendet sich nach fünf Minuten ohne Auftrag.
+
+Die Anwendung hängt nicht von ihm ab: Startet er nicht, läuft alles andere weiter und die Word-Datei gibt es trotzdem. `jfctl doctor` prüft ihn, `jfctl logs pdf` zeigt sein Protokoll. Mit `JF_PDF off` und einem Neustart entfernt `jfctl` den Container.
+
+In einer nativen Installation installiert derselbe Schalter LibreOffice aus Debian, der Worker startet es selbst. Zum Abschalten dort zusätzlich `apt-get remove libreoffice-writer-nogui` ausführen.
 
 ## HTTPS und Proxy-Vertrauen
 

@@ -52,6 +52,7 @@
         <Button v-if="canChange" label="Status …" size="small" severity="contrast" outlined @click="statusOpen = true" />
         <Button v-if="canInspect" label="Prüfung erfassen" icon="pi pi-check-square" size="small" severity="contrast" outlined @click="openBulkInspect" />
         <RouterLink :to="{ name: 'equipment-labels', query: { ids: picked.join(',') } }" class="p-button p-button-outlined p-button-contrast p-button-sm label-link"><i class="pi pi-qrcode" aria-hidden="true"></i> Etiketten</RouterLink>
+        <Button v-if="canChange" label="Rückruf …" icon="pi pi-megaphone" size="small" severity="contrast" outlined @click="recallTitle = ''; recallOpen = true" />
         <Button v-if="canChange" label="Aussondern …" size="small" severity="danger" outlined @click="retireOpen = true" />
         <Button label="Auswahl aufheben" size="small" text severity="secondary" class="bulkbar__clear" @click="picked = []" />
       </div>
@@ -172,6 +173,18 @@
       </form>
     </Dialog>
 
+    <Dialog v-model:visible="recallOpen" modal header="Rückruf oder Sicherheitsmeldung" :style="{ width: 'min(28rem, 96vw)' }">
+      <form class="form" @submit.prevent="runRecall">
+        <label class="field"><span>Worum geht es?</span><InputText v-model="recallTitle" maxlength="110" placeholder="z. B. Rückruf Ausatemventil, Baujahr 2019" required /></label>
+        <p class="muted">{{ picked.length === 1 ? 'Das Stück wird' : `Alle ${picked.length} Stücke werden` }} gesperrt und in der zuständigen Werkstatt als ein Paket eingeplant. Einsatzbereit wird jedes erst nach Prüfung oder Reparatur.</p>
+        <p v-if="workPackages.error" class="muted" role="alert">{{ workPackages.error }}</p>
+        <div class="form__buttons">
+          <Button label="Abbrechen" text severity="secondary" type="button" @click="recallOpen = false" />
+          <Button label="Sperren" severity="danger" type="submit" :disabled="!recallTitle.trim()" :loading="workPackages.busy" />
+        </div>
+      </form>
+    </Dialog>
+
     <Dialog v-model:visible="retireOpen" modal :header="`${picked.length} ${picked.length === 1 ? 'Stück' : 'Stücke'} aussondern`" :style="{ width: 'min(28rem, 96vw)' }">
       <form class="form" @submit.prevent="runBulk('retire')">
         <div class="chips" role="radiogroup" aria-label="Grund">
@@ -238,6 +251,7 @@ import AssetActions from '@/components/equipment/AssetActions.vue'
 import AssetDetailPanel from '@/components/equipment/AssetDetailPanel.vue'
 import BulkInspectDialog from '@/components/equipment/BulkInspectDialog.vue'
 import DueBadge from '@/components/equipment/DueBadge.vue'
+import { useWorkPackagesStore } from '@/stores/workPackages'
 import { equipmentApi } from '@/api/equipment'
 import { useAuthStore } from '@/stores/auth'
 import AssetEditDialog from '@/components/equipment/AssetEditDialog.vue'
@@ -482,6 +496,9 @@ const busy = ref(false)
 const loadOpen = ref(false)
 const statusOpen = ref(false)
 const retireOpen = ref(false)
+const recallOpen = ref(false)
+const recallTitle = ref('')
+const workPackages = useWorkPackagesStore()
 const inspectOpen = ref(false)
 const vehicles = ref<{ id: number; label: string }[]>([])
 const loadVehicle = ref<number | null>(null)
@@ -503,6 +520,15 @@ watch(loadOpen, async (open) => {
 
 function openBulkInspect() {
   inspectOpen.value = true
+}
+
+async function runRecall() {
+  const result = await workPackages.recall(picked.value, recallTitle.value.trim())
+  if (!result) return
+  const without = result.without_workshop.length
+  toast.add({ severity: without ? 'warn' : 'success', summary: `${result.blocked} Stücke gesperrt`, detail: without ? `Für ${without} ist keine Werkstatt zuständig.` : 'Die Werkstatt hat ein Arbeitspaket bekommen.', life: 5000 })
+  recallOpen.value = false
+  afterBulk()
 }
 
 async function runBulk(action: 'load' | 'status' | 'retire') {

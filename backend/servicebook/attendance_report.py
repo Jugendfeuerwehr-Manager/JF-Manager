@@ -153,7 +153,10 @@ def attendance_report(services, date_from: date, date_to: date) -> dict:
         total_hours += service_hours
 
     member_rows = list(
-        Attendance.objects.filter(service_id__in=service_info).values_list("person_id", "service_id", "state")
+        # Hidden services are not meant for members and never lower or raise their rate (issue #57).
+        Attendance.objects.filter(service_id__in=service_info, service__restricted=False).values_list(
+            "person_id", "service_id", "state"
+        )
     )
     staff_rows = list(
         StaffAttendance.objects.filter(service_id__in=service_info).values_list("person_id", "service_id", "state")

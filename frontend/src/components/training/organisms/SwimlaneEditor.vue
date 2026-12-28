@@ -7,14 +7,19 @@
       class="planner-head"
       :class="`planner-head--${tier}`"
       :title="session?.title ?? 'Trainingsplanung'"
-      back-to="/training"
+      :back-to="calendarBackTo"
       back-label="Ausbildung"
+      :editable="!!session && canManage"
+      @rename="(title) => plannerStore.stageSession({ title })"
       :eyebrow="eyebrow"
     >
       <template v-if="session" #meta>
         <TrainingStatusBadge :status="session.status" />
+        <RestrictedBadge v-if="session.restricted" />
         <span>Version {{ session.revision }}</span>
         <router-link v-if="session.linked_service_id" :to="`/servicebook/${session.linked_service_id}`">Dienst im Dienstbuch</router-link>
+        <router-link v-if="session.linked_service_id && session.awards_type" :to="{ name: 'qualification-bulk', query: { dienst: session.linked_service_id } }">Lehrgangsergebnis erfassen</router-link>
+        <router-link v-if="session && mayReportAccident" :to="{ name: 'accident-new', query: { dienst: String(session.id) } }">Unfall melden</router-link>
         <span v-if="session.location || laneSummary">{{ [laneSummary, session.location].filter(Boolean).join(' · ') }}</span>
       </template>
       <template #status>
@@ -276,6 +281,7 @@ const { configuration, refresh: refreshDefaults } = useClientConfiguration()
 onMounted(() => { void refreshDefaults().catch(() => { /* Keep safe fallback duration. */ }) })
 import Button from 'primevue/button'
 import TrainingStatusBadge from '../atoms/TrainingStatusBadge.vue'
+import RestrictedBadge from '@/components/common/RestrictedBadge.vue'
 import Dialog from 'primevue/dialog'
 import TrainingBlockTile from '../molecules/TrainingBlockTile.vue'
 import LibraryBlockPicker from '../molecules/LibraryBlockPicker.vue'
@@ -302,6 +308,7 @@ import WorkspaceHeader from '@/components/common/WorkspaceHeader.vue'
 import { useElementWidth } from '@/composables/useElementWidth'
 import { headerTier, menuLabel, splitHeaderActions, type HeaderAction } from '../utils/headerActions'
 import { usePlannerLibraryPanel } from '@/composables/usePlannerLibraryPanel'
+import { useAccidentReporting } from '@/composables/useAccidentReporting'
 import { useAuthStore } from '@/stores/auth'
 
 interface Props {
@@ -323,6 +330,7 @@ const sessionDuration = computed(() => {
 // ── Refs ───────────────────────────────────────────────────────────────────
 const plannerScroll = ref<HTMLElement | null>(null)
 const auth = useAuthStore()
+const { mayReportAccident } = useAccidentReporting()
 const {
   width: libraryWidth,
   open: libraryOpen,
@@ -471,6 +479,11 @@ const selectedBlockId = computed(() => plannerStore.selectedBlockId)
 const isDirty = computed(() => plannerStore.isDirty)
 const isSeries = computed(() => !!session.value && (!!session.value.recurrence_rule || !!session.value.series_uuid || session.value.series_parent !== null))
 const session = computed(() => plannerStore.session)
+// Back to the calendar month of the session being edited (YYYY-MM from its date).
+const calendarBackTo = computed(() => {
+  const month = session.value?.date?.slice(0, 7)
+  return month ? { path: '/training', query: { month } } : '/training'
+})
 const { confirmDelete } = useTrainingSessionDelete(session, () => plannerStore.reset())
 const canManage = computed(() => session.value?.can_manage_plan !== false)
 const readingBlock = ref<PlannerBlock | null>(null)

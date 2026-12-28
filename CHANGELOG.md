@@ -4,6 +4,226 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+### Hinweise zum Update
+
+Datenbankmigrationen in `participation`, `training`, `servicebook`, `notifications`, `orders`, `settings_manager`, `users`, `membership`, `documents`, `equipment`, `operations`, `qualifications` und `accidents`. Neue Python-Abhängigkeiten `icalendar`, `docxtpl`, `python-pptx` und `pypdf`. Als root vorher eine Sicherung anlegen.
+
+**Rollenvorlagen** Jugendwart und Abteilungsjugendwart steigen auf Version 13: Bestehende Gruppen erhalten die Rechte für Dokumentvorlagen erst nach **Auf Standard zurücksetzen** und **Speichern** in den Rollenvorlagen.
+
+**Rückmeldungen, Erinnerungen und Kalender-Abo sind zunächst aus.** Nach dem Update fragt kein Dienst nach Rückmeldungen und niemand bekommt Erinnerungen, bis eine Abteilung oder die Organisation das unter Einstellungen → Dienste einschaltet. Ab sofort aktiv sind nur die aussagekräftigeren Push-Texte.
+
+- **Erinnerungen** verschickt der vorhandene Push-Dienst, auch die per E-Mail. Er muss dafür laufen; ein neuer Zeitplan ist nicht nötig.
+- **Kalender-Abo mit eigenem Reverse Proxy:** Die Adresse enthält ein Geheimnis. Der mitgelieferte Webserver maskiert sie im Protokoll; ein vorgelagerter Proxy muss den Pfad `/api/v1/calendar/` selbst maskieren. Siehe `docs/operations/session-auth.md`.
+- **Nur bei SSO mit „MFA des Providers anerkennen“:** Diese Einstellung muss jetzt zusätzlich auf dem Server freigeschaltet werden. Ohne Freischaltung brauchen betroffene SSO-Konten nach dem Update einen eigenen zweiten Faktor in JF-Manager. Direkt nach dem Update als root:
+
+  ```bash
+  jfctl config set OIDC_ALLOW_MFA_DELEGATION true
+  jfctl restart
+  ```
+
+  Der Anmeldedienst muss außerdem `auth_time` im ID-Token liefern, und Verwaltungskonten geben dort bei jeder Anmeldung den zweiten Faktor neu ein. Voraussetzungen je Anmeldedienst: `docs/operations/session-auth.md`.
+- **Zweiter Faktor nach 30 Tagen:** Wer mit zweitem Faktor angemeldet ist, bestätigt ihn spätestens nach 30 Tagen erneut, ohne abgemeldet zu werden. Einstellbar von 1 bis 30 Tagen.
+- **SSO-Konten ohne eigenen zweiten Faktor** bestätigen sensible Aktionen jetzt mit einer echten neuen Anmeldung beim Anmeldedienst. Eine stille Wiederanmeldung reicht nicht mehr.
+- Habt ihr eine Einsatzabteilung als eigene Abteilung, stellt für sie einmalig unter **Mitglieder → Jahresmeldung → Organisation** die Art **Einsatzabteilung** ein.
+- Danach falsche Zu- und Abgänge aus früheren Abteilungswechseln prüfen. Der erste Befehl zeigt sie nur an, der zweite korrigiert sie:
+
+```bash
+jfctl backup create
+jfctl admin check-memberships
+jfctl admin check-memberships --fix
+```
+
+- **PDF-Umwandlung ist ab Werk aus:** Nur wer Einsatzbestätigungen als PDF verschicken will, braucht sie; die Word-Datei gibt es immer. Unter Docker Compose lädt der Schalter einen eigenen Container ohne Zugang zu Datenbank, Geheimnissen und Internet (rund 390 MB Download, 1 GB auf der Platte). In einer nativen Installation installiert er LibreOffice:
+
+  ```bash
+  sudo jfctl config set JF_PDF on
+  sudo jfctl restart
+  ```
+
+### Neu
+
+- **Einsatzbestätigung (Erprobung):** Die Einsatzleitung schickt Teilnehmenden aus dem Einsatz heraus eine Bestätigung für den Arbeitgeber als PDF oder lädt sie als Word-Datei zum Unterschreiben und Stempeln herunter. Der Aufschlag nach dem Einsatzende und die Vorlage sind einstellbar.
+- **Sitzpläne (Erprobung):** Je Fahrzeug lässt sich festlegen, welche Plätze es gibt, mit Vorlagen für Löschgruppenfahrzeug, Staffellöschfahrzeug, Truppfahrzeug und MTW. Am Tablet erscheint ein Hinweis, wenn auf einem Atemschutzplatz Nachweise fehlen.
+- **Einsatzberichte bleiben mindestens zehn Jahre vollständig**, auch wenn ein Mitglied anonymisiert oder gelöscht wird.
+- **Feuerwehr-Module (Erprobung):** Geräte & PSA mit Werkstätten und Prüfungen, Einsätze, Einweisungen, Einsatzbereitschaft, Unfallmeldungen, Ehrungen, Adressbuch und die MPF-Anbindung sind nach dem Update aus. Die Systemverwaltung schaltet sie bei Bedarf einzeln unter Einstellungen → Module ein.
+- **Einsätze (Erprobung):** Die Fahrzeugführung schreibt den Fahrzeugbericht am Tablet mit Sitzplan, Atemschutz, Zeiten und Geräten. Die Einsatzleitung ergänzt den Gesamtbericht aus Vorlagen und Textbausteinen, die sich nach dem Stichwort richten. Mitglieder buchen sich nicht mehr selbst ein.
+- **Werkstatt (Erprobung):** Arbeitspakete, Prüfkalender über alle Werkstätten, Serienprüfung mit Messwerten, Rückruf, Ersatz während der Reparatur, fehlende Beladung und Füllprotokoll für Atemluftflaschen.
+- **Einsatzbereitschaft (Erprobung):** Einsatzleitung und Zugführung legen den Bedarf je Funktion fest und sehen, wer alle Nachweise gültig hat. Mitglieder reichen Urkunden selbst ein und werden 90 und 30 Tage vor Ablauf erinnert.
+- **Qualifikationen sammeln:** Ein Nachweis lässt sich für mehrere Personen auf einmal erfassen, auch für die Anwesenden eines Dienstes.
+- **Unfallmeldungen (Erprobung):** Verletzungen aus Einsatz oder Dienst geschützt melden. Lesen darf nur, wer das eigene Recht dafür hat; jeder Abruf wird protokolliert.
+- **Rückmeldung der Betreuenden (#57):** Betreuende sagen unter „Meine Dienste“ zu oder ab, auf Wunsch mit Pflichtgrund. Planende sehen Zusagen, Absagen und offene Antworten bei den Meldungen, tragen mündliche Antworten nach und übernehmen Absagen bei der Anwesenheit als entschuldigt. Gefragt werden Personenkreise wie „Führung“ oder einzelne Personen.
+- **Automatische Erinnerungen (#57):** Zeitpunkte je Organisation, Abteilung oder Dienst, getrennt für Personen ohne Rückmeldung und für alle, die kommen. Mit Nachtruhe und je Person abschaltbar. Auch Eltern und Mitglieder werden erinnert.
+- **Dienste nur für ausgewählte Personen (#57):** Solche Dienste sind für andere weder im Kalender noch im Dienstbuch, in Auswertungen oder Mitteilungen zu finden. Planende der Abteilung sehen sie.
+- **Kalender-Abo (#57):** Betreuende abonnieren ihre Dienste mit eigenem Status in der Kalender-App. Die geheime Adresse gilt nur lesend, wird nur als Hash gespeichert, einmal angezeigt und ist je Gerät widerrufbar. Der Schalter der Organisation ist standardmäßig aus.
+- **Zweiter Faktor über den eigenen Anmeldedienst (#77):** Keycloak (Stufen, `acr`) und authentik (Verfahren, `amr`) können den zweiten Faktor für SSO-Konten übernehmen. JF-Manager legt weiter fest, wer ihn braucht, und prüft den Nachweis. Verwaltungskonten brauchen ihn bei jeder Anmeldung.
+- **Einstellbare Zeiten (#77):** Unter Einstellungen → Sicherheit → Sitzungen stehen jetzt auch die Wiederholung des zweiten Faktors und die Dauer einer Bestätigung (1 bis 15 Minuten).
+- `OIDC_SUPERUSER_FROM_CLAIM=false` verhindert, dass die Admin-Gruppe des Anmeldedienstes Superuser erzeugt. Der Standard bleibt vorerst `true`.
+- „Angemeldete Geräte“ zeigt, ob eine Sitzung mit zweitem Faktor bestätigt ist.
+- **Wechsel in die Einsatzabteilung:** Wechselt ein Mitglied aus der Jugend nur noch in eine Abteilung der Art „Einsatzabteilung“, zählt das in der Jahresmeldung als „Abgang in die Einsatzabteilung“ und braucht keinen Grund.
+- **Falsche Zu- und Abgänge entfernen:** Der Reiter **Mitgliedschaft** hat dafür eine Aktion mit Rückfrage. Bei einem Abgang ohne Grund lässt sich dort auch „Übertritt in die Einsatzabteilung“ wählen.
+- Die Jahresmeldung weist auf Mitglieder mit Status „Ausgetreten“ oder „Übergetreten“ ohne Austrittsdatum hin und kennzeichnet Wechsel in eine andere Abteilung.
+- **Urkunden und Serienbriefe aus Word- und PowerPoint-Vorlagen (#71):** In der Mitgliederliste lassen sich Mitglieder ankreuzen; **Dokument erstellen** füllt eine DOCX- oder PPTX-Vorlage für die Auswahl oder alle Treffer und liefert eine gemeinsame Datei im selben Format. Vorlagen gelten für eine Abteilung oder die ganze Organisation, nutzen Platzhalter wie `{{ vorname }}` samt Zusatzfeldern und können Eltern, ausgeliehenes Material, Qualifikationen und Sonderaufgaben als Liste oder Tabelle ausgeben. Das Profilbild erscheint, wo ein Bild mit dem Alternativtext `{{ foto }}` steht. Beispiele für Brief und Urkunde, eine Demo mit allen Möglichkeiten und eine Übersicht der Platzhalter liegen bei. Es gelten die Rechte und das Protokoll des Mitgliederexports. Das Handbuch hat dazu eine eigene Seite mit Bildern.
+
+### Verbessert
+
+- **Push-Mitteilungen mit Inhalt (#57):** Mitteilungen nennen Titel, Datum und Beginn des Dienstes und öffnen ihn direkt. Namen stehen nie darin. Wer keine Titel auf dem Sperrbildschirm möchte, schaltet sie unter Einstellungen → Dienste für die Organisation ab.
+- **Datenschutz:** Kurztexte und der Grund „Krankheit“ werden auch bei Betreuenden 90 Tage nach dem Dienst gelöscht. Die Datenauskunft enthält eigene Zu- und Absagen, Anwesenheiten, Personenkreise und Kalender-Abos (ohne Adresse).
+- **Sicherheit:** `axios` auf 1.23.0 angehoben (Meldung GHSA-6746-99mh-37fc).
+
+### Behoben
+
+- `jfctl config set` lehnte `MFA_REQUIRED_FOR_MEMBER_DATA` und die Zeiten für Verwaltungskonten ab, obwohl die Anleitung sie nennt.
+- **Jahresmeldung und Mitgliedschaftsverlauf (#80):** Ein Austritt zählt nur noch in der Abteilung, in der das Mitglied zuletzt war, und nur einmal. Bisher meldete eine frühere Abteilung denselben Austritt noch einmal ohne Grund.
+- Aktive Mitglieder erscheinen nicht mehr als abgegangen, wenn ihre Abteilung entfernt und wieder eingetragen wurde.
+- Eine geänderte Abteilung erzeugt bei ausgetretenen Mitgliedern keinen zweiten Abgang mehr.
+
+### Sicherheit
+
+- Eine SSO-Anmeldung aus bestehender Sitzung beim Anmeldedienst galt bisher als frische Bestätigung für sensible Aktionen. Jetzt prüft JF-Manager den Zeitpunkt der Anmeldung.
+- Änderungen an Sicherheitszeiten und an Superuser-/Staff-Rechten durch SSO stehen im Sicherheitslog.
+
+### Tests
+
+- Neue Endpunkte für anonym, fehlendes Recht, fremde Abteilung, Portalkonto und berechtigt. Ein Konto mit Leserecht ruft jeden lesenden Endpunkt auf und findet verborgene Dienste nirgends. Erinnerungen mit fester Uhr (Nachtruhe, Zeitumstellung, Verschiebung, Ausfall, zwei Worker). Kalenderdatei wieder eingelesen, Widerruf, Ablauf, Drosselung und maskierte Protokolle geprüft.
+- Browser: Rückmeldung, Erinnerung, verborgener Dienst und Kalender-Abo in Desktop- und Handyansicht (`scripts/e2e/duties.cjs`, Ergebnis in `docs/planning/duties-browser-acceptance.md`).
+- Anmeldung, Bestätigung, Wiederholung und Manipulation im Browser gegen echte Keycloak- und authentik-Server (`make sso-test`).
+- Austritt vor, mit und nach einem Abteilungswechsel, Rückkehr, Wechsel in die Einsatzabteilung, Altdaten und Prüflauf; Entfernen von Einträgen für anonym, fehlendes Recht, fremde Abteilung und berechtigt.
+- Neue Backend-Tests für Rechte, Prüfung und Zusammenführung der Vorlagen, ein Komponententest für den Dialog und die Browserabnahme `scripts/e2e/documents.cjs`.
+
+## [3.11.0] – 2026-12-20
+
+### Hinweise zum Update
+
+Datenbankmigrationen `members.0044` bis `members.0046`. Jedes Mitglied behält seine bisherige Gruppe; sie wird in die neue Mehrfachzuordnung übernommen. Ohne weitere Einstellung gilt wie bisher „eine Gruppe pro Abteilung“. Keine Änderung an Rollenvorlagen. Als root vorher eine Sicherung anlegen:
+
+```bash
+jfctl backup create
+jfctl update --version 3.11.0
+jfctl doctor
+```
+
+- **API-Änderung für eigene Skripte:** Mitglieder liefern `groups` (Liste) statt `group`/`group_id`. Schreibzugriffe senden `groups` als Liste von IDs. Betroffen sind außerdem die Personendaten im Portal, Kontoverknüpfungen und die Anmeldeliste der Teilnahme (`group_ids`). Details in `docs/api/reference.md`.
+- Wer von einer Version vor 3.9.0 aktualisiert, beachtet zusätzlich die Hinweise zu 3.9.0 (und ggf. 3.8.0, 3.7.0, 3.6.0 und 3.5.1).
+
+### Neu
+
+- **Mitglieder in mehreren Gruppen (#76):** Ein Mitglied kann jetzt mehreren Gruppen angehören, etwa „Dienstbetrieb“ und „Leistungsspange“. Ob das erlaubt ist, legst du unter Einstellungen → Mitglieder → Gruppen pro Abteilung fest, mit einem Standard für die Organisation. Ohne Einstellung bleibt es bei einer Gruppe. Zurück auf „nur eine Gruppe“ geht erst, wenn niemand mehr in mehreren Gruppen ist; die Einstellung nennt dann die betroffenen Mitglieder (Namen nur für Konten, die die Mitglieder sehen dürfen).
+- **Gruppenübersicht:** Ziehen fügt eine Gruppe hinzu, Shift + Ziehen verschiebt, ✕ entfernt aus dieser Gruppe. Beim Ziehen zeigt eine Vorschau, was das Loslassen bewirkt, und erinnert an Shift. Das Menü an jeder Karte setzt Gruppen per Häkchen und ist per Tastatur bedienbar. Ein Chip zeigt die weiteren Gruppen. Im Mitgliederformular gibt es eine Mehrfachauswahl, wo die Abteilung das erlaubt.
+- **Übungen und Teilnahme:** Ausbildungsdienste erreichen jedes Mitglied, das in mindestens einer gewählten Gruppe ist, und laden es trotzdem nur einmal ein. Teilnahmeregeln zu Gruppen berücksichtigen alle Gruppen eines Mitglieds. Der Übungsplaner warnt, wenn Mitglieder in zwei gleichzeitig eingeplanten Gruppen sind.
+- Mitgliederliste, Filter, Statistik, Excel-Export, Listen-PDF, Dienstbuch-Anmeldungen, Bestellungen und Portal zeigen alle Gruppen. Die Spond-Synchronisation ersetzt die Gruppe im Einzelmodus wie bisher und fügt im Mehrfachmodus nur hinzu.
+
+### Behoben
+
+- Im Mitgliederformular ließ sich die Gruppe nicht leeren; beim Speichern blieb die alte Gruppe stehen.
+
+### Tests
+
+- Migration hin und zurück; Gruppen-Service (Einzel- und Mehrfachmodus, fremde Abteilung, Verschieben); neue Endpunkte für anonym, fehlendes Recht, fremde Abteilung und berechtigt; Einstellung mit Versionskonflikt und Konfliktliste mit Namen bzw. nur Anzahl. Ein Mitglied in zwei Gruppen wird von Diensten beider Gruppen erfasst und nur einmal benachrichtigt.
+- Browser: Gruppenübersicht, Kartenmenü, Mitgliederformular, Einstellung mit Konfliktdialog, Rechte und Handyansicht (`scripts/e2e/groups.cjs`, Ergebnis in `docs/planning/groups-browser-acceptance.md`).
+
+## [3.10.1] – 2026-12-19
+
+### Hinweise zum Update
+
+Keine Datenbankmigration, keine Änderung an Rollenvorlagen. Als root:
+
+```bash
+jfctl backup list
+jfctl update --version 3.10.1
+jfctl doctor
+```
+
+- Wer von einer Version vor 3.9.0 aktualisiert, beachtet zusätzlich die Hinweise zu 3.9.0 (und ggf. 3.8.0, 3.7.0, 3.6.0 und 3.5.1).
+
+### Behoben
+
+- **PDF-Vorschau in Produktion (#75):** Die Dateivorschau zeigte PDFs nicht an, etwa Anhänge an Übungen im Handout. Die Sicherheitsrichtlinie (CSP) der Installation blockierte das Laden der Datei in die PDF-Ansicht. Die Vorschau übergibt die Datei jetzt direkt, die Sicherheitsrichtlinie bleibt unverändert streng. Weiterhin gilt: Jeder Abruf eines Anhangs braucht eine Anmeldung mit dem Recht, die Übung zu lesen; ein Link allein reicht nicht.
+
+### Tests
+
+- Browser: Übungsanhänge für Betreuer (mit „Übungsanhänge“ lesen), Jugendleiter und Abteilungsjugendwart – PDF im Handout öffnen und gezeichnet sehen, bytegleich herunterladen, alle Dateiadressen der API; ohne Anmeldung, ohne Übungsrecht und für eine fremde Abteilung keine Datei. Lauf auch gegen den gebauten Stand mit der CSP aus `nginx.conf`.
+- PDF-Ansicht: pdf.js bekommt nie eine Adresse, verständliche Meldung bei unlesbarem PDF.
+
+## [3.10.0] – 2026-12-15
+
+### Hinweise zum Update
+
+Als root:
+
+```bash
+jfctl backup list
+jfctl update --version 3.10.0
+jfctl doctor
+```
+
+Migration `training.0012_library_block_material` (Lernziel, Sicherheitshinweise und Materialbedarf an Bibliotheksbausteinen; bestehende Bausteine bleiben unverändert). Keine Änderung an Rollenvorlagen.
+
+- Wer von einer Version vor 3.9.0 aktualisiert, beachtet zusätzlich die Hinweise zu 3.9.0 (und ggf. 3.8.0, 3.7.0, 3.6.0 und 3.5.1).
+
+### Neu
+
+- **Übungsbibliothek neu gestaltet:** zentrale Suche über Titel, Inhalt, Tags, Kategorie und Material, Kategorie-Chips und Filter für Dauer, Tags, Verwendung und Herkunft mit Trefferzahlen, Karten- oder Listenansicht, Sortierung nach letzter Verwendung. Ein Baustein öffnet sich zum Lesen (mit Verwendungen); Bearbeiten hat eine eigene Seite. Kategorien, Tags und Import/Export liegen unter **Verwalten**.
+- **Ein Formular für Bausteine:** Bibliothek und Planer bearbeiten dieselben Felder. Bibliotheksbausteine haben jetzt Lernziel, Sicherheitshinweise und Material; beim Einplanen werden sie mitkopiert. In der Bibliothek lassen sich nur zentrale Inventarartikel verknüpfen, alles andere bleibt Freitext.
+
+### Behoben
+
+- **Planer:** Die Bibliotheksauswahl im Planer filterte nicht nach Tags (`tags` statt `tag`).
+
+### Tests
+
+- Bibliothek: Suche über alle Felder, Facetten mit Trefferzahlen, Sortierung nach letzter Verwendung (nie verwendete Bausteine zuletzt, auch auf PostgreSQL), Material nur aus zentralen Artikeln, Übernahme von Lernziel, Sicherheitshinweisen und Material in den Plan; Rechte anonym, fehlendes Recht, fremde Abteilung, berechtigt und Abteilungsredaktion. Browser: Liste, Suche, Lesen, Verwalten und Anlegen auf Desktop und Handy.
+
+## [3.9.2] – 2026-12-15
+
+### Hinweise zum Update
+
+Keine Datenbankmigration, keine Änderung an Rollenvorlagen. Als root:
+
+```bash
+jfctl backup list
+jfctl update --version 3.9.2
+jfctl doctor
+```
+
+- Wer von einer Version vor 3.9.0 aktualisiert, beachtet zusätzlich die Hinweise zu 3.9.0 (und ggf. 3.8.0, 3.7.0, 3.6.0 und 3.5.1).
+
+### Geändert
+
+- **Zurück in den richtigen Monat.** Der Link „Ausbildung“ im Planer führt jetzt in den Kalendermonat der bearbeiteten Übung statt in den aktuellen Monat.
+- **Titel direkt im Planer ändern.** Ein Klick auf den Titel einer Übung macht ihn bearbeitbar; Enter oder Wegklicken übernimmt, Esc bricht ab. Die Änderung wird wie die übrigen Planänderungen mit „Speichern“ übernommen. Nur wer den Plan bearbeiten darf, kann den Titel ändern.
+
+### Behoben
+
+- **Ausgetretene Mitglieder in der Statistik (#66):** Die Statistik unter **Mitglieder** und die Kachel **Mitglieder** auf dem Dashboard zählten ehemalige Mitglieder mit: Mitglieder mit vergangenem Austrittsdatum, mit Status „Ausgetreten“ oder „Übergetreten“ und anonymisierte Mitglieder. Beide zählen jetzt nur aktuelle Mitglieder, nach derselben Regel wie die Meldungen im Dienstbuch; wer heute austritt oder ein Austrittsdatum in der Zukunft hat, zählt noch mit. Der Kopf der Statistik zeigt die Zahl der aktuellen Mitglieder statt der Zahl der Listeneinträge. Die Mitgliederliste zeigt Ausgetretene weiterhin, als ausgetreten markiert.
+
+### Tests
+
+- Mitglieder-Statistik und Dashboard-Kachel: alle Austrittsvarianten, fremde Abteilung, fehlendes Recht, nicht angemeldet.
+- Planer: Monat aus `?month=` im Kalender.
+
+## [3.9.1] – 2026-12-15
+
+### Hinweise zum Update
+
+Keine Datenbankmigration, keine Änderung an Rollenvorlagen. Als root:
+
+```bash
+jfctl backup list
+jfctl update --version 3.9.1
+jfctl doctor
+```
+
+- Wer von einer Version vor 3.9.0 aktualisiert, beachtet zusätzlich die Hinweise zu 3.9.0 (und ggf. 3.8.0, 3.7.0, 3.6.0 und 3.5.1).
+
+### Behoben
+
+- **Anhänge im Handout (#67):** Wer das Handout einer Übung länger als fünf Minuten offen hatte, konnte Anhänge nicht mehr öffnen; im Browser wie auf dem Handy passierte beim Klick nichts. Anhang-Links gelten jetzt 12 Stunden, Anmeldung und Rechte werden weiterhin bei jedem Abruf geprüft. Anhänge im Handout, an Mitgliedern und an Qualifikationen öffnen in einer neuen Dateivorschau (PDFs und Bilder, auch mobil) mit **Herunterladen** und **In neuem Tab öffnen**; Ladefehler werden angezeigt statt still zu scheitern.
+- **Sicherheitsupdate Frontend:** Vite 7.3.8 gegen die Lücke im Dev-Server (GHSA-p4f5-76q4-ffq7 / CVE-2026-140097). Ausgelieferte Installationen nutzen den Dev-Server nicht und waren nicht betroffen; das Update betrifft Entwicklungsumgebungen mit `npm run dev`.
+
+### Tests
+
+- Anhänge: abgelaufene Links, entzogene Rechte, Abmeldung; Öffnen und Herunterladen in der Dateivorschau.
+
 ## [3.9.0] – 2026-12-13
 
 ### Hinweise zum Update

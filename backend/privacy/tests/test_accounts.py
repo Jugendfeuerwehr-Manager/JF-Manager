@@ -6,7 +6,10 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.utils import timezone
 
+from departments.models import Department
 from members.models import Member, Parent
+from participation.models import StaffResponse
+from participation.tests.helpers import make_session
 from portal.lifecycle import daily
 from portal.models import AccountLink
 from privacy.models import ConsentRecord
@@ -84,5 +87,21 @@ class AccountRetentionTests(TestCase):
         self.assertEqual((staff.email, staff.street, staff.city, staff.email_signature), ("", "", "", ""))
         active.refresh_from_db()
         self.assertEqual(active.email, "aktiv@example.invalid")
+        results = {result.name: result.count for result in purge_personal_data()}
+        self.assertEqual(results["staff_account_anonymize_days"], 0)  # idempotent
+
+    def test_deactivated_staff_loses_the_reasons_of_its_answers(self):
+        department = Department.objects.create(name="Mitte")
+        staff = User.objects.create_user("ehemalig", is_active=False)
+        self.age(staff, 400)
+        answer = {"state": "no", "source": "self", "responded_at": timezone.now(), "reason_category": "familie"}
+        gone = StaffResponse.objects.create(session=make_session(department), user=staff, reason_note="Umzug", **answer)
+        kept = StaffResponse.objects.create(
+            session=make_session(department), user=User.objects.create_user("aktiv"), **answer
+        )
+        purge_personal_data()
+        gone.refresh_from_db(), kept.refresh_from_db()
+        self.assertEqual((gone.state, gone.reason_category, gone.reason_note), ("no", "", ""))
+        self.assertEqual(kept.reason_category, "familie")
         results = {result.name: result.count for result in purge_personal_data()}
         self.assertEqual(results["staff_account_anonymize_days"], 0)  # idempotent

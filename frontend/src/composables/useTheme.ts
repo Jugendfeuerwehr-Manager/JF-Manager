@@ -58,6 +58,13 @@ function removeSystemListener() {
   }
 }
 
+/** Night view of a single page: `true`/`false` overrides the theme without saving it, `null` returns to the setting. */
+export function overrideDarkMode(dark: boolean | null) {
+  if (dark === null) return applyTheme(themeMode.value)
+  removeSystemListener()
+  document.documentElement.classList.toggle(DARK_CLASS, dark)
+}
+
 export function useTheme() {
   function initTheme() {
     const stored = localStorage.getItem(STORAGE_KEY) as ThemeMode | null

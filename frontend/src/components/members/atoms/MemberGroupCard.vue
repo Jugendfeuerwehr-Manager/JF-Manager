@@ -1,15 +1,11 @@
 <template>
   <div
     class="member-group-card"
-    :class="{ 'is-dragging': isDragging }"
-    draggable="true"
+    :class="{ 'is-dragging': isDragging, 'is-readonly': !canEdit }"
+    :draggable="canEdit"
     @dragstart.stop="onDragStart"
     @dragend.stop="emit('dragend')"
   >
-    <span class="drag-handle" aria-hidden="true">
-      <i class="pi pi-bars"></i>
-    </span>
-
     <Avatar
       :image="member.avatar_url ?? undefined"
       :label="initials"
@@ -20,22 +16,38 @@
 
     <div class="member-info">
       <span class="member-name">{{ member.full_name }}</span>
-      <MemberStatusBadge v-if="member.status" :status="member.status" class="status-tag" />
+      <span class="member-meta">
+        <MemberStatusBadge v-if="member.status" :status="member.status" class="status-tag" />
+        <span v-if="otherNames.length" class="other-groups" :title="`Auch in: ${otherNames.join(', ')}`">
+          <i class="pi pi-clone" aria-hidden="true"></i>
+          <span class="other-groups__text">{{ othersLabel }}</span>
+        </span>
+      </span>
     </div>
 
-    <!-- Touch / mobile fallback: move-to-group button -->
     <Button
-      icon="pi pi-arrows-h"
+      v-if="canEdit && currentGroup"
+      icon="pi pi-times"
       text
       rounded
       severity="secondary"
-      class="move-btn"
-      :aria-label="`${member.full_name}: Gruppe wechseln`"
-      aria-haspopup="true"
-      v-tooltip.top="'Gruppe wechseln'"
-      @click.stop="toggleMoveMenu"
+      class="card-btn"
+      :aria-label="`${member.full_name} aus ${currentGroup.name} entfernen`"
+      v-tooltip.top="'Aus dieser Gruppe entfernen'"
+      @click.stop="emit('remove')"
     />
-    <Menu ref="moveMenuRef" :model="moveMenuItems" popup />
+    <Button
+      v-if="canEdit && menuItems.length"
+      icon="pi pi-ellipsis-v"
+      text
+      rounded
+      severity="secondary"
+      class="card-btn"
+      :aria-label="menuLabel"
+      aria-haspopup="true"
+      @click.stop="toggleMenu"
+    />
+    <Menu ref="menuRef" :model="menuItems" popup />
   </div>
 </template>
 
@@ -50,19 +62,30 @@ import type { Member, Group } from '@/types/members'
 
 interface Props {
   member: Member
+  /** Groups shown on the board. */
   groups: Group[]
+  /** Group of the board column the card sits in; null in „Ohne Gruppe“. */
+  currentGroupId: number | null
+  /** Department name per id, for menu headings when the board shows several departments. */
+  departmentNames?: Record<number, string>
+  canEdit?: boolean
   isDragging?: boolean
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), { departmentNames: () => ({}), canEdit: true, isDragging: false })
 
 const emit = defineEmits<{
   dragstart: [event: DragEvent]
   dragend: []
-  'move-to-group': [groupId: number | null]
+  /** Menu: tick, untick or switch to this group. */
+  toggle: [groupId: number]
+  /** ✕: leave the group of this column. */
+  remove: []
+  /** Menu „Ohne Gruppe“: leave every group of this department. */
+  clear: [departmentId: number | null]
 }>()
 
-const moveMenuRef = ref()
+const menuRef = ref()
 
 const initials = computed(() => {
   const first = props.member.name?.[0] ?? ''
@@ -70,34 +93,74 @@ const initials = computed(() => {
   return `${first}${last}`.toUpperCase() || '?'
 })
 
-const moveMenuItems = computed<MenuItem[]>(() => {
-  const items: MenuItem[] = [
-    {
-      label: 'Ohne Gruppe',
-      icon: 'pi pi-ban',
-      command: () => emit('move-to-group', null),
-    },
-    { separator: true },
-    ...props.groups.map((g) => ({
-      label: g.name,
-      icon: 'pi pi-tag',
-      disabled: props.member.group?.id === g.id,
-      command: () => emit('move-to-group', g.id),
-    })),
+const currentGroup = computed(() => props.groups.find((group) => group.id === props.currentGroupId) ?? null)
+const memberGroupIds = computed(() => new Set(props.member.groups.map((group) => group.id)))
+
+/** Further board groups of the member; only cards inside a group column mention them. */
+const otherNames = computed(() => {
+  if (props.currentGroupId === null) return []
+  return props.groups
+    .filter((group) => group.id !== props.currentGroupId && memberGroupIds.value.has(group.id))
+    .map((group) => group.name)
+})
+
+const othersLabel = computed(() => {
+  if (otherNames.value.length === 1) return `auch ${otherNames.value[0]}`
+  return `+${otherNames.value.length} Gruppen`
+})
+
+/** Board groups the member may join: central ones and those of its departments. */
+const ownGroups = computed(() =>
+  props.groups.filter((group) => group.department == null || props.member.department_ids.includes(group.department)),
+)
+
+const allowsMultiple = computed(() => ownGroups.value.some((group) => group.allows_multiple))
+const menuLabel = computed(() => `${allowsMultiple.value ? 'Gruppen' : 'Gruppe'} von ${props.member.full_name} wählen`)
+
+function groupItem(group: Group): MenuItem {
+  const checked = memberGroupIds.value.has(group.id)
+  const icon = group.allows_multiple
+    ? (checked ? 'pi pi-check-square' : 'pi pi-stop')
+    : (checked ? 'pi pi-circle-fill' : 'pi pi-circle')
+  return { label: group.name, icon, class: checked ? 'is-checked' : undefined, command: () => emit('toggle', group.id) }
+}
+
+function departmentItems(department: number | null, groups: Group[]): MenuItem[] {
+  const multiple = groups.some((group) => group.allows_multiple)
+  if (multiple) return groups.map(groupItem)
+  const none = !groups.some((group) => memberGroupIds.value.has(group.id))
+  return [
+    { label: 'Ohne Gruppe', icon: none ? 'pi pi-circle-fill' : 'pi pi-circle', command: () => emit('clear', department) },
+    ...groups.map(groupItem),
   ]
-  return items
+}
+
+const menuItems = computed<MenuItem[]>(() => {
+  const byDepartment = new Map<number | null, Group[]>()
+  ownGroups.value.forEach((group) => {
+    const key = group.department ?? null
+    byDepartment.set(key, [...(byDepartment.get(key) ?? []), group])
+  })
+  if (byDepartment.size <= 1) {
+    const [entry] = [...byDepartment.entries()]
+    return entry ? departmentItems(entry[0], entry[1]) : []
+  }
+  return [...byDepartment.entries()].map(([department, groups]) => ({
+    label: department === null ? 'Zentrale Gruppen' : (props.departmentNames[department] ?? 'Abteilung'),
+    items: departmentItems(department, groups),
+  }))
 })
 
 function onDragStart(event: DragEvent) {
   if (event.dataTransfer) {
-    event.dataTransfer.effectAllowed = 'move'
+    event.dataTransfer.effectAllowed = 'copyMove'
     event.dataTransfer.setData('text/plain', String(props.member.id))
   }
   emit('dragstart', event)
 }
 
-function toggleMoveMenu(event: MouseEvent) {
-  moveMenuRef.value?.toggle(event)
+function toggleMenu(event: MouseEvent) {
+  menuRef.value?.toggle(event)
 }
 </script>
 
@@ -106,7 +169,7 @@ function toggleMoveMenu(event: MouseEvent) {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.5rem 0.625rem;
+  padding: 0.5rem 0.25rem 0.5rem 0.625rem;
   border-radius: 8px;
   background: var(--p-content-background);
   border: 1px solid var(--p-content-border-color);
@@ -118,6 +181,10 @@ function toggleMoveMenu(event: MouseEvent) {
     transform 0.15s;
 }
 
+.member-group-card.is-readonly {
+  cursor: default;
+}
+
 .member-group-card:hover {
   box-shadow: 0 2px 8px color-mix(in srgb, var(--p-surface-950) 12%, transparent);
   border-color: var(--p-primary-300);
@@ -127,13 +194,6 @@ function toggleMoveMenu(event: MouseEvent) {
   opacity: 0.45;
   box-shadow: none;
   cursor: grabbing;
-}
-
-.drag-handle {
-  color: var(--p-text-muted-color);
-  font-size: 0.75rem;
-  flex-shrink: 0;
-  cursor: grab;
 }
 
 .member-avatar {
@@ -157,27 +217,44 @@ function toggleMoveMenu(event: MouseEvent) {
   color: var(--p-text-color);
 }
 
-.status-tag {
-  align-self: flex-start;
+.member-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
 }
 
-.move-btn {
+.status-tag {
+  flex: none;
+}
+
+/* Long group names are cut, never wrapped; the title names them all. */
+.other-groups {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  max-width: 100%;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--jf-color-info-surface);
+  color: var(--jf-color-info);
+  font-size: var(--jf-text-xs);
+  font-weight: var(--jf-weight-semibold);
+  white-space: nowrap;
+}
+
+.other-groups__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card-btn {
   flex-shrink: 0;
   width: var(--jf-touch-target);
+  min-width: var(--jf-touch-target);
   height: var(--jf-touch-target);
-  opacity: 0;
-  transition: opacity 0.15s;
-}
-
-.member-group-card:hover .move-btn,
-.member-group-card:focus-within .move-btn {
-  opacity: 1;
-}
-
-/* Always show move button on touch devices */
-@media (hover: none) {
-  .move-btn {
-    opacity: 1;
-  }
+  min-height: var(--jf-touch-target);
 }
 </style>

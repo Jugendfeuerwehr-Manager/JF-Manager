@@ -14,24 +14,28 @@
         />
         <Menu id="qualifications-more" ref="moreMenu" :model="moreItems" popup />
         <Button
-          v-if="tab === 'qualifications'"
-          label="Neue Qualifikation"
+          v-if="tab !== 'tasks' && mayAdd"
+          :label="withReadiness ? 'Lehrgang erfassen' : 'Neue Qualifikation'"
           icon="pi pi-plus"
-          @click="router.push('/qualifications/create')"
+          @click="router.push(withReadiness ? { name: 'qualification-bulk' } : '/qualifications/create')"
         />
-        <Button v-else label="Neue Sonderaufgabe" icon="pi pi-plus" @click="router.push('/qualifications/specialtasks/create')" />
+        <Button v-else-if="tab === 'tasks'" label="Neue Sonderaufgabe" icon="pi pi-plus" @click="router.push('/qualifications/specialtasks/create')" />
       </template>
     </OverviewHeader>
 
     <Tabs :value="tab" class="area-tabs" @update:value="setTab">
       <TabList>
-        <Tab value="qualifications">Qualifikationen</Tab>
+        <Tab v-if="withReadiness" value="readiness">Einsatzbereitschaft</Tab>
+        <Tab value="people">Personen</Tab>
+        <Tab value="qualifications">Nachweise</Tab>
         <Tab value="tasks">Sonderaufgaben<span v-if="statistics" class="tab-count">{{ statistics.active_special_tasks }}</span></Tab>
       </TabList>
     </Tabs>
 
+    <ReadinessPanel v-if="tab === 'readiness'" />
+    <EvidenceMatrix v-else-if="tab === 'people'" />
     <StateView
-      v-if="statisticsError"
+      v-else-if="statisticsError"
       kind="error"
       title="Übersicht konnte nicht geladen werden"
       :message="statisticsError"
@@ -72,7 +76,7 @@
       />
     </section>
 
-    <section v-else class="area" aria-label="Sonderaufgaben">
+    <section v-else-if="tab === 'tasks'" class="area" aria-label="Sonderaufgaben">
       <template v-if="isMobile">
         <div class="mobile-filter-grid">
           <IconField>
@@ -127,7 +131,11 @@ import { useToast } from 'primevue/usetoast'
 import { useConfirm } from 'primevue/useconfirm'
 import type { MenuItem } from 'primevue/menuitem'
 import { useQualificationsStore } from '@/stores/qualifications'
+import { moduleEnabled } from '@/composables/useClientConfiguration'
 import { useMobile } from '@/composables/useMobile'
+import { useAuthStore } from '@/stores/auth'
+import ReadinessPanel from '@/components/qualifications/organisms/ReadinessPanel.vue'
+import EvidenceMatrix from '@/components/qualifications/organisms/EvidenceMatrix.vue'
 import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 import SegmentedControl, { type SegmentedOption } from '@/components/common/SegmentedControl.vue'
 import StateView from '@/components/common/StateView.vue'
@@ -137,12 +145,13 @@ import QualificationsMobileList from '@/components/qualifications/organisms/Qual
 import SpecialTasksMobileList from '@/components/qualifications/organisms/SpecialTasksMobileList.vue'
 import { EXPIRY_WINDOWS, type ExpiryWindow, type QualificationListParams, type SpecialTaskListParams } from '@/types/qualifications'
 
-type Area = 'qualifications' | 'tasks'
+type Area = 'readiness' | 'people' | 'qualifications' | 'tasks'
 type View = 'expiring' | 'expired' | 'missing' | 'all'
 
 const router = useRouter()
 const route = useRoute()
 const qualificationsStore = useQualificationsStore()
+const auth = useAuthStore()
 const toast = useToast()
 const confirm = useConfirm()
 const { isMobile } = useMobile()
@@ -150,7 +159,15 @@ const tableRef = ref<InstanceType<typeof QualificationsTable> | null>(null)
 const moreMenu = ref<InstanceType<typeof Menu> | null>(null)
 
 // Area, view and window live in the URL so each list has a stable link.
-const tab = computed<Area>(() => (route.query.tab === 'tasks' ? 'tasks' : 'qualifications'))
+// Links with a view or window mean the list; otherwise a brigade starts with "do we have enough people?".
+const withReadiness = computed(() => moduleEnabled('readiness'))
+const mayAdd = computed(() => auth.hasPerm('qualifications.add_qualification'))
+const defaultTab = computed<Area>(() => (withReadiness.value && !route.query.view && !route.query.within ? 'readiness' : 'qualifications'))
+const tab = computed<Area>(() => {
+  const wanted = String(route.query.tab ?? '')
+  if (wanted === 'readiness') return withReadiness.value ? 'readiness' : 'qualifications'
+  return (['people', 'qualifications', 'tasks'] as const).find((area) => area === wanted) ?? defaultTab.value
+})
 const view = computed<View>({
   get: () => (['expired', 'missing', 'all'].includes(String(route.query.view)) ? (route.query.view as View) : 'expiring'),
   set: (value) => updateQuery({ view: value === 'expiring' ? undefined : value }),
@@ -167,7 +184,7 @@ function updateQuery(changes: Record<string, string | undefined>) {
 }
 
 function setTab(value: string | number) {
-  updateQuery({ tab: value === 'tasks' ? 'tasks' : undefined })
+  updateQuery({ tab: value === defaultTab.value ? undefined : String(value), view: undefined, within: undefined })
 }
 
 const statistics = computed(() => qualificationsStore.statistics)
@@ -206,9 +223,9 @@ const query = computed<Partial<QualificationListParams>>(() => ({
 }[view.value]))
 
 const moreItems = computed<MenuItem[]>(() => [
-  tab.value === 'qualifications'
-    ? { label: 'Neue Sonderaufgabe', icon: 'pi pi-plus', command: () => router.push('/qualifications/specialtasks/create') }
-    : { label: 'Neue Qualifikation', icon: 'pi pi-plus', command: () => router.push('/qualifications/create') },
+  { label: 'Einzelne Qualifikation', icon: 'pi pi-plus', command: () => router.push('/qualifications/create') },
+  ...(mayAdd.value && withReadiness.value ? [{ label: 'Eingereichte Nachweise', icon: 'pi pi-inbox', command: () => router.push({ name: 'evidence-submissions' }) }] : []),
+  { label: 'Neue Sonderaufgabe', icon: 'pi pi-plus', command: () => router.push('/qualifications/specialtasks/create') },
   { separator: true },
   { label: 'Qualifikationsarten verwalten', icon: 'pi pi-cog', command: () => router.push('/qualifications/types') },
   { label: 'Aufgabenarten verwalten', icon: 'pi pi-cog', command: () => router.push('/qualifications/specialtasks/types') },

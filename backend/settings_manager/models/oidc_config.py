@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, models, transaction
 
@@ -11,6 +12,11 @@ class OIDCConfig(models.Model):
     Supports any standard OIDC provider (Nextcloud, Keycloak, etc.).
     One record is always used; retrieved via get_or_create_default().
     """
+
+    class MFAMode(models.TextChoices):
+        LOCAL = "local", "JF-Manager prüft den zweiten Faktor"
+        PROVIDER_AMR = "provider_amr", "Anmeldedienst, Nachweis über amr (z. B. authentik)"
+        PROVIDER_ACR = "provider_acr", "Anmeldedienst, Nachweis über acr-Stufen (z. B. Keycloak)"
 
     enabled = models.BooleanField(default=False, verbose_name="OIDC aktiviert")
 
@@ -109,14 +115,23 @@ class OIDCConfig(models.Model):
         ),
     )
 
-    trust_provider_mfa = models.BooleanField(
-        default=False,
-        verbose_name="MFA des Providers anerkennen",
+    mfa_mode = models.CharField(
+        max_length=20,
+        choices=MFAMode.choices,
+        default=MFAMode.LOCAL,
+        verbose_name="Zweiter Faktor",
         help_text=(
-            "Nur aktivieren, wenn der Provider einen zweiten Faktor erzwingt und dies im ID-Token "
-            "per 'amr'-Claim (z. B. 'mfa', 'otp', 'hwk') bestätigt. Sonst verlangt JF-Manager "
-            "für MFA-pflichtige Konten zusätzlich den eigenen zweiten Faktor."
+            "Wer den zweiten Faktor von SSO-Konten prüft. Die Abgabe an den Anmeldedienst wirkt nur, "
+            "wenn sie auf dem Server mit OIDC_ALLOW_MFA_DELEGATION freigeschaltet ist."
         ),
+    )
+
+    step_up_acr = models.CharField(
+        max_length=255,
+        blank=True,
+        default="",
+        verbose_name="acr-Wert für den zweiten Faktor",
+        help_text="Diesen Wert fordert JF-Manager an, wenn ein zweiter Faktor nötig ist (nur Modus provider_acr).",
     )
 
     updated_at = models.DateTimeField(auto_now=True)
@@ -128,6 +143,17 @@ class OIDCConfig(models.Model):
 
     def __str__(self):
         return f"OIDC Config ({self.provider_name})"
+
+    @property
+    def effective_mfa_mode(self):
+        """The stored mode counts only while the operator allows delegation on the host."""
+        if not self.enabled or not settings.OIDC_ALLOW_MFA_DELEGATION:
+            return self.MFAMode.LOCAL.value
+        return self.mfa_mode
+
+    @property
+    def delegates_mfa(self):
+        return self.effective_mfa_mode != self.MFAMode.LOCAL
 
     def clean(self):
         if not self.enabled:

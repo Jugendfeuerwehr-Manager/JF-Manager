@@ -1,103 +1,13 @@
 import apiClient from './index'
+import type {
+  Briefing, CrewCandidates, DiaryEntry, Operation, OperationLine, OperationListRow, OperationStatistics, ReportAnswers, ReportTemplate,
+  ReportTemplateOptions, ReportTextBlock, TotalReport, VehicleReport, VehicleReportPatch, AssetRef,
+  ConfirmationOptions, ConfirmationRequest, SeatPlan, SeatPlanInput, SeatPlanOptions, SeatPlanVehicle,
+} from '@/types/operations'
 
-export interface AssetRef { id: number; name: string; number: string; plate: string }
-export interface OperationPerson {
-  id: number
-  member: number
-  member_name: string
-  vehicle: number | null
-  vehicle_ref: AssetRef | null
-  task: string
-  started_at: string | null
-  ended_at: string | null
-  self_checked_in: boolean
-  respiratory: boolean
-  breathing_apparatus: number | null
-  apparatus_ref: AssetRef | null
-  mask: number | null
-  mask_ref: AssetRef | null
-  respiratory_minutes: number | null
-  pressure_start: number | null
-  pressure_end: number | null
-  confirmed_at: string | null
-  notes: string
-}
-export interface OperationVehicle {
-  id: number
-  vehicle: number
-  vehicle_ref: AssetRef
-  departed_at: string | null
-  arrived_at: string | null
-  left_at: string | null
-  returned_at: string | null
-  kilometres: string | null
-  notes: string
-}
-export interface OperationEquipment { id: number; asset: number; asset_ref: AssetRef; quantity: string; check_requested: boolean; notes: string }
-export interface DiaryEntry { id: number; at: string; sender: string; recipient: string; message: string }
-export interface OperationListRow {
-  id: number
-  department: number
-  number: string
-  keyword: string
-  kind: string
-  alarm_at: string
-  city: string
-  street: string
-  status: 'open' | 'finalized'
-  people_count: number
-}
-export interface Operation extends OperationListRow {
-  category: string
-  alarmed_by: string
-  leader: string
-  emergency_call_at: string | null
-  ended_at: string | null
-  place_object: string
-  postal_code: string
-  district: string
-  place_note: string
-  situation: string
-  cause: string
-  course: string
-  weather: string
-  report: string
-  rescued_people: number | null
-  injured_people: number | null
-  dead_people: number | null
-  rescued_animals: number | null
-  notes: string
-  finalized_at: string | null
-  self_check_in: boolean
-  vehicles: OperationVehicle[]
-  people: OperationPerson[]
-  equipment: OperationEquipment[]
-  diary: DiaryEntry[]
-  changes: { at: string; reason: string; fields: string[] }[]
-  may: { change: boolean; finalize: boolean }
-  checks_requested?: number
-}
-export interface OpenOperation { id: number; keyword: string; alarm_at: string; place: string; checked_in: boolean }
-export interface Briefing {
-  id?: number
-  department: number | null
-  number: string
-  title: string
-  kind: string
-  topic: string
-  starts_at: string
-  ends_at: string | null
-  repeat_on: string | null
-  leader: string
-  place: string
-  report: string
-  participants?: { id: number; member: number; member_name: string; attended: boolean; answer: '' | 'yes' | 'no'; answer_text: string; answered_at: string | null }[]
-  materials?: AssetRef[]
-  member_ids?: number[]
-  asset_ids?: number[]
-}
+export type { Briefing, Operation, OperationListRow } from '@/types/operations'
 
-type Line = 'people' | 'vehicles' | 'equipment'
+const line = (id: number, vehicleLine: number) => `/operations/${id}/vehicles/${vehicleLine}`
 
 export const operationsApi = {
   list: (year?: number) => apiClient.get<OperationListRow[]>('/operations/', { params: year ? { year } : {} }),
@@ -105,16 +15,59 @@ export const operationsApi = {
   create: (data: Partial<Operation>) => apiClient.post<Operation>('/operations/', data),
   update: (id: number, data: Partial<Operation> & { reason?: string }) => apiClient.patch<Operation>(`/operations/${id}/`, data),
   remove: (id: number) => apiClient.delete(`/operations/${id}/`),
-  addLine: (id: number, line: Line, data: Record<string, unknown>) => apiClient.post<Operation>(`/operations/${id}/${line}/`, data),
-  updateLine: (id: number, line: Line, lineId: number, data: Record<string, unknown>) =>
-    apiClient.patch<Operation>(`/operations/${id}/${line}/${lineId}/`, data),
-  removeLine: (id: number, line: Line, lineId: number, reason = '') =>
-    apiClient.delete<Operation>(`/operations/${id}/${line}/${lineId}/`, { data: reason ? { reason } : {} }),
+  addLine: (id: number, kind: OperationLine, data: Record<string, unknown>) => apiClient.post<Operation>(`/operations/${id}/${kind}/`, data),
+  updateLine: (id: number, kind: OperationLine, lineId: number, data: Record<string, unknown>) =>
+    apiClient.patch<Operation>(`/operations/${id}/${kind}/${lineId}/`, data),
+  removeLine: (id: number, kind: OperationLine, lineId: number, reason = '') =>
+    apiClient.delete<Operation>(`/operations/${id}/${kind}/${lineId}/`, { data: reason ? { reason } : {} }),
   diary: (id: number, data: Partial<DiaryEntry> & { reason?: string }) => apiClient.post<Operation>(`/operations/${id}/diary/`, data),
-  confirm: (id: number, people?: number[]) => apiClient.post<Operation>(`/operations/${id}/confirm/`, people ? { people } : {}),
-  finalize: (id: number, confirmAll: boolean) => apiClient.post<Operation>(`/operations/${id}/finalize/`, { confirm_all: confirmAll }),
-  openForMe: () => apiClient.get<OpenOperation[]>('/operations/open-for-me/'),
-  checkIn: (id: number, data: Record<string, unknown>) => apiClient.post<OperationPerson>(`/operations/${id}/check-in/`, data),
+  crewCandidates: (id: number, all = false, vehicle?: number) =>
+    apiClient.get<CrewCandidates>(`/operations/${id}/crew-candidates/`, { params: { ...(all ? { all: 1 } : {}), ...(vehicle ? { vehicle } : {}) } }),
+  vehicleOptions: (id: number) => apiClient.get<AssetRef[]>(`/operations/${id}/vehicle-options/`),
+  confirm: (id: number, people: number[]) => apiClient.post<Operation>(`/operations/${id}/confirm/`, { people }),
+  finalize: (id: number) => apiClient.post<Operation>(`/operations/${id}/finalize/`, {}),
+  statistics: (year: number, department?: number | null) =>
+    apiClient.get<OperationStatistics>('/operations/statistics/', { params: { year, ...(department ? { department } : {}) } }),
+  costExport: (id: number) => apiClient.get<Blob>(`/operations/${id}/cost-export/`, { responseType: 'blob' }),
+
+  vehicleReport: (id: number, vehicleLine: number) => apiClient.get<VehicleReport>(`${line(id, vehicleLine)}/report/`),
+  saveVehicleReport: (id: number, vehicleLine: number, data: VehicleReportPatch) =>
+    apiClient.put<VehicleReport>(`${line(id, vehicleLine)}/report/`, data),
+  submitVehicleReport: (id: number, vehicleLine: number, reason = '') =>
+    apiClient.post<Pick<VehicleReport, 'status' | 'revision' | 'submitted_at'>>(`${line(id, vehicleLine)}/report/submit/`, reason ? { reason } : {}),
+  remind: (id: number, vehicleLine: number) => apiClient.post<{ reminded: number }>(`${line(id, vehicleLine)}/remind/`, {}),
+  totalReport: (id: number) => apiClient.get<TotalReport>(`/operations/${id}/report/`),
+  saveTotalReport: (id: number, data: { revision?: number; kind?: string; answers?: ReportAnswers; text?: string; reason?: string }) =>
+    apiClient.put<TotalReport>(`/operations/${id}/report/`, data),
+
+  templates: () => apiClient.get<ReportTemplate[]>('/operations/report-templates/'),
+  template: (id: number) => apiClient.get<ReportTemplate>(`/operations/report-templates/${id}/`),
+  createTemplate: (data: Partial<ReportTemplate>) => apiClient.post<ReportTemplate>('/operations/report-templates/', data),
+  updateTemplate: (id: number, data: Partial<ReportTemplate>) => apiClient.patch<ReportTemplate>(`/operations/report-templates/${id}/`, data),
+  removeTemplate: (id: number) => apiClient.delete(`/operations/report-templates/${id}/`),
+  publishTemplate: (id: number) => apiClient.post<ReportTemplate>(`/operations/report-templates/${id}/publish/`, {}),
+  templateOptions: () => apiClient.get<ReportTemplateOptions>('/operations/report-templates/options/'),
+  installTemplates: (department: number | null) => apiClient.post<{ created: number }>('/operations/report-templates/install-defaults/', { department }),
+  textBlocks: () => apiClient.get<ReportTextBlock[]>('/operations/text-blocks/'),
+  saveTextBlock: (data: Partial<ReportTextBlock>) =>
+    data.id
+      ? apiClient.patch<ReportTextBlock>(`/operations/text-blocks/${data.id}/`, data)
+      : apiClient.post<ReportTextBlock>('/operations/text-blocks/', data),
+  removeTextBlock: (id: number) => apiClient.delete(`/operations/text-blocks/${id}/`),
+
+  seatPlans: () => apiClient.get<SeatPlan[]>('/operations/seat-plans/'),
+  seatPlanOptions: () => apiClient.get<SeatPlanOptions>('/operations/seat-plans/options/'),
+  saveSeatPlan: ({ id, ...data }: SeatPlanInput) =>
+    id ? apiClient.patch<SeatPlan>(`/operations/seat-plans/${id}/`, data) : apiClient.post<SeatPlan>('/operations/seat-plans/', data),
+  removeSeatPlan: (id: number) => apiClient.delete(`/operations/seat-plans/${id}/`),
+  assignSeatPlan: (vehicle: number, plan: number | null) =>
+    apiClient.post<SeatPlanVehicle>('/operations/seat-plans/assign/', { vehicle, plan }),
+
+  confirmations: (id: number) => apiClient.get<ConfirmationOptions>(`/operations/${id}/confirmations/`),
+  sendConfirmations: (id: number, data: ConfirmationRequest) => apiClient.post<ConfirmationOptions>(`/operations/${id}/confirmations/`, data),
+  confirmationFile: (id: number, data: ConfirmationRequest) =>
+    apiClient.post<Blob>(`/operations/${id}/confirmations/download/`, data, { responseType: 'blob' }),
+
   briefings: () => apiClient.get<Briefing[]>('/operations/briefings/'),
   saveBriefing: (data: Briefing) =>
     data.id ? apiClient.patch<Briefing>(`/operations/briefings/${data.id}/`, data) : apiClient.post<Briefing>('/operations/briefings/', data),

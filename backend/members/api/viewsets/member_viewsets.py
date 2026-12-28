@@ -9,6 +9,7 @@ import openpyxl
 from django.db import transaction
 from django.db.models import ProtectedError, Q
 from django.http import HttpResponse
+from django.utils import timezone
 from django_filters.rest_framework import DjangoFilterBackend
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
@@ -27,13 +28,16 @@ from jf_manager_backend.safe_exports import write_safe_cell
 from members.api_serializers import (
     AttachmentSerializer,
     EventSerializer,
+    GroupSerializer,
     MemberCreateUpdateSerializer,
     MemberDetailSerializer,
+    MemberGroupChangeSerializer,
     MemberListSerializer,
     ParentSerializer,
 )
 from members.field_access import hidden_fields
 from members.models import Attachment, Group, Member, Status
+from members.selectors import current_members
 from membership.models import MembershipEvent
 from privacy.services.erasure import ErasureError, anonymize_member, erase_member
 from users.step_up import StepUpForExports
@@ -45,6 +49,8 @@ class MemberActionPermissions(DepartmentRoleModelPermissions):
             return ["members.view_member", "members.export_member"]
         if getattr(view, "action", None) == "delete_with_strategy":
             return ["members.delete_member"]
+        if getattr(view, "action", None) == "groups":
+            return ["members.change_member"]
         return super()._required_permissions(request, view)
 
 
@@ -62,7 +68,7 @@ MEMBER_EXPORT_COLUMNS = {
     "city": "Stadt",
     "joined": "Eingetreten am",
     "status": "Status",
-    "group": "Gruppe",
+    "group": "Gruppen",
     "identityCardNumber": "Ausweisnummer",
     "canSwimm": "Schwimmer",
     "notes": "Notizen",
@@ -129,12 +135,13 @@ MEMBER_EXPORT_DEFAULT_COLUMNS = [
     ),
 )
 class MemberViewSet(ExportAuditMixin, DepartmentScopeViewSetMixin, viewsets.ModelViewSet):
-    queryset = Member.objects.select_related("status", "group", "storage_location").prefetch_related(
-        "parent_set", "departments"
+    queryset = Member.objects.select_related("status", "storage_location").prefetch_related(
+        "parent_set", "departments", "groups"
     )
     permission_classes = [IsAuthenticated, MemberActionPermissions, StepUpForExports]
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
-    filterset_fields = ["status", "group", "canSwimm", "gender", "birthday"]
+    # ``group`` is filtered in filter_queryset: members are in several groups (issue #76).
+    filterset_fields = ["status", "canSwimm", "gender", "birthday"]
     search_fields = ["name", "lastname", "email", "identityCardNumber"]
     ordering_fields = ["name", "lastname", "birthday", "joined"]
     ordering = ["lastname", "name"]
@@ -143,6 +150,13 @@ class MemberViewSet(ExportAuditMixin, DepartmentScopeViewSetMixin, viewsets.Mode
 
     def filter_queryset(self, queryset):
         queryset = super().filter_queryset(queryset)
+        group = self.request.query_params.get("group")
+        if group:
+            from members.services.groups import members_in_groups
+
+            if not group.isdigit():
+                raise ValidationError({"group": "Ungültige Gruppe."})
+            queryset = members_in_groups([int(group)], queryset)
         # Anonymized former members stay for statistics but leave the everyday list.
         if self.action == "list" and self.request.query_params.get("include_anonymized") not in ("1", "true"):
             queryset = queryset.filter(anonymized_at__isnull=True)
@@ -151,8 +165,8 @@ class MemberViewSet(ExportAuditMixin, DepartmentScopeViewSetMixin, viewsets.Mode
     def get_queryset(self):
         """Filter members by department using M2M lookup."""
         user = self.request.user
-        base_qs = Member.objects.select_related("status", "group", "storage_location").prefetch_related(
-            "parent_set", "departments"
+        base_qs = Member.objects.select_related("status", "storage_location").prefetch_related(
+            "parent_set", "departments", "groups"
         )
 
         if self._user_is_org_wide(user):
@@ -195,7 +209,7 @@ class MemberViewSet(ExportAuditMixin, DepartmentScopeViewSetMixin, viewsets.Mode
             movement["left_at"] = data.pop("left_at")
         return movement
 
-    def _record_exit_from_form(self, member, movement):
+    def _record_exit_from_form(self, member, movement, department_ids=None):
         from membership.services import lifecycle
 
         if "left_at" not in movement:
@@ -206,6 +220,7 @@ class MemberViewSet(ExportAuditMixin, DepartmentScopeViewSetMixin, viewsets.Mode
             kind=movement.get("exit_kind"),
             exit_reason=movement.get("exit_reason") or "",
             by=self.request.user,
+            department_ids=department_ids,
         )
 
     def perform_update(self, serializer):
@@ -218,10 +233,15 @@ class MemberViewSet(ExportAuditMixin, DepartmentScopeViewSetMixin, viewsets.Mode
         previous_joined = serializer.instance.joined
         previous_departments = set(serializer.instance.departments.values_list("id", flat=True))
         movement = self._movement_input(serializer)
+        groups = serializer.validated_data.pop("groups", None)
         # Member and movements belong together: a rejected leave date must not keep the other changes.
         with transaction.atomic():
             instance = serializer.save()
+            self._save_groups(instance, groups, previous_departments)
             lifecycle.record_stage_change(instance, from_status=previous_status, by=self.request.user)
+            # The leave first: it belongs to the departments the member had, and a former member
+            # does not move between departments any more.
+            self._record_exit_from_form(instance, movement, sorted(previous_departments))
             departments = set(instance.departments.values_list("id", flat=True))
             lifecycle.record_department_changes(
                 instance,
@@ -232,7 +252,6 @@ class MemberViewSet(ExportAuditMixin, DepartmentScopeViewSetMixin, viewsets.Mode
             lifecycle.record_join_date(
                 instance, previous_joined=previous_joined, kind=movement.get("join_kind"), by=self.request.user
             )
-            self._record_exit_from_form(instance, movement)
         # PORTAL-04 (E14): linked staff edit their own record directly, logged as "Eigenänderung".
         log_self_change(self.request.user, instance, before)
 
@@ -248,10 +267,60 @@ class MemberViewSet(ExportAuditMixin, DepartmentScopeViewSetMixin, viewsets.Mode
         """Auto-assign department on create for dept-scoped users."""
         self._validate_department_changes(serializer)
         movement = self._movement_input(serializer)
+        groups = serializer.validated_data.pop("groups", None)
         with transaction.atomic():
             instance = serializer.save()
             self._assign_department(instance)
+            self._save_groups(instance, groups, set())
             self._record_admission(instance, movement)
+
+    def _save_groups(self, member, groups, previous_departments):
+        """Form groups go through the group service; a department change alone drops groups of
+        departments the member left, as the single group field did before."""
+        from members.services import groups as group_service
+
+        if groups is not None:
+            self._check_group_rights(member, groups)
+            group_service.set_groups(member, groups)
+            return
+        if set(member.departments.values_list("id", flat=True)) != previous_departments:
+            group_service.prune_foreign_groups(member)
+
+    def _check_group_rights(self, member, groups):
+        """Changing membership in a department's group needs the member right in that department."""
+        current = set(member.groups.all())
+        changed = current.symmetric_difference(groups)
+        user = self.request.user
+        denied = [
+            group.name
+            for group in changed
+            if group.department_id is not None
+            and not self._has_right_in_department(user, "members.change_member", group.department_id)
+        ]
+        if denied:
+            raise PermissionDenied(f"Keine Berechtigung für die Gruppe: {', '.join(denied)}.")
+
+    @extend_schema(
+        summary="Add or remove groups of a member",
+        description=(
+            "Changes only the named groups; a move is add plus remove in one call. "
+            "400 with code single_group_only where the department allows one group only."
+        ),
+        request=MemberGroupChangeSerializer,
+        responses={200: GroupSerializer(many=True)},
+    )
+    @action(detail=True, methods=["post"], url_path="groups")
+    def groups(self, request, pk=None):
+        from members.services import groups as group_service
+
+        member = self.get_object()
+        change = MemberGroupChangeSerializer(data=request.data)
+        change.is_valid(raise_exception=True)
+        add, remove = change.validated_data["add"], change.validated_data["remove"]
+        remove_ids = {group.pk for group in remove}
+        self._check_group_rights(member, {g for g in member.groups.all() if g.pk not in remove_ids} | set(add))
+        result = group_service.change_groups(member, add=add, remove=remove)
+        return Response(GroupSerializer(sorted(result, key=lambda group: group.name), many=True).data)
 
     def _assign_department(self, instance):
         user = self.request.user
@@ -300,16 +369,19 @@ class MemberViewSet(ExportAuditMixin, DepartmentScopeViewSetMixin, viewsets.Mode
 
     @extend_schema(
         summary="Get member statistics",
-        description="Statistics about members: total, by gender, status, group, age, swim capability",
+        description=(
+            "Statistics about current members: total, by gender, status, group, age, swim capability. "
+            "Members who have left or were anonymized are not counted."
+        ),
     )
     @action(detail=False, methods=["get"])
     def statistics(self, request):
         from collections import Counter
-        from datetime import date
 
         from django.db.models import Count
 
-        qs = self.get_queryset()
+        today = timezone.localdate()
+        qs = current_members(self.get_queryset(), today)
         total = qs.count()
 
         # Gender distribution
@@ -326,17 +398,17 @@ class MemberViewSet(ExportAuditMixin, DepartmentScopeViewSetMixin, viewsets.Mode
         if no_status_count:
             by_status.append({"name": "Kein Status", "color": "#aaaaaa", "count": no_status_count})
 
-        # Group distribution
+        # Group distribution: memberships, so a member in two groups counts in both.
         by_group = []
-        for group_obj in Group.objects.filter(pk__in=qs.values_list("group_id", flat=True)):
-            count = qs.filter(group=group_obj).count()
-            by_group.append({"name": group_obj.name, "count": count})
-        no_group_count = qs.filter(group__isnull=True).count()
+        for group_obj in (
+            Group.objects.filter(members__in=qs.values("pk")).annotate(count=Count("members")).order_by("name")
+        ):
+            by_group.append({"name": group_obj.name, "count": group_obj.count})
+        no_group_count = qs.filter(groups__isnull=True).count()
         if no_group_count:
             by_group.append({"name": "Keine Gruppe", "count": no_group_count})
 
         # Age statistics
-        today = date.today()
         ages = []
         for birthday in qs.filter(birthday__isnull=False).values_list("birthday", flat=True):
             age = today.year - birthday.year - ((today.month, today.day) < (birthday.month, birthday.day))
@@ -641,8 +713,10 @@ class MemberViewSet(ExportAuditMixin, DepartmentScopeViewSetMixin, viewsets.Mode
         strategy = serializer.validated_data["strategy"]
         try:
             erase_member(member, keep_inventory_name=strategy == "unlink")
-        except ErasureError:
-            return self._member_stock_response()
+        except ErasureError as error:
+            if self._has_member_stock(member):
+                return self._member_stock_response()
+            return Response({"detail": str(error)}, status=status.HTTP_409_CONFLICT)
         except ProtectedError:
             transaction_count = self._get_member_transaction_count(member)
             return self._member_protected_response(member, transaction_count)
@@ -748,7 +822,7 @@ class MemberViewSet(ExportAuditMixin, DepartmentScopeViewSetMixin, viewsets.Mode
                 elif col_key == "status":
                     value = member.status.name if member.status else ""
                 elif col_key == "group":
-                    value = member.group.name if member.group else ""
+                    value = ", ".join(group.name for group in member.groups.all())
                 elif col_key == "identityCardNumber":
                     value = member.identityCardNumber
                 elif col_key == "canSwimm":

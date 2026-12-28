@@ -87,7 +87,7 @@ LOGGED_FIELDS = (
     "identityCardNumber",
     "canSwimm",
     "status",
-    "group",
+    "groups",
 )
 VALUE_HIDDEN = ("notes",)
 
@@ -96,6 +96,9 @@ def snapshot(record):
     values = {}
     for field in LOGGED_FIELDS + VALUE_HIDDEN:
         if not hasattr(record, field) and not hasattr(record, f"{field}_id"):
+            continue
+        if field == "groups":
+            values[field] = ", ".join(sorted(group.name for group in record.groups.all()))
             continue
         try:
             value = getattr(record, field)
@@ -160,6 +163,7 @@ FIELD_LABELS = {
     "canSwimm": "Schwimmer",
     "status": "Status",
     "group": "Gruppe",
+    "groups": "Gruppen",
     "notes": "Bemerkungen",
 }
 

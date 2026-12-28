@@ -2,6 +2,8 @@
  * TypeScript types for multi-department support.
  */
 
+import type { OrgKind } from './membership'
+
 // ── Department ───────────────────────────────────────────────────────────────
 
 export interface Department {
@@ -13,6 +15,8 @@ export interface Department {
   address: string
   phone: string
   is_active: boolean
+  /** Kind from the statistics profile: youth, children's brigade or Einsatzabteilung */
+  org_kind?: OrgKind
   created_at: string
   updated_at: string
 }

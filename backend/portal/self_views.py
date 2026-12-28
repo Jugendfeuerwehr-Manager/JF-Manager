@@ -136,7 +136,23 @@ class _OwnMixin:
 
 
 class OwnSessionListView(_OwnMixin, portal_views.SessionListView):
-    """GET /api/v1/my/sessions/?person= — same list as the portal."""
+    """GET /api/v1/my/sessions/?person= — same list as the portal, without services answered as staff."""
+
+    def get(self, request):
+        from participation.audience import members_asked_as_staff
+        from training.models import TrainingSession
+
+        response = super().get(request)
+        member = portal_self(request.user)
+        if member is None or response.data["person"] != member.pk:
+            return response
+        rows = response.data["sessions"]
+        sessions = TrainingSession.objects.in_bulk([row["id"] for row in rows])
+        # One person, one question (issue #57): these are listed under "my/duties/".
+        response.data["sessions"] = [
+            row for row in rows if not members_asked_as_staff(sessions[row["id"]], [member.pk])
+        ]
+        return response
 
 
 class OwnSessionRegistrationView(_OwnMixin, portal_views.SessionRegistrationView):

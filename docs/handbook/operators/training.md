@@ -1,6 +1,6 @@
 # Übungsplanung von der Idee bis zur Nachbereitung
 
-Die **Ausbildung** zeigt einen Kalender mit allen gespeicherten Übungen. Lege eine Übung mit Datum, Beginn, Ende, Ort, Beschreibung und teilnehmenden Gruppen an. Im Planer stellst du den Ablauf aus Bausteinen zusammen: eigene Inhalte oder Bausteine aus der **Bibliothek**, je Gruppe in einer eigenen Bahn. Ein Baustein ohne Gruppe gilt für alle Gruppen. Änderungen sammelt der Planer als Entwurf; **Speichern** übernimmt den ganzen Plan auf einmal, **Rückgängig** und **Wiederholen** helfen beim Ausprobieren. Hat jemand anderes inzwischen gespeichert, bleibt dein Entwurf erhalten und du vergleichst ihn mit dem Serverstand.
+Die **Ausbildung** zeigt einen Kalender mit allen gespeicherten Übungen. Lege eine Übung mit Datum, Beginn, Ende, Ort, Beschreibung und teilnehmenden Gruppen an. Eingeladen ist jedes Mitglied, das in mindestens einer der gewählten Gruppen ist; wer in mehreren davon ist, wird nur einmal eingeladen. Im Planer stellst du den Ablauf aus Bausteinen zusammen: eigene Inhalte oder Bausteine aus der **Bibliothek**, je Gruppe in einer eigenen Bahn. Ein Baustein ohne Gruppe gilt für alle Gruppen. Änderungen sammelt der Planer als Entwurf; **Speichern** übernimmt den ganzen Plan auf einmal, **Rückgängig** und **Wiederholen** helfen beim Ausprobieren. Hat jemand anderes inzwischen gespeichert, bleibt dein Entwurf erhalten und du vergleichst ihn mit dem Serverstand.
 
 ![Übungsplaner mit Gruppenbahnen und gespeicherten Bausteinen](../images/planner.png)
 
@@ -18,7 +18,7 @@ Die Bausteine einer Station sind **verknüpft**: Änderst du Station 1 für eine
 
 ### Planungswarnungen und Veröffentlichen
 
-Der Planer prüft den Entwurf laufend auf überlappende Gruppen, doppelt eingeplante Ausbilder und Orte (auch in anderen Übungen desselben Tages) und rechnerischen Materialmangel. Der Bereich **Planungswarnungen** ist eingeklappt; **Anzeigen** listet die Warnungen mit Sprung zum Baustein. Warnungen verhindern das Speichern nicht. Wer trotz Warnungen **Veröffentlicht**, gibt eine kurze Begründung an. Übungen, die du nicht planen darfst, erscheinen nur anonym.
+Der Planer prüft den Entwurf laufend auf überlappende Gruppen (auch wenn Mitglieder in zwei gleichzeitig eingeplanten Gruppen sind; genannt wird nur ihre Anzahl), doppelt eingeplante Ausbilder und Orte (auch in anderen Übungen desselben Tages) und rechnerischen Materialmangel. Der Bereich **Planungswarnungen** ist eingeklappt; **Anzeigen** listet die Warnungen mit Sprung zum Baustein. Warnungen verhindern das Speichern nicht. Wer trotz Warnungen **Veröffentlicht**, gibt eine kurze Begründung an. Übungen, die du nicht planen darfst, erscheinen nur anonym.
 
 Mit dem Veröffentlichen entsteht im **Dienstbuch** der zugehörige Dienst. Ein Klick auf einen Dienstbucheintrag öffnet wie gewohnt **Dienst bearbeiten**; zur Übung gelangst du über den Kalender oder das Kalendersymbol am Eintrag.
 
@@ -47,6 +47,10 @@ Das **Handout** (Drucken oder PDF) enthält Version und Stand, den Ablauf, je St
 ### Bibliothek
 
 In der Bibliothek pflegst du wiederverwendbare Inhalte mit Kategorien, Tags und einer Standarddauer. Ein Bibliotheksbaustein wird beim Einfügen in die Übung kopiert; spätere Änderungen in der Bibliothek verändern geplante Übungen nicht.
+
+Die Suche oben durchsucht Titel, Kurzbeschreibung, Inhalt, Lernziel, Tags, Kategorie und Material (Tastenkürzel **Strg K** bzw. **⌘ K**). Darunter wählst du eine Kategorie; links grenzt du nach Dauer, Tags, Verwendung („noch nie verwendet“, „länger als 6 Monate nicht“) und Herkunft ein. Die Zahlen neben jedem Filter zeigen, wie viele Bausteine du damit findest. Suche und Filter stehen in der Adresse, du kannst sie also als Link weitergeben. Ein Klick auf einen Baustein öffnet ihn zum Lesen mit Inhalt, Lernziel, Sicherheitshinweisen, Material, Bildern und den Übungen, in denen er schon eingeplant war; **Bearbeiten** führt von dort ins Formular.
+
+Bibliothek und Planer nutzen dasselbe Formular für einen Baustein: Titel, Dauer, Farbe, Nextcloud-Ordner, Inhalt, Lernziel, Sicherheitshinweise, Material sowie Bilder und Anhänge. Beim Einfügen in eine Übung werden Lernziel, Sicherheitshinweise und Material mitkopiert. Weil die Bibliothek allen Abteilungen gehört, lassen sich dort nur zentrale Inventarartikel verknüpfen; Artikel einer Abteilung bleiben als Freitext stehen, auch wenn du einen Baustein im Planer mit **In Bibliothek speichern** übernimmst. Kategorien, Tags sowie Import und Export findest du unter **Verwalten**.
 
 Im Planer öffnest du die Bibliothek mit **Bibliothek** als Seitenleiste. Ziehe einen Baustein in die Bahn einer Gruppe und an die gewünschte Uhrzeit, oder tippe ihn an, um ihn einzufügen. Die Breite der Leiste lässt sich am Rand ziehen (oder per Pfeiltasten ändern) und wird gemerkt; auf großen Bildschirmen zeigt sie Beschreibung, Tags und Nutzung in zwei Spalten.
 

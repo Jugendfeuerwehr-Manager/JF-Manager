@@ -9,7 +9,8 @@
     <p v-else-if="store.error" class="timeline__state timeline__state--error" role="alert">{{ store.error }}</p>
     <p v-else-if="!store.events.length" class="timeline__state">Noch keine Einträge.</p>
 
-    <ol v-else class="timeline__list">
+    <p v-if="store.actionError" class="timeline__state timeline__state--error" role="alert">{{ store.actionError }}</p>
+    <ol v-if="!store.loading && !store.error && store.events.length" class="timeline__list">
       <li v-for="event in store.events" :key="event.id" class="timeline__item" :data-kind="direction(event)">
         <span class="timeline__dot" aria-hidden="true"></span>
         <div class="timeline__body">
@@ -34,11 +35,25 @@
               :id="`reason-${event.id}`"
               class="timeline__select"
               :disabled="savingId === event.id"
-              @change="completeReason(event, ($event.target as HTMLSelectElement).value as ExitReason)"
+              @change="completeExit(event, ($event.target as HTMLSelectElement).value as ExitReason | 'exit_ea')"
             >
               <option value="" selected disabled>Grund wählen …</option>
+              <option value="exit_ea">{{ EXIT_KIND_LABELS.exit_ea }}</option>
               <option v-for="(label, value) in EXIT_REASON_LABELS" :key="value" :value="value">{{ label }}</option>
             </select>
+          </div>
+
+          <div v-if="canEdit && direction(event) !== 'stage'" class="timeline__remove">
+            <button v-if="confirmingId !== event.id" type="button" class="timeline__button" @click="confirmingId = event.id">
+              Falschen Eintrag entfernen
+            </button>
+            <template v-else>
+              <span>Eintrag löschen? Er zählt dann in keiner offenen Jahresmeldung mehr.</span>
+              <button type="button" class="timeline__button timeline__button--danger" :disabled="savingId === event.id" @click="remove(event)">
+                Löschen
+              </button>
+              <button type="button" class="timeline__button" @click="confirmingId = null">Abbrechen</button>
+            </template>
           </div>
         </div>
       </li>
@@ -49,7 +64,7 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
 import { useMembershipStore } from '@/stores/membership'
-import { EXIT_REASON_LABELS, type ExitReason, type MembershipEvent } from '@/types/membership'
+import { EXIT_KIND_LABELS, EXIT_REASON_LABELS, type ExitReason, type MembershipEvent } from '@/types/membership'
 
 interface Props {
   memberId: number
@@ -59,6 +74,7 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), { canEdit: false })
 const store = useMembershipStore()
 const savingId = ref<number | null>(null)
+const confirmingId = ref<number | null>(null)
 
 const formatDate = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('de-DE')
 
@@ -79,15 +95,28 @@ function needsReason(event: MembershipEvent) {
   return event.kind === 'exit_other' && !event.exit_reason
 }
 
-async function completeReason(event: MembershipEvent, reason: ExitReason) {
-  if (!reason) return
+/** A missing reason, or the move into the Einsatzabteilung, which needs none. */
+async function completeExit(event: MembershipEvent, choice: ExitReason | 'exit_ea') {
+  if (!choice) return
   savingId.value = event.id
   try {
-    await store.correctEvent(event.id, { exit_reason: reason })
+    await store.correctEvent(event.id, choice === 'exit_ea' ? { kind: 'exit_ea' } : { exit_reason: choice })
   } catch {
-    // store.error is shown above the list
+    // store.actionError is shown above the list
   } finally {
     savingId.value = null
+  }
+}
+
+async function remove(event: MembershipEvent) {
+  savingId.value = event.id
+  try {
+    await store.removeEvent(event.id)
+  } catch {
+    // store.actionError is shown above the list
+  } finally {
+    savingId.value = null
+    confirmingId.value = null
   }
 }
 
@@ -169,6 +198,30 @@ watch(
   border-radius: var(--jf-radius-md);
   background: var(--jf-color-ground);
   font-size: 0.875rem;
+}
+
+.timeline__remove {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--jf-space-1);
+  font-size: 0.875rem;
+}
+
+.timeline__button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--jf-color-text-muted);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.timeline__button--danger {
+  color: var(--jf-color-danger);
+  font-weight: var(--jf-weight-semibold);
 }
 
 .timeline__select {

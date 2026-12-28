@@ -1,4 +1,4 @@
-﻿[[source]]
+[[source]]
 name = "pypi"
 url = "https://pypi.org/simple"
 verify_ssl = true
@@ -23,6 +23,8 @@ django-import-export = "~=4.4"
 django-cleanup = "*"
 phonenumbers = "*"
 openpyxl = "*"
+docxtpl = "~=0.20.2"
+python-pptx = "~=1.0.2"
 python-dateutil = "*"
 tzdata = "*"
 pyjwt = {version = "~=2.15", extras = ["crypto"]}
@@ -37,6 +39,7 @@ mozilla-django-oidc = "*"
 spond = "==1.2.1"
 pywebpush = "==2.3.0"
 nh3 = "==0.3.7"
+icalendar = "~=7.3"
 drf-spectacular-sidecar = "*"
 channels = "~=4.3"
 uvicorn = {version = "~=0.38", extras = ["standard"]}

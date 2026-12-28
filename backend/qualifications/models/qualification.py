@@ -54,6 +54,26 @@ class QualificationType(models.Model):
         verbose_name="Medizinisch",
         help_text="Gesundheitsdaten (z. B. G26): Nachweise und Anhänge nur mit dem Gesundheitsrecht sichtbar",
     )
+    needs_document = models.BooleanField(
+        default=True,
+        db_default=True,
+        verbose_name="Dokument nötig",
+        help_text="Nur dann erscheint ein Nachweis ohne Datei unter „Ohne Nachweis“",
+    )
+    licence_classes = models.CharField(
+        max_length=40,
+        blank=True,
+        default="",
+        db_default="",
+        verbose_name="Führerscheinklassen",
+        help_text="Welche Fahrzeugklassen dieser Nachweis abdeckt, z. B. „C, C1“; leer = kein Führerschein",
+    )
+    for_respiratory = models.BooleanField(
+        default=False,
+        db_default=False,
+        verbose_name="Für Atemschutz nötig",
+        help_text="Fehlt ein so markierter Nachweis, erscheint im Fahrzeugbericht „Atemschutz prüfen“, ohne Grund",
+    )
     includes = models.ManyToManyField(
         "self",
         symmetrical=False,

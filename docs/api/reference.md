@@ -31,9 +31,8 @@ POST /api/auth/refresh/
 OIDC (SSO) flow endpoints:
 
 - `GET /api/v1/auth/oidc/public-config/`
-- `GET /api/v1/auth/oidc/login/`
+- `GET /api/v1/auth/oidc/login/` (`next`; mit `confirm=1` bestätigt ein angemeldetes SSO-Konto beim Anmeldedienst)
 - `GET /api/v1/auth/oidc/callback/`
-- `POST /api/v1/auth/oidc/exchange/`
 
 ## Pagination
 
@@ -87,11 +86,16 @@ PATCH  /api/v1/members/{id}/
 DELETE /api/v1/members/{id}/
 GET    /api/v1/members/statistics/
 GET    /api/v1/members/export-excel/
+POST   /api/v1/members/{id}/groups/        {"add": [ids], "remove": [ids]}
 
 GET    /api/v1/groups/
 POST   /api/v1/groups/
 PATCH  /api/v1/groups/{id}/
 DELETE /api/v1/groups/{id}/
+
+GET    /api/v1/group-policies/
+PUT    /api/v1/group-policies/org/                {"allow_multiple_groups": bool, "version": n}
+PUT    /api/v1/group-policies/{department_id}/    {"allow_multiple_groups": bool|null, "version": n}
 
 GET    /api/v1/parents/
 POST   /api/v1/parents/
@@ -102,6 +106,15 @@ GET    /api/v1/statuses/
 GET    /api/v1/events/
 GET    /api/v1/event-types/
 ```
+
+**Breaking change (multiple groups, issue #76):** members carry `groups` (list of `{id, name, department}`) instead of `group`/`group_id`. Writes send `groups` as a list of ids (in multipart as a JSON string). Further payloads that changed:
+
+- Portal person data: `group` is now `{"groups": [names], "departments": [names]}`.
+- Account links: `member.groups` and `children[].groups` are lists of names.
+- Participation staff rows: `group_ids` (list) instead of `group_id`.
+- Orders keep `member_group` as a string; with several groups it lists the names, comma-separated.
+
+Details: `docs/domains/members-lists-groups-exports.md`.
 
 ### Member Lists
 
@@ -127,6 +140,15 @@ POST   /api/v1/member-lists/{id}/attachments/
 DELETE /api/v1/member-lists/{id}/attachments/{attachment_id}/
 
 GET    /api/v1/member-lists/{id}/export-excel/
+
+GET    /api/v1/document-templates/
+POST   /api/v1/document-templates/                  (multipart, field "file")
+PATCH  /api/v1/document-templates/{id}/
+DELETE /api/v1/document-templates/{id}/
+GET    /api/v1/document-templates/{id}/download/
+GET    /api/v1/document-templates/placeholders/
+GET    /api/v1/document-templates/sample/?kind=letter|certificate|slides|demo
+POST   /api/v1/document-templates/{id}/generate/    {"member_ids": [ids]}
 ```
 
 ### Departments
@@ -299,6 +321,31 @@ GET    /api/v1/training/library/{id}/usages/
 POST   /api/v1/training/library/{id}/upload_image/
 GET    /api/v1/training/library/{id}/media/
 DELETE /api/v1/training/library/{id}/media/?media_id={id}
+```
+
+Sessions and service book entries carry `restricted`. A hidden service answers 404 to everybody who is neither selected nor planning.
+
+### Staff answers, reminders and calendar
+
+```
+GET    /api/v1/my/duties/
+GET    /api/v1/my/duties/{session_id}/
+PUT    /api/v1/my/duties/{session_id}/response/      # {state: yes|no, reason_category, reason_note, version}
+
+GET    /api/v1/participation/sessions/{id}/staff-responses/
+PUT    /api/v1/participation/sessions/{id}/staff-responses/{user_id}/
+POST   /api/v1/participation/sessions/{id}/request-response/   # {audience: members|staff}
+
+GET    /api/v1/participation/defaults/
+PUT    /api/v1/participation/defaults/{department_id|org}/     # version required, 409 when stale
+GET    /api/v1/participation/circles/
+POST   /api/v1/participation/circles/
+PUT    /api/v1/participation/circles/{id}/
+
+GET    /api/v1/my/calendar/
+POST   /api/v1/my/calendar/                          # step-up; the address is returned once
+DELETE /api/v1/my/calendar/{id}/
+GET    /api/v1/calendar/{token}.ics                  # no session; read only
 GET    /api/v1/training/library/{id}/attachments/
 POST   /api/v1/training/library/{id}/attachments/
 DELETE /api/v1/training/library/{id}/attachments/

@@ -1,0 +1,14 @@
+/* Shared look of the cards inside "Teilnahme"; used scoped by the staff and reminder cards. */
+.part-card { display: grid; gap: var(--jf-space-1-5); margin: 0; padding: var(--jf-space-2); border: 1px solid var(--jf-color-border); border-radius: var(--jf-radius-lg); background: var(--jf-color-card); min-width: 0; }
+.part-card__title { margin: 0; padding: 0 var(--jf-space-0-5); font-size: var(--jf-text-lg); font-weight: var(--jf-weight-bold); }
+.part-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: var(--jf-space-2); }
+.part-field { display: grid; gap: var(--jf-space-0-5); align-content: start; }
+.part-field > label { font-weight: var(--jf-weight-semibold); }
+.part-input { min-height: var(--jf-touch-target); padding: 0 var(--jf-space-1-5); border: 1px solid var(--jf-color-border); border-radius: var(--jf-radius-sm); background: var(--jf-color-card); color: var(--jf-color-text); font: inherit; box-sizing: border-box; width: 100%; }
+.part-input:disabled { opacity: 0.6; cursor: not-allowed; }
+.part-check { display: flex; align-items: center; gap: var(--jf-space-1); min-height: var(--jf-touch-target); }
+.part-check input { flex: none; width: 1.1rem; height: 1.1rem; }
+.part-hint { color: var(--jf-color-text-muted); font-size: var(--jf-text-sm); margin: 0; }
+.part-hint i, .part-error i { margin-right: var(--jf-space-0-5); }
+.part-error { color: var(--p-red-600); font-size: var(--jf-text-sm); margin: 0; }
+.app-dark .part-error { color: var(--p-red-300); }

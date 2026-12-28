@@ -1,8 +1,8 @@
 """Step-up confirmation for actions that widen access or expose bulk data.
 
 Ordinary sessions run for weeks; instead of short sessions, these actions need
-a confirmation (password and, if set up, second factor) at most five minutes
-old. Add the permissions after the authorization checks so that unauthorized
+a recent confirmation (password and, if set up, second factor; SecurityPolicy
+sets how recent, five minutes by default). Add the permissions after the authorization checks so that unauthorized
 users get a plain 403 instead of a confirmation prompt.
 """
 

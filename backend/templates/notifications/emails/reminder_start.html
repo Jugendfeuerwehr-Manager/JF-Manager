@@ -1,0 +1,8 @@
+<p>Hallo {{ recipient.first_name }},</p>
+{% if recipient.kind == "staff" %}<p>zur Erinnerung: Du hast für <strong>{{ session.title }}</strong> am {{ session.date }}, {{ session.time }}{% if session.place %}, {{ session.place }}{% endif %} zugesagt.</p>
+<p>Falls du doch nicht kannst, sag bitte ab.</p>
+{% else %}<p>zur Erinnerung: {{ person.first_name }} ist für <strong>{{ session.title }}</strong> am {{ session.date }}, {{ session.time }}{% if session.place %}, {{ session.place }}{% endif %} {% if participation.mode == "opt_out" %}eingeplant{% else %}angemeldet{% endif %}.</p>
+{% if deadlines.cancellation %}<p>Falls {{ person.first_name }} nicht kann, melde bitte bis {{ deadlines.cancellation }} ab.</p>{% endif %}{% endif %}
+{% if session.public_note %}<p>Hinweis: {{ session.public_note }}</p>{% endif %}
+{% include "notifications/emails/_actions.html" %}
+{% include "notifications/emails/_footer.html" %}

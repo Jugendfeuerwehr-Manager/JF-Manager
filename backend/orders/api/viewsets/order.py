@@ -17,6 +17,7 @@ from rest_framework.response import Response
 from departments.mixins import DepartmentScopeViewSetMixin
 from jf_manager_backend.export_audit import ExportAuditMixin
 from jf_manager_backend.permissions import DepartmentRoleModelPermissions
+from members.services.groups import group_names
 from orders.api.filters import OrderFilter
 from orders.api.permissions import CanManageOrders
 from orders.api.serializers import (
@@ -63,10 +64,9 @@ class OrderViewSet(ExportAuditMixin, DepartmentScopeViewSetMixin, viewsets.Model
         """Optimize queryset with prefetch, then apply department scope."""
         queryset = Order.objects.select_related(
             "member",
-            "member__group",
             "ordered_by",
             "department",
-        ).prefetch_related("items__item", "items__status")
+        ).prefetch_related("items__item", "items__status", "member__groups")
 
         # For list view, add count annotation
         if self.action == "list":
@@ -323,7 +323,7 @@ class OrderViewSet(ExportAuditMixin, DepartmentScopeViewSetMixin, viewsets.Model
                     [
                         order.pk,
                         order.member.get_full_name(),
-                        order.member.group.name if order.member.group else "",
+                        group_names(order.member),
                         order.order_date.strftime("%Y-%m-%d %H:%M"),
                         order.ordered_by.get_full_name() if order.ordered_by else "",
                         item.item.name,

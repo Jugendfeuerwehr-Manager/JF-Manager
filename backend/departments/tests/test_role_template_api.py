@@ -3,6 +3,7 @@ from io import StringIO
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group, Permission
 from django.core.management import call_command
+from dynamic_preferences.registries import global_preferences_registry
 from rest_framework.test import APITestCase
 
 from departments.models import Department, RoleTemplate, UserDepartmentRole
@@ -45,11 +46,27 @@ class RoleTemplateReadApiTests(APITestCase):
         response = self.client.get(url)
         self.assertEqual(response.status_code, 200)
         rows = response.data.get("results", response.data)
-        self.assertEqual(len(rows), 19)
+        self.assertEqual(len(rows), 24)
         detail = self.client.get(f"{url}{self.template.pk}/")
         self.assertEqual(detail.status_code, 200)
         self.assertEqual(detail.data["key"], "youth_leader")
         self.assertEqual(detail.data["group"]["id"], self.template.group_id)
+
+    def test_roles_of_a_switched_off_module_are_hidden_until_somebody_holds_them(self):
+        preferences = global_preferences_registry.manager()
+        preferences["modules__operations"] = False
+        self.addCleanup(preferences.__setitem__, "modules__operations", True)
+        self.client.force_authenticate(user=self.admin)
+
+        def keys():
+            return {row["key"] for row in self.client.get("/api/v1/admin/role-templates/").data["results"]}
+
+        self.assertFalse(keys() & {"operation_leader", "platoon_leader", "operation_control", "vehicle_leader"})
+        self.assertIn("equipment_keeper", keys())
+        role = UserDepartmentRole.objects.get(user=self.department_user)
+        role.groups.add(RoleTemplate.objects.get(key="vehicle_leader").group)
+        self.assertIn("vehicle_leader", keys())
+        self.assertNotIn("operation_leader", keys())
 
     def test_compare_shows_permission_diff_counts_and_fingerprint(self):
         self.client.force_authenticate(user=self.admin)

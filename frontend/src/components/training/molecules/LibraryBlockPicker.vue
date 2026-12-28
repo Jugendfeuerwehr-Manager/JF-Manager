@@ -128,7 +128,7 @@ async function fetchBlocks() {
   await libraryStore.fetchBlocks({
     search: search.value || undefined,
     category: filterCategory.value ?? undefined,
-    tags: filterTags.value.length ? filterTags.value : undefined,
+    tag: filterTags.value,
     limit: 50,
   })
 }

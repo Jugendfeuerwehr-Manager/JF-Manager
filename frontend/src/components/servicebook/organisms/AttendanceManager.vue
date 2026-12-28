@@ -43,7 +43,7 @@
         <InputText v-model="searchQuery" placeholder="Person suchen …" aria-label="Person suchen" class="search" />
       </div>
       <button v-if="takeoverCount > 0" type="button" class="takeover" @click="emit('takeover')">
-        <i class="pi pi-check-square" aria-hidden="true"></i>{{ takeoverCount }} {{ takeoverCount === 1 ? 'Abmeldung' : 'Abmeldungen' }} als entschuldigt übernehmen
+        <i class="pi pi-check-square" aria-hidden="true"></i>{{ takeoverCount }} {{ kind === 'staff' ? (takeoverCount === 1 ? 'Absage' : 'Absagen') : takeoverCount === 1 ? 'Abmeldung' : 'Abmeldungen' }} als entschuldigt übernehmen
       </button>
     </div>
 
@@ -59,6 +59,12 @@
               <span v-if="person.reg.conflict" class="person__conflict"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i>Konflikt</span>
             </span>
             <span v-if="person.reg && metaLine(person.reg)" class="person__meta">{{ metaLine(person.reg) }}</span>
+            <span v-if="kind === 'staff' && person.response" class="person__registration">
+              <StatusBadge v-bind="dutyStateMeta(person.response)" />
+            </span>
+            <span v-if="askedAsStaff(person)" class="person__linked">
+              <i class="pi pi-user" aria-hidden="true"></i>Als Betreuer/in gefragt
+            </span>
             <span v-if="otherEntry(person)" class="person__linked">
               <i class="pi pi-link" aria-hidden="true"></i>{{ otherEntry(person) }}
             </span>
@@ -110,6 +116,7 @@ import { useConfirm } from 'primevue/useconfirm'
 import InputText from 'primevue/inputtext'
 import ProgressSpinner from 'primevue/progressspinner'
 import AttendanceButtonGroup from '../atoms/AttendanceButtonGroup.vue'
+import StatusBadge from '@/components/common/StatusBadge.vue'
 import RegistrationStatus from '../atoms/RegistrationStatus.vue'
 import { servicesApi } from '@/api/servicebook'
 import { AttendanceState } from '@/types/servicebook'
@@ -120,6 +127,7 @@ import type {
   ServiceRegistrations,
 } from '@/types/servicebook'
 import { formatDateTime, sourceLabel } from '@/utils/registrationState'
+import { dutyStateMeta } from '@/utils/duties'
 import { getApiErrorMessage } from '@/utils/apiError'
 
 const props = defineProps<{
@@ -166,6 +174,7 @@ function recordedElsewhere(person: Row) {
 function stateLabel(person: Row) {
   if (person.state) return 'erfasst'
   if (recordedElsewhere(person)) return kind.value === 'member' ? 'im Team' : 'Teilnehmende/r'
+  if (askedAsStaff(person)) return 'im Team'
   return 'offen'
 }
 
@@ -215,13 +224,17 @@ const rows = computed<Row[]>(() => {
   return list
 })
 /** Rows that count for this list; people recorded in the other list are left out. */
-const tallied = computed(() => rows.value.filter((p) => !recordedElsewhere(p)))
-const isOpen = (p: Row) => p.state === null && !recordedElsewhere(p)
+/** Asked as staff and not registered: only counts here once recorded here (issue #57). */
+const askedAsStaff = (p: Row) => kind.value === 'member' && p.state === null && !!p.reg?.asked_as_staff && !p.reg.source
+const notCounted = (p: Row) => recordedElsewhere(p) || askedAsStaff(p)
+const tallied = computed(() => rows.value.filter((p) => !notCounted(p)))
+const isOpen = (p: Row) => p.state === null && !notCounted(p)
 const isCancelled = (p: Row) => p.reg?.state === 'cancelled'
 function suggestion(p: Row) {
-  return kind.value === 'member' && isCancelled(p) && isOpen(p)
+  const declined = kind.value === 'member' ? isCancelled(p) : p.response === 'no'
+  return declined && isOpen(p)
 }
-const takeoverCount = computed(() => (withRegistrations.value ? rows.value.filter(suggestion).length : 0))
+const takeoverCount = computed(() => (withRegistrations.value || kind.value === 'staff' ? rows.value.filter(suggestion).length : 0))
 const chips = computed<Array<{ value: Filter; label: string; count: number }>>(() => [
   { value: 'all', label: 'Alle', count: rows.value.length },
   { value: 'open', label: 'Offen', count: rows.value.filter(isOpen).length },

@@ -4,7 +4,7 @@
     <!-- ── Session header ──────────────────────────────────────────── -->
     <div class="mobile-header">
       <div class="header-main">
-        <div v-if="session"><TrainingStatusBadge :status="session.status" /> · Version {{ session.revision }}</div>
+        <div v-if="session"><TrainingStatusBadge :status="session.status" /> <RestrictedBadge v-if="session.restricted" /> · Version {{ session.revision }}</div>
         <h1 class="session-title">{{ session?.title ?? 'Trainingsplanung' }}</h1>
         <div v-if="session" class="session-meta">
           <span class="meta-item">
@@ -39,6 +39,8 @@
         />
         <Button v-if="session?.can_manage_plan" label="Plan bearbeiten" icon="pi pi-pencil" severity="secondary" outlined @click="router.push({ name: 'training-planner', params: { id: sessionId }, query: { edit: '1' } })" />
         <router-link v-if="session?.linked_service_id" :to="`/servicebook/${session.linked_service_id}`">Dienst im Dienstbuch</router-link>
+        <router-link v-if="session?.linked_service_id && session?.awards_type" :to="{ name: 'qualification-bulk', query: { dienst: session.linked_service_id } }">Lehrgangsergebnis erfassen</router-link>
+        <router-link v-if="session && mayReportAccident" :to="{ name: 'accident-new', query: { dienst: String(session.id) } }">Unfall melden</router-link>
         <Button
           v-if="session?.can_manage_plan"
           label="Löschen"
@@ -151,11 +153,13 @@ import { ref, computed, watch, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import TrainingStatusBadge from '../atoms/TrainingStatusBadge.vue'
+import RestrictedBadge from '@/components/common/RestrictedBadge.vue'
 import MobileBlockDetailSheet from '@/components/training/molecules/MobileBlockDetailSheet.vue'
 import { useTrainingPlannerStore } from '@/stores/trainingPlanner'
 import { useParticipationStore } from '@/stores/participation'
 import ParticipationDialog from '@/components/participation/ParticipationDialog.vue'
 import { useTrainingSessionDelete } from '@/composables/useTrainingSessionDelete'
+import { useAccidentReporting } from '@/composables/useAccidentReporting'
 import type { PlannerBlock } from '@/types/training'
 
 interface Props {
@@ -163,6 +167,7 @@ interface Props {
 }
 const props = defineProps<Props>()
 const router = useRouter()
+const { mayReportAccident } = useAccidentReporting()
 
 const plannerStore = useTrainingPlannerStore()
 

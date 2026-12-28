@@ -1,6 +1,7 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import AppLayout from '../AppLayout.vue'
+import { useClientConfiguration } from '@/composables/useClientConfiguration'
 import { useWorkspaceNavigation } from '@/composables/useWorkspaceNavigation'
 
 const { auth, sessionTimeout } = vi.hoisted(() => ({
@@ -9,6 +10,8 @@ const { auth, sessionTimeout } = vi.hoisted(() => ({
 }))
 const { inbox } = vi.hoisted(() => ({ inbox: { counts: { total: 0 }, startPolling: vi.fn(), stopPolling: vi.fn() } }))
 vi.mock('@/stores/inbox', () => ({ useInboxStore: () => inbox }))
+const { duties } = vi.hoisted(() => ({ duties: { fetchDuties: vi.fn() } }))
+vi.mock('@/stores/duties', () => ({ useDutiesStore: () => duties }))
 vi.mock('@/stores/auth', () => ({ useAuthStore: () => auth }))
 vi.mock('@/stores/departments', () => ({ useDepartmentsStore: () => ({ activeDepartmentId: 1, departments: [{ id: 1 }] }) }))
 vi.mock('@/composables/useAppSettings', () => ({ useAppSettings: () => ({ websiteTitle: 'JF-Manager' }) }))
@@ -35,6 +38,7 @@ function renderAt(width: number) {
 }
 
 describe('App layout shell', () => {
+  beforeEach(() => { useClientConfiguration().modules.equipment = true })
   afterEach(() => {
     vi.clearAllMocks()
     route.path = '/members'
@@ -52,6 +56,11 @@ describe('App layout shell', () => {
     expect(toolbar.find('.bell-stub').exists()).toBe(true)
     // Scan-Knopf für Geräte & PSA (Kamera) direkt in der Kopfleiste
     expect(toolbar.find('button[aria-label="Stück scannen"]').exists()).toBe(true)
+  })
+
+  it('has no scan button while Geräte & PSA is off, as shipped', () => {
+    useClientConfiguration().modules.equipment = false
+    expect(renderAt(390).get('.mobile-toolbar').find('button[aria-label="Stück scannen"]').exists()).toBe(false)
   })
 
   it('keeps a permanent navigation on desktop', () => {

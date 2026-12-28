@@ -1,3 +1,4 @@
+import { dropAllDrafts } from '@/utils/vehicleReportDrafts'
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { authApi, type SessionStatus } from '@/api/auth'
@@ -235,6 +236,7 @@ export const useAuthStore = defineStore('auth', () => {
       // The local state is discarded regardless; the session expires server-side.
     }
     clearLocalState()
+    dropAllDrafts() // shared tablets; an expired session keeps them for the next sign-in of the same account
     // `next` lets a signed link survive the switch to the right account.
     hardNavigate(typeof next === 'string' && next ? `/login?next=${encodeURIComponent(next)}` : '/login')
   }
@@ -247,12 +249,13 @@ export const useAuthStore = defineStore('auth', () => {
 
   /**
    * Initiate an OIDC login by redirecting the browser to the IdP. The backend
-   * keeps state, nonce, PKCE verifier and return path in the session.
+   * keeps state, nonce, PKCE verifier and return path in the session. With
+   * `confirm` the current session stays and only gets a fresh confirmation.
    */
-  async function loginWithOidc(next?: string) {
+  async function loginWithOidc(next?: string, confirm = false) {
     const { oidcApi } = await import('@/api/oidc')
     const targetNext = next || router.currentRoute.value.fullPath || '/'
-    const response = await oidcApi.getLoginUrl(targetNext)
+    const response = await oidcApi.getLoginUrl(targetNext, confirm)
     window.location.href = response.data.authorization_url
   }
 

@@ -12,6 +12,7 @@ class RoleSpec:
     is_delegable: bool
     permissions: tuple[str, ...]
     version: int = 1
+    module: str = ""  # optional module (settings_manager.modules); hidden from the list while it is off
 
     @property
     def group_name(self):
@@ -100,6 +101,12 @@ PERMISSION_BLOCKS = {
         "members.change_memberlistentry",
     ),
     "list_exporter": ("members.export_memberlist", "members.export_member"),
+    # Certificates and form letters (issue #71); filling them also needs members.export_member.
+    "document_editor": (
+        "documents.view_documenttemplate",
+        "documents.add_documenttemplate",
+        "documents.change_documenttemplate",
+    ),
     "service_reader": ("servicebook.view_service", "servicebook.view_attendance"),
     "attendance_editor": (
         "servicebook.view_attendance",
@@ -143,6 +150,8 @@ PERMISSION_BLOCKS = {
         "qualifications.change_qualification",
         "qualifications.view_qualificationtype",
     ),
+    # Einsatzbereitschaft (Erprobung): den Bedarf legt eine Führungskraft der Abteilung fest.
+    "demand_manager": ("qualifications.manage_functionrequirement",),
     "task_editor": (
         "qualifications.view_specialtask",
         "qualifications.add_specialtask",
@@ -186,6 +195,33 @@ PERMISSION_BLOCKS = {
         "equipment.view_assetinspection",
         "equipment.add_assetinspection",
         "equipment.change_assetinspection",
+    ),
+    # Einsätze (Erprobung): die Fahrzeugführung schreibt nur den eigenen Fahrzeugbericht, die Funkzentrale führt den
+    # Einsatz im Gerätehaus, abschließen darf ihn erst die Einsatzleitung.
+    "vehicle_reporter": ("operations.view_operation", "operations.write_vehicle_report"),
+    "operation_editor": (
+        "operations.view_operation",
+        "operations.add_operation",
+        "operations.change_operation",
+        "operations.write_vehicle_report",
+    ),
+    "operation_leader": (
+        "operations.finalize_operation",
+        "operations.view_reporttemplate",
+        "operations.add_reporttemplate",
+        "operations.change_reporttemplate",
+        "operations.view_reporttextblock",
+        "operations.add_reporttextblock",
+        "operations.change_reporttextblock",
+        "operations.add_seatplan",
+        "operations.change_seatplan",
+    ),
+    # Unfallmeldungen (Erprobung): melden dürfen alle, die im Einsatz führen; lesen nur die eigene Rolle dafür.
+    "accident_reporter": ("accidents.add_accidentreport",),
+    "accident_manager": (
+        "accidents.view_accidentreport",
+        "accidents.add_accidentreport",
+        "accidents.change_accidentreport",
     ),
     "order_editor": (
         "orders.view_order",
@@ -258,6 +294,7 @@ ROLE_SPECS = (
             "group_editor",
             "list_editor",
             "list_exporter",
+            "document_editor",
             "service_editor",
             "training_editor",
             "library_editor",
@@ -267,7 +304,7 @@ ROLE_SPECS = (
             "leadership_delegation",
             "organization_scope",
         ),
-        version=12,
+        version=13,
     ),
     RoleSpec(
         "department_youth_director",
@@ -291,6 +328,7 @@ ROLE_SPECS = (
             "group_editor",
             "list_editor",
             "list_exporter",
+            "document_editor",
             "service_editor",
             "training_editor",
             "library_editor",
@@ -298,7 +336,7 @@ ROLE_SPECS = (
             "task_editor",
             "delegation",
         ),
-        version=12,
+        version=13,
     ),
     RoleSpec(
         "youth_leader",
@@ -368,6 +406,7 @@ ROLE_SPECS = (
         "department",
         True,
         _permissions("equipment_keeper"),
+        module="equipment",
     ),
     RoleSpec(
         "equipment_keeper_organization",
@@ -376,6 +415,56 @@ ROLE_SPECS = (
         "organization",
         True,
         _permissions("equipment_keeper", "organization_scope"),
+        module="equipment",
+    ),
+    RoleSpec(
+        "operation_leader",
+        "Einsatzleitung",
+        "Einsätze der Abteilung führen und abschließen, Atemschutz bestätigen, Berichtsvorlagen pflegen und den Bedarf "
+        "je Funktion festlegen.",
+        "department",
+        True,
+        _permissions(
+            "operation_editor", "operation_leader", "qualification_reader", "demand_manager", "accident_reporter"
+        ),
+        module="operations",
+    ),
+    RoleSpec(
+        "platoon_leader",
+        "Zugführung",
+        "Den Bedarf je Funktion festlegen, Nachweise der Abteilung lesen und Fahrzeugberichte schreiben.",
+        "department",
+        True,
+        _permissions("vehicle_reporter", "qualification_reader", "demand_manager", "accident_reporter"),
+        module="operations",
+    ),
+    RoleSpec(
+        "operation_control",
+        "Funkzentrale",
+        "Einsätze der Abteilung anlegen, Kräfte und Zeiten eintragen und den Gesamtbericht schreiben, "
+        "ohne den Einsatz abzuschließen.",
+        "department",
+        True,
+        _permissions("operation_editor", "accident_reporter"),
+        module="operations",
+    ),
+    RoleSpec(
+        "vehicle_leader",
+        "Fahrzeugführung",
+        "Fahrzeugberichte mit Besatzung, Zeiten, Atemschutz und Geräten schreiben.",
+        "department",
+        True,
+        _permissions("vehicle_reporter", "accident_reporter"),
+        module="operations",
+    ),
+    RoleSpec(
+        "accident_manager",
+        "Unfallmeldungen",
+        "Unfallmeldungen der Abteilung lesen, bearbeiten und abschließen. Enthält Gesundheitsangaben.",
+        "department",
+        False,
+        _permissions("accident_manager"),
+        module="accidents",
     ),
     RoleSpec(
         "order_manager",

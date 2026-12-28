@@ -37,6 +37,8 @@ export interface PlannedMovement {
 export interface MovementNames {
   status: (id: number | null) => string
   department: (id: number) => string
+  /** Whether the department is an Einsatzabteilung */
+  isOperational: (id: number) => boolean
   /** ISO date of today, the date of stage changes and department moves */
   today: string
 }
@@ -95,18 +97,24 @@ function exitMovements(before: MovementFormState | null, after: MovementFormStat
 function departmentMovements(before: MovementFormState, after: MovementFormState, names: MovementNames): PlannedMovement[] {
   const added = after.departments.filter((id) => !before.departments.includes(id))
   const removed = before.departments.filter((id) => !after.departments.includes(id))
+  // A former member no longer moves: the leave counts in the departments it was logged for.
+  if (after.left_at && after.left_at <= names.today) return []
+  const toOperational = after.departments.length > 0 && after.departments.every(names.isOperational)
   return [
     ...added.map((id) => ({
       tone: 'join' as const,
       text: `Wechsel in ${names.department(id)} am ${germanDate(names.today)}`,
       report: `${reportYear(names.today)} ${names.department(id)}: Zugang andere Organisation`
     })),
-    ...removed.map((id) => ({
-      tone: 'exit' as const,
-      text: `Wechsel aus ${names.department(id)} am ${germanDate(names.today)}`,
-      report: `${reportYear(names.today)} ${names.department(id)}: Abgang sonstige`,
-      warning: 'Grund danach im Mitgliedschaftsverlauf ergänzen.'
-    }))
+    ...removed.map((id) => {
+      const isTransferToOperational = toOperational && !names.isOperational(id)
+      return {
+        tone: 'exit' as const,
+        text: `Wechsel aus ${names.department(id)} am ${germanDate(names.today)}`,
+        report: `${reportYear(names.today)} ${names.department(id)}: ${isTransferToOperational ? 'Abgang in die Einsatzabteilung' : 'Abgang sonstige'}`,
+        warning: isTransferToOperational ? undefined : 'Grund danach im Mitgliedschaftsverlauf ergänzen.'
+      }
+    })
   ]
 }
 

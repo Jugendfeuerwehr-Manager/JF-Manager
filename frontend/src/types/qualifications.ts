@@ -26,6 +26,10 @@ export interface QualificationType {
   description: string
   /** Health data (e.g. G26): records and files only visible with the health right */
   is_medical?: boolean
+  /** Whether an entry without a file counts as "without evidence". */
+  needs_document?: boolean
+  licence_classes?: string
+  for_respiratory?: boolean
   /** E18: ids of the types a holder of this type also satisfies */
   includes?: number[]
   includes_detail?: { id: number; name: string }[]
@@ -161,6 +165,10 @@ export interface QualificationTypeCreate {
   validity_period?: number | null
   description?: string
   is_medical?: boolean
+  /** Whether an entry without a file counts as "without evidence". */
+  needs_document?: boolean
+  licence_classes?: string
+  for_respiratory?: boolean
   includes?: number[]
 }
 
@@ -171,6 +179,10 @@ export interface QualificationTypeUpdate {
   validity_period?: number | null
   description?: string
   is_medical?: boolean
+  /** Whether an entry without a file counts as "without evidence". */
+  needs_document?: boolean
+  licence_classes?: string
+  for_respiratory?: boolean
   includes?: number[]
 }
 

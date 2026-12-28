@@ -15,6 +15,14 @@
           @click="showExportDialog = true"
         />
         <Button
+          v-if="canCreateDocuments"
+          label="Dokument erstellen"
+          icon="pi pi-file-word"
+          severity="secondary"
+          outlined
+          @click="showDocumentDialog = true"
+        />
+        <Button
           v-if="!isMobile"
           label="Mitglied anlegen"
           icon="pi pi-plus"
@@ -38,9 +46,13 @@
       :stats="stats"
       :loading="statsLoading"
       :expanded="statsExpanded"
-      :total-members="membersStore.pagination.count"
       @toggle="toggleStats"
     />
+
+    <div v-if="selection.length" class="selection-bar" role="status">
+      <span>{{ selection.length }} {{ selection.length === 1 ? 'Mitglied' : 'Mitglieder' }} ausgewählt</span>
+      <Button label="Auswahl aufheben" size="small" text @click="selection = []" />
+    </div>
 
     <MembersList
       v-if="!isMobileSearchMode"
@@ -51,6 +63,8 @@
       :total-records="membersStore.pagination.count"
       :departments="departmentsStore.departments"
       :show-departments="departmentsStore.isAllDepartments && departmentsStore.departments.length > 1"
+      :selectable="canCreateDocuments"
+      v-model:selection="selection"
       @page="onPage"
       @sort="onSort"
       @view="(m) => router.push(`/members/${m.id}`)"
@@ -80,6 +94,17 @@
       @export="handleExportExcel"
     />
 
+    <DocumentGenerateDialog
+      v-if="canCreateDocuments"
+      :visible="showDocumentDialog"
+      :selected="selection.map((member) => member.id)"
+      :filters="listParams()"
+      :match-count="membersStore.pagination.count"
+      @close="showDocumentDialog = false"
+      @manage="router.push('/members/document-templates')"
+      @done="onDocumentCreated"
+    />
+
     <MemberDeletionDialog
       v-model="showDeletionDialog"
       :member-name="deletionConflict.memberName"
@@ -95,7 +120,7 @@
 import AppPage from '@/components/layout/AppPage.vue'
 import { useAuthStore } from '@/stores/auth'
 import { canExport } from '@/utils/exportPermission'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
@@ -116,6 +141,7 @@ import MembersStatsPanel from '@/components/members/molecules/MembersStatsPanel.
 import MembersSearchOverlay from '@/components/members/molecules/MembersSearchOverlay.vue'
 import MembersList from '@/components/members/organisms/MembersList.vue'
 import MemberExportDialog from '@/components/members/molecules/MemberExportDialog.vue'
+import DocumentGenerateDialog from '@/components/documents/organisms/DocumentGenerateDialog.vue'
 import MemberDeletionDialog from '@/components/members/molecules/MemberDeletionDialog.vue'
 
 const exportAuth = useAuthStore()
@@ -131,10 +157,31 @@ const deletionLoading = ref(false)
 const deletionConflict = ref({ memberName: '', transactionCount: 0 })
 let pendingDeleteMember: Member | null = null
 
-const { filters, lazyParams, loadData, restoreSaved, onPage, onSort, onFilterChange } = useMembersTableState()
+const { filters, lazyParams, listParams, loadData, restoreSaved, onPage, onSort, onFilterChange } = useMembersTableState()
 const { isMobileSearchMode, onSearchFocus, closeMobileSearch } = useMembersMobileSearch()
-const { stats, statsLoading, statsExpanded, toggleStats } = useMembersStats()
+const { stats, statsLoading, statsExpanded, toggleStats, loadStats } = useMembersStats()
 const { isMobile } = useMobile()
+
+const showDocumentDialog = ref(false)
+const selection = ref<Member[]>([])
+const canCreateDocuments = computed(
+  () =>
+    exportAuth.hasPerm('documents.view_documenttemplate') &&
+    canExport(exportAuth.user, 'export_member', departmentsStore.activeDepartmentId),
+)
+
+// Ticked members of the previous department would no longer be visible in the list.
+watch(() => departmentsStore.activeDepartmentId, () => { selection.value = [] })
+
+function onDocumentCreated(count: number) {
+  showDocumentDialog.value = false
+  toast.add({
+    severity: 'success',
+    summary: 'Dokument erstellt',
+    detail: `Word-Datei für ${count} ${count === 1 ? 'Mitglied' : 'Mitglieder'} heruntergeladen`,
+    life: 3000,
+  })
+}
 
 const subtitle = computed(() => {
   const count = membersStore.pagination.count
@@ -144,6 +191,8 @@ const subtitle = computed(() => {
 })
 
 onMounted(async () => {
+  // Counts only, so the collapsed header already shows the current member count (#66).
+  void loadStats()
   await Promise.all([membersStore.fetchStatuses(), membersStore.fetchGroups(), restoreSaved()])
   loadData()
 })
@@ -163,6 +212,7 @@ const confirmDelete = (member: Member) => {
     accept: async () => {
       try {
         await membersStore.deleteMember(member.id)
+        selection.value = selection.value.filter((entry) => entry.id !== member.id)
         toast.add({ severity: 'success', summary: 'Erfolg', detail: 'Mitglied wurde gelöscht', life: 3000 })
         loadData()
 
@@ -193,6 +243,7 @@ async function handleDeletionStrategy(strategy: MemberDeletionStrategy) {
   try {
     await membersApi.deleteWithStrategy(member.id, strategy)
     membersStore.members = membersStore.members.filter((m) => m.id !== member.id)
+    selection.value = selection.value.filter((entry) => entry.id !== member.id)
     showDeletionDialog.value = false
     pendingDeleteMember = null
     toast.add({ severity: 'success', summary: 'Erfolg', detail: 'Mitglied wurde gelöscht', life: 3000 })
@@ -249,6 +300,17 @@ const handleExportExcel = async (columns: string[]) => {
 <style scoped>
 .members-view {
   padding-bottom: var(--jf-space-6);
+}
+
+.selection-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--jf-space-1);
+  padding: var(--jf-space-0-5) var(--jf-space-2);
+  border-radius: var(--jf-radius-md);
+  background: var(--jf-color-selected);
+  color: var(--jf-color-selected-text);
+  font-weight: var(--jf-weight-medium);
 }
 
 .create-fab {

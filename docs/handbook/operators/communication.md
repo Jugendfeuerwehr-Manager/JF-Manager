@@ -4,7 +4,7 @@ Für den Versand brauchst du die Rolle E-Mail-Kommunikation oder entsprechend an
 
 ## E-Mails an Mitglieder und Eltern
 
-1. Öffne **E-Mail senden** und wähle den passenden Empfängertyp, eine Gruppe oder einzelne Mitglieder.
+1. Öffne **E-Mail senden** und wähle den passenden Empfängertyp, eine Gruppe oder einzelne Mitglieder. Eine E-Mail an eine Gruppe erreicht auch Mitglieder, die zusätzlich in anderen Gruppen sind.
 2. Prüfe Empfängerauswahl und angezeigte Empfängerzahl.
 3. Ergänze Betreff und Text. Verwende bei Bedarf verfügbare Platzhalter, Anhänge und deine Signatur.
 4. Öffne die **Vorschau** und kontrolliere den Inhalt.

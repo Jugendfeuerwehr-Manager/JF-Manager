@@ -63,6 +63,7 @@ onMounted(load)
         <div class="device-info">
           <strong>{{ describeUserAgent(device.user_agent) }}</strong>
           <Tag v-if="device.current" value="Dieses Gerät" severity="info" />
+          <Tag v-if="device.second_factor" value="Mit zweitem Faktor" severity="success" icon="pi pi-shield" />
           <span class="hint">Angemeldet {{ formatDate(device.created_at) }} · zuletzt aktiv {{ formatDate(device.last_seen_at) }}</span>
         </div>
         <Button

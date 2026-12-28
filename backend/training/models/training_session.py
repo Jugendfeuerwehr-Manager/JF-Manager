@@ -47,6 +47,22 @@ class TrainingSession(models.Model):
         help_text="Leerlassen = Alle Gruppen",
     )
 
+    # Only selected people and planners know this service exists (issue #57, training.visibility).
+    restricted = models.BooleanField(default=False, verbose_name="Nur für ausgewählte Personen")
+
+    # A course: whoever passes receives this qualification. Conditions and places are the usual participation rules.
+    awards_type = models.ForeignKey(
+        "qualifications.QualificationType",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name="Vermittelt Qualifikation",
+    )
+
+    # When it was published or last moved: reminders due before that moment are not sent later (NOTIF-04).
+    reminders_from = models.DateTimeField(null=True, blank=True, editable=False)
+
     # Recurrence support
     series_parent = models.ForeignKey(
         "self",

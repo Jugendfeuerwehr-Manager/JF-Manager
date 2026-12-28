@@ -116,20 +116,18 @@ class WorkshopTests(TestCase):
             400,  # ohne Bezeichnung
         )
 
-    def test_intake_pulls_a_planned_order_into_the_intake_station(self):
+    def test_intake_keeps_the_planned_inspection_as_its_own_order(self):
         self.client.get(f"{URL}workshops/{self.as_shop.pk}/board/")  # plant die fällige Prüfung der Maske ein
         planned = WorkOrder.objects.get(asset=self.mask)
         self.assertEqual(planned.station.name, "Prüfen")
-        result = self.client.post(
-            f"{URL}workshops/intake/",
-            {"assets": [self.mask.pk], "workshop": self.as_shop.pk, "title": "Einsatz 07.12."},
-            format="json",
-        ).json()["results"][0]
+        payload = {"assets": [self.mask.pk], "workshop": self.as_shop.pk, "title": "Einsatz 07.12."}
+        result = self.client.post(f"{URL}workshops/intake/", payload, format="json").json()["results"][0]
         self.assertEqual((result["status"], result["station"]), ("done", "Annahme"))
+        self.client.post(f"{URL}workshops/intake/", payload, format="json")  # zweiter Scan: nichts doppelt
         planned.refresh_from_db()
-        self.assertEqual((planned.station.name, planned.inspection_code), ("Annahme", "2J"))
-        self.assertIn("Einsatz 07.12.", planned.notes)
-        self.assertEqual(WorkOrder.objects.filter(asset=self.mask).count(), 1)
+        self.assertEqual((planned.station.name, planned.inspection_code), ("Prüfen", "2J"))
+        returned = WorkOrder.objects.get(asset=self.mask, inspection_code="")
+        self.assertEqual((returned.station.name, returned.title), ("Annahme", "Einsatz 07.12."))
         due = self.client.get(f"{URL}due/", {"workshop": self.as_shop.pk}).json()
         self.assertEqual([r["asset"]["id"] for r in due["results"]], [self.mask.pk])
         self.assertEqual(

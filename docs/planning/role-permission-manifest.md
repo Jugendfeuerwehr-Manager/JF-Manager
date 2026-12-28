@@ -8,7 +8,7 @@ Jede Vorlage erhält einen unveränderlichen Schlüssel, Anzeigenamen, Beschreib
 
 | Schlüssel | Anzeigename | Bereich | Anfangs delegierbar | Permission-Bausteine |
 | --- | --- | --- | --- | --- |
-| `youth_director` | Jugendwart | Organisation | nein | `member_editor`, `member_anonymizer`, `member_field_editor`, `admission_editor`, `admission_committee`, `annual_reporter`, `parent_editor`, `portal_inviter`, `portal_policy_editor`, `portal_reviewer`, `group_editor`, `list_editor`, `list_exporter`, `service_editor`, `training_editor`, `library_editor`, `qualification_editor`, `task_editor`, `organization_scope`, `delegation`, `leadership_delegation` |
+| `youth_director` | Jugendwart | Organisation | nein | `member_editor`, `member_anonymizer`, `member_field_editor`, `admission_editor`, `admission_committee`, `annual_reporter`, `parent_editor`, `portal_inviter`, `portal_policy_editor`, `portal_reviewer`, `group_editor`, `list_editor`, `list_exporter`, `document_editor`, `service_editor`, `training_editor`, `library_editor`, `qualification_editor`, `task_editor`, `organization_scope`, `delegation`, `leadership_delegation` |
 | `department_youth_director` | Abteilungsjugendwart | Abteilung | nein | Dieselben Fachbausteine ohne `organization_scope` und `leadership_delegation`, mit `delegation` |
 | `youth_leader` | Jugendleiter | Abteilung | ja, nach Freigabe | `member_reader`, `member_contact_reader`, `member_health_reader`, `parent_reader`, `group_reader`, `list_editor`, `service_editor`, `training_editor`, `qualification_reader` |
 | `supervisor` | Betreuer | Abteilung | ja, nach Freigabe | `member_reader`, `member_health_reader`, `parent_reader`, `service_reader`, `attendance_editor`, `training_reader` |
@@ -45,6 +45,7 @@ Die folgenden Namen existieren als Django-Modellpermissions. `view`/`add`/`chang
 | `group_editor` | `members.view_group`, `members.add_group`, `members.change_group` |
 | `list_editor` | `members.view_memberlist`, `members.add_memberlist`, `members.change_memberlist`, `members.view_memberlistentry`, `members.add_memberlistentry`, `members.change_memberlistentry` |
 | `list_exporter` | `members.export_memberlist`, `members.export_member`; ausschließlich Jugendwart und Abteilungsjugendwart, nicht Jugendleiter oder Betreuer |
+| `document_editor` | `documents.view/add/change_documenttemplate`; Erstellen verlangt zusätzlich `members.export_member` je Mitglied |
 | `service_reader` | `servicebook.view_service`, `servicebook.view_attendance` |
 | `attendance_editor` | `servicebook.view_attendance`, `servicebook.add_attendance`, `servicebook.change_attendance` |
 | `service_editor` | `servicebook.view_service`, `servicebook.add_service`, `servicebook.change_service`, `servicebook.view_attendance`, `servicebook.add_attendance`, `servicebook.change_attendance` |
@@ -62,8 +63,27 @@ Die folgenden Namen existieren als Django-Modellpermissions. `view`/`add`/`chang
 | `identity_admin` | `departments.can_assign_roles`, `users.view_customuser`, `users.add_customuser`, `users.change_customuser`, `auth.view_group`, `auth.add_group`, `auth.change_group`, `departments.view_userdepartmentrole`, `departments.add_userdepartmentrole`, `departments.change_userdepartmentrole`, `departments.view_roletemplate`, `departments.add_roletemplate`, `departments.change_roletemplate` |
 | `department_admin` | `departments.view_department`, `departments.add_department`, `departments.change_department`, `departments.can_manage_all_departments` |
 | `settings_admin` | `settings_manager.view_all_settings`, `settings_manager.change_all_settings`; der vollständige Konfigurationsablauf bleibt CFG-01. |
+| `equipment_keeper` | `equipment.view/change_asset`, `equipment.view/add/change_assetinspection` (Modul `equipment`) |
+| `demand_manager` | `qualifications.manage_functionrequirement` (Bedarf je Funktion) |
+| `vehicle_reporter` | `operations.view_operation`, `operations.write_vehicle_report` |
+| `operation_editor` | `operations.view/add/change_operation`, `operations.write_vehicle_report` |
+| `operation_leader` | `operations.finalize_operation`, `operations.view/add/change_reporttemplate`, `operations.view/add/change_reporttextblock`, `operations.add/change_seatplan` |
+| `accident_reporter` | `accidents.add_accidentreport`; melden ohne Leserecht |
+| `accident_manager` | `accidents.view/add/change_accidentreport`; enthält Gesundheitsangaben, Rolle nicht delegierbar |
 | `delegation` | `departments.can_delegate_roles`; nur im tatsächlichen Abteilungsbereich, nur unverändert freigegebene Abteilungsrollen. |
 | `leadership_delegation` | `departments.can_delegate_department_leadership`; Jugendwart darf Abteilungsjugendwarte zuweisen. |
+
+### Rollen der Feuerwehr-Module
+
+Alle gelten je Abteilung und erscheinen nur bei eingeschaltetem Modul.
+
+| Rolle | Bausteine |
+| --- | --- |
+| Einsatzleitung (`operation_leader`) | `operation_editor`, `operation_leader`, `qualification_reader`, `demand_manager`, `accident_reporter` |
+| Zugführung (`platoon_leader`) | `vehicle_reporter`, `qualification_reader`, `demand_manager`, `accident_reporter` |
+| Funkzentrale (`operation_control`) | `operation_editor`, `accident_reporter` |
+| Fahrzeugführung (`vehicle_leader`) | `vehicle_reporter`, `accident_reporter` |
+| Unfallmeldungen (`accident_manager`) | `accident_manager` |
 
 ## Bereichs-, Zuweisungs- und Upgradevertrag
 

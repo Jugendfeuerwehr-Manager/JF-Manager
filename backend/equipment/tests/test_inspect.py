@@ -8,8 +8,8 @@ from django.test import TestCase
 from rest_framework.test import APIClient
 
 from departments.models import Department, UserDepartmentRole
-from equipment.inspections import evaluate
-from equipment.models import Asset, AssetInspection, EquipmentGroup, GroupAccess, InspectionType
+from equipment.inspections import InspectionError, evaluate, record
+from equipment.models import Asset, AssetInspection, EquipmentGroup, GroupAccess, InspectionReport, InspectionType
 from equipment.services import recompute
 from external_sync.models import SyncBinding, SyncJob, SyncOutboxEvent
 from external_sync.mpf.apply import _bind
@@ -93,7 +93,7 @@ class InspectTests(TestCase):
 
     def test_without_planned_entry_a_new_one_is_created(self):
         self.planned.delete()
-        self.assertEqual(self._inspect(self.lu).status_code, 201)
+        self.assertEqual(self._inspect(self.lu, values={"1": "2", "2": True}).status_code, 201)
         self.assertEqual(AssetInspection.objects.filter(asset=self.lu, result="passed").count(), 1)
 
     def test_failed_marks_defect_and_is_due_now(self):
@@ -131,13 +131,47 @@ class InspectTests(TestCase):
                 "assets": [self.lu.pk, other.pk, self.jacket.pk],
                 "code": "lu1/2j",
                 "date": "2026-12-05",
-                "result": "passed",
+                "result": "failed",
             },
             format="json",
         )
         self.assertEqual(response.status_code, 200, response.content)
         statuses = [r["status"] for r in response.json()["results"]]
         self.assertEqual(statuses, ["recorded", "recorded", "error"])
+
+    def test_passed_needs_complete_values_within_range(self):
+        cases = [
+            ({}, "fehlen Prüfpunkte: Schließdruck, Sichtprüfung"),
+            ({"1": "2,9"}, "fehlen Prüfpunkte: Sichtprüfung"),
+            ({"1": "4,5", "2": True}, "Nicht in Ordnung: Schließdruck"),
+            ({"1": "2,9", "2": False}, "Nicht in Ordnung: Sichtprüfung"),
+            ({"1": "NaN", "2": True}, "keine Zahl"),
+        ]
+        for values, message in cases:
+            with self.subTest(values=values):
+                response = self._inspect(self.lu, values=values)
+                self.assertEqual(response.status_code, 400)
+                self.assertIn(message, str(response.json()["detail"]))
+        self.planned.refresh_from_db()
+        self.assertEqual(self.planned.result, "planned")
+        # „Nicht bestanden“ geht auch unvollständig: Ein Mangel genügt
+        self.assertEqual(self._inspect(self.lu, result="failed").status_code, 201)
+
+    def test_bulk_passed_without_values_is_rejected_per_asset(self):
+        payload = {"assets": [self.lu.pk], "code": "lu1/2j", "date": "2026-12-05", "result": "passed"}
+        response = self.client.post("/api/v1/equipment/assets/inspect-bulk/", payload, format="json")
+        [row] = response.json()["results"]
+        self.assertEqual(row["status"], "error")
+        self.assertIn("Schließdruck", row["error"])
+        self.planned.refresh_from_db()
+        self.assertEqual(self.planned.result, "planned")
+
+    def test_report_replaces_missing_but_not_wrong_values(self):
+        report = InspectionReport.objects.create(name="Bericht.pdf", sha1="a" * 40)
+        args = {"inspection_type": self.type, "date": date(2026, 12, 5), "result": "passed", "report": report}
+        with self.assertRaises(InspectionError):
+            record(self.lu, self.user, values={"1": "9"}, **args)
+        self.assertEqual(record(self.lu, self.user, **args).result, "passed")
 
     def test_evaluate_ranges_and_decimal_comma(self):
         rows = evaluate(CHECKLIST, {"1": "0,9", "2": "nein"})
@@ -157,8 +191,6 @@ class InspectOutboxTests(TestCase):
         self.user = User.objects.create_superuser("admin", "a@example.org", "x")
 
     def test_recorded_inspection_is_emitted_with_type_and_sign(self):
-        from equipment.inspections import record
-
         with self.captureOnCommitCallbacks(execute=True):
             record(self.asset, self.user, inspection_type=self.type, date=date(2026, 12, 5), result="passed")
             record(self.local, self.user, inspection_type=self.type, date=date(2026, 12, 5), result="passed")

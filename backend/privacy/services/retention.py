@@ -30,12 +30,15 @@ def _cutoff(name):
 
 def _email_history(cutoff, dry_run):
     from members.models import EmailMessage
+    from operations.models import OperationConfirmation
 
     # Delete row by row so attachment files go too (django_cleanup); never touch a send in progress.
     queryset = EmailMessage.objects.filter(created_at__lt=cutoff).exclude(status="sending")
+    # Who got a confirmation by e-mail; the operation itself stays.
+    confirmations = OperationConfirmation.objects.filter(created_at__lt=cutoff)
     if dry_run:
-        return queryset.count()
-    count = 0
+        return queryset.count() + confirmations.count()
+    count = confirmations.delete()[0]
     for message in queryset.iterator():
         message.delete()
         count += 1
@@ -78,12 +81,39 @@ def _portal_changelog(cutoff, dry_run):
 
 
 def _absence_illness(cutoff, dry_run):
-    from participation.models import Registration
+    from participation.models import Registration, StaffResponse
 
-    queryset = Registration.objects.filter(
-        reason_category=Registration.Reason.ILLNESS, session__date__lt=timezone.localtime(cutoff).date()
-    )
-    return queryset.count() if dry_run else queryset.update(reason_category="")
+    count = 0
+    for model in (Registration, StaffResponse):
+        queryset = model.objects.filter(
+            reason_category=Registration.Reason.ILLNESS, session__date__lt=timezone.localtime(cutoff).date()
+        )
+        count += queryset.count() if dry_run else queryset.update(reason_category="")
+    return count
+
+
+def _accident_reports(cutoff, dry_run):
+    from accidents.models import AccidentReport
+
+    queryset = AccidentReport.objects.filter(happened_at__lt=cutoff, status=AccidentReport.Status.CLOSED)
+    return queryset.count() if dry_run else queryset.delete()[0]
+
+
+def _operation_names(cutoff, dry_run):
+    """Names of former members in old operation reports; who was there how long stays without the name."""
+    from operations.crew import FORMER
+    from operations.models import OperationPerson
+
+    former = OperationPerson.objects.filter(member=None, operation__alarm_at__lt=cutoff)
+    named = former.exclude(person_name__startswith=f"{FORMER} ")
+    if dry_run:
+        return named.count()
+    count = 0
+    for operation_id, name in set(named.values_list("operation_id", "person_name")):
+        rows = former.filter(operation_id=operation_id)
+        number = rows.filter(person_name__startswith=f"{FORMER} ").values("person_name").distinct().count() + 1
+        count += rows.filter(person_name=name).update(person_name=f"{FORMER} {number}")
+    return count
 
 
 NOTICE_DAYS = 30
@@ -157,10 +187,13 @@ def _portal_accounts(cutoff, dry_run):
 
 def _staff_accounts(cutoff, dry_run):
     """Deactivated staff accounts keep their name for references, nothing else."""
-    from django.db.models import Q
+    from django.db.models import Exists, OuterRef, Q
 
+    from participation.models import StaffResponse
+
+    reasons = StaffResponse.objects.filter(user=OuterRef("pk")).exclude(reason_category="", reason_note="")
     personal = ~Q(email="") | ~Q(phone="") | ~Q(mobile_phone="") | ~Q(street="") | ~Q(zip_code="") | ~Q(city="")
-    personal |= ~Q(avatar="") | ~Q(email_signature="")
+    personal |= ~Q(avatar="") | ~Q(email_signature="") | Exists(reasons)
     queryset = _inactive(cutoff).exclude(account_kind="portal").filter(personal)
     if dry_run:
         return queryset.count()
@@ -170,6 +203,8 @@ def _staff_accounts(cutoff, dry_run):
             user.avatar.delete(save=False)
         user.email = user.phone = user.mobile_phone = user.street = user.zip_code = user.city = ""
         user.email_signature = ""
+        # Like for members: the answer stays for the statistics of the service, its reason does not.
+        StaffResponse.objects.filter(user=user).update(reason_category="", reason_note="")
         user.save(
             update_fields=["email", "phone", "mobile_phone", "street", "zip_code", "city", "avatar", "email_signature"]
         )
@@ -188,6 +223,8 @@ PURGES = {
     "sync_run_days": _sync_runs,
     "portal_changelog_days": _portal_changelog,
     "absence_illness_days": _absence_illness,
+    "accident_report_days": _accident_reports,
+    "operation_name_days": _operation_names,
 }
 
 

@@ -13,8 +13,8 @@
     <Message v-else-if="fileViewer.error" severity="error" :closable="false">{{ fileViewer.error }}</Message>
     <div v-else-if="fileViewer.url" class="body" :class="{ 'body--versions': showVersions }">
       <div class="view">
-        <PdfAnnotator v-if="editing && fileViewer.kind === 'pdf'" :src="fileViewer.url" :name="fileViewer.name" :can-replace="mayChange" class="frame" @replace="saveVersion" />
-        <PdfPages v-else-if="fileViewer.kind === 'pdf'" :src="fileViewer.url" class="frame" />
+        <PdfAnnotator v-if="editing && fileViewer.kind === 'pdf' && fileViewer.blob" :data="fileViewer.blob" :name="fileViewer.name" :can-replace="mayChange" class="frame" @replace="saveVersion" />
+        <PdfPages v-else-if="fileViewer.kind === 'pdf' && fileViewer.blob" :data="fileViewer.blob" class="frame" />
         <img v-else-if="fileViewer.kind === 'image'" :src="fileViewer.url" :alt="fileViewer.name" class="image" />
         <p v-else class="state">Für diese Datei gibt es keine Vorschau. Bitte herunterladen.</p>
       </div>

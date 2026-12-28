@@ -3,6 +3,7 @@
  *
  * Models for managing services (Dienste) and attendance tracking
  */
+import type { NewServiceAudienceInput } from './staffAudience'
 
 // ============================================================================
 // Enums and Constants
@@ -64,6 +65,8 @@ export interface AttendanceSummary {
  * Service List Item (lightweight for list views)
  */
 export interface Service {
+  /** Hidden from everybody but selected staff and planners (issue #57). */
+  restricted?: boolean
   id: number
   start: string // ISO datetime
   end: string // ISO datetime
@@ -93,6 +96,8 @@ export interface AttendeeWithStatus {
  * Service Detail (full information including attendees)
  */
 export interface ServiceDetail {
+  /** Hidden from everybody but selected staff and planners (issue #57). */
+  restricted?: boolean
   id: number
   start: string
   end: string
@@ -115,7 +120,7 @@ export interface ServiceDetail {
 /**
  * Service Create/Update Payload
  */
-export interface ServiceFormData {
+export interface ServiceFormData extends NewServiceAudienceInput {
   start: string
   end: string
   place?: string
@@ -306,6 +311,8 @@ export interface AttendanceBoardPerson {
   /** Same person as a staff account (member rows) or member record (staff rows), PORTAL-04.4. */
   linked_staff_id?: number | null
   linked_member_id?: number | null
+  /** Staff rows: planned answer (issue #57), never the reason. */
+  response?: 'yes' | 'no' | null
 }
 
 export interface AttendanceBoard {
@@ -405,6 +412,8 @@ export interface RegistrationPerson {
   attendance: AttendanceState | null
   /** Recorded as staff through the linked account (PORTAL-04.4): neither open nor counted here. */
   counted_as_staff?: boolean
+  /** Answers as staff, so not expected as a participant (issue #57). */
+  asked_as_staff?: boolean
 }
 
 export interface ServiceRegistrations {
@@ -426,7 +435,16 @@ export interface ApplyExcusedPreview {
   applied: number
 }
 
+/** The same for staff who declined; everybody without an entry is taken over. */
+export interface ApplyExcusedStaff {
+  apply: Array<{ user_id: number; name: string }>
+  skipped: Array<{ user_id: number; name: string; reason: 'has_attendance' | 'counted_as_member' }>
+  applied: number
+}
+
 export interface ServiceOverviewCard {
+  /** Hidden from everybody but selected staff and planners (issue #57). */
+  restricted?: boolean
   id: number
   date: string
   start: string

@@ -10,8 +10,9 @@ from rest_framework.test import APIClient
 
 from departments.models import Department
 from members.models import Group, Member, Parent
+from notifications.models import ReminderDispatch
 from participation import service
-from participation.models import Registration
+from participation.models import CalendarSubscription, Registration, StaffResponse
 from participation.signals import session_published
 from portal.models import AccountLink
 from qualifications.models import QualificationType
@@ -419,3 +420,32 @@ class PurgeCommandTests(PortalBase):
         self.assertEqual(notes[old.pk], ("", "krankheit"))  # the category stays, only the free text goes
         self.assertEqual(notes[edge.pk][0], "Kurztext")
         self.assertEqual(notes[self.session.pk][0], "Kurztext")
+
+    def test_staff_notes_reminder_marks_and_unused_calendar_links(self):
+        old = make_session(self.dept, day=timezone.localdate() - timedelta(days=91))
+        user = get_user_model().objects.create_user("betreuung", password="x")
+        now = timezone.now()
+        for session in (old, self.session):
+            StaffResponse.objects.create(
+                session=session,
+                user=user,
+                state="no",
+                source="self",
+                responded_at=now,
+                reason_category="familie",
+                reason_note="Kurztext",
+            )
+            ReminderDispatch.objects.create(session=session, user=user, series="start", due_at=now)
+        for name, days in (("alt", 181), ("neu", 179)):
+            subscription = CalendarSubscription.objects.create(user=user, name=name, token_hash=name)
+            CalendarSubscription.objects.filter(pk=subscription.pk).update(created_at=now - timedelta(days=days))
+        out = StringIO()
+        call_command("purge_registration_notes", "--dry-run", stdout=out)
+        self.assertIn("1 Kurztexte und 1 Erinnerungsvermerke", out.getvalue())
+        self.assertIn("1 abgelaufene Kalender-Abos", out.getvalue())
+        self.assertEqual((ReminderDispatch.objects.count(), CalendarSubscription.objects.count()), (2, 2))
+        call_command("purge_registration_notes", stdout=out)
+        self.assertEqual(StaffResponse.objects.get(session=old).reason_note, "")
+        self.assertEqual(StaffResponse.objects.get(session=self.session).reason_note, "Kurztext")
+        self.assertEqual(ReminderDispatch.objects.get().session_id, self.session.pk)
+        self.assertEqual(CalendarSubscription.objects.get().name, "neu")

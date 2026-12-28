@@ -2,6 +2,7 @@ from django.urls import include, path, re_path
 from rest_framework.routers import SimpleRouter
 
 from notifications.inbox_views import PortalNotificationReadView, PortalNotificationsView
+from qualifications.api.viewsets.readiness import PortalEvidenceView
 
 from .account_link_views import AccountLinkViewSet
 from .consent_views import PortalConsentsView
@@ -43,6 +44,7 @@ urlpatterns = [
     path("reviews/<int:pk>/decide/", ChangeRequestDecideView.as_view(), name="portal-review-decide"),
     path("people/<int:member_id>/", PortalPersonView.as_view(), name="portal-person"),
     path("consents/", PortalConsentsView.as_view(), name="portal-consents"),
+    path("evidence/", PortalEvidenceView.as_view(), name="portal-evidence"),
     path("feedback/", PortalParentNotesView.as_view(), name="portal-feedback"),
     path("policies/", PortalPolicyView.as_view(), name="portal-policies"),
     path("policies/org/", PortalPolicyUpdateView.as_view(), name="portal-policy-org"),

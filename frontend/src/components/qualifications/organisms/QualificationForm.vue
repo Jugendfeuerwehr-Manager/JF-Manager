@@ -466,7 +466,6 @@ const handleCancel = () => {
               updateModelType="date"
               class="w-full"
             />
-            />
             <small class="text-gray-600">
               <span v-if="selectedType?.expires">
                 Schalte die automatische Berechnung aus, um ein individuelles Ablaufdatum zu setzen.

@@ -46,7 +46,7 @@ class StandardRoleMatrixTests(APITestCase):
         self.assertNotIn("members.view_group", response.data["qualified_permissions"])
         self.assertIn("members.view_group", response.data["department_roles"][0]["qualified_permissions"])
 
-    def test_all_sixteen_roles_have_only_their_expected_subject_modules(self):
+    def test_all_roles_have_only_their_expected_subject_modules(self):
         leadership = {"youth_director", "department_youth_director", "youth_leader"}
         members = leadership | {
             "supervisor",
@@ -71,8 +71,18 @@ class StandardRoleMatrixTests(APITestCase):
             "inventory/items/": inventory,
             "orders/": {"order_manager", "order_manager_organization"},
             "equipment/due/": {"equipment_keeper", "equipment_keeper_organization"},
+            "operations/": {"operation_leader", "platoon_leader", "operation_control", "vehicle_leader"},
+            "accidents/options/": {
+                "operation_leader",
+                "platoon_leader",
+                "operation_control",
+                "vehicle_leader",
+                "accident_manager",
+            },
+            "accidents/": {"accident_manager"},
             "emails/": {"email_communicator", "email_communicator_organization"},
-            "qualifications/": leadership | {"qualification_manager", "qualification_manager_organization"},
+            "qualifications/": leadership
+            | {"qualification_manager", "qualification_manager_organization", "operation_leader", "platoon_leader"},
             "admin/users/": {"system_administrator"},
         }
         for template in RoleTemplate.objects.order_by("key"):

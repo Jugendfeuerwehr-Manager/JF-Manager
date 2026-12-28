@@ -3,7 +3,7 @@
 #   ad_preflight, ad_render, ad_start, ad_stop, ad_status, ad_logs, ad_manage,
 #   ad_entry_stop|start, ad_app_stop|start, ad_workers_stop|start,
 #   ad_health_internal, ad_db_*, ad_fetch_release, ad_activate_release,
-#   ad_redis_flush_queues, ad_running_version, ad_install_packages
+#   ad_pdf_ready, ad_redis_flush_queues, ad_running_version, ad_install_packages
 
 JF_COMPOSE_PROJECT=${JF_COMPOSE_PROJECT:-jf-manager}
 APP_SERVICES=(backend worker push-worker)
@@ -16,6 +16,7 @@ _compose_file() { printf '%s' "${JF_COMPOSE_FILE:-$JF_OPT/current/ops/compose/co
 dc() {
     local profile=()
     [ "${JF_TLS:-}" = caddy ] && profile=(--profile tls)
+    [ "${JF_PDF:-off}" = on ] && profile+=(--profile pdf)
     docker compose -p "$JF_COMPOSE_PROJECT" -f "$(_compose_file)" --env-file "$JF_COMPOSE_ENV" "${profile[@]}" "$@"
 }
 
@@ -70,6 +71,7 @@ ad_render() {
         echo "JF_CSP_MODE_FILE=$(kv_quote "$JF_CSP_MODE")"
         echo "JF_POSTGRES_MAJOR=$(kv_quote "$JF_POSTGRES_MAJOR")"
         echo "JF_EDGE_SUBNET=$(kv_quote "$JF_EDGE_SUBNET")"
+        [ "${JF_PDF:-off}" = on ] && echo "JF_PDF_SERVICE_URL=http://pdf:3000"
         echo "JF_DOMAIN=$(kv_quote "${JF_DOMAIN:-localhost}")"
         echo "JF_ACME_EMAIL=$(kv_quote "${JF_ACME_EMAIL:-admin@${JF_DOMAIN:-localhost}}")"
         if [ "$JF_TLS" = caddy ]; then echo "JF_HTTP_BIND=127.0.0.1:8080"; else echo "JF_HTTP_BIND=$(kv_quote "$JF_HTTP_BIND")"; fi
@@ -89,6 +91,18 @@ _images_for_version() { # -> backend and frontend reference for compose.env
     printf '%s:%s %s:%s' "$JF_BACKEND_IMAGE" "${JF_VERSION#v}" "$JF_FRONTEND_IMAGE" "${JF_VERSION#v}"
 }
 
+# The conversion is optional: the application never waits for it or fails with
+# it, for example when the image is not available or an older release lacks it.
+_pdf_start() {
+    if [ "${JF_PDF:-off}" = on ]; then
+        dc up -d --no-deps pdf >/dev/null || warn "PDF-Umwandlung startet nicht; Word-Dateien gibt es trotzdem (jfctl logs pdf)"
+    else
+        dc --profile pdf rm -sf pdf >/dev/null 2>&1 || true
+    fi
+}
+
+ad_pdf_ready() { dc exec -T pdf curl -fsS -o /dev/null http://localhost:3000/health 2>/dev/null; }
+
 ad_start() {
     if workers_held; then
         local entry; mapfile -t entry < <(_entry_services)
@@ -96,8 +110,9 @@ ad_start() {
         dc stop "${WORKER_SERVICES[@]}" >/dev/null 2>&1 || true
         warn "Worker bleiben angehalten (nach Restore). Prüfen und freigeben: jfctl workers release"
     else
-        dc up -d --remove-orphans
+        JF_PDF=off dc up -d --remove-orphans
     fi
+    _pdf_start
 }
 
 ad_stop() { dc stop; }
@@ -119,7 +134,11 @@ ad_manage() {
 ad_entry_stop()  { local e; mapfile -t e < <(_entry_services); dc stop "${e[@]}" >/dev/null; }
 ad_entry_start() { local e; mapfile -t e < <(_entry_services); dc up -d --no-deps "${e[@]}" >/dev/null; }
 ad_app_stop()    { dc stop frontend "${APP_SERVICES[@]}" >/dev/null; }
-ad_app_start()   { dc up -d --no-deps backend >/dev/null; workers_held || dc up -d --no-deps "${WORKER_SERVICES[@]}" >/dev/null; }
+ad_app_start() {
+    dc up -d --no-deps backend >/dev/null
+    workers_held || dc up -d --no-deps "${WORKER_SERVICES[@]}" >/dev/null
+    _pdf_start
+}
 ad_workers_stop()  { dc stop "${WORKER_SERVICES[@]}" >/dev/null; }
 ad_workers_start() { dc up -d --no-deps "${WORKER_SERVICES[@]}" >/dev/null; }
 ad_db_start()    { dc up -d --wait db redis >/dev/null; }
@@ -189,6 +208,11 @@ ad_fetch_release() { # version -> pulls images (pinned by digest when the manife
     # Tag the verified digests with the version so compose.env stays readable.
     docker tag "$b" "$JF_BACKEND_IMAGE:${version#v}"
     docker tag "$f" "$JF_FRONTEND_IMAGE:${version#v}"
+    # Load the converter now, not while the application is down for the update.
+    local compose; compose="$(dirname "$manifest")/ops/compose/compose.yml"
+    if [ "${JF_PDF:-off}" = on ] && [ -r "$compose" ] && [ -r "$JF_COMPOSE_ENV" ]; then
+        JF_COMPOSE_FILE=$compose dc pull -q pdf || warn "Image für die PDF-Umwandlung ließ sich nicht laden"
+    fi
 }
 
 # The caller switched /opt/jf-manager/current; containers are recreated with

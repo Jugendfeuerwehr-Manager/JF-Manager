@@ -38,7 +38,7 @@ def expiring_within(queryset, days, today=None):
 
 
 def without_evidence(queryset):
-    return queryset.filter(attachments__isnull=True)
+    return queryset.filter(attachments__isnull=True, type__needs_document=True)
 
 
 class QualificationFilter(filters.FilterSet):

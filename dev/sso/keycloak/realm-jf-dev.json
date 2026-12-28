@@ -1,0 +1,511 @@
+{
+  "realm": "jf-dev",
+  "enabled": true,
+  "displayName": "JF-Manager dev/sso",
+  "sslRequired": "external",
+  "ssoSessionIdleTimeout": 864000,
+  "ssoSessionMaxLifespan": 864000,
+  "attributes": {
+    "acr.loa.map": "{\"aal1\": \"1\", \"aal2\": \"2\"}"
+  },
+  "groups": [
+    {
+      "name": "jf-wache1"
+    },
+    {
+      "name": "jf-wache2"
+    },
+    {
+      "name": "jf-jugendwart"
+    },
+    {
+      "name": "jf-admin"
+    }
+  ],
+  "users": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "username": "kc.admin",
+      "enabled": true,
+      "email": "kc.admin@example.org",
+      "emailVerified": true,
+      "firstName": "Test",
+      "lastName": "kc.admin",
+      "groups": [
+        "/jf-admin"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "nur-dev-passwort"
+        },
+        {
+          "type": "otp",
+          "userLabel": "dev",
+          "secretData": "{\"value\": \"JFDEVOTPSECRET012345\"}",
+          "credentialData": "{\"subType\": \"totp\", \"digits\": 6, \"counter\": 0, \"period\": 30, \"algorithm\": \"HmacSHA1\"}"
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "username": "kc.jugendwart",
+      "enabled": true,
+      "email": "kc.jugendwart@example.org",
+      "emailVerified": true,
+      "firstName": "Test",
+      "lastName": "kc.jugendwart",
+      "groups": [
+        "/jf-jugendwart",
+        "/jf-wache1"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "nur-dev-passwort"
+        },
+        {
+          "type": "otp",
+          "userLabel": "dev",
+          "secretData": "{\"value\": \"JFDEVOTPSECRET012345\"}",
+          "credentialData": "{\"subType\": \"totp\", \"digits\": 6, \"counter\": 0, \"period\": 30, \"algorithm\": \"HmacSHA1\"}"
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "username": "kc.betreuer",
+      "enabled": true,
+      "email": "kc.betreuer@example.org",
+      "emailVerified": true,
+      "firstName": "Test",
+      "lastName": "kc.betreuer",
+      "groups": [
+        "/jf-wache1"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "nur-dev-passwort"
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "username": "kc.inventar",
+      "enabled": true,
+      "email": "kc.inventar@example.org",
+      "emailVerified": true,
+      "firstName": "Test",
+      "lastName": "kc.inventar",
+      "groups": [
+        "/jf-wache2"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "nur-dev-passwort"
+        }
+      ]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "jf-manager",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "nur-dev-client-secret",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "https://jf.localhost/api/v1/auth/oidc/callback/",
+        "https://jf.localhost/api/v1/auth/oidc/step-up/callback/"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "backchannel.logout.url": "https://jf.localhost/api/v1/auth/oidc/backchannel-logout/",
+        "backchannel.logout.session.required": "true",
+        "post.logout.redirect.uris": "+"
+      },
+      "defaultClientScopes": [
+        "basic",
+        "acr",
+        "profile",
+        "email"
+      ],
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "groups",
+            "full.path": "false",
+            "id.token.claim": "true",
+            "access.token.claim": "false",
+            "userinfo.token.claim": "false"
+          }
+        },
+        {
+          "name": "amr",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-amr-mapper",
+          "config": {
+            "id.token.claim": "true",
+            "access.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "jf-probe",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "nur-dev-client-secret",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "https://probe.localhost/callback"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "backchannel.logout.url": "https://probe.localhost/backchannel-logout",
+        "backchannel.logout.session.required": "true",
+        "post.logout.redirect.uris": "+"
+      },
+      "defaultClientScopes": [
+        "basic",
+        "acr",
+        "profile",
+        "email"
+      ],
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "groups",
+            "full.path": "false",
+            "id.token.claim": "true",
+            "access.token.claim": "false",
+            "userinfo.token.claim": "false"
+          }
+        },
+        {
+          "name": "amr",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-amr-mapper",
+          "config": {
+            "id.token.claim": "true",
+            "access.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "jf-probe-kurz",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "nur-dev-client-secret",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "https://probe.localhost/callback"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "backchannel.logout.url": "https://probe.localhost/backchannel-logout",
+        "backchannel.logout.session.required": "true",
+        "post.logout.redirect.uris": "+"
+      },
+      "defaultClientScopes": [
+        "basic",
+        "acr",
+        "profile",
+        "email"
+      ],
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "groups",
+            "full.path": "false",
+            "id.token.claim": "true",
+            "access.token.claim": "false",
+            "userinfo.token.claim": "false"
+          }
+        },
+        {
+          "name": "amr",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-amr-mapper",
+          "config": {
+            "id.token.claim": "true",
+            "access.token.claim": "false"
+          }
+        }
+      ],
+      "authenticationFlowBindingOverrides": {
+        "browser": "6f5d5b0e-0b1c-4c53-9d0b-3a1f1e7c0001"
+      }
+    }
+  ],
+  "authenticationFlows": [
+    {
+      "alias": "jf-browser",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "requirement": "ALTERNATIVE",
+          "priority": 10,
+          "authenticatorFlow": false,
+          "userSetupAllowed": false,
+          "authenticator": "auth-cookie"
+        },
+        {
+          "requirement": "ALTERNATIVE",
+          "priority": 20,
+          "authenticatorFlow": true,
+          "userSetupAllowed": false,
+          "flowAlias": "jf-stufen"
+        }
+      ]
+    },
+    {
+      "alias": "jf-stufen",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "requirement": "CONDITIONAL",
+          "priority": 10,
+          "authenticatorFlow": true,
+          "userSetupAllowed": false,
+          "flowAlias": "jf-stufe-1"
+        },
+        {
+          "requirement": "CONDITIONAL",
+          "priority": 30,
+          "authenticatorFlow": true,
+          "userSetupAllowed": false,
+          "flowAlias": "jf-stufe-2"
+        }
+      ]
+    },
+    {
+      "alias": "jf-stufe-1",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "authenticatorFlow": false,
+          "userSetupAllowed": false,
+          "authenticator": "conditional-level-of-authentication",
+          "authenticatorConfig": "loa-1"
+        },
+        {
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "authenticatorFlow": false,
+          "userSetupAllowed": false,
+          "authenticator": "auth-username-password-form",
+          "authenticatorConfig": "ref-pwd"
+        }
+      ]
+    },
+    {
+      "alias": "jf-stufe-2",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "authenticatorFlow": false,
+          "userSetupAllowed": false,
+          "authenticator": "conditional-level-of-authentication",
+          "authenticatorConfig": "loa-2"
+        },
+        {
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "authenticatorFlow": false,
+          "userSetupAllowed": false,
+          "authenticator": "auth-otp-form",
+          "authenticatorConfig": "ref-otp"
+        }
+      ]
+    },
+    {
+      "alias": "jf-browser-kurz",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "requirement": "ALTERNATIVE",
+          "priority": 10,
+          "authenticatorFlow": false,
+          "userSetupAllowed": false,
+          "authenticator": "auth-cookie"
+        },
+        {
+          "requirement": "ALTERNATIVE",
+          "priority": 20,
+          "authenticatorFlow": true,
+          "userSetupAllowed": false,
+          "flowAlias": "jf-stufen-kurz"
+        }
+      ],
+      "id": "6f5d5b0e-0b1c-4c53-9d0b-3a1f1e7c0001"
+    },
+    {
+      "alias": "jf-stufen-kurz",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "requirement": "CONDITIONAL",
+          "priority": 10,
+          "authenticatorFlow": true,
+          "userSetupAllowed": false,
+          "flowAlias": "jf-stufe-1-kurz"
+        },
+        {
+          "requirement": "CONDITIONAL",
+          "priority": 30,
+          "authenticatorFlow": true,
+          "userSetupAllowed": false,
+          "flowAlias": "jf-stufe-2-kurz"
+        }
+      ]
+    },
+    {
+      "alias": "jf-stufe-1-kurz",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "authenticatorFlow": false,
+          "userSetupAllowed": false,
+          "authenticator": "conditional-level-of-authentication",
+          "authenticatorConfig": "loa-1-kurz"
+        },
+        {
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "authenticatorFlow": false,
+          "userSetupAllowed": false,
+          "authenticator": "auth-username-password-form",
+          "authenticatorConfig": "ref-pwd-kurz"
+        }
+      ]
+    },
+    {
+      "alias": "jf-stufe-2-kurz",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "authenticatorFlow": false,
+          "userSetupAllowed": false,
+          "authenticator": "conditional-level-of-authentication",
+          "authenticatorConfig": "loa-2-kurz"
+        },
+        {
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "authenticatorFlow": false,
+          "userSetupAllowed": false,
+          "authenticator": "auth-otp-form",
+          "authenticatorConfig": "ref-otp-kurz"
+        }
+      ]
+    }
+  ],
+  "authenticatorConfig": [
+    {
+      "alias": "loa-1",
+      "config": {
+        "loa-condition-level": "1",
+        "loa-max-age": "36000"
+      }
+    },
+    {
+      "alias": "loa-2",
+      "config": {
+        "loa-condition-level": "2",
+        "loa-max-age": "864000"
+      }
+    },
+    {
+      "alias": "ref-pwd",
+      "config": {
+        "default.reference.value": "pwd",
+        "default.reference.maxAge": "864000"
+      }
+    },
+    {
+      "alias": "ref-otp",
+      "config": {
+        "default.reference.value": "otp",
+        "default.reference.maxAge": "864000"
+      }
+    },
+    {
+      "alias": "loa-1-kurz",
+      "config": {
+        "loa-condition-level": "1",
+        "loa-max-age": "1"
+      }
+    },
+    {
+      "alias": "loa-2-kurz",
+      "config": {
+        "loa-condition-level": "2",
+        "loa-max-age": "864000"
+      }
+    },
+    {
+      "alias": "ref-pwd-kurz",
+      "config": {
+        "default.reference.value": "pwd",
+        "default.reference.maxAge": "864000"
+      }
+    },
+    {
+      "alias": "ref-otp-kurz",
+      "config": {
+        "default.reference.value": "otp",
+        "default.reference.maxAge": "864000"
+      }
+    }
+  ],
+  "browserFlow": "jf-browser"
+}

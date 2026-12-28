@@ -43,6 +43,13 @@ class PortalMeTests(TestCase):
         self.assertEqual(data["people"][0]["age"], 12)
         self.assertNotIn("age", data["people"][1])  # no birthday recorded
 
+    def test_tells_whether_evidence_can_be_handed_in(self):
+        from dynamic_preferences.registries import global_preferences_registry
+
+        self.assertIs(self.client.get("/api/v1/portal/me/").json()["can_hand_in_evidence"], True)
+        global_preferences_registry.manager()["modules__readiness"] = False
+        self.assertIs(self.client.get("/api/v1/portal/me/").json()["can_hand_in_evidence"], False)
+
     def test_member_link_lists_self(self):
         AccountLink.objects.filter(pk=self.link.pk).update(parent=None, member=self.adult)
         data = self.client.get("/api/v1/portal/me/").json()

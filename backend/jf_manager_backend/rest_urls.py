@@ -1,11 +1,11 @@
 from rest_framework import routers
 
+from accidents.api import AccidentViewSet
 from admissions.api.viewsets.applications import ApplicationViewSet, CommitteeMeetingViewSet
 from admissions.api.viewsets.forms import AdmissionFormViewSet, AdmissionTextBlockViewSet
 from admissions.api.viewsets.public import PublicAdmissionViewSet
 from admissions.api.viewsets.vouchers import AdmissionVoucherViewSet
 from awards.api import ProposalViewSet, RuleViewSet
-from operations.api import BriefingViewSet, OperationViewSet
 from catalogs.api import ValueListViewSet
 from contacts.api import ContactViewSet, PlaceViewSet
 from departments.api.viewsets.departments import DepartmentViewSet
@@ -14,6 +14,7 @@ from departments.api.viewsets.permission_catalog import PermissionCatalogViewSet
 from departments.api.viewsets.role_assignments import RoleAssignmentViewSet
 from departments.api.viewsets.role_templates import RoleTemplateViewSet
 from departments.api.viewsets.user_department_roles import UserDepartmentRoleViewSet
+from documents.api.viewsets import DocumentTemplateViewSet
 from equipment.api.articles import ArticleViewSet
 from equipment.api.documents import InspectionViewSet
 from equipment.api.reports import InspectionReportViewSet
@@ -21,7 +22,8 @@ from equipment.api.rooms import StorageRoomViewSet
 from equipment.api.sets import SetViewSet
 from equipment.api.types import InspectionTypeViewSet
 from equipment.api.viewsets import AssetViewSet, DueViewSet, EquipmentGroupViewSet
-from equipment.api.workshops import VehicleLogViewSet, WorkOrderViewSet, WorkshopViewSet
+from equipment.api.work_orders import CylinderFillViewSet, WorkOrderViewSet
+from equipment.api.workshops import VehicleLogViewSet, WorkshopViewSet
 from external_sync.api import SyncJobViewSet, SyncRunViewSet
 from external_sync.api.accounts import ExternalAccountViewSet
 from inventory.api import (
@@ -37,6 +39,7 @@ from members.api.viewsets import (
     EmailMessageViewSet,
     EventTypeViewSet,
     EventViewSet,
+    GroupPolicyViewSet,
     GroupViewSet,
     MemberFieldDefinitionViewSet,
     MemberListViewSet,
@@ -46,6 +49,13 @@ from members.api.viewsets import (
 )
 from membership.api.viewsets.events import MembershipEventViewSet
 from membership.api.viewsets.reports import AnnualReportViewSet, StatisticsProfileViewSet
+from operations.api import (
+    BriefingViewSet,
+    OperationViewSet,
+    ReportTemplateViewSet,
+    ReportTextBlockViewSet,
+    SeatPlanViewSet,
+)
 from orders.api.viewsets import OrderableItemViewSet, OrderItemViewSet, OrderStatusViewSet, OrderViewSet
 from privacy.api.viewsets import ConsentKindViewSet, ConsentRecordViewSet, LegalPageViewSet
 from qualifications.api.viewsets import (
@@ -54,6 +64,7 @@ from qualifications.api.viewsets import (
     SpecialTaskTypeViewSet,
     SpecialTaskViewSet,
 )
+from qualifications.api.viewsets.readiness import ReadinessViewSet, SubmissionViewSet
 from servicebook.api.viewsets import AttendanceReportViewSet, AttendanceViewSet, ServiceViewSet
 from settings_manager.api import (
     EmailLayoutTemplateViewSet,
@@ -98,6 +109,7 @@ api.register(r"parents", ParentViewSet)
 api.register(r"statuses", StatusViewSet)
 api.register(r"member-fields", MemberFieldDefinitionViewSet, basename="member-fields")
 api.register(r"groups", GroupViewSet)
+api.register(r"group-policies", GroupPolicyViewSet, basename="group-policies")
 api.register(r"member-lists", MemberListViewSet)
 api.register(r"events", EventViewSet)
 api.register(r"event-types", EventTypeViewSet)
@@ -112,6 +124,8 @@ api.register(r"admissions/vouchers", AdmissionVoucherViewSet, basename="admissio
 api.register(r"admissions/applications", ApplicationViewSet, basename="admission-applications")
 api.register(r"admissions/meetings", CommitteeMeetingViewSet, basename="admission-meetings")
 api.register(r"public/admissions", PublicAdmissionViewSet, basename="public-admissions")
+
+api.register(r"document-templates", DocumentTemplateViewSet, basename="document-templates")
 
 
 api.register(r"inventory/items", ItemViewSet)
@@ -133,10 +147,15 @@ api.register(r"equipment/articles", ArticleViewSet, basename="equipment-article"
 api.register(r"equipment/sets", SetViewSet, basename="equipment-set")
 api.register(r"equipment/workshops", WorkshopViewSet, basename="equipment-workshop")
 api.register(r"equipment/work-orders", WorkOrderViewSet, basename="equipment-work-order")
+api.register(r"equipment/fills", CylinderFillViewSet, basename="equipment-fill")
 api.register(r"equipment/vehicle-log", VehicleLogViewSet, basename="equipment-vehicle-log")
 api.register(r"catalogs/values", ValueListViewSet, basename="catalog-values")
 api.register(r"operations/briefings", BriefingViewSet, basename="briefing")
+api.register(r"operations/report-templates", ReportTemplateViewSet, basename="report-template")
+api.register(r"operations/text-blocks", ReportTextBlockViewSet, basename="report-text-block")
+api.register(r"operations/seat-plans", SeatPlanViewSet, basename="seat-plan")
 api.register(r"operations", OperationViewSet, basename="operation")
+api.register(r"accidents", AccidentViewSet, basename="accident")
 api.register(r"awards/rules", RuleViewSet, basename="award-rule")
 api.register(r"awards/proposals", ProposalViewSet, basename="award-proposal")
 api.register(r"contacts/places", PlaceViewSet, basename="contact-place")
@@ -158,6 +177,8 @@ api.register(r"order-statuses", OrderStatusViewSet)
 api.register(r"qualifications/types", QualificationTypeViewSet, basename="qualification-types")
 api.register(r"qualifications/specialtask-types", SpecialTaskTypeViewSet, basename="qualification-specialtask-types")
 api.register(r"qualifications/specialtasks", SpecialTaskViewSet, basename="qualification-specialtasks")
+api.register(r"qualifications/submissions", SubmissionViewSet, basename="evidence-submissions")
+api.register(r"readiness", ReadinessViewSet, basename="readiness")
 api.register(r"qualifications", QualificationViewSet, basename="qualifications")
 
 # Settings endpoints

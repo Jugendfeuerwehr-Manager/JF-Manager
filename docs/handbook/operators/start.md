@@ -39,6 +39,25 @@ Ansehen, Anlegen, Bearbeiten und Löschen können unterschiedliche Rechte erford
 | E-Mail | Mitglieder und Eltern anschreiben, Versand prüfen |
 | Verwaltung, Einstellungen | Konten, Rechte, Abteilungen und Konfiguration verwalten |
 
+## Zu Diensten zu- oder absagen
+
+Fragt eure Abteilung nach Rückmeldungen, zeigt die Übersicht unter **Meine Dienste**, wo deine Antwort fehlt. Im Dienst wählst du **Zusagen** oder **Absagen**; bis zum Beginn kannst du die Antwort ändern. Den Absagegrund sehen nur Planende.
+
+![Dienst auf dem Smartphone mit den Knöpfen Zusagen und Absagen](../images/duty-answer.png)
+
+Welche Mitteilungen und Erinnerungen du per Push oder E-Mail bekommst, stellst du in deinem Profil ein.
+
+### Dienste in der Kalender-App
+
+Hat eure Organisation das **Kalender-Abo** freigeschaltet, legst du unter **Mein Profil → Kalender-Abo** für jedes Gerät eine eigene Adresse an und fügst sie in der Kalender-App als Abonnement hinzu.
+
+![Kalender-Abo im Profil mit angelegtem Gerät](../images/calendar-subscription.png)
+
+- Die Adresse erscheint nur einmal. Behandle sie wie ein Passwort: Wer sie kennt, sieht deine Diensttermine ohne Anmeldung.
+- Der Kalender zeigt deinen Status vor dem Titel: `(+)` zugesagt, `(-)` abgesagt, `(?)` offen. Namen und Gründe stehen nie darin. Dienste für ausgewählte Personen erscheinen ohne Titel und Ort.
+- Antworten kannst du nur im JF-Manager. Wie oft der Kalender aktualisiert, bestimmt die App; bei manchen dauert es Stunden.
+- Gerät verloren oder Adresse weitergegeben? **Widerrufen** sperrt sie sofort. Nach 180 Tagen ohne Abruf endet ein Abo von selbst.
+
 ## Auf dem Smartphone installieren
 
 Der JF-Manager kann als Web-App vom Startbildschirm geöffnet werden. Die produktive Adresse muss über **HTTPS** erreichbar sein. Installationsmöglichkeiten und Menübezeichnungen hängen vom Browser ab.
@@ -71,7 +90,7 @@ Unter **Mein Profil → App & Mitteilungen** aktivierst du Mitteilungen freiwill
 4. Ändere später die Kategorien und bestätige mit **Auswahl speichern**.
 5. Mit **Ausschalten** deaktivierst du Push auf diesem Gerät.
 
-**Dienste** betrifft neue oder geänderte Dienstbucheinträge. **Bestellungen** betrifft neue Bestellungen und Statuswechsel. Die Mitteilungen verwenden allgemeine Texte ohne Mitgliedernamen auf dem Sperrbildschirm. Öffne die Anwendung, um die berechtigten Details zu sehen.
+**Dienste** betrifft neue oder geänderte Dienstbucheinträge. **Bestellungen** betrifft neue Bestellungen und Statuswechsel. Mitteilungen zu Diensten nennen Titel, Datum und Beginn, aber nie Mitgliedernamen; eure Organisation kann den Titel ausblenden. Öffne die Anwendung, um die berechtigten Details zu sehen.
 
 Die Auswahl gilt nicht automatisch für weitere Geräte. Nach dem Abmelden musst du Push auf dem Gerät erneut aktivieren. Wenn der Browser Mitteilungen blockiert, korrigiere die Freigabe in seinen Einstellungen. Meldet das Profil, dass Push noch nicht eingerichtet ist, muss die Administration zuerst die Serverkonfiguration und den Versand einrichten. Geräteeinstellungen, Browserunterstützung und Verbindung können die Zustellung beeinflussen.
 

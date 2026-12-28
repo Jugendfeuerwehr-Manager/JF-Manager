@@ -1,0 +1,10 @@
+# Known vulnerabilities without a published fix that do not affect JF-Manager.
+# Read by audit_backend.py. An entry is valid only while no fix exists: as soon
+# as one is available, or the finding disappears, the audit fails until the
+# entry is removed. Every entry needs a reason that can be checked in the code.
+
+[[exception]]
+id = "CVE-2026-137940"
+package = "pillow"
+added = "2026-12-23"
+reason = "Crash in ImageMath integer divide/modulo by -1. JF-Manager never uses ImageMath, and Pillow itself does not divide with it. No fixed release exists."

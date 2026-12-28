@@ -8,6 +8,8 @@ class SecurityPolicySerializer(serializers.Serializer):
     session_max_age_seconds = serializers.IntegerField(min_value=3600, max_value=365 * 86400)
     privileged_session_idle_timeout_seconds = serializers.IntegerField(min_value=300, max_value=86400)
     privileged_session_max_age_seconds = serializers.IntegerField(min_value=3600, max_value=7 * 86400)
+    mfa_reverify_seconds = serializers.IntegerField(min_value=86400, max_value=30 * 86400)
+    step_up_max_age_seconds = serializers.IntegerField(min_value=60, max_value=15 * 60)
     fields = serializers.DictField(read_only=True)
 
     def validate(self, attrs):

@@ -123,11 +123,11 @@ class ProposalViewSet(viewsets.ViewSet):
         members = (
             Member.objects.filter(departments__in=departments, left_at__isnull=True)
             .distinct()
-            .select_related("group")
             .prefetch_related(
                 Prefetch("event_set", queryset=Event.objects.select_related("type")),
                 "qualifications__type",
                 "departments",
+                "groups",
             )
         )
         rules = list(AwardRule.objects.filter(is_active=True))

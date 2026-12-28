@@ -111,6 +111,9 @@ cmd_doctor() {
     if ad_health_internal 3; then ok "Backend antwortet"; else _bad "Backend antwortet nicht"; fi
     if ad_health_entry 3; then ok "Nginx antwortet"; else _bad "Nginx antwortet nicht"; fi
     if workers_held; then warn "Worker angehalten (nach Restore)"; elif ad_worker_running; then ok "Worker laufen"; else _bad "Worker laufen nicht"; fi
+    if [ "$JF_PDF" = on ]; then
+        if ad_pdf_ready; then ok "PDF-Umwandlung bereit"; else _bad "PDF-Umwandlung läuft nicht (jfctl restart)"; fi
+    fi
 
     step "Anwendung"
     if ad_manage check --deploy --fail-level ERROR >/dev/null 2>&1; then ok "manage.py check --deploy"; else _bad "manage.py check --deploy meldet Fehler"; fi
@@ -145,7 +148,7 @@ cmd_doctor() {
 }
 
 # --- config -------------------------------------------------------------------
-JF_CONFIG_EDITABLE=(JF_DOMAIN JF_TLS JF_ACME_EMAIL JF_HTTP_BIND JF_TRUSTED_PROXY_ADDRS
+JF_CONFIG_EDITABLE=(JF_DOMAIN JF_TLS JF_PDF JF_ACME_EMAIL JF_HTTP_BIND JF_TRUSTED_PROXY_ADDRS
     JF_BACKUP_REPO JF_BACKUP_SCHEDULE JF_BACKUP_KEEP_DAILY JF_BACKUP_KEEP_WEEKLY
     JF_BACKUP_KEEP_MONTHLY JF_TIMEZONE JF_INSTANCE JF_VERIFY_ATTESTATION)
 
@@ -169,7 +172,7 @@ cmd_config() {
                 printf -v "$key" '%s' "$value"
                 config_validate || die "$EX_USAGE" "Ungültige Angabe, nichts geändert."
                 conf_save
-            elif [[ $key =~ ^(EMAIL_|DEFAULT_FROM_EMAIL|ALLOWED_HOSTS|CSRF_TRUSTED_ORIGINS|FRONTEND_URL|WEB_PUSH_|WEBAUTHN_|SECURE_|TRUST_PROXY_SSL_HEADER|CSP_REPORT_ONLY|AUDIT_|SESSION_|LOG_) ]]; then
+            elif [[ $key =~ ^(EMAIL_|DEFAULT_FROM_EMAIL|ALLOWED_HOSTS|CSRF_TRUSTED_ORIGINS|FRONTEND_URL|WEB_PUSH_|WEBAUTHN_|SECURE_|TRUST_PROXY_SSL_HEADER|CSP_REPORT_ONLY|AUDIT_|SESSION_|PRIVILEGED_SESSION_|MFA_|STEP_UP_|OIDC_ALLOW_MFA_DELEGATION$|OIDC_SUPERUSER_FROM_CLAIM$|LOG_) ]]; then
                 kv_set "$JF_APP_ENV" "$key" "$value"
             else
                 die "$EX_USAGE" "$key ist nicht über jfctl änderbar. Schlüssel: jfctl config edit (fachliche Einstellungen: Weboberfläche)."
@@ -193,6 +196,7 @@ config_validate() {
             { err "JF_COMPOSE_PROJECT muss aus Kleinbuchstaben, Zahlen, Bindestrichen oder Unterstrichen bestehen und mit einem Buchstaben oder einer Zahl beginnen"; return 1; }
     fi
     case "$JF_TLS" in caddy|proxy) ;; *) err "JF_TLS muss caddy oder proxy sein"; return 1 ;; esac
+    case "${JF_PDF:-off}" in on|off) ;; *) err "JF_PDF muss on oder off sein"; return 1 ;; esac
     case "${JF_RESTIC:-bundled}" in bundled|system) ;; *) err "JF_RESTIC muss bundled oder system sein"; return 1 ;; esac
     if [ "$JF_TLS" = caddy ]; then
         [[ $JF_DOMAIN =~ ^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)+$ ]] ||
@@ -318,7 +322,15 @@ cmd_admin() {
                 die "$EX_ABORTED" "Abgebrochen."
             ad_manage reset_mfa --user "$user" || die "$EX_ERROR" "Zurücksetzen fehlgeschlagen (Benutzer vorhanden?)."
             _log_file "AUDIT admin reset-mfa user=$user" ;;
-        *) die "$EX_USAGE" "jfctl admin bootstrap [--user NAME --email ADRESSE] | recover --user NAME [--reset-mfa] | reset-mfa --user NAME" ;;
+        check-memberships)
+            # Wrong joins and exits from department changes in older versions (#80).
+            ad_manage check_membership_events || die "$EX_ERROR" "Prüfung des Mitgliedschaftsverlaufs fehlgeschlagen."
+            [ "${1:-}" = --fix ] || return 0
+            confirm_yes "Die angezeigten Einträge jetzt korrigieren? Vorher eine Sicherung anlegen (jfctl backup create)." ||
+                die "$EX_ABORTED" "Abgebrochen."
+            ad_manage check_membership_events --fix || die "$EX_ERROR" "Korrektur fehlgeschlagen."
+            _log_file "AUDIT admin check-memberships --fix" ;;
+        *) die "$EX_USAGE" "jfctl admin bootstrap [--user NAME --email ADRESSE] | recover --user NAME [--reset-mfa] | reset-mfa --user NAME | check-memberships [--fix]" ;;
     esac
 }
 

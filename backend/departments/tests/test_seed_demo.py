@@ -4,6 +4,7 @@ from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TestCase, override_settings
+from rest_framework.test import APIClient
 
 from inventory.models import Stock
 from members.models import Member
@@ -53,6 +54,16 @@ class SeedDemoTests(TestCase):
         lager = Registration.objects.filter(session__title="Aufbau Zeltlager")
         self.assertEqual(lager.filter(state="assigned").count(), 4)
         self.assertEqual(lager.filter(state="applied").count(), 4)
+
+    def test_staff_answers_and_a_service_for_selected_people(self):
+        from participation.models import ParticipationDefaults, StaffResponse
+
+        self.assertTrue(ParticipationDefaults.objects.get(department__code="mitte").staff_request)
+        self.assertFalse(ParticipationDefaults.objects.exclude(department__code="mitte").exists())
+        self.assertEqual(StaffResponse.objects.filter(state="yes").count(), 2)
+        meeting = TrainingSession.objects.get(restricted=True)
+        self.assertTrue(meeting.servicebook_entry.restricted)
+        self.assertEqual([c.name for c in meeting.participation.staff_circles.all()], ["Führung"])
 
     def test_accounts_use_the_given_password_and_privileged_ones_have_an_authenticator(self):
         users = get_user_model().objects.filter(email__endswith="@demo.example.invalid")
@@ -142,3 +153,48 @@ class SeedDemoTests(TestCase):
         self.client.force_login(get_user_model().objects.get(username="eltern@demo.example.invalid"))
         self.assertEqual(self.client.get("/api/v1/users/me/").status_code, 200)
         self.assertEqual(self.client.get("/api/v1/members/").status_code, 403)
+
+
+@override_settings(DEBUG=True)
+class SeedBrigadeTests(TestCase):
+    """``--feuerwehr``: switched on on purpose, otherwise the demo stays a youth fire brigade."""
+
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_role_templates", stdout=StringIO())
+        call_command("seed_demo", password="demo-pass-123", feuerwehr=True, stdout=StringIO())
+
+    def test_adds_operations_with_reports_and_equipment(self):
+        from equipment.models import Asset, WorkOrder
+        from operations.models import Operation, OperationReport
+
+        running = Operation.objects.get(status=Operation.Status.OPEN)
+        self.assertEqual(running.vehicles.count(), 3)
+        self.assertEqual(running.reports.filter(status=OperationReport.Status.SUBMITTED).count(), 1)
+        self.assertEqual(Operation.objects.filter(status=Operation.Status.FINALIZED).count(), 5)
+        self.assertFalse(Operation.objects.filter(status=Operation.Status.FINALIZED, report="").exists())
+        self.assertTrue(Asset.objects.filter(vehicle__isnull=False).exists())
+        for source in ("defect", "missing", "recall", "return", "due"):
+            self.assertTrue(WorkOrder.objects.filter(source=source).exists(), source)
+
+    def test_vehicle_leader_sees_operations_but_cannot_close_them(self):
+        from operations.models import Operation
+
+        client = APIClient()
+        client.force_authenticate(get_user_model().objects.get(username="fahrzeugfuehrung"))
+        rows = client.get("/api/v1/operations/").json()
+        self.assertEqual(len(rows), 6)
+        running = Operation.objects.get(status=Operation.Status.OPEN)
+        self.assertEqual(client.post(f"/api/v1/operations/{running.pk}/finalize/", {}, format="json").status_code, 403)
+
+    def test_adds_readiness_with_a_gap_a_submission_and_an_accident(self):
+        from accidents.models import AccidentReport
+        from qualifications.models import EvidenceSubmission
+
+        client = APIClient()
+        client.force_authenticate(get_user_model().objects.get(username="zugfuehrung"))
+        functions = {row["name"]: row for row in client.get("/api/v1/readiness/").json()["functions"]}
+        self.assertLess(functions["Atemschutz"]["available"], functions["Atemschutz"]["needed"])
+        self.assertGreaterEqual(functions["Gruppenführung"]["available"], functions["Gruppenführung"]["needed"])
+        self.assertEqual(EvidenceSubmission.objects.count(), 1)
+        self.assertEqual(AccidentReport.objects.count(), 1)

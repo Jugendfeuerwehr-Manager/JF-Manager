@@ -49,20 +49,31 @@ Feld, entscheidet die Konfliktregel; offene Konflikte sieht die Verwaltung unter
 
 ## Einsatz
 
-### S7 – Einsatz anlegen und Kräfte einbuchen
-- **Wer:** erste Führungskraft am Gerätehaus; alle ausrückenden Mitglieder.
-- **Ablauf:** *Einsätze → Einsatz anlegen*: Stichwort, Straße, Ort – Alarmzeit ist „jetzt“. Jede Einsatzkraft öffnet
-  am Handy *Im Einsatz einbuchen*, wählt das Fahrzeug und – unter Atemschutz – scannt Pressluftatmer und Maske
-  (Barcode/QR), trägt Anfangs-/Enddruck und Minuten ein.
-- **Ergebnis:** Die Einsatzleitung sieht die Besatzung live, ohne Zettel.
+### S7 – Einsatz anlegen und Fahrzeugbericht schreiben
+- **Wer:** Einsatzleitung oder Funkzentrale legt an, die Fahrzeugführung schreibt den Bericht.
+- **Ablauf:** *Einsätze → Einsatz anlegen*: Stichwort, Straße, Ort; die Alarmzeit ist „jetzt“. Die Fahrzeugführung meldet
+  sich persönlich am Tablet an, besetzt den Sitzplan, trägt Atemschutz, Zeiten, Kilometer und Geräte ein, beantwortet
+  die Fragen zum Stichwort und sendet ab. Ohne Netz bleibt der Entwurf auf dem Gerät. Mitglieder buchen sich nicht selbst
+  ein. Kräfte im Gerätehaus trägt die Einsatzleitung oder die Funkzentrale ein.
 
 ### S8 – Einsatz abschließen (Atemschutznachweis, Geräteprüfung)
 - **Wer:** Einsatzleitung (Recht *Einsätze abschließen*).
-- **Ablauf:** Bericht ergänzen, Atemschutz-Einträge einzeln oder gesammelt bestätigen, *Einsatz abschließen*. Danach
-  sind Änderungen nur mit Begründung möglich (Protokoll im Einsatz).
+- **Ablauf:** Fehlende Fahrzeugberichte anmahnen, Gesamtbericht mit Textbausteinen ergänzen, Atemschutz-Einträge
+  bestätigen, *Einsatz abschließen*. Danach sind Änderungen nur mit Begründung möglich (Protokoll im Einsatz).
 - **Ergebnis:** Bestätigte Atemschutzeinsätze zählen als Nachweis am Mitglied. Alle eingesetzten Geräte sowie die
   benutzten Pressluftatmer und Masken stehen als „Nach Einsatz prüfen“ in der Fälligkeitsliste des Gerätewarts (S10).
 - **MPF:** noch nicht übertragen (Codes der Einsatzkategorien müssen am MPF-Client bestimmt werden).
+- **Einsatzbestätigung:** Die Einsatzleitung öffnet im Einsatz „Einsatzbestätigung“, prüft Zeiten und Aufschlag und wählt die
+  Teilnehmenden. Sie sendet das PDF per E-Mail oder lädt die Word-Datei zum Unterschreiben und Stempeln herunter.
+
+### S22 – Reicht die Mannschaft?
+- **Wer:** Einsatzleitung oder Zugführung. **Ablauf:** *Qualifikationen → Einsatzbereitschaft*: Bedarf je Funktion und
+  nötige Nachweise festlegen. Die Seite zeigt, wie viele Personen einsetzbar sind, was in 90 Tagen abläuft und wem was
+  fehlt. Mitglieder sehen unter *Meine Nachweise* ihren Stand und reichen ein Foto der Urkunde ein; es zählt nach Prüfung.
+
+### S23 – Unfall melden
+- **Wer:** wer im Einsatz führt. **Ablauf:** am Einsatz oder an der Übung *Unfall melden*. Lesen und abschließen darf nur
+  die Rolle „Unfallmeldungen“; sie bekommt eine Aufgabe im Eingang ohne Namen.
 
 ## Geräte & PSA
 
@@ -74,7 +85,8 @@ Feld, entscheidet die Konfliktregel; offene Konflikte sieht die Verwaltung unter
 ### S10 – Prüfung am Arbeitsplatz des Gerätewarts
 - **Wer:** Gerätewart (Recht *prüfen* in der Gerätegruppe). **Ablauf:** *Prüffristen* zeigt Fälliges (inkl. „Nach
   Einsatz prüfen“); Stück scannen, Prüfvorlage mit Messwerten ausfüllen, Prüfstelle aus dem Adressbuch wählen,
-  Prüfprotokoll anhängen. Mängel: Status „defekt“, Reparatur erfassen.
+  Prüfprotokoll anhängen. „Bestanden“ geht nur mit vollständigen Prüfpunkten im Soll. Mängel: Status „defekt“; wieder
+  einsatzbereit ist das Stück erst nach einer Reparatur oder bestandenen Prüfung.
 - **MPF:** `<G>_PRUEF` mit Messwerten (`_WERTE_L2`), Handzeichen der prüfenden Person, Prüfstelle als Verweis
   (`*_PRUEF_ORT_INDEX`), Dokument an der Prüfung; Reparatur in `<G>_REPA`.
 
@@ -87,6 +99,13 @@ Feld, entscheidet die Konfliktregel; offene Konflikte sieht die Verwaltung unter
 - **Wer:** Gerätewart. **Ablauf:** Stück bearbeiten → *Auf Fahrzeug* + Geräteraum (z. B. G3), oder Mehrfachaktion
   „Verladen“ im Bestand.
 - **MPF:** Zuteilung an `FZG_STAMM` mit Laderaum und eine Zeile in der Beladeliste `FZG_AUSR` des Fahrzeugs.
+
+### S24 – Werkstatt planen
+- **Wer:** Gerätewart. **Ablauf:** *Werkstätten*: Aufträge stehen als Arbeitspakete zusammen und lassen sich gemeinsam
+  einplanen. *Prüfkalender* zeigt alle Werkstätten, die man sehen darf. *Serienprüfung* erfasst Messwerte je Stück, am PC
+  als Tabelle, am Smartphone nacheinander per Scan. Rückruf, Ersatz während der Reparatur, fehlende Beladung und
+  Flaschenfüllungen laufen ebenfalls über die Werkstatt.
+- **MPF:** nur Prüfergebnis, Messwerte und Frist; Pakete und Termine bleiben im JF Manager.
 
 ### S13 – Medizinprodukt erfassen (Rettungsbrett, Defibrillator)
 - **Wer:** Gerätewart Medizinprodukte. **Ablauf:** Neues Stück in der Gruppe *Medizinprodukte*; unter

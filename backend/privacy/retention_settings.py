@@ -10,6 +10,7 @@ class Retention:
     default: int
     minimum: int
     help_text: str
+    maximum: int = 3650
 
 
 RETENTIONS = (
@@ -84,7 +85,23 @@ RETENTIONS = (
         7,
         "Gesundheitsbezogener Abmeldegrund; danach bleibt nur „abgemeldet“.",
     ),
+    Retention(
+        "accident_report_days",
+        "Unfallmeldungen (Tage nach dem Unfall)",
+        1827,
+        1827,
+        "Nachweise über Erste-Hilfe-Leistungen sind fünf Jahre aufzubewahren (DGUV Vorschrift 1, § 24). Danach werden "
+        "abgeschlossene Meldungen gelöscht, offene bleiben.",
+    ),
+    Retention(
+        "operation_name_days",
+        "Namen Ehemaliger in Einsatzberichten (Tage nach dem Einsatz)",
+        3653,
+        3653,
+        "Einsatzberichte bleiben mindestens zehn Jahre vollständig, auch wenn jemand austritt. Danach steht statt des "
+        "Namens „Ehemaliges Mitglied“ im Bericht. Der Einsatz selbst wird nicht gelöscht.",
+        maximum=18263,
+    ),
 )
 
-MAXIMUM_DAYS = 3650
 FIELDS = tuple(retention.name for retention in RETENTIONS)

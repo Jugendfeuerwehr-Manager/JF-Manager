@@ -8,6 +8,9 @@ export type JoinKind = 'joined_new' | 'joined_other_org' | 'joined_from_kf'
 export type ExitKind = 'exit_ea' | 'exit_other'
 export type MovementKind = JoinKind | ExitKind | 'stage_changed'
 
+/** Kind of a department; moving from the youth into an `EA` counts as an exit into the Einsatzabteilung. */
+export type OrgKind = 'JF' | 'KF' | 'EA'
+
 export type ExitReason =
   | 'relocation'
   | 'lost_interest'
@@ -138,12 +141,14 @@ export interface MovementTraceLine {
   event: number | null
   source: 'event' | 'implicit'
   exit_reason: ExitReason | ''
+  /** An exit that is a move into another department, not a leave. */
+  transfer?: boolean
 }
 
 export interface AnnualReportData {
   year: number
   reference_date: string
-  organisation: { name: string; djf_org_id: string; org_kind: 'JF' | 'KF'; founded_on: string | null }
+  organisation: { name: string; djf_org_id: string; org_kind: OrgKind; founded_on: string | null }
   members: GenderCounts
   previous: GenderCounts & { source: 'snapshot' | 'computed' }
   movements: ReportRow[]
@@ -169,7 +174,7 @@ export interface StatisticsProfile {
   id: number
   department: number
   djf_org_id: string
-  org_kind: 'JF' | 'KF'
+  org_kind: OrgKind
   founded_on: string | null
   include_status_categories: ('trial' | 'active' | 'passive')[]
 }

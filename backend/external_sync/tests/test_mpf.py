@@ -308,9 +308,36 @@ class ApplyTests(TestCase):
         self.assertEqual(Member.objects.count(), 1)
         member = Member.objects.get()
         self.assertEqual(member.rank, "Brandmeister")
-        self.assertEqual(member.group.name, "Aktive")
-        self.assertEqual(member.group.department_id, department_id)
+        group = member.groups.get()
+        self.assertEqual((group.name, group.department_id), ("Aktive", department_id))
+        apply_upsert(self.job, "member", "PER:guid-1", {"group": "Reserve"}, department_id=department_id)
+        self.assertEqual(member.groups.get().name, "Reserve")
+        apply_upsert(self.job, "member", "PER:guid-1", {"group": ""}, department_id=department_id)
+        self.assertFalse(member.groups.exists())
         self.assertEqual(again["state"]["fields"]["birthday"], "1990-05-01")
+
+    def test_group_of_mpf_joins_other_groups_where_several_are_allowed(self):
+        from members.models import Group, GroupPolicy
+
+        department_id = self._department()["department_id"]
+        GroupPolicy.objects.create(department_id=department_id, allow_multiple_groups=True)
+        apply_upsert(self.job, "member", "PER:g", {"name": "A", "group": "Aktive"}, department_id=department_id)
+        member = Member.objects.get()
+        member.groups.add(Group.objects.create(name="Bewerb", department_id=department_id))
+        result = apply_upsert(self.job, "member", "PER:g", {"group": "Aktive"}, department_id=department_id)
+        self.assertEqual(result["state"]["fields"]["group"], "Aktive")
+        self.assertEqual(set(member.groups.values_list("name", flat=True)), {"Aktive", "Bewerb"})
+
+    def test_group_change_is_sent_to_mpf(self):
+        from members.models import Group
+
+        department_id = self._department()["department_id"]
+        apply_upsert(self.job, "member", "PER:g", {"name": "A"}, department_id=department_id)
+        group = Group.objects.create(name="Aktive", department_id=department_id)
+        with self.captureOnCommitCallbacks(execute=True):
+            Member.objects.get().groups.add(group)
+        event = SyncOutboxEvent.objects.filter(object_type="member").latest("pk")
+        self.assertEqual(event.external_id, "PER:g")
 
     def test_upsert_rejects_unknown_department_and_bad_values(self):
         with self.assertRaises(ApplyError):

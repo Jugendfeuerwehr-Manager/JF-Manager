@@ -132,12 +132,13 @@ def _assign_fields(obj, object_type, fields):
 
 
 def _set_member_group(member, group_name, department_id):
-    if not group_name:
-        member.group = None
-        return
+    from members.services.groups import set_single_synced_group
+
     department_id = department_id or member.departments.values_list("id", flat=True).first()
-    group, _ = Group.objects.get_or_create(name=group_name[:200], department_id=department_id)
-    member.group = group
+    group = None
+    if group_name:
+        group, _ = Group.objects.get_or_create(name=group_name[:200], department_id=department_id)
+    set_single_synced_group(member, group, department_id)
 
 
 def _set_member_functions(member, names):
@@ -198,7 +199,7 @@ def apply_upsert(job, object_type, external_id, fields, *, department_id=None, a
                 obj.departments.add(department_id)
             if "group" in fields:
                 _set_member_group(obj, fields.get("group") or "", department_id)
-                obj.save(update_fields=["group", "updated_at"])
+                obj.save(update_fields=["updated_at"])
             if "functions" in fields:
                 _set_member_functions(obj, fields.get("functions"))
         else:
@@ -290,7 +291,7 @@ def snapshot(job, object_type, since=None):
         ).values_list("object_id", "external_id", "is_deleted_in_source")
     }
     items = []
-    for obj in queryset.select_related("group") if object_type == ObjectType.MEMBER else queryset:
+    for obj in queryset:
         data = serialize(object_type, obj)
         external_id, deleted = bindings.get(obj.pk, ("", False))
         data["external_id"] = external_id

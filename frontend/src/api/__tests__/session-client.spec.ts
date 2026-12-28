@@ -65,6 +65,32 @@ describe('session API client', () => {
     expect(calls).toBe(2)
   })
 
+  it('asks for the second factor again and tells the dialog why', async () => {
+    const { default: client, setStepUpHandler } = await import('../index')
+    const handler = vi.fn().mockResolvedValue(true)
+    setStepUpHandler(handler)
+    const seen: string[] = []
+    client.defaults.adapter = async config => {
+      seen.push(config.url ?? '')
+      if (seen.length <= 2) return failing(403, { code: 'mfa_reverification_required' })(config)
+      return { status: 200, statusText: 'OK', data: 'ok', headers: new AxiosHeaders(), config }
+    }
+    const answers = await Promise.all([client.get('/members/'), client.get('/orders/')])
+    expect(answers.map(answer => answer.data)).toEqual(['ok', 'ok'])
+    // Parallel requests share one dialog.
+    expect(handler).toHaveBeenCalledTimes(1)
+    expect(handler).toHaveBeenCalledWith('reverification')
+  })
+
+  it('does not loop when the server keeps asking', async () => {
+    const { default: client, setStepUpHandler } = await import('../index')
+    const handler = vi.fn().mockResolvedValue(true)
+    setStepUpHandler(handler)
+    client.defaults.adapter = failing(403, { code: 'mfa_reverification_required' })
+    await expect(client.get('/members/')).rejects.toBeInstanceOf(AxiosError)
+    expect(handler).toHaveBeenCalledTimes(1)
+  })
+
   it('reads the step-up code from download error blobs and stops when cancelled', async () => {
     const { default: client, setStepUpHandler } = await import('../index')
     const handler = vi.fn().mockResolvedValue(false)

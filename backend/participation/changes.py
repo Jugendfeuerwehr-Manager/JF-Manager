@@ -8,7 +8,6 @@ from django.db import transaction
 from django.db.models import F
 from django.utils import timezone
 
-from members.models import Member
 from training.models import TrainingSession
 
 from .models import Mode, Registration, RegistrationEvent, SessionParticipation
@@ -36,19 +35,23 @@ def cap_explicit_deadlines(session):
     from .service import session_start
 
     start = session_start(session)
-    for name in ("registration_opens_at", "registration_closes_at", "cancellation_closes_at"):
+    for name in (
+        "registration_opens_at",
+        "registration_closes_at",
+        "cancellation_closes_at",
+        "staff_response_closes_at",
+    ):
         SessionParticipation.objects.filter(session=session, **{f"{name}__gt": start}).update(
             **{name: start, "revision": F("revision") + 1}
         )
 
 
 def target_member_ids(session):
-    members = Member.objects.none()
-    group_ids = list(session.groups.values_list("pk", flat=True))
-    if group_ids:
-        members = Member.objects.filter(group_id__in=group_ids)
-    elif session.department_id:
-        members = Member.objects.filter(departments=session.department_id)
+    from participation.targeting import target_queryset
+
+    members = target_queryset(session)
+    if members is None:
+        return set()
     return set(members.values_list("pk", flat=True))
 
 

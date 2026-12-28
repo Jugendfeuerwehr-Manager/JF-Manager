@@ -15,6 +15,8 @@ export interface PortalParentContact {
 }
 
 export interface PortalMe {
+  /** Portal accounts only: whether "Meine Nachweise" is switched on. */
+  can_hand_in_evidence?: boolean
   account: { first_name: string, last_name: string, email: string }
   people: PortalPerson[]
   parent?: PortalParentContact | null
@@ -31,7 +33,7 @@ export interface PortalPersonData {
   contact: { first_name: string, last_name: string, street: string, zip_code: string, city: string, phone: string, mobile: string, email: string }
   birthday?: string
   age?: number
-  group?: { group: string | null, departments: string[] }
+  group?: { groups: string[], departments: string[] }
   membership?: { status: string, joined: string | null }
   identity?: { card_number: string }
   swimming?: { can_swim: boolean }

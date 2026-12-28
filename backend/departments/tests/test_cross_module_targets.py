@@ -89,8 +89,7 @@ class CrossModuleTargetTests(APITestCase):
         self.assertFalse({"berta@example.invalid", "parent-b@example.invalid"} & sent_to)
 
     def test_group_email_to_group_of_read_only_department_reaches_nobody(self):
-        self.member_b.group = self.group_b
-        self.member_b.save()
+        self.member_b.groups.add(self.group_b)
 
         response = self.send(recipient_type="group", recipient_group=self.group_b.pk)
 
@@ -161,11 +160,10 @@ class CrossModuleTargetTests(APITestCase):
 
     # Mitglieder --------------------------------------------------------
     def test_member_cannot_be_assigned_group_of_read_only_department(self):
-        response = self.client.patch(f"/api/v1/members/{self.member_a.pk}/", {"group": self.group_b.pk}, format="json")
+        response = self.client.patch(f"/api/v1/members/{self.member_a.pk}/", {"groups": [self.group_b.pk]}, format="json")
 
         self.assertRejected(response)
-        self.member_a.refresh_from_db()
-        self.assertIsNone(self.member_a.group_id)
+        self.assertFalse(self.member_a.groups.exists())
 
     def test_member_cannot_be_moved_into_read_only_department(self):
         response = self.client.patch(

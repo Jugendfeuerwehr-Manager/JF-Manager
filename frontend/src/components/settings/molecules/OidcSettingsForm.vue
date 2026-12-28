@@ -196,11 +196,12 @@
         :disabled="!canEdit"
       />
 
-      <SettingsCheckbox
-        v-model="formData.trust_provider_mfa"
-        label="MFA des Providers anerkennen"
-        field-id="oidc_trust_provider_mfa"
-        help-text="Nur aktivieren, wenn der Provider einen zweiten Faktor erzwingt und im ID-Token per 'amr' bestätigt. Sonst verlangt JF-Manager für MFA-pflichtige Konten zusätzlich den eigenen zweiten Faktor."
+      <OidcMfaFields
+        v-if="formData.enabled"
+        v-model:mode="formData.mfa_mode"
+        v-model:step-up-acr="formData.step_up_acr"
+        v-model:mappings="formData.acr_mappings"
+        :allowed="formData.mfa_delegation_allowed"
         :disabled="!canEdit"
       />
 
@@ -375,6 +376,7 @@ import Tag from 'primevue/tag'
 import { useConfirm } from 'primevue/useconfirm'
 import SettingsCategoryCard from '../atoms/SettingsCategoryCard.vue'
 import SettingsTextField from '../atoms/SettingsTextField.vue'
+import OidcMfaFields from './OidcMfaFields.vue'
 import SettingsCheckbox from '../atoms/SettingsCheckbox.vue'
 import { oidcApi } from '@/api/oidc'
 import type { OIDCSettings, OIDCGroupMapping, OIDCDiscoveryResult } from '@/types/oidc'
@@ -423,23 +425,31 @@ const formData = reactive<OIDCSettings>({
   admin_group: '',
   require_group_mapping: false,
   hide_local_login: false,
-  trust_provider_mfa: false,
+  mfa_mode: 'local',
+  step_up_acr: '',
+  acr_mappings: [],
+  mfa_delegation_allowed: false,
 })
 
 const originalData = ref<OIDCSettings | null>(null)
 
+function copySettings(value: OIDCSettings): OIDCSettings {
+  return { ...value, acr_mappings: (value.acr_mappings ?? []).map((mapping) => ({ ...mapping })) }
+}
+
 const hasChanges = computed(() => {
   if (!originalData.value) return false
   const keys = Object.keys(formData) as (keyof OIDCSettings)[]
-  return keys.some((k) => formData[k] !== (originalData.value as OIDCSettings)[k])
+  // acr_mappings is a list, so compare by content.
+  return keys.some((k) => JSON.stringify(formData[k]) !== JSON.stringify((originalData.value as OIDCSettings)[k]))
 })
 
 watch(
   () => props.settings,
   (val) => {
     if (val) {
-      Object.assign(formData, val)
-      originalData.value = { ...val }
+      Object.assign(formData, copySettings(val))
+      originalData.value = copySettings(val)
     }
   },
   { immediate: true }
@@ -447,7 +457,7 @@ watch(
 
 function handleCancel() {
   if (originalData.value) {
-    Object.assign(formData, originalData.value)
+    Object.assign(formData, copySettings(originalData.value))
   }
 }
 
@@ -461,6 +471,7 @@ async function handleSubmit() {
   }
   delete payload.has_client_secret
   delete payload.callback_url
+  delete payload.mfa_delegation_allowed
   emit('save', payload)
 }
 
