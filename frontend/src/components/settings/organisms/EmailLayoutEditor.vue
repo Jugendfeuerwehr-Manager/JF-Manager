@@ -81,6 +81,7 @@ import StateView, { stateForError, type StateKind } from '@/components/common/St
 import StatusBadge from '@/components/common/StatusBadge.vue'
 import PhoneMockup from '../atoms/PhoneMockup.vue'
 import { classifyApiError, getApiErrorMessage } from '@/utils/apiError'
+import { askConfirmation } from '@/utils/confirmation'
 
 const props = defineProps<{ layoutType: string }>()
 
@@ -169,7 +170,13 @@ function formatDate(dateString: string): string {
   return format(new Date(dateString), 'dd.MM.yyyy, HH:mm')
 }
 
-onBeforeRouteLeave(() => (saving.value ? false : !hasChanges.value || window.confirm('Ungespeicherte Änderungen am Layout verwerfen?')))
+onBeforeRouteLeave(() => (saving.value ? false : !hasChanges.value || askConfirmation({
+    header: 'Änderungen verwerfen?',
+    message: 'Das Layout hat ungespeicherte Änderungen.',
+    acceptLabel: 'Verwerfen',
+    rejectLabel: 'Weiter bearbeiten',
+    danger: true,
+  })))
 
 function beforeUnload(event: BeforeUnloadEvent) {
   if (hasChanges.value || saving.value) {

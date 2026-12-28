@@ -1,9 +1,8 @@
 <template>
-  <Dialog
+  <AppDialog
     :visible="visible"
     :header="block ? block.title : 'Block bearbeiten'"
-    :style="{ width: '1080px', maxWidth: 'calc(100vw - 24px)' }"
-    modal
+    :style="{ width: '1080px' }"
     @update:visible="emit('update:visible', $event)"
   >
     <div v-if="block" class="block-edit-layout">
@@ -91,12 +90,12 @@
       <Button label="Abbrechen" severity="secondary" outlined @click="emit('update:visible', false)" />
       <Button label="Übernehmen" icon="pi pi-check" :loading="saving" :disabled="plannerStore.saving" @click="save" />
     </template>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
 import { ref, watch, computed } from 'vue'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import InputText from 'primevue/inputtext'
 import InputNumber from 'primevue/inputnumber'
 import MultiSelect from 'primevue/multiselect'

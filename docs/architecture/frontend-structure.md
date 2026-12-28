@@ -176,6 +176,32 @@ Every page inside the app shell uses the same frame, so lists, detail pages, for
 
 Settings sections render no header of their own: `SettingsLayout` shows the page header for the active section and the section navigation next to the content.
 
+## Windows and Questions
+
+There is one component for windows and one for questions. Both look like a normal window on a computer and adapt to the phone by themselves, so callers never check the screen width.
+
+| Need | Use | On a phone |
+|---|---|---|
+| Yes/no question | `askConfirmation({ header, message, acceptLabel, danger })` from `utils/confirmation.ts` | Sheet at the bottom edge with large buttons |
+| One or two inputs, a small choice | `<AppDialog kind="short">` | Sheet at the bottom edge |
+| Form or longer content | `<AppDialog>` (`kind="form"`) | Fills the screen like a page, with a back arrow |
+
+```typescript
+const confirmed = await askConfirmation({
+  header: 'Vorlage löschen?',
+  message: 'Bereits erstellte Übungen bleiben unverändert.',
+  acceptLabel: 'Löschen', // names the action, never just "OK"
+  danger: true,           // red button, Enter does not trigger it
+})
+if (!confirmed) return
+```
+
+- `askConfirmation` also works in route guards: `onBeforeRouteLeave(() => !isDirty.value || askConfirmation(…))`. Existing `confirm.require` calls end up in the same dialog.
+- `AppDialog` accepts every prop, event and slot of PrimeVue's `Dialog`. Set the width for the computer with `:style`; the phone ignores it.
+- On a phone "back" closes the topmost window instead of leaving the page (`composables/useBackToClose.ts`, `router/backToClose.ts`). A page opened directly as the first one of a tab has no earlier entry to intercept; there "back" leaves the app.
+- `theme/__tests__/singletons.spec.ts` fails for `window.confirm`, for a separate `ConfirmDialog` and for new direct uses of `primevue/dialog` or `<dialog>`. Older windows are listed there; remove a file from the list when it moves to `AppDialog`.
+- Content that people work in for a longer time, e.g. a list with answers, is a page with its own route, not a window.
+
 ## Pagination Pattern
 
 All `api/*.ts` list methods return `PaginatedResponse<T>`. Always extract `.results`:

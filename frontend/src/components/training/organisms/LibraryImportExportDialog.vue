@@ -1,5 +1,5 @@
 <template>
-  <Dialog :visible="visible" header="Bibliothek Import / Export" :style="{ width: '560px' }" modal @update:visible="emit('update:visible', $event)">
+  <AppDialog :visible="visible" header="Bibliothek Import / Export" :style="{ width: '560px' }" @update:visible="emit('update:visible', $event)">
     <Tabs value="export">
       <TabList>
         <Tab value="export">Exportieren</Tab>
@@ -57,12 +57,12 @@
     <template #footer>
       <Button label="Schließen" severity="secondary" outlined @click="emit('update:visible', false)" />
     </template>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import Tabs from 'primevue/tabs'
 import TabList from 'primevue/tablist'
 import Tab from 'primevue/tab'

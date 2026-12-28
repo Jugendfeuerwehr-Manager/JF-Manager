@@ -140,24 +140,23 @@
     <StateView v-else-if="!showListView" kind="loading" title="Kalender wird geladen …" />
 
     <!-- Create session dialog -->
-    <Dialog
+    <AppDialog
       v-model:visible="showCreate"
       header="Übung erstellen"
-      :style="{ width: '640px', maxWidth: 'calc(100vw - 24px)' }"
-      modal
+      :style="{ width: '640px' }"
     >
       <TrainingSessionForm :initial-data="prefillDate ? { date: prefillDate } as any : null" @success="onSessionCreated" @cancel="showCreate = false" />
-    </Dialog>
+    </AppDialog>
 
     <TrainingTemplatesDialog v-model:visible="showTemplates" :default-date="templateDate" :department="departmentsStore.activeDepartmentId" @created="(created) => router.push(`/training/sessions/${created.id}/plan`)" />
     <SeriesDialog v-model:visible="showSeries" :session-id="seriesSessionId" @changed="loadSessions" />
 
     <!-- Day detail panel -->
-    <Dialog
+    <AppDialog
+      kind="short"
       v-model:visible="showDayDetail"
       :header="dayDetailTitle"
-      :style="{ width: '500px', maxWidth: 'calc(100vw - 24px)' }"
-      modal
+      :style="{ width: '500px' }"
     >
       <div class="day-sessions">
         <p v-if="!selectedDaySessions.length" class="day-empty">An diesem Tag ist noch keine Übung geplant.</p>
@@ -189,7 +188,7 @@
         <Button v-if="canCreate" label="Aus Vorlage" icon="pi pi-bookmark" severity="secondary" outlined @click="openTemplates(selectedCell?.dateStr ?? null)" />
         <Button v-if="canCreate" label="Übung erstellen" icon="pi pi-plus" @click="openCreateForDay" />
       </template>
-    </Dialog>
+    </AppDialog>
   </div>
 </template>
 
@@ -199,7 +198,7 @@ import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useConfirm } from 'primevue/useconfirm'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import InputText from 'primevue/inputtext'
 import RestrictedBadge from '@/components/common/RestrictedBadge.vue'
 import SegmentedControl, { type SegmentedOption } from '@/components/common/SegmentedControl.vue'

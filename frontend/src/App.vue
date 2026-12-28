@@ -2,7 +2,7 @@
 import { watch } from 'vue'
 import { RouterView } from 'vue-router'
 import Toast from 'primevue/toast'
-import ConfirmDialog from 'primevue/confirmdialog'
+import AppConfirmDialog from '@/components/common/AppConfirmDialog.vue'
 import { useAppSettings } from '@/composables/useAppSettings'
 
 import { useAuthStore } from '@/stores/auth'
@@ -30,7 +30,7 @@ watch(websiteTitle, () => {
 <template>
   <NavigationProgress />
   <Toast />
-  <ConfirmDialog />
+  <AppConfirmDialog />
   <StepUpDialog v-if="auth.isAuthenticated" />
   <FileViewer v-if="auth.isAuthenticated" />
   <RouterView />

@@ -267,6 +267,7 @@ import {
   renameContainer,
   updateElement
 } from '@/utils/admissionSchema'
+import { askConfirmation } from '@/utils/confirmation'
 
 const AUTOSAVE_MS = 1200
 const LEGAL_PENDING = 'Der Rechtstext ist noch nicht veröffentlicht.'
@@ -609,7 +610,13 @@ onBeforeRouteLeave(async () => {
     await store.saveDraft()
     return true
   } catch {
-    return window.confirm('Der Entwurf konnte nicht gespeichert werden. Trotzdem verlassen?')
+    return askConfirmation({
+    header: 'Trotzdem verlassen?',
+    message: 'Der Entwurf konnte nicht gespeichert werden. Deine letzten Änderungen gehen verloren.',
+    acceptLabel: 'Verlassen',
+    rejectLabel: 'Weiter bearbeiten',
+    danger: true,
+  })
   }
 })
 

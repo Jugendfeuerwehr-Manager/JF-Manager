@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import LegacyListResolutionView from '../LegacyListResolutionView.vue'
+import { askConfirmation } from '@/utils/confirmation'
 
 const { pending, resolve, targets, push } = vi.hoisted(() => ({ pending: vi.fn(), resolve: vi.fn(), targets: vi.fn(), push: vi.fn() }))
 const user = { is_superuser: true }
@@ -9,6 +10,7 @@ const departmentStore = {
   error: null as string | null,
   fetchDepartments: vi.fn(),
 }
+vi.mock('@/utils/confirmation', () => ({ askConfirmation: vi.fn() }))
 vi.mock('@/api/legacy-list-resolution', () => ({ legacyListResolutionApi: { pending, resolve, targets } }))
 vi.mock('@/stores/auth', () => ({ useAuthStore: () => ({ user }) }))
 vi.mock('@/stores/departments', () => ({ useDepartmentsStore: () => departmentStore }))
@@ -93,17 +95,16 @@ describe('LegacyListResolutionView', () => {
     const emptySource = { ...source, id: 43, description: '', entries: [], attachments: [] }
     pending.mockResolvedValueOnce({ data: [emptySource] })
     resolve.mockResolvedValueOnce({ data: { target_list_id: 502, complete: true, pending: null } })
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const confirm = vi.mocked(askConfirmation).mockResolvedValue(true)
     const wrapper = render()
     await flushPromises()
     await wrapper.get('#department-43').setValue('7')
     await flushPromises()
     await wrapper.findAll('button').find((button) => button.text().includes('Quelle abschließen'))!.trigger('click')
     await flushPromises()
-    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('endgültig abschließen'))
+    expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ header: 'Quellliste endgültig abschließen?', danger: true }))
     expect(resolve).toHaveBeenCalledWith(43, expect.objectContaining({ department: 7, complete: true, entry_ids: [], attachment_ids: [] }))
     expect(wrapper.text()).not.toContain('Sommerfahrt')
-    confirm.mockRestore()
     wrapper.unmount()
   })
 
