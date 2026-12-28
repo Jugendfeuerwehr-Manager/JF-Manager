@@ -19,6 +19,35 @@ dialog:modal {
   overflow-y: auto;
 }
 
+/* Somebody types in a window on a phone: every window fits into what the keyboard leaves visible
+   (utils/keyboardViewport.ts). !important beats the inline styles of PrimeVue's masks. */
+.keyboard-open :is(.p-dialog-mask, .p-drawer-mask, .sheet-backdrop, .members-search-overlay) {
+  top: var(--jf-visible-top) !important;
+  bottom: auto !important;
+  height: var(--jf-visible-height) !important;
+}
+
+.keyboard-open :is(.p-dialog-mask > .p-dialog, .p-drawer-mask > .p-drawer, .sheet-backdrop > .sheet) {
+  max-height: 100% !important;
+}
+
+.keyboard-open .p-dialog-mask > :is(.app-dialog--page, .global-search--mobile) {
+  height: 100% !important;
+}
+
+/* Sheets without a footer of their own scroll as a whole; their buttons stay in view. */
+.keyboard-open .sheet-backdrop > .sheet { padding-bottom: 0; scroll-padding-bottom: 72px; }
+.keyboard-open .sheet-backdrop > .sheet :is(.buttons, .actions) {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding-block: var(--jf-space-1);
+  background: var(--p-content-background);
+}
+
+/* Shows the label above and some air below when the field is scrolled into view. */
+.keyboard-open :is(input, textarea) { scroll-margin-block: 32px 12px; }
+
 body {
   font-family: var(--jf-font-sans);
   font-size: var(--jf-text-md);
