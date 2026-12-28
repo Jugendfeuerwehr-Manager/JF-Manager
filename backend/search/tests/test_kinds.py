@@ -2,10 +2,16 @@
 
 import datetime
 
+from django.contrib.auth.models import Group as Role
+from django.contrib.auth.models import Permission
 from django.utils import timezone
+from dynamic_preferences.registries import global_preferences_registry
 
+from contacts.models import Contact
 from departments.models import UserDepartmentRole
+from equipment.models import Asset, AssetSet, EquipmentGroup, GroupAccess
 from members.models import Attachment, Group, MemberList
+from operations.models import Operation
 from orders.models import Order
 from qualifications.models import Qualification, QualificationType, SpecialTask, SpecialTaskType
 from servicebook.models import Service
@@ -184,3 +190,110 @@ class AttachmentTests(KindTestCase):
         gone = Attachment.objects.create(content_object=self.nils, name="Beleg gone")
         Attachment.objects.filter(pk=gone.pk).update(object_id=999999)
         self.assertEqual(self.found(self.admin), self.targets)
+
+
+class FireBrigadeTests(KindTestCase):
+    """Operations, equipment and address book: modules that can be switched off."""
+
+    def setUp(self):
+        super().setUp()
+        self.devices = EquipmentGroup.objects.get(code="GAS")
+        self.vehicles = EquipmentGroup.objects.get(code="FZG")
+
+    def asset(self, name="Zephyrmaske", department=None, **fields):
+        fields.setdefault("group", self.devices)
+        return Asset.objects.create(name=name, department=department or self.north, **fields)
+
+    def operation(self, department=None, **fields):
+        fields.setdefault("alarm_at", timezone.now())
+        return Operation.objects.create(department=department or self.north, keyword="Zephyrbrand", **fields)
+
+    def module(self, key, enabled):
+        global_preferences_registry.manager()[f"modules__{key}"] = enabled
+
+    def test_switched_off_modules_do_not_exist_for_the_search(self):
+        record = self.operation(number="E-77")
+        briefing = record.department.briefings.create(title="Zephyrkunde", starts_at=timezone.now())
+        self.asset(barcode="4711")
+        contact = Contact.objects.create(company="Zephyr GmbH")
+        self.assertEqual(len(self.everything(self.call(self.admin, query="zephyr"))), 4)
+        for key in ("operations", "equipment", "contacts"):
+            self.module(key, False)
+        data = self.call(self.admin, query="zephyr")
+        self.assertEqual(self.everything(data), ["Zephyrkunde"])
+        offered = {entry["kind"] for entry in data["kinds"]}
+        self.assertFalse(offered & {"operation", "asset", "asset_set", "workshop", "contact"})
+        self.assertIn("briefing", offered)
+        self.preview(self.admin, "operation", record, status=404)
+        self.preview(self.admin, "contact", contact, status=404)
+        for code in ("4711", "E-77"):
+            self.assertEqual(self.call(self.admin, "code/", code=code)["results"], [])
+        items = [{"kind": "operation", "id": record.pk}, {"kind": "briefing", "id": briefing.pk}]
+        self.assertEqual(
+            [hit["kind"] for hit in self.call(self.admin, "recent/", items=items)["results"]], ["briefing"]
+        )
+
+    def test_operations_latest_first_and_only_own_departments(self):
+        now = timezone.now()
+        old = self.operation(number="E-1", alarm_at=now - datetime.timedelta(days=9))
+        new = self.operation(number="E-2", alarm_at=now)
+        foreign = self.operation(self.south, number="E-3")
+        user = self.staff(self.north, rights=("view_operation",))
+        hits = self.call(user, query="zephyrbrand", department=self.north.pk)["groups"][0]["results"]
+        self.assertEqual([hit["to"] for hit in hits], [f"/einsaetze/{new.pk}", f"/einsaetze/{old.pk}"])
+        self.preview(user, "operation", foreign, status=404)
+
+    def test_equipment_is_found_by_the_number_on_its_label(self):
+        first = self.asset(number="0004")
+        self.asset(number="0005")
+        for path, body in (("code/", {"code": "gas-0004"}), ("code/", {"code": "0004"})):
+            self.assertEqual([hit["id"] for hit in self.call(self.admin, path, **body)["results"]], [first.pk])
+        hit = self.call(self.admin, query="GAS-0004")["groups"][0]["results"][0]
+        self.assertEqual(
+            (hit["id"], hit["exact_code"], hit["to"]), (first.pk, True, f"/geraete/bestand?asset={first.pk}")
+        )
+
+    def test_vehicles_open_their_own_page_and_retired_pieces_are_missing(self):
+        vehicle = self.asset("Zephyrwagen", group=self.vehicles, plate="AB-FW 1")
+        self.asset("Zephyraltgerät", status=Asset.Status.RETIRED)
+        hits = self.call(self.admin, query="zephyr")["groups"][0]["results"]
+        self.assertEqual([hit["to"] for hit in hits], [f"/geraete/fahrzeuge?id={vehicle.pk}"])
+
+    def test_equipment_groups_of_a_role_limit_the_hits(self):
+        user = self.staff(self.north, rights=("view_asset",))
+        GroupAccess.objects.create(
+            role=Role.objects.get(name="staff JN"), group=self.vehicles, level=GroupAccess.Level.VIEW
+        )
+        mask = self.asset()
+        self.asset("Zephyrwagen", group=self.vehicles)
+        self.assertEqual(self.everything(self.call(user, query="zephyr")), ["Zephyrwagen"])
+        self.preview(user, "asset", mask, status=404)
+
+    def test_holder_is_named_only_to_those_who_see_the_member(self):
+        record = self.asset(member=self.lena)
+        self.assertIn("Lena Krüger", str(self.preview(self.admin, "asset", record)["facts"]))
+        self.assertEqual(self.action_keys(self.admin, "asset", record), ["member"])
+        keeper = self.staff(self.north, rights=("view_asset",))
+        self.assertNotIn("Krüger", str(self.preview(keeper, "asset", record)))
+
+    def test_set_names_only_visible_pieces(self):
+        bundle = AssetSet.objects.create(name="Zephyrset", barcode="SET-1")
+        self.asset(bundle=bundle)
+        self.asset("Fremdteil", self.south, bundle=bundle)
+        keeper = self.staff(self.north, rights=("view_asset",))
+        facts = str(self.preview(keeper, "asset_set", bundle)["facts"])
+        self.assertIn("Zephyrmaske", facts)
+        self.assertNotIn("Fremdteil", facts)
+
+    def test_address_book_needs_the_right_for_the_whole_organisation(self):
+        contact = Contact.objects.create(company="Zephyr GmbH", iban="DE00ZEPHYR", phone_private="0171 998877")
+        Contact.objects.create(company="Zephyr alt", archived_at=timezone.localdate())
+        local = self.staff(self.north, rights=("view_contact",))
+        self.assertEqual(self.everything(self.call(local, query="zephyr")), [])
+        self.preview(local, "contact", contact, status=404)
+        reader = self.staff(self.north, rights=(), name="reader")
+        reader.user_permissions.add(Permission.objects.get(codename="view_contact"))
+        self.assertEqual(self.everything(self.call(reader, query="zephyr")), ["Zephyr GmbH"])
+        for private in ("DE00ZEPHYR", "0171998877"):
+            self.assertEqual(self.everything(self.call(reader, query=private)), [])
+            self.assertNotIn(private, str(self.preview(reader, "contact", contact)))

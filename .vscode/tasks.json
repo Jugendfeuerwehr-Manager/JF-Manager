@@ -180,7 +180,7 @@
         {
             "label": "dev: Zurücksetzen und Demodaten",
             "type": "shell",
-            "command": "pipenv run python dev_env.py reset --confirm ${input:confirmReset}",
+            "command": "pipenv run python dev_env.py reset --confirm ${input:confirmReset} --feuerwehr ${input:demoBrigade}",
             "problemMatcher": [],
             "dependsOn": ["redis: start locally"],
             "dependsOrder": "sequence",
@@ -235,6 +235,13 @@
             "description": "Lokale Datenbank, Uploads und Cache löschen und Demodaten laden?",
             "options": ["nein", "ja"],
             "default": "nein"
+        },
+        {
+            "id": "demoBrigade",
+            "type": "pickString",
+            "description": "Einsatzabteilung dazu (Einsätze, Geräte, Werkstätten, Adressbuch)?",
+            "options": ["ja", "nein"],
+            "default": "ja"
         },
         {
             "id": "demoUser",

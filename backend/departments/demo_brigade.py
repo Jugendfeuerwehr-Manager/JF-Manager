@@ -139,6 +139,8 @@ class BrigadeSeeder:
         self._qualifications()
         self._training()
         self._accident()
+        self._briefings()
+        self._contacts()
         return self.accounts
 
     def _day(self, offset):
@@ -288,6 +290,8 @@ class BrigadeSeeder:
         )
 
     def _load_vehicles(self):
+        from equipment.models import AssetSet
+
         rand = self.rng.randint
         for index in range(1, 13):
             vehicle = self.vehicles[index % 2] if index < 9 else None
@@ -320,6 +324,12 @@ class BrigadeSeeder:
             self._asset("GAS", f"Atemluftflasche {index:02d}", f"{300 + index}", article="Atemluftflasche")
             for index in range(1, 7)
         ]
+
+        spare = {asset.name: asset for asset in self.assets}
+        bundle = AssetSet.objects.create(name="Atemschutz-Set Reserve", barcode="SET-RESERVE-1")
+        for name in ("Maske 12", "Atemluftflasche 01"):
+            spare[name].bundle = bundle
+            spare[name].save(update_fields=["bundle"])
 
     def _workshops(self):
         from equipment.models import Workshop, WorkshopStation
@@ -583,6 +593,55 @@ class BrigadeSeeder:
             acquired=self._day(-3),
             upload=SimpleUploadedFile("bescheinigung.png", buffer.getvalue(), "image/png"),
         )
+
+    def _briefings(self):
+        from operations.models import Briefing, BriefingParticipant
+
+        for title, topic, days_ago, repeat_in in (
+            ("Unfallverhütung im Einsatzdienst", "Schutzausrüstung, Absitzen, Verkehrsabsicherung", 340, 25),
+            ("Einweisung Motorsäge", "Sicherheitsabstand, Schnittschutz, Kettenbremse", 40, 325),
+        ):
+            starts = self._at(self._day(-days_ago), 19, 30)
+            briefing = Briefing.objects.create(
+                department=self.mitte,
+                title=title,
+                kind="Unterweisung",
+                topic=topic,
+                starts_at=starts,
+                ends_at=starts + timedelta(hours=1),
+                repeat_on=self._day(repeat_in),
+                leader="Rolf Ahrens",
+                place="Gerätehaus Mitte",
+                created_by=self.accounts["zugfuehrung"],
+            )
+            for member in self.members["einsatz-mitte"][:4]:
+                BriefingParticipant.objects.create(briefing=briefing, member=member)
+
+    def _contacts(self):
+        from contacts.models import Contact, ContactPerson
+
+        for company, city, categories, phone, first, last, function in (
+            ("Prüfdienst Beispiel GmbH", "Musterstadt", ["Prüfstelle"], "030 23125 101", "Vera", "Sommer", "Prüfung"),
+            (
+                "Muster Brandschutztechnik",
+                "Beispielhausen",
+                ["Lieferant"],
+                "030 23125 102",
+                "Lars",
+                "Winter",
+                "Vertrieb",
+            ),
+            ("Stadtwerke Musterstadt", "Musterstadt", ["Behörde"], "030 23125 103", "Ina", "Herbst", "Bereitschaft"),
+        ):
+            contact = Contact.objects.create(
+                company=company,
+                city=city,
+                categories=categories,
+                phone_work=phone,
+                is_supplier="Lieferant" in categories,
+                email_work=f"kontakt@{self.email_domain}",
+            )
+            ContactPerson.objects.create(contact=contact, first_name=first, last_name=last, function=function)
 
     def _accident(self):
         from accidents.services import submit

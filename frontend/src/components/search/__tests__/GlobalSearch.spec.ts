@@ -3,6 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import PrimeVue from 'primevue/config'
 import GlobalSearch from '../organisms/GlobalSearch.vue'
+import { useClientConfiguration } from '@/composables/useClientConfiguration'
 import { useDepartmentsStore } from '@/stores/departments'
 import { useSearchStore } from '@/stores/search'
 import type { SearchResponse, SearchResult } from '@/types/search'
@@ -275,7 +276,7 @@ describe('global search', () => {
       expect(dialogText()).toContain('Einsatzhose')
     })
 
-    it.each([['/members/1/edit', {}], ['/inventory/lending', {}]])('does not leave a page with input: %s', async (path, query) => {
+    it.each([['/members/1/edit', {}], ['/inventory/lending', {}], ['/unfallmeldungen/neu', {}], ['/einsaetze/4/fahrzeuge/2', {}]])('does not leave a page with input: %s', async (path, query) => {
       Object.assign(route, { path, query })
       api.byCode.mockResolvedValue({ data: { results: [jacket] } })
       api.search.mockResolvedValue(answer([jacket]))
@@ -284,6 +285,17 @@ describe('global search', () => {
       await wait()
       expect(push).not.toHaveBeenCalled()
       expect(dialogText()).toContain('Einsatzjacke')
+    })
+
+    it('hands a scanned piece of equipment to the page made for it', async () => {
+      const mask = { ...jacket, kind: 'asset', module: 'equipment', to: '/geraete/bestand?asset=9' }
+      api.byCode.mockResolvedValue({ data: { results: [mask] } })
+      const { modules } = useClientConfiguration()
+      modules.equipment = true
+      await mountClosed()
+      await scanByHand('GAS-0004')
+      modules.equipment = false
+      expect(push).toHaveBeenCalledWith({ name: 'equipment-find', query: { code: 'GAS-0004' } })
     })
 
     it('leaves stocktaking its own scanner', async () => {

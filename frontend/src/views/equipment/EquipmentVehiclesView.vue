@@ -109,6 +109,7 @@ import Checkbox from 'primevue/checkbox'
 import AppDialog from '@/components/common/AppDialog.vue'
 import InputText from 'primevue/inputtext'
 import { useToast } from 'primevue/usetoast'
+import { useLinkedRecord } from '@/composables/useLinkedRecord'
 import StateView, { stateForError, type StateKind } from '@/components/common/StateView.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
 import AssetEditDialog from '@/components/equipment/AssetEditDialog.vue'
@@ -258,6 +259,7 @@ async function loadByCode() {
 }
 
 onMounted(load)
+useLinkedRecord('id', () => currentId.value, (id) => void select(id))
 </script>
 
 <style scoped>

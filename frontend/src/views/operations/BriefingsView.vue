@@ -20,7 +20,7 @@
       </ul>
     </section>
 
-    <AppDialog :visible="Boolean(form)" :header="form?.id ? 'Einweisung bearbeiten' : 'Neue Einweisung'" :style="{ width: 'min(40rem, 96vw)' }" @update:visible="(v: boolean) => { if (!v) form = null }">
+    <AppDialog :visible="Boolean(form)" :header="form?.id ? 'Einweisung bearbeiten' : 'Neue Einweisung'" :style="{ width: 'min(40rem, 96vw)' }" @update:visible="(v: boolean) => { if (!v) close() }">
       <form v-if="form" class="form" @submit.prevent="save">
         <label class="field"><span>Titel</span><InputText v-model="form.title" maxlength="50" required /></label>
         <div class="grid">
@@ -45,7 +45,7 @@
         <div class="buttons">
           <Button v-if="form.id && mayDelete" label="Löschen" text severity="danger" type="button" @click="remove" />
           <span class="spacer"></span>
-          <Button label="Abbrechen" text severity="secondary" type="button" @click="form = null" />
+          <Button label="Abbrechen" text severity="secondary" type="button" @click="close" />
           <Button label="Speichern" type="submit" :loading="busy" />
         </div>
       </form>
@@ -55,6 +55,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import AppDialog from '@/components/common/AppDialog.vue'
 import InputText from 'primevue/inputtext'
@@ -66,12 +67,15 @@ import StateView, { stateForError, type StateKind } from '@/components/common/St
 import OperationsAreaHeader from '@/components/operations/organisms/OperationsAreaHeader.vue'
 import { membersApi } from '@/api/members'
 import { formatTime, fromLocalInput, operationsApi, toLocalInput, type Briefing } from '@/api/operations'
+import { linkedId, useLinkedRecord } from '@/composables/useLinkedRecord'
 import { useAuthStore } from '@/stores/auth'
 import { useDepartmentsStore } from '@/stores/departments'
 import { classifyApiError, getApiErrorMessage } from '@/utils/apiError'
 import { formatDay } from '@/utils/equipmentDue'
 
 const auth = useAuthStore()
+const route = useRoute()
+const router = useRouter()
 const departmentsStore = useDepartmentsStore()
 const toast = useToast()
 const items = ref<Briefing[]>([])
@@ -118,7 +122,7 @@ async function save() {
     const { participants: _p, materials: _m, ...data } = form.value
     await operationsApi.saveBriefing({ ...data, starts_at: fromLocalInput(startsLocal.value) ?? data.starts_at, repeat_on: data.repeat_on || null })
     toast.add({ severity: 'success', summary: 'Gespeichert', life: 2500 })
-    form.value = null
+    close()
     await load()
   } catch (error) {
     toast.add({ severity: 'error', summary: 'Nicht gespeichert', detail: getApiErrorMessage(error, 'Bitte Eingaben prüfen.'), life: 8000 })
@@ -130,11 +134,26 @@ async function save() {
 async function remove() {
   if (!form.value?.id) return
   await operationsApi.removeBriefing(form.value.id)
-  form.value = null
+  close()
   await load()
 }
 
-onMounted(load)
+function close() {
+  form.value = null
+  // Otherwise the same link would not open the briefing a second time.
+  if (route.query.briefing) void router.replace({ query: { ...route.query, briefing: undefined } })
+}
+
+function openLinked(id: number | null) {
+  const briefing = items.value.find((entry) => entry.id === id)
+  if (briefing) void edit(briefing)
+}
+useLinkedRecord('briefing', () => form.value?.id, openLinked)
+
+onMounted(async () => {
+  await load()
+  openLinked(linkedId(route.query.briefing))
+})
 </script>
 
 <style scoped>

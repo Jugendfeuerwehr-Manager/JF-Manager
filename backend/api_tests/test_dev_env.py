@@ -59,6 +59,12 @@ class DevEnvTests(SimpleTestCase):
             self.assertEqual(dev_env.reset("yes"), 1)
         manage.assert_not_called()
 
+    def test_reset_adds_the_fire_brigade_only_on_request(self):
+        for arguments, brigade in (([], False), (["--feuerwehr"], True), (["--feuerwehr", "nein"], False)):
+            with mock.patch.object(dev_env, "reset", return_value=0) as reset:
+                dev_env.main(["reset", "--confirm", "ja", *arguments])
+            reset.assert_called_once_with("ja", brigade=brigade)
+
     def test_check_reports_a_key_mismatch_with_the_reset_hint(self):
         failed = mock.Mock(returncode=1, stdout="", stderr="CommandError")
         with mock.patch.object(dev_env, "manage", return_value=failed), mock.patch("builtins.print") as printed:

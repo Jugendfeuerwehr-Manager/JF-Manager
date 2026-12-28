@@ -118,6 +118,7 @@ import Button from 'primevue/button'
 import Select from 'primevue/select'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
+import { useLinkedRecord } from '@/composables/useLinkedRecord'
 import StateView, { stateForError, type StateKind } from '@/components/common/StateView.vue'
 import OverviewHeader from '@/components/layout/OverviewHeader.vue'
 import MpfSyncedBadge from '@/components/layout/MpfSyncedBadge.vue'
@@ -285,6 +286,7 @@ onMounted(async () => {
   const wanted = Number(route.query.id)
   if (wanted) await select(wanted)
 })
+useLinkedRecord('id', () => selected.value?.id, (id) => void select(id))
 </script>
 
 <style scoped>

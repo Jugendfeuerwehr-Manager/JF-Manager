@@ -42,6 +42,8 @@ def index_statements(using):
     statements = {}
     for provider in providers():
         for field in provider.fields:
+            if field.prefix:  # spans two tables; the number itself has its own field and index
+                continue
             model, column = _owner(provider.model, field.path)
             queryset = model._default_manager.using(using).order_by()
             table = model._meta.db_table

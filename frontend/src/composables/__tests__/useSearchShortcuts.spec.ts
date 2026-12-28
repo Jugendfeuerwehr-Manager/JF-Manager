@@ -8,6 +8,10 @@ describe('module of the current page', () => {
     ['/aufnahme/antraege/3', 'admissions'],
     ['/qualifications/specialtasks/2', 'qualifications'],
     ['/groups', 'groups'],
+    ['/einsaetze/4', 'operations'],
+    ['/geraete/bestand', 'equipment'],
+    ['/werkstaetten/2', 'equipment'],
+    ['/adressbuch', 'contacts'],
     ['/listsomething', ''],
   ])('%s belongs to "%s"', (path, module) => {
     expect(moduleOfPath(path)).toBe(module)

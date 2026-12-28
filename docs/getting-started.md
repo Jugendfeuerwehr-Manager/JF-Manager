@@ -96,7 +96,8 @@ Cache-Einträge der Anwendung in Redis, migriert und lädt vollständige fiktive
 
 ```bash
 cd backend
-pipenv run python dev_env.py reset --confirm ja
+pipenv run python dev_env.py reset --confirm ja                  # Jugendfeuerwehr
+pipenv run python dev_env.py reset --confirm ja --feuerwehr ja   # dazu die Einsatzabteilungen
 ```
 
 Die Demodaten (`manage.py seed_demo`) enthalten drei Abteilungen mit Gruppen, Mitgliedern und Eltern,
@@ -116,7 +117,7 @@ versendet.
 | `geraetewart` | Inventar und Bestellungen (alle Abteilungen) |
 | `kommunikation` | E-Mail-Versand (alle Abteilungen) |
 
-Mit `--feuerwehr` (`python demo.py --feuerwehr` oder `manage.py seed_demo --feuerwehr`) kommen Einsatzabteilungen, Geräte,
+Der VS-Code-Task fragt, ob die Einsatzabteilung dazukommt. Mit `--feuerwehr` (`python demo.py --feuerwehr` oder `manage.py seed_demo --feuerwehr`) kommen Einsatzabteilungen, Geräte,
 Einsätze, Bereitschaft und eine Unfallmeldung dazu, und die zugehörigen Module sind eingeschaltet. Zusätzliche Konten:
 `einsatzleitung`, `zugfuehrung`, `funkzentrale`, `fahrzeugfuehrung`, `atemschutzwart`.
 

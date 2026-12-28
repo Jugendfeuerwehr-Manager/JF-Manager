@@ -38,7 +38,7 @@
       </li>
     </ul>
 
-    <AssetSetDialog v-if="openId" :visible="true" :set-id="openId" @update:visible="(v) => { if (!v) openId = null }" @changed="load" />
+    <AssetSetDialog v-if="openId" :visible="true" :set-id="openId" @update:visible="(v) => { if (!v) closeSet() }" @changed="load" />
 
     <AppDialog v-model:visible="createOpen" header="Neues Set" :style="{ width: 'min(32rem, 96vw)' }">
       <form class="form" @submit.prevent="create">
@@ -68,7 +68,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import AppDialog from '@/components/common/AppDialog.vue'
 import IconField from 'primevue/iconfield'
@@ -77,6 +77,7 @@ import InputText from 'primevue/inputtext'
 import SelectButton from 'primevue/selectbutton'
 import Tag from 'primevue/tag'
 import { useToast } from 'primevue/usetoast'
+import { linkedId, useLinkedRecord } from '@/composables/useLinkedRecord'
 import StateView, { stateForError, type StateKind } from '@/components/common/StateView.vue'
 import AssetSetDialog from '@/components/equipment/AssetSetDialog.vue'
 import DueBadge from '@/components/equipment/DueBadge.vue'
@@ -86,6 +87,7 @@ import type { AssetSetData, NextDue } from '@/types/equipment'
 import { classifyApiError, getApiErrorMessage } from '@/utils/apiError'
 
 const route = useRoute()
+const router = useRouter()
 const toast = useToast()
 const canChange = useAuthStore().hasPerm('equipment.change_asset')
 const sets = ref<AssetSetData[]>([])
@@ -98,7 +100,13 @@ const filters = [
   { value: 'stored', label: 'Im Lager' },
   { value: 'attention', label: 'Handlungsbedarf' },
 ]
-const openId = ref<number | null>(route.query.set ? Number(route.query.set) : null)
+const openId = ref<number | null>(linkedId(route.query.set))
+useLinkedRecord('set', () => openId.value, (id) => { openId.value = id })
+function closeSet() {
+  openId.value = null
+  // Otherwise the same link would not open the set a second time.
+  if (route.query.set) void router.replace({ query: { ...route.query, set: undefined } })
+}
 
 async function load() {
   try {

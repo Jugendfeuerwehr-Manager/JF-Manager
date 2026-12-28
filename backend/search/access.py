@@ -13,6 +13,7 @@ from rest_framework.request import Request
 from departments.models import Department
 from inventory.api.access import get_user_department_ids, is_org_wide_user
 from search.providers import get_provider
+from settings_manager.modules import is_enabled
 
 
 class SearchAccess:
@@ -23,6 +24,7 @@ class SearchAccess:
         self._right_ids = {}
         self._visible = {}
         self._visible_ids = {}
+        self._modules = {}
         if department_id is None or self.org_wide:
             return
         if department_id not in self.department_ids:
@@ -77,6 +79,15 @@ class SearchAccess:
     def has_right_somewhere(self, permission):
         return self.right_ids(permission) != set()
 
+    def module_enabled(self, provider):
+        """The middleware blocks a switched-off module by its address; the search has to ask itself."""
+        key = provider.optional_module
+        if key is None:
+            return True
+        if key not in self._modules:
+            self._modules[key] = is_enabled(key)
+        return self._modules[key]
+
     # Records --------------------------------------------------------------
 
     def visible(self, provider, department_id):
@@ -96,6 +107,8 @@ class SearchAccess:
         return self._visible_ids[key]
 
     def _list_queryset(self, provider, department_id):
+        if not self.module_enabled(provider):
+            return provider.model._default_manager.none()
         view = provider.viewset()
         view.request = self._list_request(department_id)
         view.action, view.detail = "list", False

@@ -61,6 +61,8 @@ class SeedDemoTests(TestCase):
         request.user = get_user_model().objects.get(username="admin")
         access = SearchAccess(request)
         for provider in providers():
+            if provider.optional_module and provider.model.objects.count() == 0:
+                continue  # comes with ``--feuerwehr``, see SeedBrigadeTests
             visible = provider.narrow(access.visible(provider, None), access)
             self.assertTrue(visible.exists(), provider.kind)
         found = search(access, "Meier")["groups"][0]["results"]
@@ -203,6 +205,18 @@ class SeedBrigadeTests(TestCase):
         self.assertTrue(Asset.objects.filter(vehicle__isnull=False).exists())
         for source in ("defect", "missing", "recall", "return", "due"):
             self.assertTrue(WorkOrder.objects.filter(source=source).exists(), source)
+
+    def test_search_finds_the_records_of_the_fire_brigade(self):
+        from django.test import RequestFactory
+
+        from search.access import SearchAccess
+        from search.providers import providers
+
+        request = RequestFactory().post("/api/v1/search/")
+        request.user = get_user_model().objects.get(username="admin")
+        access = SearchAccess(request)
+        for provider in providers():
+            self.assertTrue(provider.narrow(access.visible(provider, None), access).exists(), provider.kind)
 
     def test_vehicle_leader_sees_operations_but_cannot_close_them(self):
         from operations.models import Operation

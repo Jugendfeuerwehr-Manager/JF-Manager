@@ -244,6 +244,7 @@ import Drawer from 'primevue/drawer'
 import InputText from 'primevue/inputtext'
 import Select from 'primevue/select'
 import { useToast } from 'primevue/usetoast'
+import { useLinkedRecord } from '@/composables/useLinkedRecord'
 import StateView, { stateForError, type StateKind } from '@/components/common/StateView.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
 import ArticleImage from '@/components/equipment/ArticleImage.vue'
@@ -646,6 +647,7 @@ onMounted(() => {
   const asset = Number(route.query.asset)
   if (asset) void openDetail(asset)
 })
+useLinkedRecord('asset', () => detailId.value, (id) => void openDetail(id))
 </script>
 
 <style scoped>

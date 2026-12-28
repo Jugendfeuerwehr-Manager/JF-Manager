@@ -3,6 +3,7 @@
 import json
 import string
 from io import StringIO
+from itertools import permutations
 from types import SimpleNamespace
 
 from django.contrib.auth import get_user_model
@@ -22,12 +23,16 @@ from search.providers import providers
 
 from .samples import SAMPLES
 
+PREFIXES = ["".join(pair) for pair in permutations("bgklmnrsw", 2)]
+
 
 class Words:
     """A different made-up word for every text field."""
 
-    def __init__(self, prefix):
-        self.prefix = prefix
+    def __init__(self, record):
+        self.record = record
+        # Letters that never sound alike: otherwise one made-up word would also find the other record.
+        self.prefix = PREFIXES[record]
         self.all = {}
 
     def __call__(self, field):
@@ -37,7 +42,7 @@ class Words:
         return self.all[field]
 
     def number(self, field):
-        self.all[field] = f"0{ord(self.prefix)}00{len(self.all):02d}77"
+        self.all[field] = f"0{100 + self.record}00{len(self.all):02d}77"
         return self.all[field]
 
 
@@ -52,10 +57,9 @@ class SearchRightsTests(TestCase):
         cls.home = Department.objects.create(name="Heimat", code="HM")
         cls.foreign = Department.objects.create(name="Fremd", code="FR")
         cls.records = []
-        letters = iter(string.ascii_lowercase + string.digits)
         for kind, (create, url) in SAMPLES.items():
             for department in (cls.home, cls.foreign):
-                words = Words(next(letters))
+                words = Words(len(cls.records))
                 cls.records.append((kind, create(department, words), words.all, url, department))
         if connection.vendor == "postgresql":
             # Without statistics on the seeded roles every rights query takes 20 ms instead of 1 ms.
@@ -184,6 +188,18 @@ class SearchRightsTests(TestCase):
             "application": {"applicant"},
             "document_template": {"name", "description", "filename"},
             "attachment": {"name"},
+            "operation": {"keyword", "kind", "number", "object", "street", "city", "district"},
+            "briefing": {"title", "number", "kind", "place", "topic"},
+            "asset": {
+                *("asset", "group", "number", "barcode", "barcode2", "inventory", "serial", "plate"),
+                *("model", "category", "manufacturer"),
+            },
+            "asset_set": {"name", "barcode"},
+            "workshop": {"name", "description"},
+            "contact": {
+                *("company", "short", "first", "last", "number", "city", "phone", "mobile", "email"),
+                *("person_first", "person_last"),
+            },
         }
         for kind, _, words, _, _ in self.records:
             found = {field for field, word in words.items() if results(self.post(client, query=word, kind=kind).json())}

@@ -109,7 +109,7 @@ import type { SearchDepartment, SearchEntry, SearchResult } from '@/types/search
 const PREVIEW_PAUSE_MS = 120
 const MAX_CODE_LENGTH = 100
 /** Pages with input that would be lost: a scan shows the hit but does not leave the page. */
-const INPUT_PAGES = /\/(create|new|edit|compose|lending|attendance|plan|settings|formulare|antraege)(\/|$)/
+const INPUT_PAGES = /\/(create|new|neu|edit|compose|lending|attendance|plan|settings|formulare|antraege|einsaetze\/\d+|vorlagen|serienpruefung|ruecklauf|pruefbericht)(\/|$)/
 /** Stocktaking counts what is scanned. */
 const OWN_SCANNER = /^\/inventur(\/|$)/
 
@@ -197,7 +197,7 @@ function openEntry(entry: SearchEntry) {
   void router.push(entry.shortcut.to)
 }
 
-/** Equipment tags are not part of the search; "Stück finden" knows them, also by manufacturer code. */
+/** "Stück finden" is made for scanning: it also knows retired pieces and offers checks and issuing. */
 const canFindEquipment = () => moduleEnabled('equipment') && auth.hasPerm('equipment.view_asset')
 function findEquipment(code: string) {
   store.close()
@@ -221,6 +221,10 @@ async function openCode(input: string, fromWindow: boolean) {
   scanning.value = false
   const only = results?.length === 1 ? results[0] : undefined
   const mayLeave = fromWindow || !INPUT_PAGES.test(route.path)
+  if (only?.kind === 'asset' && mayLeave && canFindEquipment()) {
+    findEquipment(code)
+    return
+  }
   if (only && mayLeave) {
     openRecord(only, only.to)
     return

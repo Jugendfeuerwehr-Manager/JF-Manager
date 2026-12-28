@@ -31,7 +31,7 @@ Gesucht wird in der aktiven Abteilung. Treffer aus anderen Abteilungen stehen ge
 Kamera und Handscanner nutzen denselben Aufruf. Er vergleicht nur Felder mit `code=True` und nur ganze Codes, mit denselben Rechten wie die Suche. Genau ein Datensatz öffnet sich sofort. Bei keinem oder mehreren zeigt das Suchfenster den Code als Suchtext.
 
 - **Kamera:** `SearchScanner.vue` nutzt `useBarcodeScanner`, wie die Inventur. Das Bild verlässt das Gerät nicht.
-- **Handscanner:** `useScannerKeys` erkennt Zeichenfolgen mit höchstens 60 ms Abstand, die mit Enter oder Tab enden. In Eingabefeldern, bei offenen Dialogen und in der Inventur bleibt er aus. Auf Seiten mit Formularen (`INPUT_PAGES` in `GlobalSearch.vue`) erscheint der Treffer im Suchfenster, damit keine Eingaben verloren gehen. Neue Formularseiten dort ergänzen.
+- **Handscanner:** `useScannerKeys` erkennt Zeichenfolgen mit höchstens 60 ms Abstand, die mit Enter oder Tab enden. Ein einzelnes Gerät öffnet „Stück finden“, weil dort Prüfen und Ausgeben bereitliegen. In Eingabefeldern, bei offenen Dialogen und in der Inventur bleibt er aus. Auf Seiten mit Formularen (`INPUT_PAGES` in `GlobalSearch.vue`) erscheint der Treffer im Suchfenster, damit keine Eingaben verloren gehen. Neue Formularseiten dort ergänzen.
 
 ## Reihenfolge
 
@@ -64,6 +64,23 @@ Tippfehler werden erst berücksichtigt, wenn sonst nichts passt, und nur in Tite
 `search/indexes.py` legt nach jedem `migrate` die Erweiterung `pg_trgm` und je Suchfeld einen Trigramm-Index an, für Personennamen einen zweiten für den Klang. Die Liste ergibt sich aus den Suchanbietern, deshalb braucht ein neues Feld keine Migration. Darf der Datenbankbenutzer die Erweiterung nicht anlegen, steht eine Warnung im Protokoll. Die Suche arbeitet dann mit Teilwörtern und ohne Tippfehlertoleranz weiter, ebenso unter SQLite.
 
 `jfctl`-Sicherungen enthalten Erweiterung und Indizes.
+
+Felder mit `prefix` (Gerätenummer mit Gruppenkürzel, `GAS-0004`) verbinden zwei Tabellen und haben deshalb keinen eigenen Index. Bei Installationen mit sehr vielen Geräten ist das die erste Stelle, an der man messen sollte.
+
+## Abschaltbare Module
+
+Ein ausgeschaltetes Modul sperrt die Middleware über die Adresse. Die Suche hat eine eigene Adresse, deshalb nennt der Suchanbieter das Modul in `optional_module` (Schlüssel aus `settings_manager/modules.py`). Ist es aus, gibt es den Datentyp für die Suche nicht: keine Treffer, kein Code, keine Vorschau und kein Eintrag unter „Zuletzt geöffnet“.
+
+| Modul | Durchsuchbar | Nicht durchsuchbar |
+| --- | --- | --- |
+| Einsätze | Stichwort, Art, Nummer, Objekt, Straße, Ort | Berichte, Tagebuch, Bemerkungen, Namen der Kräfte |
+| Einweisungen | Titel, Nummer, Art, Ort, Thema | Protokoll, Teilnehmende |
+| Geräte & PSA | Bezeichnung, Nummern und Codes, Kennzeichen, Modell, Hersteller; Sets; Werkstätten | Bemerkungen, Tank-PIN, ausgesonderte Stücke (diese kennt „Stück finden“) |
+| Adressbuch | Firma, Namen, Ansprechpersonen, Nummer, Ort, geschäftliche Kontaktdaten | Bankdaten, private Nummern, Bemerkungen, archivierte Adressen |
+| Unfallmeldungen | nichts | alles: verschlüsselte Gesundheitsangaben, und jeder Abruf wird protokolliert |
+| Einsatzbereitschaft, Ehrungen | nichts: Auswertungen ohne eigene Datensätze | |
+
+Einsätze, Einweisungen und Geräte zeigen in ihrer Liste alle erlaubten Abteilungen, unabhängig von der aktiven. Die Suche übernimmt das, ihre Treffer stehen also nie unter „In anderen Abteilungen“. Das Adressbuch gehört der ganzen Organisation und braucht ein organisationsweites Recht.
 
 ## Neuen Datentyp aufnehmen
 
@@ -113,7 +130,9 @@ Sonderfälle, die ein Suchanbieter überschreiben kann:
 | `narrow(queryset, access)` | sichtbare Datensätze, die sich aus der Suche nicht öffnen lassen | Qualifikationen des eigenen Kontos ohne Organisationsblick |
 | `view_right`, `model` | ViewSet ohne Modellrecht oder ohne `queryset` | Bibliothek: sichtbar mit dem Recht für das Modul Ausbildung |
 
-Hat ein Datentyp keine eigene Seite je Eintrag, führt das Ziel auf die Liste mit der ID im Parameter (`/groups?group=5`). `useLinkedEntry` scrollt dorthin und markiert den Eintrag.
+Kann ein Modul abgeschaltet werden, gehört sein Schlüssel in `optional_module`.
+
+Hat ein Datentyp keine eigene Seite je Eintrag, führt das Ziel auf die Liste mit der ID im Parameter (`/groups?group=5`). `useLinkedEntry` scrollt dorthin und markiert den Eintrag. Öffnet die Seite den Eintrag in einem Fenster oder daneben, übernimmt `useLinkedRecord` einen Treffer auch dann, wenn die Seite schon offen ist.
 
 Anhänge an Übungsvorlagen fehlen, weil Vorlagen keine eigene Seite haben.
 
@@ -130,6 +149,8 @@ Anhänge an Übungsvorlagen fehlen, weil Vorlagen keine eigene Seite haben.
 | „Meier“ | ähnlich klingende Namen (Aufnahmeanträge von Lukas Meier und Emma Maier) |
 | „MITTE-HELM-01“ oder der Barcode des Helms | direkter Treffer über einen Code |
 | „Zeltlager“ | Treffer aus mehreren Bereichen |
+| „GAS-101“ | Gerät über die Nummer am Etikett (nur mit `--feuerwehr`) |
+| „Motorsäge“ | Geräte und eine Einweisung (nur mit `--feuerwehr`) |
 
 ## Datenschutz im Browser
 

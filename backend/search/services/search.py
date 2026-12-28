@@ -7,8 +7,8 @@ Hits, ranking and "more available" therefore say nothing about hidden data.
 from dataclasses import dataclass, field
 
 from django.db import connection
-from django.db.models import BooleanField, Case, F, FloatField, IntegerField, Q, Value, When, Window
-from django.db.models.functions import Greatest, RowNumber
+from django.db.models import BooleanField, Case, F, FloatField, IntegerField, Q, TextField, Value, When, Window
+from django.db.models.functions import Concat, Greatest, RowNumber
 
 from search.indexes import trigram_available
 from search.providers import providers
@@ -50,6 +50,8 @@ class _Matcher:
 
     @staticmethod
     def _expression(search_field):
+        if search_field.prefix:
+            return Folded(Concat(F(search_field.prefix), Value("-"), F(search_field.path), output_field=TextField()))
         return (FoldedPhone if search_field.phone else Folded)(search_field.path)
 
     def _sound_aliases(self):
@@ -224,7 +226,7 @@ def _search_providers(selected, access, query, limit):
 
 
 def searchable_providers(access):
-    return [provider for provider in providers() if provider.available(access)]
+    return [provider for provider in providers() if access.module_enabled(provider) and provider.available(access)]
 
 
 def result_data(provider, record, access, *, elsewhere):

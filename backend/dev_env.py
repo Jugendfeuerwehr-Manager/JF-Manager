@@ -5,6 +5,7 @@ Usage (from backend/, inside the pipenv environment):
   python dev_env.py run -- CMD ...      run CMD with .env taking precedence over inherited variables
   python dev_env.py check               verify that every stored secret decrypts with the configured key
   python dev_env.py reset --confirm ja  delete local SQLite data, uploads and cache, migrate, load demo data
+                                        (--feuerwehr ja adds the fire brigade: operations, equipment, workshops)
   python dev_env.py totp USER           current authenticator code of a seeded demo account
 
 Development only. Secret values are never printed.
@@ -136,7 +137,7 @@ def flush_cache(env):
         print(f"Cache nicht geleert ({type(exc).__name__}); Redis läuft vermutlich nicht.")
 
 
-def reset(confirm):
+def reset(confirm, brigade=False):
     if confirm != "ja":
         print("Abgebrochen: lokale Daten bleiben erhalten (Bestätigung mit --confirm ja).")
         return 1
@@ -153,7 +154,7 @@ def reset(confirm):
     flush_cache(environment())
     manage("migrate", "--verbosity", "0")
     password = secrets.token_urlsafe(12)
-    manage("seed_demo", "--password", password)
+    manage("seed_demo", "--password", password, *(["--feuerwehr"] if brigade else []))
     LOGIN_FILE.write_text(
         "Benutzer: admin (und weitere, siehe oben)\n"
         "Portal: eltern@demo.example.invalid, mitglied@demo.example.invalid\n"
@@ -174,6 +175,7 @@ def main(argv=None):
     run_parser.add_argument("cmd", nargs=argparse.REMAINDER)
     reset_parser = commands.add_parser("reset")
     reset_parser.add_argument("--confirm", default="")
+    reset_parser.add_argument("--feuerwehr", nargs="?", const="ja", default="nein", choices=("ja", "nein"))
     totp_parser = commands.add_parser("totp")
     totp_parser.add_argument("username")
     args = parser.parse_args(argv)
@@ -184,7 +186,7 @@ def main(argv=None):
     if args.command == "check":
         return check()
     if args.command == "reset":
-        return reset(args.confirm)
+        return reset(args.confirm, brigade=args.feuerwehr == "ja")
     if args.command == "totp":
         return manage("demo_totp", args.username, check=False).returncode
     cmd = args.cmd[1:] if args.cmd[:1] == ["--"] else args.cmd

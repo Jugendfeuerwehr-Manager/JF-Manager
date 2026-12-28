@@ -99,7 +99,7 @@
             "request": "launch",
             "program": "${workspaceFolder}/backend/dev_env.py",
             "cwd": "${workspaceFolder}/backend",
-            "args": ["reset", "--confirm", "${input:confirmReset}"],
+            "args": ["reset", "--confirm", "${input:confirmReset}", "--feuerwehr", "${input:demoBrigade}"],
             "justMyCode": true,
             "console": "integratedTerminal",
             "preLaunchTask": "redis: start locally"
@@ -140,6 +140,13 @@
             "description": "Lokale Datenbank, Uploads und Cache löschen und Demodaten laden?",
             "options": ["nein", "ja"],
             "default": "nein"
+        },
+        {
+            "id": "demoBrigade",
+            "type": "pickString",
+            "description": "Einsatzabteilung dazu (Einsätze, Geräte, Werkstätten, Adressbuch)?",
+            "options": ["ja", "nein"],
+            "default": "ja"
         },
         {
             "id": "demoUser",

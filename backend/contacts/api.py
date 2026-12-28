@@ -197,8 +197,8 @@ class ContactViewSet(viewsets.ModelViewSet):
         if not (user.is_superuser or user.has_perm(perm)):
             raise PermissionDenied("Keine Berechtigung für das Adressbuch.")
 
-    def initial(self, request, *args, **kwargs):
-        super().initial(request, *args, **kwargs)
+    def check_permissions(self, request):
+        super().check_permissions(request)
         if request.method in SAFE_METHODS:
             self._require(VIEW)
         else:

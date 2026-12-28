@@ -18,6 +18,7 @@ class SearchField:
     ``phone``  compared without spaces and separators.
     ``person`` name of a person: also found by names that sound alike (Meier, Maier).
     ``many``   reached through a reverse or many-to-many relation.
+    ``prefix`` path of a short code shown in front of the number: "GAS" and "0004" are also found as "GAS-0004".
     """
 
     path: str
@@ -27,6 +28,7 @@ class SearchField:
     phone: bool = False
     person: bool = False
     many: bool = False
+    prefix: str | None = None
 
 
 class SearchProvider:
@@ -35,6 +37,8 @@ class SearchProvider:
     module = ""
     label = ""
     icon = "pi pi-file"
+    #: Key in ``settings_manager.modules``; while that module is switched off, its records do not exist for the search.
+    optional_module = None
     #: Position among equally good groups; the same number keeps the order of the apps.
     rank = 0
     #: The module's own list: decides on access and visible records.
