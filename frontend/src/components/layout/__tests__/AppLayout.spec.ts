@@ -33,7 +33,7 @@ const stubs = {
   ModuleNavigation: { template: '<nav class="module-nav-stub" />' },
   DepartmentSwitcher: { props: { compact: Boolean }, template: '<div class="dept-stub" :data-compact="compact" />' },
   QuickModuleDialog: { props: ['visible'], template: '<div class="quick-stub" :data-open="visible" />' },
-  ConfirmDialog: { props: ['group'], template: '<div class="confirm-stub" :data-group="group" />' },
+  AppConfirmDialog: { props: ['group'], template: '<div class="confirm-stub" :data-group="group" />' },
   Menu: { template: '<div />' },
   RouterLink: { props: ['to'], template: '<a :href="to"><slot /></a>' },
   RouterView: { template: '<div />' },

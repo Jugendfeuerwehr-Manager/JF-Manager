@@ -108,6 +108,7 @@ import { useTrainingStore } from '@/stores/training'
 import type { TrainingSessionDetail, TrainingSessionCreate, RecurrenceRule } from '@/types/training'
 import apiClient from '@/api'
 import { useClientConfiguration } from '@/composables/useClientConfiguration'
+import { askConfirmation } from '@/utils/confirmation'
 const { configuration, refresh: refreshDefaults } = useClientConfiguration()
 
 interface SessionFormData {
@@ -254,7 +255,11 @@ async function submit() {
     error.value = 'Beginn und Ende im Format HH:MM angeben. Das Ende muss am selben Tag nach dem Beginn liegen.'
     return
   }
-  if (!props.draftOnly && props.initialData?.requires_service_confirmation && !window.confirm('Dokumentierten oder begonnenen Dienst ausdrücklich ändern? Anwesenheiten bleiben erhalten.')) return
+  if (!props.draftOnly && props.initialData?.requires_service_confirmation && !await askConfirmation({
+    header: 'Begonnenen Dienst ändern?',
+    message: 'Der Dienst hat begonnen oder ist dokumentiert. Anwesenheiten bleiben erhalten.',
+    acceptLabel: 'Ändern',
+  })) return
   saving.value = true
   try {
     const payload: TrainingSessionCreate = {

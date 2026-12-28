@@ -1,5 +1,5 @@
 <template>
-  <Dialog :visible="visible" header="Terminserie" modal :style="{ width: '820px', maxWidth: 'calc(100vw - 24px)' }" @update:visible="emit('update:visible', $event)">
+  <AppDialog :visible="visible" header="Terminserie" :style="{ width: '820px' }" @update:visible="emit('update:visible', $event)">
     <div class="series-dialog">
       <SegmentedControl v-if="canPropagate" v-model="mode" :options="modes" label="Serienaktion" />
       <SeriesPropagatePanel v-if="mode === 'propagate' && canPropagate" :session-id="sessionId" @propagated="emit('changed')" @navigate="emit('update:visible', false)" />
@@ -8,13 +8,13 @@
     <template #footer>
       <Button label="Schließen" severity="secondary" @click="emit('update:visible', false)" />
     </template>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
+import AppDialog from '@/components/common/AppDialog.vue'
 import SegmentedControl from '@/components/common/SegmentedControl.vue'
 import SeriesGeneratePanel from './SeriesGeneratePanel.vue'
 import SeriesPropagatePanel from './SeriesPropagatePanel.vue'

@@ -208,6 +208,7 @@ import { useAnnualReportStore } from '@/stores/annualReport'
 import { useAuthStore } from '@/stores/auth'
 import { useDepartmentsStore } from '@/stores/departments'
 import { EXIT_REASON_LABELS, type GenderCounts, type StatisticsProfile } from '@/types/membership'
+import { askConfirmation } from '@/utils/confirmation'
 
 const GENDERS = ['m', 'w', 'd'] as const
 const TABS = [
@@ -317,7 +318,12 @@ function removeActivity(index: number) {
 }
 
 async function finalize() {
-  if (!window.confirm(`Jahresmeldung ${year.value} festschreiben? Die Zahlen werden versiegelt und ändern sich danach nicht mehr.`)) return
+  if (!await askConfirmation({
+    header: `Jahresmeldung ${year.value} festschreiben?`,
+    message: 'Die Zahlen werden versiegelt und ändern sich danach nicht mehr.',
+    acceptLabel: 'Festschreiben',
+    danger: true,
+  })) return
   await store.finalize(departmentId.value, year.value).catch(() => undefined)
 }
 

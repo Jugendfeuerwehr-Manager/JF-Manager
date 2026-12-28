@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useBackToClose } from '@/composables/useBackToClose'
 
 defineProps<{ title: string, subtitle?: string, titleId: string }>()
 const emit = defineEmits<{ close: [] }>()
 
 const sheet = ref<HTMLElement | null>(null)
 const heading = ref<HTMLElement | null>(null)
+useBackToClose(ref(true), () => emit('close'))
 let opener: HTMLElement | null = null
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'

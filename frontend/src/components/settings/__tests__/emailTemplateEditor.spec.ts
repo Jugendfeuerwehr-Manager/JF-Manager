@@ -4,6 +4,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import EmailTemplateEditor from '../organisms/EmailTemplateEditor.vue'
 import WorkspaceHeader from '@/components/common/WorkspaceHeader.vue'
 import { useWorkspaceNavigation } from '@/composables/useWorkspaceNavigation'
+import { askConfirmation } from '@/utils/confirmation'
 
 const mocks = vi.hoisted(() => ({
   api: {
@@ -20,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   leaveGuards: [] as Array<() => boolean>,
 }))
 
+vi.mock('@/utils/confirmation', () => ({ askConfirmation: vi.fn() }))
 vi.mock('@/api/email-templates', () => ({ emailTemplatesApi: mocks.api }))
 vi.mock('vue-router', () => ({
   useRouter: () => mocks.router,
@@ -176,16 +178,15 @@ describe('EmailTemplateEditor', () => {
   })
 
   it('asks before leaving with unsaved changes', async () => {
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    const confirmSpy = vi.mocked(askConfirmation).mockResolvedValue(false)
     const wrapper = render(7)
     await flushPromises()
     const guard = mocks.leaveGuards[0]!
 
     expect(guard()).toBe(true)
     await wrapper.get('#subject').setValue('Neu')
-    expect(guard()).toBe(false)
+    expect(await guard()).toBe(false)
     expect(confirmSpy).toHaveBeenCalled()
-    confirmSpy.mockRestore()
   })
 
   it('switches between HTML and plain text content', async () => {

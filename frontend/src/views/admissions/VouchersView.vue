@@ -115,6 +115,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useDepartmentsStore } from '@/stores/departments'
 import type { CreatedVoucher, VoucherState } from '@/types/admissions'
 import { buildVoucherCardPdf, downloadPdf } from '@/utils/admissionPdf'
+import { askConfirmation } from '@/utils/confirmation'
 
 const STATE_LABELS: Record<VoucherState, string> = { open: 'Offen', used: 'Eingelöst', expired: 'Abgelaufen', revoked: 'Widerrufen' }
 
@@ -185,7 +186,12 @@ async function printCard() {
 }
 
 async function revoke(id: number) {
-  if (!window.confirm('Voucher widerrufen? Der Code funktioniert danach nicht mehr.')) return
+  if (!await askConfirmation({
+    header: 'Voucher widerrufen?',
+    message: 'Der Code funktioniert danach nicht mehr.',
+    acceptLabel: 'Widerrufen',
+    danger: true,
+  })) return
   await store.revokeVoucher(id).catch(() => undefined)
 }
 

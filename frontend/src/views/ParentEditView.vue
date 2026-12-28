@@ -182,6 +182,7 @@ import ParentPortalAccessCard from '@/views/portal-admin/ParentPortalAccessCard.
 import AccountLinkCard from '@/components/members/organisms/AccountLinkCard.vue'
 import ConsentPanel from '@/components/privacy/organisms/ConsentPanel.vue'
 import { useAuthStore } from '@/stores/auth'
+import { askConfirmation } from '@/utils/confirmation'
 
 type TextField = 'name' | 'lastname' | 'email' | 'email2' | 'phone' | 'mobile' | 'street' | 'zip_code' | 'city'
 type ErrorField = TextField | 'children' | 'notes'
@@ -353,7 +354,13 @@ function onBeforeUnload(event: BeforeUnloadEvent) {
   event.returnValue = ''
 }
 
-onBeforeRouteLeave(() => leavingAfterSave || !isDirty.value || window.confirm('Ungespeicherte Änderungen verwerfen und die Seite verlassen?'))
+onBeforeRouteLeave(() => leavingAfterSave || !isDirty.value || askConfirmation({
+    header: 'Seite verlassen?',
+    message: 'Ungespeicherte Änderungen gehen verloren.',
+    acceptLabel: 'Verlassen',
+    rejectLabel: 'Weiter bearbeiten',
+    danger: true,
+  }))
 
 onMounted(() => {
   window.addEventListener('beforeunload', onBeforeUnload)

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import PrimeVue from 'primevue/config'
 import ParentEditView from '../ParentEditView.vue'
+import { askConfirmation } from '@/utils/confirmation'
 
 const { parents, route, push, guards } = vi.hoisted(() => ({
   parents: {
@@ -16,6 +17,7 @@ const { parents, route, push, guards } = vi.hoisted(() => ({
   push: vi.fn(),
   guards: [] as Array<() => boolean>,
 }))
+vi.mock('@/utils/confirmation', () => ({ askConfirmation: vi.fn() }))
 vi.mock('@/stores/parents', () => ({ useParentsStore: () => parents }))
 vi.mock('vue-router', () => ({
   useRoute: () => route,
@@ -83,7 +85,7 @@ describe('ParentEditView', () => {
   })
 
   it('asks before leaving with unsaved changes and lets a successful save through', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    const confirm = vi.mocked(askConfirmation).mockResolvedValue(false)
     const wrapper = render()
     await flushPromises()
     const leave = guards[0]!
@@ -91,7 +93,7 @@ describe('ParentEditView', () => {
     expect(confirm).not.toHaveBeenCalled()
 
     await wrapper.get('#city').setValue('Musterstadt')
-    expect(leave()).toBe(false)
+    expect(await leave()).toBe(false)
     expect(confirm).toHaveBeenCalledOnce()
 
     await wrapper.get('form').trigger('submit')
@@ -99,7 +101,6 @@ describe('ParentEditView', () => {
     expect(parents.updateParent).toHaveBeenCalledWith(7, expect.objectContaining({ city: 'Musterstadt', children: [4] }))
     expect(push).toHaveBeenCalledWith('/parents')
     expect(leave()).toBe(true)
-    confirm.mockRestore()
     wrapper.unmount()
   })
 
