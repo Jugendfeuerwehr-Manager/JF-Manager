@@ -18,6 +18,16 @@
       </section>
 
       <section class="placeholders__group">
+        <h3>Eigene Felder</h3>
+        <p>
+          Was sich von Mal zu Mal ändert, etwa das Jahr oder eine Platzierung, schreibst du unter einem selbst gewählten
+          Namen in die Vorlage: <code>{{ tag('jahr') }}</code> oder <code>{{ tag('jahr_der_ehrung') }}</code>. Beim Erstellen fragt der
+          JF-Manager nach dem Inhalt, gleich für alle oder für jedes Mitglied einzeln. Erlaubt sind Buchstaben, Ziffern
+          und <code>_</code>, keine Leerzeichen.
+        </p>
+      </section>
+
+      <section class="placeholders__group">
         <h3>Foto</h3>
         <p>
           Füge an der gewünschten Stelle irgendein Bild ein und schreibe

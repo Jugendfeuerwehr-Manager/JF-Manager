@@ -79,7 +79,7 @@ const step = (title, content, text) => `<figure class="step"><figcaption>${title
     // --- Vorlagen -----------------------------------------------------------
     await app.goto(base + '/members/document-templates');
     const broken = path.join(examples, 'Urkunde Jugendflamme.docx');
-    execFileSync(python, ['-c', 'import sys,docx;d=docx.Document();d.add_paragraph("{{ vornahme }}");d.save(sys.argv[1])', broken]);
+    execFileSync(python, ['-c', 'import sys,docx;d=docx.Document();d.add_paragraph("{{ Vorname }}");d.save(sys.argv[1])', broken]);
     await app.getByRole('button', { name: 'Vorlage hochladen' }).click();
     await app.setInputFiles('#template-file', broken);
     await app.getByRole('button', { name: 'Hochladen', exact: true }).click();
@@ -113,6 +113,30 @@ const step = (title, content, text) => `<figure class="step"><figcaption>${title
     await app.getByRole('option', { name: 'Urkunde Ausbildung' }).click();
     await app.waitForTimeout(500);
     await shot('document-generate', app.locator('.p-dialog'));
+
+    await app.getByRole('button', { name: 'Weiter' }).click();
+    await app.locator('#custom-jahr').fill('2026');
+    await app.getByRole('button', { name: 'Je Mitglied' }).nth(1).click();
+    const texts = ['Danke für deine Hilfe beim Zeltlager.', 'Danke für deinen Einsatz beim Umwelttag.', 'Danke für ein starkes erstes Jahr.'];
+    for (const [row, text] of texts.entries()) await app.locator(`[data-cell="${row}-0"]`).fill(text);
+    await app.mouse.move(0, 0);
+    await app.waitForTimeout(400);
+    await shot('document-entries', app.locator('.p-dialog'));
+
+    // Shown with a made-up answer: the demo keeps its templates.
+    await app.route('**/api/v1/document-templates/**', (route) => route.request().method() !== 'POST' ? route.continue() : route.fulfill({
+      status: 201,
+      json: { id: 9999, name: 'Urkunde Wettbewerb', description: '', department: 1, original_filename: 'Urkunde Wettbewerb.docx', is_active: true,
+        updated_at: new Date().toISOString(), can_change: true, can_delete: true,
+        custom_fields: [{ key: 'jahr', similar: '' }, { key: 'platzierung', similar: '' }, { key: 'vornahme', similar: 'vorname' }] },
+    }));
+    await app.goto(base + '/members/document-templates');
+    await app.getByRole('button', { name: 'Vorlage hochladen' }).click();
+    await app.setInputFiles('#template-file', broken);
+    await app.getByRole('button', { name: 'Hochladen', exact: true }).click();
+    await app.getByText('Tippfehler?').waitFor();
+    await app.waitForTimeout(400);
+    await shot('document-custom-fields', app.locator('.p-dialog'));
 
     // --- Vorlage und Ergebnis --------------------------------------------------
     const compose = async (name, content) => {

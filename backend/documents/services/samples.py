@@ -91,7 +91,7 @@ def _certificate(_extra_fields):
         ("Urkunde", 48, True, 60),
         ("{{ vorname }} {{ nachname }}", 32, True, 40),
         ("geboren am {{ geburtsdatum }}", 14, False, 6),
-        ("hat erfolgreich an der Ausbildung der Jugendfeuerwehr teilgenommen.", 16, False, 30),
+        ("hat {{ jahr }} erfolgreich an der Ausbildung der Jugendfeuerwehr teilgenommen.", 16, False, 30),
         ("{{ abteilungen }}, {{ datum }}", 14, False, 40),
         ("______________________________\nUnterschrift", 12, False, 40),
     )
@@ -174,7 +174,15 @@ def _demo(extra_fields):
             "Die Schreibweise steht auf der Seite Dokumentvorlagen."
         )
 
-    document.add_heading("3. Text unter einer Bedingung", 2)
+    document.add_heading("3. Eigene Felder", 2)
+    document.add_paragraph(
+        "Was der JF-Manager nicht kennt, wird ein eigenes Feld: Denke dir einen Namen aus Buchstaben, Ziffern und _ "
+        "aus. Beim Erstellen trägst du den Inhalt ein, entweder gleich für alle oder für jedes Mitglied einzeln."
+    )
+    _table(document, ("Eigenes Feld", "Inhalt"), [("Jahr", "{{ jahr }}"), ("Platz", "{{ platz }}")])
+    document.add_paragraph("Nur wenn ausgefüllt: {% if platz %}{{ platz }}. Platz{% else %}ohne Platzierung{% endif %}")
+
+    document.add_heading("4. Text unter einer Bedingung", 2)
     for text in (
         'Anrede: {% if geschlecht == "Weiblich" %}Liebe{% elif geschlecht == "Männlich" %}Lieber'
         "{% else %}Hallo{% endif %} {{ vorname }}",
@@ -192,12 +200,12 @@ def _demo(extra_fields):
     ):
         document.add_paragraph(text)
 
-    document.add_heading("4. Groß, klein und Anzahl", 2)
+    document.add_heading("5. Groß, klein und Anzahl", 2)
     document.add_paragraph("Großbuchstaben: {{ nachname|upper }}")
     document.add_paragraph("Kleinbuchstaben: {{ nachname|lower }}")
     document.add_paragraph("Anzahl: {{ qualifikationen|length }} Qualifikationen")
 
-    document.add_heading("5. Aufzählung", 2)
+    document.add_heading("6. Aufzählung", 2)
     document.add_paragraph(
         "Im Satz: {% for q in qualifikationen %}{{ q.name }}{% if not loop.last %}, {% endif %}"
         "{% else %}keine{% endfor %}"
@@ -207,7 +215,7 @@ def _demo(extra_fields):
     document.add_paragraph("{{ e.name }}", style="List Bullet")
     document.add_paragraph("{%p endfor %}")
 
-    document.add_heading("6. Tabellen", 2)
+    document.add_heading("7. Tabellen", 2)
     for entry in LISTS:
         document.add_heading(entry.label, 3)
         document.add_paragraph(f"{{%p if {entry.key} %}}")
@@ -242,15 +250,16 @@ def _slide_certificate(_extra_fields):
         ("Urkunde", 60, True, red, 2.2, 3),
         ("{{ vorname }} {{ nachname }}", 40, True, None, 6, 2.2),
         ("geboren am {{ geburtsdatum }}", 16, False, None, 8.4, 1),
-        ("hat erfolgreich an der Ausbildung der Jugendfeuerwehr teilgenommen.", 20, False, None, 10, 1.4),
+        ("hat {{ jahr }} erfolgreich an der Ausbildung der Jugendfeuerwehr teilgenommen.", 18, False, None, 9.8, 1.2),
+        ("{{ widmung }}", 16, False, None, 11, 1.2),
         (
             "{% if qualifikationen %}Qualifikationen: {% for q in qualifikationen %}{{ q.name }}"
             "{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}",
             14,
             False,
             None,
-            12,
-            2,
+            12.4,
+            1.8,
         ),
         ("{{ abteilungen }}, {{ datum }}", 16, False, None, 14.8, 1),
         ("______________________________\nUnterschrift", 12, False, None, 17, 1.6),
