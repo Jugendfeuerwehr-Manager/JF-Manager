@@ -7,7 +7,7 @@ Dieser Bereich behandelt Konten und fachliche Einrichtung in der Weboberfläche.
 1. Vom Serverteam Adresse und erstes Administrationskonto erhalten. Persönlich anmelden und die verpflichtende Mehrfaktor-Anmeldung einrichten.
 2. **Einstellungen → Einrichtung** öffnen und den gespeicherten Stand prüfen.
 3. Organisationsname, Logo und Farbe unter **Allgemein** festlegen. Nur öffentlich geeignete Branding-Dateien verwenden.
-4. Abteilungen anlegen, sofern ihr Daten und Zuständigkeiten trennen wollt. Eine Organisation ohne Abteilungen ist ebenfalls möglich.
+4. Abteilungen anlegen, sofern ihr Daten und Zuständigkeiten trennen wollt. Die [Beispiele für die Ersteinrichtung](examples.md) zeigen Aufteilung und Rollen für fünf typische Organisationen. Eine Organisation ohne Abteilungen ist ebenfalls möglich, dann stehen aber nur Rollen für die ganze Organisation zur Verfügung.
 5. Persönliche Konten anlegen und passende [Rollen](roles.md) mit Wirkungsvorschau zuweisen.
 6. Mitgliedergruppen, Anwesenheitsstatus, Ereignisarten, Qualifikationstypen und weitere Fachstammdaten mit den zuständigen Fachrollen prüfen.
 7. Zeiten und Modulnamen unter [Einstellungen](settings.md) festlegen, danach optional SMTP, SSO oder Synchronisation einrichten.
@@ -32,4 +32,4 @@ Deaktiviere einen nicht mehr benötigten Zugang und prüfe seine wirksamen Rolle
 
 ## Weitere Aufgaben
 
-[Rollen und Delegation](roles.md) · [Einstellungen und Stammdaten](settings.md) · [E-Mail, LDAP und Synchronisation](integrations.md) · [SSO mit Keycloak oder authentik](sso.md)
+[Beispiele für die Ersteinrichtung](examples.md) · [Rollen und Delegation](roles.md) · [Einstellungen und Stammdaten](settings.md) · [E-Mail, LDAP und Synchronisation](integrations.md) · [SSO mit Keycloak oder authentik](sso.md)
