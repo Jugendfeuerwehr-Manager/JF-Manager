@@ -16,7 +16,7 @@ from documents.api.permissions import DocumentTemplatePermissions
 from documents.api.serializers import DocumentTemplateSerializer, GenerateDocumentSerializer
 from documents.models import DocumentTemplate
 from documents.services.checking import TemplateProblem, check_template
-from documents.services.context import MissingRights, build_contexts, exportable_members
+from documents.services.context import MissingEntries, MissingRights, build_contexts, exportable_members
 from documents.services.formats import FORMATS, format_of_name
 from documents.services.generation import generate
 from documents.services.placeholders import catalog, extra_definitions
@@ -102,7 +102,8 @@ class DocumentTemplateViewSet(
         summary="Fill the template for the selected members",
         description=(
             "One file in the format of the template with a copy per member. Needs the export right for every member, a fresh "
-            "confirmation and the right to every field the template uses; each call is audited."
+            "confirmation and the right to every field the template uses; each call is audited. "
+            "Fields only the template knows (custom_fields) come from shared_values or member_values."
         ),
         request=GenerateDocumentSerializer,
         responses=BINARY,
@@ -123,9 +124,22 @@ class DocumentTemplateViewSet(
         try:
             # Again, because additional fields may have been removed since the upload.
             usage = check_template(content, extra_definitions(template.department_id).values_list("key", flat=True))
-            contexts = build_contexts(request, members, usage)
+            contexts = build_contexts(
+                request,
+                members,
+                usage,
+                shared=data.validated_data["shared_values"],
+                individual=data.validated_data["member_values"],
+            )
         except TemplateProblem as problem:
             raise ValidationError({"detail": " ".join(problem.messages)}) from problem
+        except MissingEntries as missing:
+            raise ValidationError(
+                {
+                    "detail": f"Für diese Felder der Vorlage fehlt eine Angabe: {', '.join(missing.keys)}. "
+                    "Wurde die Vorlage gerade geändert, öffne dieses Fenster bitte neu."
+                }
+            ) from missing
         except MissingRights as missing:
             raise PermissionDenied(
                 f"Die Vorlage nutzt Angaben, die du nicht sehen darfst: {', '.join(missing.labels)}."

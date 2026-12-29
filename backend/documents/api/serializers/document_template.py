@@ -9,6 +9,8 @@ from documents.services.generation import MAX_MEMBERS
 from documents.services.placeholders import extra_definitions
 from jf_manager_backend.upload_safety import validate_upload
 
+MAX_ENTRY_LENGTH = 1000
+
 
 class DocumentTemplateSerializer(serializers.ModelSerializer):
     can_change = serializers.SerializerMethodField()
@@ -23,12 +25,13 @@ class DocumentTemplateSerializer(serializers.ModelSerializer):
             "department",
             "file",
             "original_filename",
+            "custom_fields",
             "is_active",
             "updated_at",
             "can_change",
             "can_delete",
         ]
-        read_only_fields = ["id", "original_filename", "updated_at"]
+        read_only_fields = ["id", "original_filename", "custom_fields", "updated_at"]
         # Files are only delivered by the download action, which checks the rights again.
         extra_kwargs = {"file": {"write_only": True}}
 
@@ -68,12 +71,27 @@ class DocumentTemplateSerializer(serializers.ModelSerializer):
         department = attrs["department"] if "department" in attrs else getattr(self.instance, "department", None)
         definitions = extra_definitions(department.pk if department else None)
         try:
-            check_template(content, definitions.values_list("key", flat=True))
+            usage = check_template(content, definitions.values_list("key", flat=True))
         except TemplateProblem as problem:
             raise serializers.ValidationError({"file": problem.messages}) from problem
+        attrs["custom_fields"] = usage.custom_fields
         if upload is not None:
             attrs["original_filename"] = Path(upload.name).name[:255]
         return attrs
+
+
+class EntriesField(serializers.DictField):
+    """What the user entered for the template's own fields, by field name."""
+
+    child = serializers.CharField(allow_blank=True, max_length=MAX_ENTRY_LENGTH, trim_whitespace=False)
+
+    def run_child_validation(self, data):
+        try:
+            return super().run_child_validation(data)
+        except serializers.ValidationError as error:
+            raise serializers.ValidationError(
+                f"Eigene Felder nehmen nur Text mit höchstens {MAX_ENTRY_LENGTH} Zeichen auf."
+            ) from error
 
 
 class GenerateDocumentSerializer(serializers.Serializer):
@@ -86,3 +104,12 @@ class GenerateDocumentSerializer(serializers.Serializer):
             "max_length": f"Höchstens {MAX_MEMBERS} Mitglieder auf einmal.",
         },
     )
+    shared_values = EntriesField(default=dict, help_text="Own fields with the same content for everyone.")
+    member_values = serializers.DictField(
+        child=EntriesField(), default=dict, help_text="Own fields per member id; they win over shared_values."
+    )
+
+    def validate_member_values(self, value):
+        if not all(key.isdecimal() for key in value):
+            raise serializers.ValidationError("Die Angaben je Mitglied brauchen die Nummer des Mitglieds.")
+        return {int(key): entries for key, entries in value.items()}

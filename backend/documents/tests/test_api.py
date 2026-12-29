@@ -76,10 +76,9 @@ class DocumentTemplateTestCase(APITestCase):
             original_filename="vorlage.docx",
         )
 
-    def generate(self, template, *members):
-        return self.client.post(
-            f"{URL}{template.pk}/generate/", {"member_ids": [member.pk for member in members]}, format="json"
-        )
+    def generate(self, template, *members, **entries):
+        data = {"member_ids": [member.pk for member in members], **entries}
+        return self.client.post(f"{URL}{template.pk}/generate/", data, format="json")
 
 
 class TemplateManagementTests(DocumentTemplateTestCase):
@@ -130,11 +129,21 @@ class TemplateManagementTests(DocumentTemplateTestCase):
 
     def test_refuses_unusable_files_with_a_reason(self):
         self.login(*EDITOR)
-        wrong = self.create(docx_bytes("{{ vornahme }}"), department=self.north.pk)
+        wrong = self.create(docx_bytes("{{ Vorname }}"), department=self.north.pk)
         self.assertEqual(wrong.status_code, 400)
         self.assertIn("vorname", str(wrong.data["file"][0]))
         self.assertEqual(self.create(b"%PDF-1.4", "x.pdf", department=self.north.pk).status_code, 400)
         self.assertEqual(self.create(b"kein zip", department=self.north.pk).status_code, 400)
+
+    def test_own_fields_are_read_from_the_file(self):
+        self.login(*EDITOR)
+        created = self.create(docx_bytes("{{ jahr }}"), department=self.north.pk, custom_fields="[]")
+        self.assertEqual(created.data["custom_fields"], [{"key": "jahr", "similar": ""}])
+        path = f"{URL}{created.data['id']}/"
+        self.assertEqual(self.client.get(URL).data["results"][0]["custom_fields"], created.data["custom_fields"])
+        self.assertEqual(len(self.client.patch(path, {"name": "x", "custom_fields": []}).data["custom_fields"]), 1)
+        replaced = self.client.patch(path, {"file": upload(docx_bytes("{{ vorname }}"))}, format="multipart")
+        self.assertEqual(replaced.data["custom_fields"], [])
 
     def test_additional_fields_of_other_departments_are_unknown(self):
         MemberFieldDefinition.objects.create(key="schule", label="Schule", department=self.south)
@@ -272,6 +281,54 @@ class GenerateDocumentTests(DocumentTemplateTestCase):
         )
         document = read(self.generate(template, self.lena).content)
         self.assertEqual(texts(document), ["Eva Muster 01.02.2024 Jugendflamme 01.05.2026"])
+
+    def test_own_fields_for_everyone_and_per_member(self):
+        self.login(*EXPORTER)
+        template = self.template("{{ vorname }} {{ jahr }}{% if platz %}: {{ platz }}. Platz{% endif %}")
+        response = self.generate(
+            template,
+            self.lena,
+            self.finn,
+            shared_values={"jahr": "2026", "platz": "", "vorname": "Falsch", "unbekannt": "x"},
+            member_values={self.lena.pk: {"platz": " 1 & <b>{{ jahr }}\x07"}, self.mila.pk: {"platz": "9"}},
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(texts(read(response.content)), ["Lena 2026: 1 & <b>{{ jahr }}. Platz", "Finn 2026"])
+
+    def test_own_fields_in_powerpoint(self):
+        self.login(*EXPORTER)
+        template = self.template("x")
+        template.file = upload(pptx_bytes("{{ vorname }} {{ jahr }}"), "vorlage.pptx")
+        template.save()
+        response = self.generate(template, self.lena, shared_values={"jahr": "2026"})
+        self.assertEqual(slide_texts(response.content), ["Lena 2026"])
+
+    def test_own_field_that_was_not_asked_for_is_named(self):
+        self.login(*EXPORTER)
+        template = self.template("{{ jahr }} {{ platz }}")
+        response = self.generate(
+            template,
+            self.lena,
+            self.finn,
+            shared_values={"jahr": ""},
+            member_values={self.lena.pk: {"platz": "1"}},
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("fehlt eine Angabe: platz.", response.content.decode())
+
+    def test_refuses_unusable_entries(self):
+        self.login(*EXPORTER)
+        template = self.template("{{ jahr }}")
+        for entries in (
+            {"shared_values": {"jahr": "x" * 1001}},
+            {"shared_values": {"jahr": ["x"]}},
+            {"shared_values": "x"},
+            {"member_values": {"x": {"jahr": "1"}}},
+            {"member_values": {self.lena.pk: "x"}},
+            {"member_values": {self.lena.pk: {"jahr": None}}},
+        ):
+            with self.subTest(entries):
+                self.assertEqual(self.generate(template, self.lena, **entries).status_code, 400)
 
     def test_removed_additional_field_is_reported(self):
         self.login(*EXPORTER)

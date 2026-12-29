@@ -4,6 +4,14 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+### Hinweise zum Update
+
+Eine kleine Datenbankmigration (Dokumentvorlagen), keine Änderung an Rollenvorlagen oder vergebenen Rechten.
+
+### Neu
+
+- **Eigene Felder in Urkunden und Serienbriefen:** Schreibst du in eine Word- oder PowerPoint-Vorlage ein Feld, das der JF-Manager nicht kennt, etwa `{{ jahr }}`, fragt er beim Erstellen nach dem Inhalt. Der gilt für alle oder steht in einer Tabelle je Mitglied, in die sich auch Zellen aus Excel einfügen lassen. So passt dieselbe Vorlage jedes Jahr. Nach dem Hochladen zeigt der JF-Manager die gefundenen Felder und weist auf mögliche Tippfehler hin.
+
 ### Geändert
 
 - **Folien auch im Dienstbuch:** Die Präsentation für den Jahresbericht gibt es jetzt auch in der Anwesenheitsauswertung, direkt neben dem PDF. Voraussetzung ist wie bisher das Recht, die Jahresmeldung zu sehen.

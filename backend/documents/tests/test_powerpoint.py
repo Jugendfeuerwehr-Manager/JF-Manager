@@ -37,7 +37,7 @@ class CheckPowerPointTests(SimpleTestCase):
     def test_same_rules_as_word(self):
         usage = check_template(pptx_bytes("{{ vorname }}", "{% for m in material %}{{ m.artikel }}{% endfor %}"), ())
         self.assertEqual((usage.fields, usage.lists), ({"vorname"}, {"material"}))
-        self.assertIn("Meintest du „vorname“?", problems(pptx_bytes("ok", "{{ vornahme }}"))[0])
+        self.assertIn("Meintest du „vorname“?", problems(pptx_bytes("ok", "{{ Vorname }}"))[0])
         self.assertIn("Hallo {{ vorname", problems(pptx_bytes("Hallo {{ vorname nachname }}"))[0])
         for source in ("{{ cycler() }}", "{% set x = 1 %}", "{{ vorname|safe }}", "{{ vorname.__class__ }}"):
             self.assertTrue(problems(pptx_bytes(source)), source)

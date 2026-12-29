@@ -25,6 +25,7 @@
           <div class="templates__text">
             <strong>{{ template.name }}</strong>
             <span v-if="template.description">{{ template.description }}</span>
+            <small v-if="template.custom_fields.length">Zum Ausfüllen: {{ template.custom_fields.map((field) => customFieldLabel(field.key)).join(', ') }}</small>
             <small>{{ scopeName(template.department) }} · geändert am {{ formatDate(template.updated_at) }}</small>
           </div>
           <StatusBadge v-if="!template.is_active" label="Inaktiv" />
@@ -75,6 +76,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useDepartmentsStore } from '@/stores/departments'
 import { useDocumentTemplatesStore } from '@/stores/documentTemplates'
 import type { DocumentTemplate } from '@/types/documents'
+import { customFieldLabel } from '@/utils/customFields'
 
 const store = useDocumentTemplatesStore()
 const departmentsStore = useDepartmentsStore()

@@ -108,7 +108,7 @@ async function pickTemplate(page, name) {
 
     await check('DOC-2', 'Fehlerhafte Vorlage wird mit Grund abgelehnt', async () => {
       const broken = path.join(shots, 'kaputt.docx');
-      execFileSync(python, ['-c', 'import sys,docx;d=docx.Document();d.add_paragraph("{{ vornahme }}");d.save(sys.argv[1])', broken], { cwd: backend });
+      execFileSync(python, ['-c', 'import sys,docx;d=docx.Document();d.add_paragraph("{{ Vorname }}");d.save(sys.argv[1])', broken], { cwd: backend });
       await page.getByRole('button', { name: 'Vorlage hochladen' }).click();
       await page.setInputFiles('#template-file', broken);
       await page.getByRole('button', { name: 'Hochladen', exact: true }).click();
@@ -121,8 +121,10 @@ async function pickTemplate(page, name) {
       await page.fill('#template-name', 'Urkunde Test');
       await page.fill('#template-description', 'Querformat, mit Unterschriftenzeile');
       await page.getByRole('button', { name: 'Hochladen', exact: true }).click();
-      await page.locator('.templates__row', { hasText: 'Urkunde Test' }).waitFor();
-      await page.waitForTimeout(3500);
+      await page.locator('.p-dialog').getByText('{{ jahr }}').waitFor();
+      await page.getByRole('button', { name: 'Fertig' }).click();
+      await page.locator('.templates__row', { hasText: 'Urkunde Test' }).getByText('Zum Ausfüllen: Jahr').waitFor();
+      await page.waitForTimeout(400);
       await page.screenshot({ path: path.join(shots, 'document-templates.png'), fullPage: true });
     });
 
@@ -156,10 +158,19 @@ async function pickTemplate(page, name) {
       await pickTemplate(page, 'Urkunde Test');
       await page.waitForTimeout(400);
       await page.screenshot({ path: path.join(shots, 'document-generate.png') });
+      await page.getByRole('button', { name: 'Weiter' }).click();
+      await page.getByRole('button', { name: 'Je Mitglied' }).click();
+      await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+      await page.evaluate(() => navigator.clipboard.writeText('2025\r\n2026\r\n'));
+      await page.locator('[data-cell="0-0"]').click();
+      await page.keyboard.press('ControlOrMeta+V');
+      await page.getByText('2 Zeilen eingefügt.').waitFor();
+      await page.screenshot({ path: path.join(shots, 'document-entries.png') });
       const file = await download(page, () => page.getByRole('button', { name: 'Word-Datei erstellen' }).click(), 'auswahl.docx');
       const { sections, text } = docxText(file.target);
       assert(sections === 2, `${sections} Abschnitte`);
       assert(!text.includes('{{'), 'Platzhalter blieb stehen');
+      assert(text.indexOf('hat 2025') > 0 && text.indexOf('hat 2026') > text.indexOf('hat 2025'), 'Eigenes Feld fehlt oder steht beim falschen Mitglied');
       return file.name;
     });
 
@@ -168,6 +179,8 @@ async function pickTemplate(page, name) {
       const count = Number((await page.locator('.overview-header__subtitle').innerText()).match(/\d+/)[0]);
       await page.getByRole('button', { name: 'Dokument erstellen' }).click();
       await pickTemplate(page, 'Urkunde Test');
+      await page.getByRole('button', { name: 'Weiter' }).click();
+      await page.fill('#custom-jahr', '2026');
       const file = await download(page, () => page.getByRole('button', { name: 'Word-Datei erstellen' }).click(), 'treffer.docx');
       assert(docxText(file.target).sections === count, `Abschnitte passen nicht zu ${count} Treffern`);
       return `${count} Mitglieder`;
@@ -180,6 +193,7 @@ async function pickTemplate(page, name) {
       await page.setInputFiles('#template-file', slides.target);
       await page.fill('#template-name', 'Urkunde als Folie');
       await page.getByRole('button', { name: 'Hochladen', exact: true }).click();
+      await page.getByRole('button', { name: 'Fertig' }).click();
       await page.locator('.templates__row', { hasText: 'Urkunde als Folie' }).waitFor();
       await page.goto(base + '/members');
       const boxes = page.locator('.p-datatable-tbody input[type=checkbox]');
@@ -187,6 +201,8 @@ async function pickTemplate(page, name) {
       await boxes.nth(1).check();
       await page.getByRole('button', { name: 'Dokument erstellen' }).first().click();
       await pickTemplate(page, 'Urkunde als Folie');
+      await page.getByRole('button', { name: 'Weiter' }).click();
+      await page.fill('#custom-jahr', '2026');
       const file = await download(page, () => page.getByRole('button', { name: 'PowerPoint-Datei erstellen' }).click(), 'folien.pptx');
       const code = 'import sys,pptx;s=pptx.Presentation(sys.argv[1]).slides;print(len(s),sum(hasattr(x,"image") for y in s for x in y.shapes),any("foto }}" in (x._element.xpath(".//p:cNvPr/@descr") or [""])[0] for y in s for x in y.shapes))';
       const count = execFileSync(python, ['-c', code, file.target], { cwd: backend, encoding: 'utf8' }).trim();
@@ -227,6 +243,16 @@ async function pickTemplate(page, name) {
         await page.screenshot({ path: path.join(shots, `mobile-${name}.png`) });
         assert(wide <= 0, `${url} ist ${wide}px zu breit`);
       }
+      await page.goto(base + '/members');
+      await page.getByRole('button', { name: 'Dokument erstellen' }).first().click();
+      await pickTemplate(page, 'Urkunde als Folie');
+      await page.getByRole('button', { name: 'Weiter' }).click();
+      await page.fill('#custom-jahr', '2026');
+      await page.getByRole('button', { name: 'Je Mitglied' }).nth(1).click();
+      await page.waitForTimeout(400);
+      await page.screenshot({ path: path.join(shots, 'mobile-entries.png') });
+      const cell = await page.locator('[data-cell="0-0"]').boundingBox();
+      assert(cell.x >= 0 && cell.x + cell.width <= 390 && cell.height >= 44, `Eingabe passt nicht: ${JSON.stringify(cell)}`);
     });
     assert(!errors.length, errors.join('; '));
   } finally {

@@ -1223,19 +1223,21 @@ class Command(BaseCommand):
         from django.core.files.base import ContentFile
 
         from documents.models import DocumentTemplate
+        from documents.services.checking import check_template
         from documents.services.samples import SAMPLES, build_sample
 
         for kind, code, name, description in (
             ("slides", None, "Urkunde Ausbildung", "Querformat mit Profilbild"),
             ("letter", "mitte", "Elternbrief Qualifikationen", "Brief mit Tabelle"),
         ):
-            filename = SAMPLES[kind].filename
+            filename, content = SAMPLES[kind].filename, build_sample(kind)
             DocumentTemplate.objects.create(
                 name=name,
                 description=description,
                 department=self.departments[code] if code else None,
-                file=ContentFile(build_sample(kind), name=filename),
+                file=ContentFile(content, name=filename),
                 original_filename=filename,
+                custom_fields=check_template(content, ()).custom_fields,
                 created_by=self.accounts["jugendwart"],
             )
 
