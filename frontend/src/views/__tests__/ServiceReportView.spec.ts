@@ -3,12 +3,14 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { reactive } from 'vue'
 import ServiceReportView from '../ServiceReportView.vue'
+import { annualReportApi } from '@/api/membership'
 import { servicesApi } from '@/api/servicebook'
 import { useClientConfiguration } from '@/composables/useClientConfiguration'
 import { useAuthStore } from '@/stores/auth'
 import { useDepartmentsStore } from '@/stores/departments'
 import type { UserInfo } from '@/types/common'
 import { attendanceReport, reportPerson, reportService } from '@/utils/__tests__/attendanceReportFixture'
+import { downloadBlob } from '@/utils/downloadBlob'
 import { createPdfBlob } from '@/utils/pdfTheme'
 
 const route = reactive({ query: {} as Record<string, string> })
@@ -19,6 +21,7 @@ vi.mock('vue-router', async (original) => ({
   useRouter: () => ({ push: vi.fn(), replace }),
 }))
 vi.mock('@/api/servicebook', () => ({ servicesApi: { getAttendanceReport: vi.fn(), exportAttendanceReport: vi.fn() } }))
+vi.mock('@/api/membership', () => ({ annualReportApi: { createSlides: vi.fn() } }))
 vi.mock('@/api/branding', () => ({ brandingApi: { getPublicBranding: vi.fn().mockResolvedValue({ data: { title: 'JF Musterstadt' } }) } }))
 vi.mock('@/utils/downloadBlob', () => ({ downloadBlob: vi.fn() }))
 vi.mock('@/utils/pdfTheme', () => ({ loadPdfTheme: vi.fn().mockResolvedValue({ brandColor: '#b91c1c', orgName: 'JF Musterstadt', logo: null }), createPdfBlob: vi.fn() }))
@@ -149,6 +152,42 @@ describe('attendance report view', () => {
     await button(wrapper, 'Excel')!.trigger('click')
     const year = new Date().getFullYear() - 1
     expect(servicesApi.exportAttendanceReport).toHaveBeenCalledWith({ date_from: `${year}-01-01`, date_to: `${year}-12-31` })
+  })
+
+  const slidesUser = (department_id: number) => ({
+    is_superuser: false, permissions: [], qualified_permissions: [],
+    department_roles: [{ department_id, permissions: ['view_annualreport'], qualified_permissions: ['membership.view_annualreport'] }],
+  }) as unknown as UserInfo
+
+  it('offers the slides only where the annual report may be seen', async () => {
+    expect(button(await mountView(), 'Folien')).toBeUndefined()
+    const departments = useDepartmentsStore()
+    departments.departments = [{ id: 1, name: 'Mitte' }, { id: 2, name: 'Nord' }] as never
+    useAuthStore().user = slidesUser(2)
+    departments.activeDepartmentId = 1
+    expect(button(await mountView(), 'Folien')).toBeUndefined()
+    departments.activeDepartmentId = null
+    const wrapper = await mountView({ range: 'lastyear' })
+    await button(wrapper, 'Folien')!.trigger('click')
+    expect(wrapper.get('[role="dialog"]').text()).not.toContain('Nord')
+
+    const year = new Date().getFullYear() - 1
+    vi.mocked(annualReportApi.createSlides).mockResolvedValueOnce({ data: new Blob(['pptx']) } as never)
+    await button(wrapper, 'Herunterladen')!.trigger('click')
+    await flushPromises()
+    expect(annualReportApi.createSlides).toHaveBeenCalledWith(2, year, null)
+    expect(downloadBlob).toHaveBeenCalledWith(expect.any(Blob), `Jahresbericht ${year}.pptx`)
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+  })
+
+  it('keeps the choice open when the slides fail', async () => {
+    useAuthStore().user = slidesUser(1)
+    vi.mocked(annualReportApi.createSlides).mockRejectedValueOnce({ response: { status: 500, data: {} } })
+    const wrapper = await mountView()
+    await button(wrapper, 'Folien')!.trigger('click')
+    await button(wrapper, 'Herunterladen')!.trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[role="dialog"] [role="alert"]').text()).toContain('Folien konnten nicht erstellt werden')
   })
 
   it('explains a missing attendance right', async () => {
