@@ -8,6 +8,10 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 - **Folien auch im Dienstbuch:** Die Präsentation für den Jahresbericht gibt es jetzt auch in der Anwesenheitsauswertung, direkt neben dem PDF. Voraussetzung ist wie bisher das Recht, die Jahresmeldung zu sehen.
 
+### Dokumentation
+
+- **Beispiele für die Ersteinrichtung:** Das Handbuch zeigt für fünf Organisationen, von der einzelnen Jugendfeuerwehr bis zum Sportverein, welche Abteilungen, Gruppen und Rollen passen.
+
 ## [3.17.0] – 2026-12-28
 
 Aus der Jahresmeldung entsteht auf Knopfdruck eine fertige PowerPoint-Präsentation. Am Handy bleiben Eingabefelder über der Tastatur sichtbar.

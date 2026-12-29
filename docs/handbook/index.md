@@ -5,7 +5,7 @@
 | Deine Aufgabe | Dein Einstieg |
 | --- | --- |
 | Jugendleitung, Betreuung, Ausbildung und Fachbedienung | [Jugendleiter / Bediener](operators/index.md): Mitglieder, Aufnahme und Austritt, Dienste, Übungsplanung, Material, Inventur und Kommunikation |
-| Konten, Rollen und fachliche Einrichtung | [Administratoren](administrators/index.md): Organisation einrichten und Zugänge verwalten |
+| Konten, Rollen und fachliche Einrichtung | [Administratoren](administrators/index.md): Organisation einrichten und Zugänge verwalten, mit [Beispielen für die Ersteinrichtung](administrators/examples.md) |
 | Installation, Sicherung und Serverpflege | [Server & Operations](server/index.md): Produktionsbetrieb mit `jfctl` |
 | Zum ersten Mal hier | [Grundlegende Konzepte](concepts.md) und [Anmelden und mobil arbeiten](operators/start.md) |
 
