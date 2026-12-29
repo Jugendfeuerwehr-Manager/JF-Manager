@@ -15,7 +15,7 @@ from documents.services.generation import generate
 from documents.services.placeholders import FIELDS_BY_KEY, LISTS_BY_KEY
 from documents.services.samples import SAMPLES, build_sample
 
-from .helpers import docx_bytes, read, texts
+from .helpers import docx_bytes, pptx_bytes, read, texts
 
 
 def problems(content, extra=()):
@@ -39,15 +39,44 @@ class CheckTemplateTests(SimpleTestCase):
         self.assertEqual(usage.lists, {"material"})
 
     def test_names_unknown_placeholders_and_suggests_the_known_one(self):
-        self.assertEqual(
-            problems(docx_bytes("{{ vornahme }}")), ["Unbekannter Platzhalter „vornahme“. Meintest du „vorname“?"]
-        )
+        for name, known in (("Vorname", "vorname"), ("Straße", "strasse"), ("ELTERN", "eltern")):
+            self.assertEqual(
+                problems(docx_bytes("{{ " + name + " }}")),
+                [f"Unbekannter Platzhalter „{name}“. Meintest du „{known}“?"],
+            )
         self.assertIn("zusatz.schule", problems(docx_bytes("{{ zusatz.schule }}"))[0])
         self.assertIn("m.artikel", problems(docx_bytes("{% for m in material %}{{ m.artikl }}{% endfor %}"))[0])
 
+    def test_other_names_are_own_fields_in_the_order_of_the_document(self):
+        content = docx_bytes(
+            "{{ vorname }} {{ jahr }} {% if platz %}{{ platz }}{% endif %} {{ jahr }}",
+            footer="{{ größe }} {{ vornahme }}",
+        )
+        self.assertEqual(
+            check_template(content, []).custom_fields,
+            [
+                {"key": "jahr", "similar": ""},
+                {"key": "platz", "similar": ""},
+                {"key": "größe", "similar": ""},
+                {"key": "vornahme", "similar": "vorname"},
+            ],
+        )
+        slides = pptx_bytes("{{ vorname }} {{ jahr }}")
+        self.assertEqual(check_template(slides, []).custom, ["jahr"])
+
+    def test_own_fields_have_simple_names_and_a_limit(self):
+        for source in ("{{ jahr der ehrung }}", "{{ jahr-ehrung }}"):
+            self.assertIn("jahr_der_ehrung", problems(docx_bytes(source))[0])
+        for name in ("self", "loop", "zusatz", "_x", "jahr.zahl"):
+            self.assertIn("Unbekannter Platzhalter", problems(docx_bytes("{{ " + name + " }}"))[0], name)
+        many = " ".join(f"{{{{ feld_{number} }}}}" for number in range(31))
+        self.assertIn("Höchstens 30", problems(docx_bytes(many))[0])
+
     def test_health_notes_are_not_available(self):
+        # Like any unknown name they are a field to fill in, never read from the member.
         for name in ("health_notes", "gesundheit"):
-            self.assertIn("Unbekannter Platzhalter", problems(docx_bytes("{{ " + name + " }}"))[0])
+            usage = check_template(docx_bytes("{{ " + name + " }}"), [])
+            self.assertEqual((usage.fields, usage.custom), (set(), [name]))
 
     def test_syntax_error_names_the_paragraph(self):
         self.assertIn("Hallo {{ vorname", problems(docx_bytes("Anfang", "Hallo {{ vorname nachname }}"))[0])

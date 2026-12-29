@@ -48,7 +48,9 @@ class SeedDemoTests(TestCase):
         self.assertEqual({template.department and template.department.code for template in templates}, {None, "mitte"})
         for template in templates:
             with template.file.open("rb") as stream:
-                check_template(stream.read(), ())
+                usage = check_template(stream.read(), ())
+            self.assertEqual(template.custom_fields, usage.custom_fields)
+        self.assertTrue(any(template.custom_fields for template in templates))
 
     def test_every_kind_of_the_search_has_something_to_find(self):
         from django.test import RequestFactory

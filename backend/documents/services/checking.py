@@ -15,6 +15,12 @@ from .photos import MARKED_ALT_TEXT
 from .placeholders import EXTRA, FIELDS_BY_KEY, LISTS_BY_KEY, PHOTO
 
 MAX_LOOP_DEPTH = 2
+MAX_CUSTOM_FIELDS = 30
+# Below this, short names such as "platz" would be taken for a mistyped "plz".
+SIMILAR = 0.76
+# Names with a meaning of their own in templates; they cannot be fields of the user.
+RESERVED = {EXTRA, "loop", "self", "super", "caller", "varargs", "kwargs"}
+FIELD_NAMES = "Namen eigener Felder bestehen aus Buchstaben, Ziffern und „_“, z. B. „jahr_der_ehrung“."
 LOOP_FIELDS = ("index", "first", "last", "length")
 FILTERS = ("upper", "lower", "length")
 # Everything else (calls, arithmetic, assignments, macros, includes) is refused.
@@ -35,6 +41,7 @@ ALLOWED_NODES = (
     nodes.Not,
     nodes.Filter,
 )
+KNOWN_NAMES = (*FIELDS_BY_KEY, *LISTS_BY_KEY, PHOTO)
 PHOTO_AS_TEXT = (
     "„foto“ ist ein Bild und kein Text. Bitte ein Bild als Platzhalter einfügen und „{{ foto }}“ in dessen "
     "Alternativtext schreiben."
@@ -56,6 +63,18 @@ class Usage:
     extra: set = field(default_factory=set)
     lists: set = field(default_factory=set)
     photo: bool = False
+    # Fields only the template knows, in the order of appearance; the user fills them in.
+    custom: list = field(default_factory=list)
+
+    @property
+    def custom_fields(self):
+        """For the browser; ``similar`` names the known placeholder that may have been meant."""
+        return [{"key": key, "similar": _similar(key)} for key in self.custom]
+
+
+def _similar(name):
+    match = difflib.get_close_matches(name.casefold(), KNOWN_NAMES, n=1, cutoff=SIMILAR)
+    return match[0] if match else ""
 
 
 def check_template(content, extra_keys):
@@ -73,6 +92,8 @@ def check_template(content, extra_keys):
         raise TemplateProblem(unsupported)
     for source in sources:
         checker.check_source(env, source)
+    if len(checker.usage.custom) > MAX_CUSTOM_FIELDS:
+        checker.problems.append(f"Höchstens {MAX_CUSTOM_FIELDS} eigene Felder je Vorlage.")
     if checker.problems:
         raise TemplateProblem(list(dict.fromkeys(checker.problems)))
     return checker.usage
@@ -111,7 +132,8 @@ class _Checker:
             text = re.sub(r"<[^>]+>", "", lines[min(exc.lineno, len(lines)) - 1]).strip()
             near = f" bei „{text[:80]}“" if text else ""
             self.problems.append(
-                f"Ein Platzhalter ist nicht vollständig{near}. Bitte Klammern sowie „for“/„endfor“ und „if“/„endif“ prüfen."
+                f"Ein Platzhalter ist nicht vollständig{near}. Bitte Klammern sowie „for“/„endfor“ und „if“/„endif“ prüfen. "
+                f"{FIELD_NAMES}"
             )
             return
         self.visit(tree, {}, 0)
@@ -119,7 +141,8 @@ class _Checker:
     def visit(self, node, scope, depth):
         if not isinstance(node, ALLOWED_NODES):
             self.problems.append(
-                "Die Vorlage nutzt eine nicht unterstützte Anweisung. Möglich sind Platzhalter, „for“ und „if“."
+                "Die Vorlage nutzt eine nicht unterstützte Anweisung. Möglich sind Platzhalter, „for“ und „if“. "
+                f"{FIELD_NAMES}"
             )
             return
         if isinstance(node, nodes.For):
@@ -193,12 +216,17 @@ class _Checker:
         if name in LISTS_BY_KEY:
             self.usage.lists.add(name)
             return
-        if name not in FIELDS_BY_KEY:
-            self.unknown(name, [*FIELDS_BY_KEY, PHOTO])
+        if name in FIELDS_BY_KEY:
+            self.usage.fields.add(name)
             return
-        self.usage.fields.add(name)
+        # "Vorname" or "Straße" can only mean the known placeholder.
+        if name.casefold() in KNOWN_NAMES or name in RESERVED or name.startswith("_"):
+            self.unknown(name, KNOWN_NAMES)
+            return
+        if name not in self.usage.custom:
+            self.usage.custom.append(name)
 
     def unknown(self, name, candidates):
-        match = difflib.get_close_matches(name.lower(), candidates, n=1)
+        match = difflib.get_close_matches(name.casefold(), candidates, n=1)
         hint = f" Meintest du „{match[0]}“?" if match else ""
         self.problems.append(f"Unbekannter Platzhalter „{name}“.{hint}")

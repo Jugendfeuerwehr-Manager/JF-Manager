@@ -29,6 +29,13 @@ class DocumentTemplate(models.Model):
     )
     file = models.FileField(upload_to=document_template_path, verbose_name="Datei")
     original_filename = models.CharField(max_length=255, verbose_name="Dateiname")
+    custom_fields = models.JSONField(
+        default=list,
+        blank=True,
+        editable=False,
+        verbose_name="Eigene Felder",
+        help_text="Felder, die beim Erstellen ausgefüllt werden; aus der Datei gelesen.",
+    )
     is_active = models.BooleanField(default=True, verbose_name="Aktiv")
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"

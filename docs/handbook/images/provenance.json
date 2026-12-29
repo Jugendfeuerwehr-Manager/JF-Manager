@@ -54,8 +54,8 @@
     "settings_captured_on": "2026-12-26"
   },
   "documents": {
-    "captured_on": "2026-12-24",
-    "source_commit": "5545a1223643d16bf9b06d0895302eedab9c06ed",
+    "captured_on": "2026-12-29",
+    "source_commit": "10f88539843ddf3f9d99afb2aae01ef2a491c82b",
     "script": "scripts/docs/capture-documents.cjs",
     "accounts": [
       "leitung.mitte (synthetic demo account)"
