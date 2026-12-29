@@ -12,6 +12,10 @@ Eine kleine Datenbankmigration (Dokumentvorlagen), keine Änderung an Rollenvorl
 
 - **Eigene Felder in Urkunden und Serienbriefen:** Schreibst du in eine Word- oder PowerPoint-Vorlage ein Feld, das der JF-Manager nicht kennt, etwa `{{ jahr }}`, fragt er beim Erstellen nach dem Inhalt. Der gilt für alle oder steht in einer Tabelle je Mitglied, in die sich auch Zellen aus Excel einfügen lassen. So passt dieselbe Vorlage jedes Jahr. Nach dem Hochladen zeigt der JF-Manager die gefundenen Felder und weist auf mögliche Tippfehler hin.
 
+### Dokumentation
+
+- **Beispiele für die Ersteinrichtung:** Das Handbuch zeigt für fünf Organisationen, von der einzelnen Jugendfeuerwehr bis zum Sportverein, welche Abteilungen, Gruppen und Rollen passen.
+
 ## [3.17.0] – 2026-12-28
 
 Aus der Jahresmeldung entsteht auf Knopfdruck eine fertige PowerPoint-Präsentation. Am Handy bleiben Eingabefelder über der Tastatur sichtbar.

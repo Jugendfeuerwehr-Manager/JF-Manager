@@ -41,6 +41,7 @@ nav:
       - Fehlerhilfe: handbook/operators/help.md
   - Administratoren:
       - Einrichtung und Konten: handbook/administrators/index.md
+      - Beispiele für die Ersteinrichtung: handbook/administrators/examples.md
       - Rollen und Delegation: handbook/administrators/roles.md
       - Einstellungen: handbook/administrators/settings.md
       - Integrationen: handbook/administrators/integrations.md
