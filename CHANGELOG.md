@@ -11,6 +11,7 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 - **Einstellungen mit Erklärung:** Unter **Konfiguration** steht zu jedem aufgeführten Parameter eine Erklärung mit Beispielen, und du kannst den Wert gleich ändern. Ohne Menü helfen `jfctl config list` und `jfctl config explain`.
 - **Nichts mehr vergessen nach Änderungen:** `jfctl` erkennt, wenn eine geänderte Einstellung noch einen Neustart oder einen anderen Befehl braucht, und erledigt das mit `jfctl apply`.
 - **Proxmox und Synology im Menü:** Auf einem Proxmox-Host öffnet der Installationsbefehl ein Menü für vorhandene JF-Manager-Container: verwalten, starten, Snapshot, zurücksetzen, sichern. Beim Anlegen wählst du Storage und Netzwerkbrücke aus Listen. Auf einer Synology führt das Menü von `jfctl` zu Reverse Proxy und Zertifikat.
+- **Reverse Proxy und Zertifikat auf der Synology:** `jfctl synology setup` legt beides nach einer Vorschau und Rückfrage in DSM an, `jfctl doctor` behält Ziel und Ablaufdatum im Blick. Vorhandene Einträge bleiben unverändert. Das Anlegen ist noch nicht auf einem echten Gerät erprobt, siehe [Anleitung](docs/operations/ops-synology.md).
 
 ## [3.18.0] – 2026-12-30
 

@@ -29,6 +29,7 @@ Ohne Argument öffnet `sudo jfctl` ein [Menü](#bedienung-im-terminal). Jeder Me
 | `jfctl workers hold \| release \| status` | Hintergrundaufträge anhalten oder freigeben |
 | `jfctl maintenance list \| run AUFGABE` | Wiederkehrende Wartung ([Wartungsplan](#wartungsplan)) |
 | `jfctl migrate legacy-compose --from VERZ.` | Übernahme einer alten Compose-Installation ([ops-migration.md](ops-migration.md)) |
+| `jfctl synology [show \| setup]` | Reverse Proxy und Zertifikat in Synology DSM anzeigen oder anlegen ([ops-synology.md](ops-synology.md)) |
 
 Optionen: `-y/--yes` beantwortet Ja/Nein-Fragen (nie die Bestätigung einer Datenersetzung), `--non-interactive` verbietet Rückfragen.
 
@@ -47,7 +48,7 @@ Optionen: `-y/--yes` beantwortet Ja/Nein-Fragen (nie die Bestätigung einer Date
 - **Auf neue Version aktualisieren** listet die neueren Releases von GitHub. Zu jedem lassen sich die Neuerungen lesen, danach startet `jfctl update` mit dieser Version. Vorabversionen erscheinen nicht.
 - **Sicherungen** listet alle Sicherungen, die neueste zuerst. Die gewählte lässt sich prüfen oder wiederherstellen. Die Wiederherstellung verlangt weiterhin den Instanznamen.
 - **Konfiguration** zeigt die Parameter nach Themen mit ihrem aktuellen Wert. Zu jedem gibt es eine Erklärung, den Standard und Beispiele; ein neuer Wert lässt sich gleich eintragen. Geheimnisse erscheinen dort nicht.
-- **Synology** erscheint nur auf einer Synology und nur, wenn die installierte Version `jfctl synology` kennt. Dort lassen sich Reverse Proxy und Zertifikat von DSM ansehen und einrichten. Läuft HTTPS noch über JF-Manager selbst, bietet der Eintrag zuerst die Umstellung an.
+- **Synology** erscheint nur auf einer Synology. Dort lassen sich Reverse Proxy und Zertifikat von DSM ansehen und einrichten ([ops-synology.md](ops-synology.md)). Läuft HTTPS noch über JF-Manager selbst, bietet der Eintrag zuerst die Umstellung an.
 - **Proxmox:** Auf dem Host öffnet der Installationsbefehl ein eigenes Menü für [vorhandene Container](ops-install.md#vorhandene-container-verwalten). Im Container ist `jfctl` wie auf jedem anderen Server zu bedienen.
 - Strg+C bricht einen laufenden Befehl ab und führt zurück ins Menü.
 
