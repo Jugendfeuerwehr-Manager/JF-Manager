@@ -4,8 +4,6 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
-## [Unreleased]
-
 ### Neu
 
 - **Installation mit einem Befehl:** Ein einziger Befehl lädt das neueste Release, prüft es und startet den Assistenten, auf einem Proxmox-Host samt eigenem Container. Der Assistent stellt weniger Fragen und zeigt Auswahllisten. [Anleitung](https://github.com/Jugendfeuerwehr-Manager/JF-Manager/blob/main/docs/operations/ops-install.md)
