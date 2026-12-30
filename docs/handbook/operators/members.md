@@ -57,7 +57,8 @@ Das Mitglied bleibt sichtbar und ist als ausgetreten gekennzeichnet. Anwesenheit
 Führt ihr die Einsatzabteilung als eigene Abteilung im JF-Manager, ändere beim Wechsel unter **Bearbeiten** die **Abteilungen** und erfasse **keinen Austritt**. Ein Austritt startet die Aufbewahrungsfrist, danach würde das Mitglied anonymisiert. Abteilungen ändert die Organisationsverwaltung.
 
 - Gehört das Mitglied danach nur noch zur Einsatzabteilung, zählt der Wechsel in der Jahresmeldung der Jugend als **Abgang in die Einsatzabteilung**. Dafür muss die Abteilung unter **Mitglieder › Jahresmeldung › Organisation** die Art **Einsatzabteilung** haben.
-- Gehört es vorerst zu beiden, zählt es in der Jugend weiter mit. Der Abgang entsteht erst, wenn du die Jugendabteilung entfernst.
+- Bleibt es daneben in einer Abteilung wie dem Spielmannszug, zählt der Wechsel genauso, wenn diese Abteilung die Art **Sonstige Abteilung** hat.
+- Gehört es vorerst zu Jugend und Einsatzabteilung, zählt es in der Jugend weiter mit. Der Abgang entsteht erst, wenn du die Jugendabteilung entfernst.
 - Ein Wechsel in eine andere Jugendabteilung zählt als sonstiger Abgang; den Grund trägst du im Reiter **Mitgliedschaft** nach.
 
 ### DJF-Mitgliedsausweis drucken

@@ -162,8 +162,10 @@ Both build on the privacy module (`privacy.ConsentRecord`, `privacy.ConsentKind`
 
 ## DJF annual report
 
-- `StatisticsProfile` per department: 21-character DJF organisation id, kind (JF/KF/EA), founding date and
+- `StatisticsProfile` per department: 21-character DJF organisation id, kind (JF/KF/EA/SO), founding date and
   the stage categories that count as members (default trial + active).
+- A move out of a youth department is an `exit_ea` if the member then belongs to an Einsatzabteilung (EA)
+  and to no youth department (JF/KF). Other departments (SO, e.g. a marching band) do not matter for this.
 - `membership.services.annual_report.compute()` returns the portal fields: members at 31.12. by
   m/w/d, joins (new, other organisation, children's brigade), exits (Einsatzabteilung, other + six
   reasons), age structure (under 5, 5–18, over 18), supervisors and activities entered by hand.

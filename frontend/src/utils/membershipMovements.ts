@@ -39,6 +39,8 @@ export interface MovementNames {
   department: (id: number) => string
   /** Whether the department is an Einsatzabteilung */
   isOperational: (id: number) => boolean
+  /** Whether the department is neither youth nor Einsatzabteilung, e.g. a marching band */
+  isOther: (id: number) => boolean
   /** ISO date of today, the date of stage changes and department moves */
   today: string
 }
@@ -99,7 +101,8 @@ function departmentMovements(before: MovementFormState, after: MovementFormState
   const removed = before.departments.filter((id) => !after.departments.includes(id))
   // A former member no longer moves: the leave counts in the departments it was logged for.
   if (after.left_at && after.left_at <= names.today) return []
-  const toOperational = after.departments.length > 0 && after.departments.every(names.isOperational)
+  const isYouth = (id: number) => !names.isOperational(id) && !names.isOther(id)
+  const toOperational = after.departments.some(names.isOperational) && !after.departments.some(isYouth)
   return [
     ...added.map((id) => ({
       tone: 'join' as const,
@@ -107,7 +110,7 @@ function departmentMovements(before: MovementFormState, after: MovementFormState
       report: `${reportYear(names.today)} ${names.department(id)}: Zugang andere Organisation`
     })),
     ...removed.map((id) => {
-      const isTransferToOperational = toOperational && !names.isOperational(id)
+      const isTransferToOperational = toOperational && isYouth(id)
       return {
         tone: 'exit' as const,
         text: `Wechsel aus ${names.department(id)} am ${germanDate(names.today)}`,
