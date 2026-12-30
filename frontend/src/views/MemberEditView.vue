@@ -681,11 +681,13 @@ const movementState = (): MovementFormState => ({
   exit_kind: formData.exit_kind,
   exit_reason: formData.exit_kind === 'exit_other' ? formData.exit_reason : ''
 })
+const departmentKind = (id: number) => departmentsStore.departments.find((department) => department.id === id)?.org_kind
 const movements = computed(() =>
   plannedMovements(isEditMode.value ? loadedMovement.value : null, movementState(), {
     status: (id) => membersStore.statuses.find((status) => status.id === id)?.name ?? 'ohne Status',
     department: (id) => departmentsStore.departments.find((department) => department.id === id)?.name ?? `Abteilung ${id}`,
-    isOperational: (id) => departmentsStore.departments.find((department) => department.id === id)?.org_kind === 'EA',
+    isOperational: (id) => departmentKind(id) === 'EA',
+    isOther: (id) => departmentKind(id) === 'SO',
     today: toIsoDateLocal(new Date()) ?? ''
   })
 )

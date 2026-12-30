@@ -3,8 +3,9 @@ import { plannedMovements, type MovementFormState } from '@/utils/membershipMove
 
 const names = {
   status: (id: number | null) => ({ 1: 'Anwärter', 2: 'Aktiv' })[id ?? 0] ?? '–',
-  department: (id: number) => ({ 10: 'JF Mitte', 20: 'JF Nord', 30: 'Einsatz' })[id] ?? `#${id}`,
+  department: (id: number) => ({ 10: 'JF Mitte', 20: 'JF Nord', 30: 'Einsatz', 40: 'Spielmannszug' })[id] ?? `#${id}`,
   isOperational: (id: number) => id === 30,
+  isOther: (id: number) => id === 40,
   today: '2026-12-06'
 }
 
@@ -100,6 +101,14 @@ describe('plannedMovements', () => {
     expect(exit?.warning).toBeUndefined()
     const other = plannedMovements(state(), state({ departments: [20, 30] }), names).find(({ tone }) => tone === 'exit')
     expect(other?.report).toBe('Jahresmeldung 2026 JF Mitte: Abgang sonstige')
+  })
+
+  it('counts the move into the Einsatzabteilung for a member who stays in the marching band', () => {
+    const exitOf = (from: number[], to: number[]) =>
+      plannedMovements(state({ departments: from }), state({ departments: to }), names).find(({ tone }) => tone === 'exit')
+    expect(exitOf([10, 40], [30, 40])?.report).toBe('Jahresmeldung 2026 JF Mitte: Abgang in die Einsatzabteilung')
+    expect(exitOf([10, 40], [40])?.report).toBe('Jahresmeldung 2026 JF Mitte: Abgang sonstige')
+    expect(exitOf([30, 40], [30])?.report).toBe('Jahresmeldung 2026 Spielmannszug: Abgang sonstige')
   })
 
   it('logs no department move for a former member', () => {

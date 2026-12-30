@@ -28,6 +28,8 @@ class Fixture:
         self.nord = Department.objects.create(name="Jugend Nord", code="dc-nord")
         self.einsatz = Department.objects.create(name="Einsatz", code="dc-einsatz")
         StatisticsProfile.objects.create(department=self.einsatz, org_kind="EA")
+        self.band = Department.objects.create(name="Spielmannszug", code="dc-band")
+        StatisticsProfile.objects.create(department=self.band, org_kind="SO")
         self.active = Status.objects.create(name="Aktiv")
         self.member = Member.objects.create(
             name="Mia",
@@ -150,6 +152,26 @@ class OperationalTransferTests(Fixture, TestCase):
         self.move(self.einsatz)
         self.assertEqual(self.exits(self.mitte), [("exit_ea", "2026-12-01", "")])
 
+    def test_staying_in_the_marching_band_is_an_ea_exit(self):
+        self.member.departments.add(self.band)
+        self.move(self.band, self.einsatz)
+        self.assertEqual(self.exits(self.mitte), [("exit_ea", "2026-12-01", "")])
+        self.assertEqual((self.messages(self.mitte), self.stock(self.mitte)), ([], 0))
+
+    def test_only_the_marching_band_is_left_is_no_ea_exit(self):
+        self.member.departments.add(self.band)
+        self.move(self.band)
+        self.assertEqual(self.exits(self.mitte), [("exit_other", "2026-12-01", "")])
+
+    def test_leaving_the_marching_band_is_no_ea_exit(self):
+        self.member.departments.add(self.band)
+        self.move(self.mitte, self.einsatz, on=date(2026, 3, 1))
+        self.assertEqual(self.logged()[-1], ("dc-band", Kind.EXIT_OTHER, date(2026, 3, 1)))
+        self.member.departments.add(self.band)
+        self.move(self.einsatz)
+        exits = self.logged()[-2:]
+        self.assertCountEqual(exits, [("dc-mitte", Kind.EXIT_EA, TODAY), ("dc-band", Kind.EXIT_OTHER, TODAY)])
+
     def test_staying_in_another_youth_department_is_no_ea_exit(self):
         self.move(self.nord, self.einsatz)
         self.assertEqual(self.exits(self.mitte), [("exit_other", "2026-12-01", "")])
@@ -257,6 +279,21 @@ class CheckCommandTests(Fixture, TestCase):
         self.run_command("--fix")
         self.assertEqual(self.exits(self.mitte), [("exit_ea", "2026-12-01", "")])
 
+    def test_older_move_with_the_marching_band_becomes_an_ea_exit(self):
+        self.member.departments.set([self.einsatz, self.band])
+        self.log(self.band, Kind.JOINED_OTHER_ORG, date(2024, 1, 1))
+        self.log(self.einsatz, Kind.JOINED_OTHER_ORG, TODAY)
+        self.log(self.mitte, Kind.EXIT_OTHER, TODAY)
+        self.run_command("--fix")
+        self.assertEqual(self.exits(self.mitte), [("exit_ea", "2026-12-01", "")])
+
+    def test_exit_before_the_einsatzabteilung_stays_an_other_exit(self):
+        self.member.departments.set([self.einsatz, self.band])
+        self.log(self.band, Kind.JOINED_OTHER_ORG, date(2024, 1, 1))
+        self.log(self.mitte, Kind.EXIT_OTHER, date(2025, 1, 1))
+        self.log(self.einsatz, Kind.JOINED_OTHER_ORG, TODAY)
+        self.assertIn("Keine falschen Einträge", self.run_command("--fix"))
+
     def test_undone_change_and_missing_department(self):
         self.member.membership_events.update(department=None)
         self.log(self.mitte, Kind.EXIT_OTHER, TODAY)
@@ -328,4 +365,4 @@ class ApiTests(Fixture, APITestCase):
     def test_departments_tell_their_kind(self):
         self.client.force_authenticate(User.objects.create_superuser("admin", "admin@example.org", "x"))
         kinds = {row["code"]: row["org_kind"] for row in self.client.get("/api/v1/departments/").json()["results"]}
-        self.assertEqual((kinds["dc-einsatz"], kinds["dc-mitte"]), ("EA", "JF"))
+        self.assertEqual((kinds["dc-einsatz"], kinds["dc-mitte"], kinds["dc-band"]), ("EA", "JF", "SO"))

@@ -101,11 +101,11 @@ Die Rolle des Kommandanten heißt im Standard „Jugendwart“, weil sie die fac
 
 **Übertritt in den Einsatz:**
 
-1. Stelle einmalig unter **Mitglieder › Jahresmeldung › Organisation** für die Einsatzabteilung die Art **Einsatzabteilung** ein.
+1. Stelle einmalig unter **Mitglieder › Jahresmeldung › Organisation** für die Einsatzabteilung die Art **Einsatzabteilung** und für den Spielmannszug die Art **Sonstige Abteilung** ein.
 2. Beim Übertritt ersetzt der Kommandant im Mitglied die Abteilung Jugendfeuerwehr durch Einsatzabteilung. Das kann nur, wer Mitglieder in der ganzen Organisation bearbeiten darf. Erfasse keinen Austritt, siehe [Wechsel in die Einsatzabteilung](../operators/members.md#wechsel-in-die-einsatzabteilung-oder-eine-andere-abteilung).
-3. Bleibt die Person im Spielmannszug, zählt der Wechsel zunächst als sonstiger Abgang. Öffne dann im Mitglied den Reiter **Mitgliedschaft** und wähle beim Abgang aus der Jugend als Grund **Übertritt in die Einsatzabteilung**.
+3. Ist die Person auch im Spielmannszug, bleibt diese Abteilung einfach stehen. Der Wechsel zählt trotzdem als **Abgang in die Einsatzabteilung**.
 
-Für den Spielmannszug gibt es in der Jahresmeldung keine eigene Art. Lass die Einstellung stehen und erstelle für ihn keine Meldung.
+Für den Spielmannszug erstellst du keine Jahresmeldung.
 
 **Gemeinsames Gerätehaus:** Lege es als zentralen Lagerort an. Jede Abteilung lagert dort ihr eigenes Material und zählt bei der Inventur nur dieses.
 
@@ -131,7 +131,7 @@ Der Gemeindejugendwart bekommt hier drei Rollen in den Jugendabteilungen. Mit de
 
 **Von der Jugend bis zur Altersabteilung** behält ein Mitglied denselben Datensatz, nur die Abteilung ändert sich. Den Wechsel trägt jemand aus der Wehrleitung ein, weil dafür eine Rolle für die ganze Organisation nötig ist. Lege vorher fest, wer das macht.
 
-**Jahresmeldung:** Stelle bei allen drei Einsatzabteilungen die Art **Einsatzabteilung** ein. Dann zählt der Wechsel von Nord Jugend zu Nord Einsatz richtig. Für die Altersabteilungen erstellst du keine Meldung.
+**Jahresmeldung:** Stelle bei allen drei Einsatzabteilungen die Art **Einsatzabteilung** ein. Dann zählt der Wechsel von Nord Jugend zu Nord Einsatz richtig. Die Altersabteilungen bekommen die Art **Sonstige Abteilung**, für sie erstellst du keine Meldung.
 
 Kümmert sich eine Person um alle Senioren, reicht eine gemeinsame Alters- und Ehrenabteilung mit den Gruppen Mitte, Nord und Süd. Dann sind es sieben Abteilungen.
 
