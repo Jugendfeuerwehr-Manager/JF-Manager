@@ -17,6 +17,21 @@ choose() {
     if tui_available; then _tui_choose "$@"; else _plain_choose "$@"; fi
 }
 
+# ask_choice VAR "Frage" "wert|Beschreibung"… -> like ask, as a selection list.
+# Keeps the current value without a terminal; status 1 = cancelled.
+ask_choice() {
+    local var=$1 question=$2 start=0 i; shift 2
+    local -a values=() labels=()
+    if [ "$JF_NONINTERACTIVE" = 1 ] || [ ! -t 0 ]; then return 0; fi
+    for i in "$@"; do
+        [ "${i%%|*}" != "${!var:-}" ] || start=${#values[@]}
+        values+=("${i%%|*}") labels+=("${i#*|}")
+    done
+    choose "$question" "" "$start" "${labels[@]}" || return 1
+    printf -v "$var" '%s' "${values[CHOICE]}"
+    printf '%s: %s\n' "$question" "${labels[CHOICE]}"
+}
+
 _plain_choose() {
     local title=$1 header=$2 answer i; shift 3
     local -a items=("$@")
@@ -92,27 +107,39 @@ _tui_key() { # sets _KEY ("" = nothing pressed); status 1 = end of input
 }
 
 _tui_frame() { # title header current top page item… -> _FRAME
-    local title=$1 header=$2 current=$3 top=$4 page=$5 eol=$'\033[K\r\n' line pad i; shift 5
+    local title=$1 header=$2 current=$3 top=$4 page=$5 eol=$'\033[K\r\n' line pad i color; shift 5
+    local c_title='1' c_header='' c_select='7' c_footer='' c_off=$'\033[0m'
+    if [ "$_TUI_COLOR" = 1 ]; then c_title='1;36' c_header='1' c_select='30;46' c_footer='36'; fi
     local width=$((_COLS - 5)) count=$#
     local -a items=("$@")
     [ "$width" -ge 1 ] || width=1
-    _FRAME=$'\033[H\033[1m '"${title:0:width}"$'\033[0m'"$eol$eol"
-    [ -z "$header" ] || _FRAME+="   ${header:0:width}$eol"
+    _FRAME=$'\033[H\033['"${c_title}m ${title:0:width}$c_off$eol$eol"
+    [ -z "$header" ] || _FRAME+=$'\033['"${c_header}m   ${header:0:width}$c_off$eol"
     for ((i = top; i < top + page && i < count; i++)); do
         line=${items[i]:0:width}
-        if [ "$i" -ne "$current" ]; then _FRAME+="   $line$eol"; continue; fi
+        if [ "$i" -ne "$current" ]; then
+            color=""
+            # The symbol in the text carries the meaning, colour only repeats it.
+            if [ "$_TUI_COLOR" = 1 ]; then
+                case $line in '✓ '*) color=32 ;; '! '*) color=33 ;; '✗ '*) color='1;31' ;; '── '*) color='1;36' ;; esac
+            fi
+            if [ -n "$color" ]; then _FRAME+=$'\033['"${color}m   $line$c_off$eol"; else _FRAME+="   $line$eol"; fi
+            continue
+        fi
         printf -v pad '%*s' $((width - ${#line})) ''
-        _FRAME+=$'\033[7m'" > $line$pad"$'\033[0m'"$eol"
+        _FRAME+=$'\033['"${c_select}m > $line$pad$c_off$eol"
     done
     line="$((current + 1)) von $count  ↑↓ wählen  Enter öffnen  q zurück"
     [ "$count" -le "$page" ] || line+="  Bild↑↓ blättern"
-    _FRAME+="$eol ${line:0:width}"$'\033[K\033[J'
+    _FRAME+="$eol"$'\033['"${c_footer}m ${line:0:width}$c_off"$'\033[K\033[J'
 }
 
 _tui_choose() {
     local title=$1 header=$2 current=$3 top=0 page last rc=1 shown=""; shift 3
     last=$(($# - 1))
     [ "$current" -le "$last" ] || current=$last
+    _TUI_COLOR=0
+    if use_color 2; then _TUI_COLOR=1; fi
     _tui_open
     while true; do
         _tui_size

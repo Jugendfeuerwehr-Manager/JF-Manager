@@ -11,6 +11,31 @@ Gilt ab OPS-02. Unterstützt werden **Docker Compose** (Compose V2) und **Debian
 
 ## Ablauf
 
+Auf dem Server, im LXC oder auf dem Proxmox-Host:
+
+```sh
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/Jugendfeuerwehr-Manager/JF-Manager/main/ops/install.sh)"
+```
+
+Ohne `curl`:
+
+```sh
+bash -c "$(wget -qO- https://raw.githubusercontent.com/Jugendfeuerwehr-Manager/JF-Manager/main/ops/install.sh)"
+```
+
+Das Skript [`ops/install.sh`](https://github.com/Jugendfeuerwehr-Manager/JF-Manager/blob/main/ops/install.sh)
+
+1. fragt bei Bedarf über `sudo` nach root-Rechten,
+2. installiert nach Rückfrage fehlende Werkzeuge (Debian, Ubuntu) und auf Wunsch Docker,
+3. lädt das neueste Release (nie einen Branch) und prüft dessen Prüfsummen,
+4. startet den Assistenten, auf einem Proxmox-Host nach Rückfrage die [Einrichtung eines Containers](#proxmox-lxc).
+
+Auf einem NAS muss Docker vorher über dessen Paketverwaltung installiert sein (Synology: Container Manager). Bricht die Installation ab, setzt derselbe Befehl sie fort. Eine vorhandene Installation verändert er nicht.
+
+Optionen folgen nach `--`: `--version X.Y.Z` wählt eine Version, `--yes` beantwortet die Rückfragen, alles Weitere geht an den Assistenten, zum Beispiel `bash -c "$(curl …)" -- --expert`. Das Skript selbst wird über HTTPS aus dem Repository geladen und hat keine eigene Prüfsumme; wer es vorher lesen oder darauf verzichten möchte, geht Schritt für Schritt vor.
+
+### Schritt für Schritt
+
 ```sh
 VERSION=1.4.0
 BASE=https://github.com/Jugendfeuerwehr-Manager/JF-Manager/releases/download/v$VERSION
@@ -20,7 +45,9 @@ tar -xzf "jf-manager-$VERSION.tar.gz"
 sudo "./jf-manager-$VERSION/ops/jfctl" install --version "$VERSION" --release-dir .
 ```
 
-Danach steht `jfctl` als `/usr/local/sbin/jfctl` bereit.
+Nach der Installation steht `jfctl` als `/usr/local/sbin/jfctl` bereit.
+
+### Assistent
 
 Der Assistent fragt zuerst alle Angaben ab und ändert noch nichts:
 
@@ -28,14 +55,12 @@ Der Assistent fragt zuerst alle Angaben ab und ändert noch nichts:
 | --- | --- | --- |
 | Aktion | `install` | `restore`: Wiederherstellung einer Sicherung auf diesem neuen Host; `import`: Export einer Altinstallation übernehmen ([ops-migration.md](ops-migration.md)) |
 | Betriebsmodus | `compose`, wenn Docker vorhanden, sonst `native` | |
-| Version | `latest` | wird zu einer festen Version aufgelöst; Branches sind nicht installierbar |
-| Domain, Zeitzone | –, `Europe/Berlin` | |
+| Domain | – | |
 | HTTPS | `caddy` | `proxy`: Adresse:Port für Nginx und IP-Adresse(n) des Proxys |
 | Backup-Ziel, Backup-Passwort | `/var/backups/jf-manager/restic`, wird erzeugt | Passwort verdeckt; mindestens 12 Zeichen |
-| Sicherungsprogramm Restic | `bundled` | `bundled`: jfctl lädt die neueste offizielle Version und hält sie aktuell; `system`: selbst installiertes Restic |
 | Erstes Administrationskonto | `admin`, Passwort wird erzeugt | nur bei `install` |
 
-Mit `--expert` zusätzlich: Instanzname, Datenverzeichnis, Backup-Zeitplan und -Aufbewahrung, Prüfung des Herkunftsnachweises; im Compose-Modus auch Subnetz und Projektname (`JF_COMPOSE_PROJECT`, Standard `jf-manager`). Für eine Migration auf demselben Host einen anderen Projektnamen als der Altstack wählen, z. B. `jf-manager-v3`; er wird für alle späteren Verwaltungsbefehle gespeichert.
+Mit `--expert` zusätzlich: Version (Standard: neueste), Zeitzone (`Europe/Berlin`), Sicherungsprogramm Restic (`bundled`: jfctl hält es aktuell; `system`: selbst installiert), Instanzname, Datenverzeichnis, Backup-Zeitplan und -Aufbewahrung, Prüfung des Herkunftsnachweises; im Compose-Modus auch Subnetz und Projektname (`JF_COMPOSE_PROJECT`, Standard `jf-manager`). Für eine Migration auf demselben Host einen anderen Projektnamen als der Altstack wählen, z. B. `jf-manager-v3`; er wird für alle späteren Verwaltungsbefehle gespeichert.
 
 Bei Hosts mit weniger nutzbarem RAM lässt sich ausschließlich die RAM-Mindestgrenze ausdrücklich übergehen:
 

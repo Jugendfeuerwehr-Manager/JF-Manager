@@ -49,16 +49,13 @@ Die Web-App lässt sich unter HTTPS zum Startbildschirm hinzufügen. Push-Mittei
 Unterstützt werden **Docker Compose** mit vorgebauten Releaseimages und **Debian 13 nativ**, auch im Proxmox-LXC. Beide Wege verwenden `jfctl`. HTTPS wird mit Caddy eingerichtet oder über einen vorhandenen Reverse Proxy betrieben. Fachliche Einstellungen verwaltet ihr in der Weboberfläche.
 
 1. [Produktionsvorgaben](docs/operations/production-security.md) und [Installationsanleitung](docs/operations/ops-install.md) lesen.
-2. Das gewünschte [Release](https://github.com/Jugendfeuerwehr-Manager/JF-Manager/releases) auswählen und dessen Paket, Manifest und Prüfsummen auf Verfügbarkeit prüfen.
-3. Im folgenden Beispiel `X.Y.Z` durch diese Version ersetzen und den Installationsassistenten ausführen:
+2. Diesen Befehl auf dem Server ausführen:
 
 ```sh
-VERSION=X.Y.Z
-BASE=https://github.com/Jugendfeuerwehr-Manager/JF-Manager/releases/download/v$VERSION
-curl -fsSLO "$BASE/jf-manager-$VERSION.tar.gz" -O "$BASE/SHA256SUMS" -O "$BASE/release-manifest.json"
-sha256sum -c SHA256SUMS && tar -xzf "jf-manager-$VERSION.tar.gz"
-sudo "./jf-manager-$VERSION/ops/jfctl" install --version "$VERSION" --release-dir .
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/Jugendfeuerwehr-Manager/JF-Manager/main/ops/install.sh)"
 ```
+
+Das Skript lädt das neueste Release, prüft die Prüfsummen und startet den Installationsassistenten. Auf einem Proxmox-Host legt es einen eigenen Container an. Der Weg [Schritt für Schritt](docs/operations/ops-install.md#schritt-für-schritt) ohne Skript ist ebenfalls beschrieben.
 
 Der Assistent sammelt Angaben, prüft das System und zeigt vor der Installation eine Zusammenfassung. Danach:
 

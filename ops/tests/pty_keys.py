@@ -53,8 +53,12 @@ def main():
 
     if failed:
         os.kill(pid, 9)
-    while read(5):
-        pass
+    deadline = time.time() + 20
+    while read(0.5):
+        if time.time() > deadline:
+            failed = "end of the command"
+            os.kill(pid, 9)
+            break
     status = os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1])
     sys.stdout.buffer.write(output)
     if failed:

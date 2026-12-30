@@ -20,7 +20,7 @@ keys() { run python3 "$BATS_TEST_DIRNAME/pty_keys.py" "${SIZE:-24x80}" "$OPS_DIR
 started() { grep -q "CMD   jfctl $1" "$JFCTL_LOG_DIR/jfctl.log"; }
 
 @test "arrow keys open an entry, q leaves the menu and restores the screen" {
-    keys "Status anzeigen" '\e[B\e[B\e[B\e[B\r' "Jetzt sichern" 'q' "5 von 9" 'q'
+    keys "Status und Prüfung" '\e[B\e[B\e[B\r' "Jetzt sichern" 'q' "4 von 8" 'q'
     [ "$status" -eq 0 ]
     # Alternate screen and cursor are switched back as often as they were changed.
     [ "$(grep -o $'\033\[?1049h' <<<"$output" | wc -l)" = "$(grep -o $'\033\[?1049l' <<<"$output" | wc -l)" ]
@@ -29,36 +29,36 @@ started() { grep -q "CMD   jfctl $1" "$JFCTL_LOG_DIR/jfctl.log"; }
 
 @test "backups can be paged and the selected one is verified" {
     # 24 rows show 18 backups; page down moves by one page.
-    keys "Status anzeigen" '\e[B\e[B\e[B\e[B\r' "Jetzt sichern" '\r' "1 von 30" '\e[6~' "19 von 30" '\e[B' \
-        "20 von 30" '\r' "Wiederherstellen" '\r' "Weiter mit" '\r' "20 von 30" 'q' "Jetzt sichern" 'q' "5 von 9" 'q'
+    keys "Status und Prüfung" '\e[B\e[B\e[B\r' "Jetzt sichern" '\r' "1 von 30" '\e[6~' "19 von 30" '\e[B' \
+        "20 von 30" '\r' "Wiederherstellen" '\r' "Weiter mit" '\r' "20 von 30" 'q' "Jetzt sichern" 'q' "4 von 8" 'q'
     [ "$status" -eq 0 ]
     [[ $output == *"id19       11.12.2026 02:30   3.17.0     geplant"* ]]
     started "backup verify id19"
 }
 
 @test "restore from the menu still needs the instance name" {
-    keys "Status anzeigen" '\e[B\e[B\e[B\e[B\r' "Jetzt sichern" '\r' "1 von 30" '\r' "Wiederherstellen" '\e[B\r' "Weiter mit" '\x03'
+    keys "Status und Prüfung" '\e[B\e[B\e[B\r' "Jetzt sichern" '\r' "1 von 30" '\r' "Wiederherstellen" '\e[B\r' "Weiter mit" '\x03'
     started "restore id00"
     ! started "restore id00 --confirm"
 }
 
 @test "stop asks first and does nothing without a yes" {
-    keys "Status anzeigen" '\e[B\e[B\r' "Stoppen" '\e[F\r' "Fortfahren? [j/N]" '\r' "3 von 3" 'q' "3 von 9" 'q'
+    keys "Status und Prüfung" '\e[B\r' "Stoppen" '\e[B\e[B\r' "Fortfahren? [j/N]" '\r' "3 von 4" 'q' "2 von 8" 'q'
     [ "$status" -eq 0 ]
     ! started stop
 }
 
 @test "small windows, unknown terminals and Ctrl-C work" {
-    SIZE=8x30 TERM=nosuchterm keys "1 von 9" '\e[F' "9 von 9" '\x03'
+    SIZE=8x30 TERM=nosuchterm keys "1 von 8" '\e[F' "8 von 8" '\x03'
     [ "$status" -eq 130 ]
     [[ $output == *$'\033[?1049l'* ]]
 }
 
 @test "dumb terminals and JFCTL_PLAIN get the numbered menu" {
-    TERM=dumb keys "5) Sicherungen" '5\r' "2) Jetzt sichern" 'x\r' "Unbekannte Auswahl" 'q\r' "Auswahl: " 'q\r'
+    TERM=dumb keys "4) Sicherungen" '4\r' "2) Jetzt sichern" 'x\r' "Unbekannte Auswahl" 'q\r' "Auswahl: " 'q\r'
     [ "$status" -eq 0 ]
     [[ $output != *$'\033['* ]]
-    JFCTL_PLAIN=1 keys "9) Daten" 'q\r'
+    JFCTL_PLAIN=1 keys "8) Daten" 'q\r'
     [ "$status" -eq 0 ]
     [[ $output != *$'\033['* ]]
 }
@@ -71,8 +71,8 @@ started() { grep -q "CMD   jfctl $1" "$JFCTL_LOG_DIR/jfctl.log"; }
 }
 
 @test "configuration: explanation, examples and a new value" {
-    keys "Status anzeigen" '\e[B\e[B\e[B\e[B\e[B\e[B\r' "Adresse und HTTPS" '\e[B\r' "1 von 5" '\e[B\e[B\r' \
-        "Neuer Wert" '14\r' "Weiter mit" '\r' "3 von 5" 'q' "2 von 7" 'q' "7 von 9" 'q'
+    keys "Status und Prüfung" '\e[B\e[B\e[B\e[B\e[B\r' "Adresse und HTTPS" '\e[B\r' "1 von 5" '\e[B\e[B\r' \
+        "Neuer Wert" '14\r' "Weiter mit" '\r' "3 von 5" 'q' "2 von 7" 'q' "6 von 8" 'q'
     [ "$status" -eq 0 ]
     [[ $output == *"tägliche Sicherungen"* ]]
     grep -qx "JF_BACKUP_KEEP_DAILY=14" "$JFCTL_ETC/jfctl.conf"
@@ -106,4 +106,110 @@ started() { grep -q "CMD   jfctl $1" "$JFCTL_LOG_DIR/jfctl.log"; }
             [ "$status" -eq 0 ] || { echo "${entry%%|*}=$example: $output"; return 1; }
         done <<<"${HELP_EXAMPLES// ; /$'\n'}"
     done
+}
+
+@test "changed settings are noticed until the application restarts" {
+    run "$OPS_DIR/jfctl" apply --list
+    [[ $output == *"Alle Änderungen sind wirksam"* ]]
+    run "$OPS_DIR/jfctl" config set MFA_REVERIFY_SECONDS 604800
+    [ "$status" -eq 0 ]
+    [[ $output == *"Noch nicht wirksam, geändert: MFA_REVERIFY_SECONDS. Nötig: jfctl restart"* ]]
+    # Edited by hand, without jfctl.
+    sed -i 's|^FRONTEND_URL=.*|FRONTEND_URL=https://neu.example.org|' "$JFCTL_ETC/app.env"
+    run "$OPS_DIR/jfctl" apply --list
+    [[ $output == *"geändert: FRONTEND_URL, MFA_REVERIFY_SECONDS"* ]]
+    # No values in the record, and changing back closes the follow-up.
+    ! grep -q "secret-value\|example.org" "$JFCTL_ETC/applied.state" || return 1
+    run "$OPS_DIR/jfctl" --yes apply
+    [ "$status" -eq 0 ]
+    started restart
+    run "$OPS_DIR/jfctl" apply --list
+    [[ $output == *"Alle Änderungen sind wirksam"* ]]
+}
+
+@test "new schedule and backup target name their own follow-up" {
+    export JFCTL_SYSTEMD_DIR="$BATS_TEST_TMPDIR/systemd"; mkdir -p "$JFCTL_SYSTEMD_DIR"
+    printf 'OnCalendar=*-*-* 02:30:00\n' >"$JFCTL_SYSTEMD_DIR/jf-manager-backup.timer"
+    "$OPS_DIR/jfctl" config set JF_BACKUP_SCHEDULE '*-*-* 04:00:00'
+    "$OPS_DIR/jfctl" config set JF_BACKUP_REPO "$BATS_TEST_TMPDIR/other"
+    run "$OPS_DIR/jfctl" apply --list
+    [[ $output == *"jfctl backup init "* ]]
+    [[ $output == *"jfctl maintenance install-timers "* ]]
+    [[ $output != *"jfctl restart"* ]]
+}
+
+@test "a new domain is carried over to the dependent settings" {
+    run "$OPS_DIR/jfctl" --yes config set JF_DOMAIN neu.example.org
+    [ "$status" -eq 0 ]
+    grep -qx "ALLOWED_HOSTS=neu.example.org" "$JFCTL_ETC/app.env"
+    grep -qx "FRONTEND_URL=https://neu.example.org" "$JFCTL_ETC/app.env"
+    run "$OPS_DIR/jfctl" config set JF_DOMAIN anders.example.org </dev/null
+    [[ $output == *"enthält noch neu.example.org"* ]]
+    grep -qx "ALLOWED_HOSTS=neu.example.org" "$JFCTL_ETC/app.env"
+}
+
+@test "the menu offers to apply open changes" {
+    "$OPS_DIR/jfctl" config set MFA_REVERIFY_SECONDS 604800
+    keys "Geänderte Einstellungen übernehmen (restart)" '\e[F\r' "Jetzt ausführen?" 'n\r' "Weiter mit" '\r' "9 von 9" 'q'
+    [ "$status" -eq 0 ]
+    started apply
+}
+
+@test "status and doctor appear as a list that offers a remedy" {
+    keys "1 von 8" '\r' "Probleme: " '\e[H' "── Überblick" 'q' "1 von 8" 'q'
+    [ "$status" -eq 0 ]
+    [[ $output == *"✓ DJANGO_SECRET_KEY gesetzt"* ]]
+    [[ $output == *$'\033[1;31m   ✗ '* ]]
+    [[ $output == *"Instanz: test-instanz (compose)"* ]]
+    . "$OPS_DIR/lib/menu.sh"
+    [ "$(_menu_remedy "Noch keine Sicherung")" = "backup create" ]
+    [ "$(_menu_remedy "Backup-Repository /x fehlt (anlegen: jfctl backup init)")" = "backup init" ]
+    [ -z "$(_menu_remedy "app.env fehlt")" ]
+}
+
+@test "NO_COLOR and pipes stay without colour, messages keep their symbols" {
+    NO_COLOR=1 keys "1 von 8" '\e[B\r' "Neu starten" 'q' "2 von 8" 'q'
+    [[ $output != *$'\033[1;36m'* ]]
+    [[ $output == *$'\033[7m'* ]]
+    run "$OPS_DIR/jfctl" config set JF_BACKUP_KEEP_DAILY 9
+    [[ $output == *"✓ JF_BACKUP_KEEP_DAILY gespeichert"* ]]
+    [[ $output != *$'\033['* ]]
+}
+
+stub_releases() {
+    jf_stub curl 'while [ $# -gt 0 ]; do [ "$1" != -o ] || out=$2; shift; done
+cat >"$out" <<JSON
+[{"tag_name":"v1.2.0","draft":false,"prerelease":false,"published_at":"2026-12-28T10:00:00Z","body":"## Neu\n- Zweite Neuerung"},
+ {"tag_name":"v1.10.0","draft":false,"prerelease":false,"published_at":"2026-12-29T10:00:00Z","body":"## Neu\n- Erste Neuerung"},
+ {"tag_name":"v2.0.0-rc.1","draft":false,"prerelease":true,"published_at":"2026-12-30T10:00:00Z","body":""},
+ {"tag_name":"v0.9.0","draft":false,"prerelease":false,"published_at":"2026-01-01T10:00:00Z","body":""}]
+JSON'
+}
+
+@test "update lists the newer final releases, newest first" {
+    stub_releases
+    run "$OPS_DIR/jfctl" update --list
+    [ "$status" -eq 0 ]
+    [[ $output == *"1.10.0 "*"29.12.2026"*"1.2.0 "* ]]
+    [[ $output != *2.0.0* && $output != *0.9.0* ]]
+    jf_stub curl 'exit 6'
+    run "$OPS_DIR/jfctl" update --list
+    [ "$status" -eq 1 ]
+}
+
+@test "the menu shows release notes and updates to the chosen version" {
+    stub_releases
+    keys "1 von 8" '\e[B\e[B\e[B\e[B\r' "1 von 2" '\e[B\r' "Neuerungen lesen" '\r' "Zweite Neuerung" '\r' \
+        "Neuerungen lesen" '\e[B\r' "Weiter mit" '\r' "2 von 2" 'q' "5 von 8" 'q'
+    [ "$status" -eq 0 ]
+    started "update --version 1.2.0"
+}
+
+@test "the assistant asks with selection lists and stops without changes" {
+    rm "$JFCTL_ETC"/*
+    keys "1 von 2" '\r' "Was möchtest du tun?" '\r' "Wie soll JF-Manager laufen?" '\e[H\r' "Domain der Anwendung" 'jf.example.org\r' \
+        "Wer kümmert sich um HTTPS?" '\r' "Kontaktadresse" 'it@example.org\r' "Backup-Ziel" '\r' "Backup-Passwort" '\r' \
+        "Benutzername des ersten" '\r' "E-Mail des ersten Administrators [it@example.org]" '\x03' "Weiter mit" '\x03'
+    [ ! -e "$JFCTL_ETC/jfctl.conf" ]
+    [[ $output != *"Text did not appear"* ]]
 }

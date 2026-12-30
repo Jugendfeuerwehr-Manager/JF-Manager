@@ -18,6 +18,7 @@ cmd_status() {
         printf 'Update:      %s\n' "$(kv_get "$JF_STATE_DIR/update.state" STAGE || echo '?')"
     fi
     workers_held && printf 'Worker:      ANGEHALTEN (jfctl workers release)\n'
+    pending_warn
     echo
     ad_status || true
     write_ops_status
@@ -40,6 +41,7 @@ cmd_start() {
         warn "Ein Update ist nicht abgeschlossen ($(kv_get "$JF_STATE_DIR/update.state" STAGE)). Siehe jfctl status."
     step "Starte JF-Manager"
     ad_start
+    applied_record
     if ad_health_internal 90 && ad_health_entry 30; then ok "Anwendung erreichbar"; else die "$EX_VERIFY" "Anwendung antwortet nicht (jfctl logs)."; fi
 }
 
@@ -71,6 +73,11 @@ cmd_doctor() {
     local problems=0 free key mode v db_enc
     _bad() { err "$*"; problems=$((problems + 1)); }
 
+    step "Überblick"
+    info Instanz "$JF_INSTANCE ($JF_MODE)"
+    info Version "${JF_VERSION:-?}"
+    info Adresse "${JF_DOMAIN:-–}"
+
     step "Konfiguration"
     for f in "$JF_CONF" "$JF_APP_ENV" "$JF_SECRETS_ENV"; do
         if [ ! -f "$f" ]; then _bad "$f fehlt"; continue; fi
@@ -87,6 +94,7 @@ cmd_doctor() {
     if [ -n "$v" ] && [ "$v" != "${JF_VERSION#v}" ]; then
         _bad "jfctl.conf nennt Version ${JF_VERSION#v}, es läuft $v (wird beim nächsten jfctl update korrigiert)"
     fi
+    pending_warn
     if restic_available; then
         ok "Restic $(restic_version) ($(restic_source))"
         restic_env
@@ -170,8 +178,9 @@ cmd_config() {
         explain) config_explain "${2:-}" ;;
         set)
             need_root; acquire_lock config
-            local key=${2:-} value=${3-}
+            local key=${2:-} value=${3-} old_domain=$JF_DOMAIN
             [ -n "$key" ] || die "$EX_USAGE" "jfctl config set KEY WERT"
+            applied_baseline
             if printf '%s\n' "${JF_CONFIG_EDITABLE[@]}" | grep -qx "$key"; then
                 printf -v "$key" '%s' "$value"
                 config_validate || die "$EX_USAGE" "Ungültige Angabe, nichts geändert."
@@ -181,17 +190,42 @@ cmd_config() {
             else
                 die "$EX_USAGE" "$key ist nicht über jfctl änderbar. Schlüssel: jfctl config edit (fachliche Einstellungen: Weboberfläche)."
             fi
+            if [ "$key" = JF_DOMAIN ]; then _config_follow_domain "$old_domain" "$value"; fi
             load_adapter; ad_render
-            ok "$key gespeichert. Wirksam nach: jfctl restart" ;;
+            ok "$key gespeichert"
+            pending_warn ;;
         edit)
             need_root; acquire_lock config
+            applied_baseline
             local tmp; tmp=$(mktemp); cp "$JF_APP_ENV" "$tmp"
             "${EDITOR:-vi}" "$tmp"
             kv_validate "$tmp" || { rm -f "$tmp"; die "$EX_USAGE" "Syntaxfehler, nichts geändert."; }
             install -m 600 "$tmp" "$JF_APP_ENV"; rm -f "$tmp"
-            ok "app.env gespeichert. Wirksam nach: jfctl restart" ;;
+            load_adapter; ad_render
+            ok "app.env gespeichert"
+            pending_warn ;;
         *) die "$EX_USAGE" "jfctl config [show | list | explain KEY | set KEY WERT | edit]" ;;
     esac
+}
+
+# A new domain also belongs into the values derived from it at installation.
+_config_follow_domain() { # old new
+    local key value
+    local -a affected=()
+    [ -n "$1" ] && [ "$1" != "$2" ] || return 0
+    for key in ALLOWED_HOSTS CSRF_TRUSTED_ORIGINS FRONTEND_URL; do
+        [[ $(kv_get "$JF_APP_ENV" "$key" || true) != *"$1"* ]] || affected+=("$key")
+    done
+    [ "${#affected[@]}" -gt 0 ] || return 0
+    if ! confirm_yes "Die alte Domain $1 steht noch in ${affected[*]}. Dort auch durch $2 ersetzen?"; then
+        warn "${affected[*]} enthält noch $1; ohne Anpassung ist $2 nicht nutzbar."
+        return 0
+    fi
+    for key in "${affected[@]}"; do
+        value=$(kv_get "$JF_APP_ENV" "$key")
+        kv_set "$JF_APP_ENV" "$key" "${value//"$1"/$2}"
+        ok "$key angepasst"
+    done
 }
 
 config_validate() {

@@ -32,8 +32,9 @@ _menu_restart() {
 
 _menu_service() {
     local pos=0 action
-    while choose "Starten, stoppen, neu starten" "" "$pos" "Neu starten" "Starten" "Stoppen"; do
+    while choose "Starten, stoppen, neu starten" "" "$pos" "Neu starten" "Starten" "Stoppen" "Zustand der Dienste"; do
         pos=$CHOICE
+        if [ "$pos" = 3 ]; then _menu_run status || true; continue; fi
         case $CHOICE in 0) action=restart ;; 1) action=start ;; *) action=stop ;; esac
         if [ "$action" != start ]; then
             confirm_yes "Die Anwendung ist dann nicht erreichbar. Fortfahren?" || continue
@@ -104,10 +105,49 @@ _menu_backups() {
 }
 
 _menu_update() {
-    local version=""
-    ask version "Zielversion, z. B. 1.4.0 (leer = abbrechen)" ""
-    [ -n "$version" ] || return 0
-    _menu_run update --version "$version" || return 0
+    local file rows version date pos=0
+    local -a versions=() items=()
+    printf '\nReleases werden auf GitHub abgefragt …\n'
+    file=$(mktemp)
+    if ! releases_fetch "$file"; then
+        rm -f "$file"
+        warn "GitHub ist nicht erreichbar, die Version lässt sich von Hand angeben."
+        version=""
+        ask version "Zielversion, z. B. 1.4.0 (leer = abbrechen)" ""
+        [ -z "$version" ] || _menu_update_to "$version"
+        return 0
+    fi
+    rows=$(releases_newer "$file")
+    while IFS=$'\t' read -r version date; do
+        [ -n "$version" ] || continue
+        versions+=("$version")
+        items+=("$(printf '%-12s %s' "$version" "$date")")
+    done <<<"$rows"
+    if [ "${#versions[@]}" = 0 ]; then
+        rm -f "$file"
+        ok "Die neueste Version ist installiert (${JF_VERSION#v})."
+        _menu_pause
+        return 0
+    fi
+    items[0]+="  neueste"
+    while choose "Auf neue Version aktualisieren (installiert: ${JF_VERSION#v})" "$(printf '%-12s %s' VERSION DATUM)" "$pos" "${items[@]}"; do
+        pos=$CHOICE version=${versions[CHOICE]}
+        while choose "Version $version" "" 0 "Neuerungen lesen" "Auf $version aktualisieren"; do
+            if [ "$CHOICE" = 0 ]; then
+                printf '\n'
+                release_notes "$file" "$version" | fold -s -w 80
+                _menu_pause
+                continue
+            fi
+            _menu_update_to "$version"
+            break
+        done
+    done
+    rm -f "$file"
+}
+
+_menu_update_to() { # version
+    _menu_run update --version "$1" || return 0
     _menu_restart
 }
 
@@ -119,11 +159,7 @@ _menu_config_key() { # key
     ask value "Neuer Wert (leer = nichts ändern)" ""
     [ -n "$value" ] || return 0
     _menu_run config set "$key" "$value" || return 0
-    case $HELP_THEN in
-        restart) confirm_yes "Anwendung jetzt neu starten, damit die Änderung wirkt?" && { _menu_run restart || true; } ;;
-        timers) confirm_yes "Zeitplan jetzt übernehmen? Ist die neue Uhrzeit heute schon vorbei, startet sofort eine Sicherung." && { _menu_run maintenance install-timers || true; } ;;
-    esac
-    return 0
+    if [ -n "$(_menu_installed && pending_actions)" ]; then _menu_run apply || true; fi
 }
 
 _menu_config_group() { # group title
@@ -196,30 +232,108 @@ _menu_not_installed() {
 
 _menu_installed() { conf_load 2>/dev/null && [ -n "${JF_MODE:-}" ]; }
 
+# Status and doctor as one list; a problem with a known remedy offers it.
+_menu_check() {
+    local report kind text problems hints first command
+    local -a items fixes
+    report=$(mktemp)
+    while true; do
+        : >"$report"
+        printf '\nStatus wird ermittelt und geprüft …\n'
+        JF_ASSUME_YES=0 JFCTL_REPORT=$report "$BASH" "$JFCTL_SELF" --non-interactive doctor || true
+        items=() fixes=() problems=0 hints=0 first=-1
+        while IFS=$'\t' read -r kind text; do
+            command=""
+            case $kind in
+                STEP) text="── $text" ;;
+                INFO) text="  $text" ;;
+                OK)
+                    [ "$text" != "Keine Probleme gefunden" ] || continue
+                    text="✓ $text" ;;
+                WARN)
+                    hints=$((hints + 1)); command=$(_menu_remedy "$text"); text="! $text" ;;
+                ERROR)
+                    [[ $text != *"Problem(e) gefunden" ]] || continue
+                    problems=$((problems + 1)); command=$(_menu_remedy "$text"); text="✗ $text" ;;
+                *) continue ;;
+            esac
+            if [ "$first" -lt 0 ] && [[ $kind == ERROR || $kind == WARN ]]; then first=${#items[@]}; fi
+            items+=("$text") fixes+=("$command")
+        done <"$report"
+        [ "$first" -ge 0 ] || first=0
+        text="alles in Ordnung"
+        [ "$problems$hints" = 00 ] || text="Probleme: $problems, Hinweise: $hints"
+        while true; do
+            choose "Status und Prüfung – $text" "" "$first" "${items[@]}" "Erneut prüfen" || { rm -f "$report"; return 0; }
+            first=$CHOICE
+            [ "$first" != "${#items[@]}" ] || break
+            case ${items[first]} in '! '*|'✗ '*) ;; *) continue ;; esac
+            printf '\n'
+            fold -s -w 80 <<<"${items[first]}"
+            command=${fixes[first]}
+            if [ -z "$command" ]; then _menu_pause; continue; fi
+            printf '\n'
+            confirm_yes "Vorschlag: jfctl $command. Jetzt ausführen?" || continue
+            local -a arguments
+            read -ra arguments <<<"$command"
+            _menu_run "${arguments[@]}" || true
+            break
+        done
+        _menu_installed || true
+    done
+}
+
+_menu_remedy() { # message of doctor -> jfctl arguments, empty when unknown
+    case $1 in
+        "Noch nicht wirksam"*) echo "apply" ;;
+        "Backup-Repository "*" fehlt "*) echo "backup init" ;;
+        "Noch keine Sicherung"|"Letzte Sicherung fehlgeschlagen"*|"Letzte erfolgreiche Sicherung älter"*) echo "backup create" ;;
+        "Backup-Timer nicht aktiv") echo "maintenance install-timers" ;;
+        "Backend antwortet nicht"|"Nginx antwortet nicht"|"Worker laufen nicht") echo "restart" ;;
+        "Worker angehalten"*) echo "workers release" ;;
+        "Datenbank-Zeichensatz "*" statt UTF8"*) echo "doctor" ;;
+    esac
+}
+
+_menu_backup_age() { # last backup for the title line, read from the status file
+    local status finished
+    status=$(jq -r '.status // empty' "$JF_STATE_DIR/last-backup.json" 2>/dev/null) || status=""
+    finished=$(jq -r '.finished // empty' "$JF_STATE_DIR/last-backup.json" 2>/dev/null) || finished=""
+    case $status in
+        "") echo "noch keine Sicherung" ;;
+        ok) echo "letzte Sicherung ${finished:8:2}.${finished:5:2}. ${finished:11:5} UTC" ;;
+        *) echo "letzte Sicherung FEHLGESCHLAGEN" ;;
+    esac
+}
+
 cmd_menu() {
-    local pos=0
+    local pos=0 pending
     _menu_installed || _menu_not_installed || return 0
-    while choose "JF-Manager – Betrieb ($JF_INSTANCE, Version ${JF_VERSION:-?}, $JF_MODE)" "" "$pos" \
-        "Status anzeigen" \
-        "Installation prüfen (doctor)" \
-        "Starten, stoppen, neu starten" \
-        "Protokolle" \
-        "Sicherungen" \
-        "Auf neue Version aktualisieren" \
-        "Konfiguration ansehen und ändern" \
-        "Zugänge" \
-        "Daten in andere Abteilung verschieben"; do
+    local -a items
+    while true; do
+        items=("Status und Prüfung"
+            "Starten, stoppen, neu starten"
+            "Protokolle"
+            "Sicherungen"
+            "Auf neue Version aktualisieren"
+            "Konfiguration ansehen und ändern"
+            "Zugänge"
+            "Daten in andere Abteilung verschieben")
+        pending=$(pending_actions)
+        # Last entry, so that the others keep their place.
+        [ -z "$pending" ] || items+=("! Geänderte Einstellungen übernehmen (${pending%%$'\t'*})")
+        choose "JF-Manager – Betrieb ($JF_INSTANCE, Version ${JF_VERSION:-?}, $JF_MODE)" "$(_menu_backup_age)" "$pos" "${items[@]}" || return 0
         pos=$CHOICE
         case $CHOICE in
-            0) _menu_run status || true ;;
-            1) _menu_run doctor || true ;;
-            2) _menu_service ;;
-            3) _menu_logs ;;
-            4) _menu_backups ;;
-            5) _menu_update ;;
-            6) _menu_config ;;
-            7) _menu_access ;;
-            8) _menu_departments ;;
+            0) _menu_check ;;
+            1) _menu_service ;;
+            2) _menu_logs ;;
+            3) _menu_backups ;;
+            4) _menu_update ;;
+            5) _menu_config ;;
+            6) _menu_access ;;
+            7) _menu_departments ;;
+            8) _menu_run apply || true ;;
         esac
         _menu_installed || true
     done

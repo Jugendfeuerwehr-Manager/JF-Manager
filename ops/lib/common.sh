@@ -55,11 +55,28 @@ _log_file() {
     fi
 }
 
+# Colour only on a capable terminal; symbols and words always carry the meaning.
+use_color() { # file descriptor
+    [ -t "$1" ] && [ -z "${NO_COLOR:-}" ] && [ "${JFCTL_PLAIN:-0}" != 1 ] || return 1
+    case ${TERM:-dumb} in dumb|unknown) return 1 ;; esac
+}
+
+paint() { # file descriptor, SGR code, text -> PAINTED
+    PAINTED=$3
+    if use_color "$1"; then PAINTED=$'\033['"$2m$3"$'\033[0m'; fi
+}
+
+# Machine-readable copy of messages for the menu (JFCTL_REPORT=file).
+_report() { # kind text
+    [ -z "${JFCTL_REPORT:-}" ] || printf '%s\t%s\n' "$1" "$(redact "$2")" >>"$JFCTL_REPORT"
+}
+
 log()  { _log_file "INFO  $*"; printf '%s\n' "$(redact "$*")"; }
-ok()   { _log_file "OK    $*"; printf '  \342\234\223 %s\n' "$(redact "$*")"; }
-warn() { _log_file "WARN  $*"; printf '  ! %s\n' "$(redact "$*")" >&2; }
-err()  { _log_file "ERROR $*"; printf 'Fehler: %s\n' "$(redact "$*")" >&2; }
-step() { _log_file "STEP  $*"; printf '\n==> %s\n' "$(redact "$*")"; }
+ok()   { _log_file "OK    $*"; _report OK "$*"; paint 1 32 '✓'; printf '  %s %s\n' "$PAINTED" "$(redact "$*")"; }
+warn() { _log_file "WARN  $*"; _report WARN "$*"; paint 2 33 '!'; printf '  %s %s\n' "$PAINTED" "$(redact "$*")" >&2; }
+err()  { _log_file "ERROR $*"; _report ERROR "$*"; paint 2 '1;31' 'Fehler:'; printf '%s %s\n' "$PAINTED" "$(redact "$*")" >&2; }
+step() { _log_file "STEP  $*"; _report STEP "$*"; paint 1 '1;36' "==> $(redact "$*")"; printf '\n%s\n' "$PAINTED"; }
+info() { _report INFO "$1: $2"; printf '    %-12s %s\n' "$1:" "$(redact "$2")"; }
 
 # Seconds since a timestamp; an unreadable one counts as very old.
 age_seconds() { echo $(( $(date +%s) - $(date -d "$1" +%s 2>/dev/null || echo 0) )); }

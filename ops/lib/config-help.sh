@@ -103,7 +103,8 @@ config_value_label() { # key -> value or default for lists
 config_list() {
     local entry key
     for entry in "${JF_CONFIG_GROUPS[@]}"; do
-        printf '\n%s\n' "${entry#*|}"
+        paint 1 '1;36' "${entry#*|}"
+        printf '\n%s\n' "$PAINTED"
         while IFS= read -r key; do
             printf '  %-40s %s\n' "$key" "$(config_value_label "$key")"
         done < <(config_help_keys "${entry%%|*}")
@@ -116,7 +117,8 @@ config_explain() { # key
     config_help_load "$key" || die "$EX_USAGE" "Keine Erklärung zu '$key' (Übersicht: jfctl config list)."
     [ "$width" -gt 20 ] || width=$(stty size 2>/dev/null | cut -d' ' -f2) || width=80
     [[ $width =~ ^[0-9]+$ ]] && [ "$width" -gt 20 ] && [ "$width" -lt 100 ] || width=80
-    printf '\n%s\n\n' "$key"
+    paint 1 '1;36' "$key"
+    printf '\n%s\n\n' "$PAINTED"
     fold -s -w "$width" <<<"$HELP_TEXT"
     printf '\nAktuell:   %s\n' "$(config_value_label "$key")"
     [ -z "$HELP_DEFAULT" ] || printf 'Standard:  %s\n' "$HELP_DEFAULT"
@@ -129,8 +131,8 @@ config_explain() { # key
         printf '           '
     done
     case $HELP_THEN in
-        restart) printf 'Wirksam:   nach jfctl restart\n' ;;
-        timers) printf 'Wirksam:   nach jfctl maintenance install-timers\n' ;;
+        restart) printf 'Wirksam:   nach jfctl restart (oder jfctl apply)\n' ;;
+        timers) printf 'Wirksam:   nach jfctl maintenance install-timers (oder jfctl apply)\n' ;;
         now) printf 'Wirksam:   sofort\n' ;;
         fixed) printf 'Über jfctl config nicht änderbar.\n' ;;
     esac
