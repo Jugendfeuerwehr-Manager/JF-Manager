@@ -4,6 +4,15 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+## [Unreleased]
+
+### Neu
+
+- **Installation mit einem Befehl:** Ein einziger Befehl lädt das neueste Release, prüft es und startet den Assistenten, auf einem Proxmox-Host samt eigenem Container. Der Assistent stellt weniger Fragen und zeigt Auswahllisten. [Anleitung](https://github.com/Jugendfeuerwehr-Manager/JF-Manager/blob/main/docs/operations/ops-install.md)
+- **Menü für den Server:** `sudo jfctl` öffnet ein farbiges Menü mit Pfeiltasten. Status und Prüfung erscheinen als Liste, bei Problemen schlägt sie den passenden Befehl vor. Sicherungen lassen sich durchblättern, prüfen und wiederherstellen. Beim Update wählst du aus den Releases auf GitHub und kannst vorher die Neuerungen lesen. Zusätzliche Pakete sind nicht nötig.
+- **Einstellungen mit Erklärung:** Unter **Konfiguration** steht zu jedem aufgeführten Parameter eine Erklärung mit Beispielen, und du kannst den Wert gleich ändern. Ohne Menü helfen `jfctl config list` und `jfctl config explain`.
+- **Nichts mehr vergessen nach Änderungen:** `jfctl` erkennt, wenn eine geänderte Einstellung noch einen Neustart oder einen anderen Befehl braucht, und erledigt das mit `jfctl apply`.
+
 ## [3.18.0] – 2026-12-30
 
 Vorlagen für Urkunden und Serienbriefe können eigene Felder haben. In der Jahresmeldung zählt der Übertritt in den Einsatz jetzt auch dann richtig, wenn jemand im Spielmannszug bleibt.
@@ -25,10 +34,6 @@ jfctl doctor
 ### Neu
 
 - **Eigene Felder in Urkunden und Serienbriefen:** Schreibst du in eine Word- oder PowerPoint-Vorlage ein Feld, das der JF-Manager nicht kennt, etwa `{{ jahr }}`, fragt er beim Erstellen nach dem Inhalt. Der gilt für alle oder steht in einer Tabelle je Mitglied, in die sich auch Zellen aus Excel einfügen lassen. So passt dieselbe Vorlage jedes Jahr. Nach dem Hochladen zeigt der JF-Manager die gefundenen Felder und weist auf mögliche Tippfehler hin.
-- **Installation mit einem Befehl:** Ein einziger Befehl lädt das neueste Release, prüft es und startet den Assistenten, auf einem Proxmox-Host samt eigenem Container. Der Assistent stellt weniger Fragen und zeigt Auswahllisten. [Anleitung](https://github.com/Jugendfeuerwehr-Manager/JF-Manager/blob/main/docs/operations/ops-install.md)
-- **Menü für den Server:** `sudo jfctl` öffnet ein farbiges Menü mit Pfeiltasten. Status und Prüfung erscheinen als Liste, bei Problemen schlägt sie den passenden Befehl vor. Sicherungen lassen sich durchblättern, prüfen und wiederherstellen. Beim Update wählst du aus den Releases auf GitHub und kannst vorher die Neuerungen lesen. Zusätzliche Pakete sind nicht nötig.
-- **Einstellungen mit Erklärung:** Unter **Konfiguration** steht zu jedem aufgeführten Parameter eine Erklärung mit Beispielen, und du kannst den Wert gleich ändern. Ohne Menü helfen `jfctl config list` und `jfctl config explain`.
-- **Nichts mehr vergessen nach Änderungen:** `jfctl` erkennt, wenn eine geänderte Einstellung noch einen Neustart oder einen anderen Befehl braucht, und erledigt das mit `jfctl apply`.
 
 ### Geändert
 
