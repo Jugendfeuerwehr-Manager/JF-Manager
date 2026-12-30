@@ -12,6 +12,8 @@ Eine kleine Datenbankmigration (Dokumentvorlagen), keine Änderung an Rollenvorl
 
 - **Eigene Felder in Urkunden und Serienbriefen:** Schreibst du in eine Word- oder PowerPoint-Vorlage ein Feld, das der JF-Manager nicht kennt, etwa `{{ jahr }}`, fragt er beim Erstellen nach dem Inhalt. Der gilt für alle oder steht in einer Tabelle je Mitglied, in die sich auch Zellen aus Excel einfügen lassen. So passt dieselbe Vorlage jedes Jahr. Nach dem Hochladen zeigt der JF-Manager die gefundenen Felder und weist auf mögliche Tippfehler hin.
 
+- **Reverse Proxy und Zertifikat auf der Synology:** `jfctl synology setup` legt beides nach einer Vorschau und Rückfrage in DSM an, `jfctl doctor` behält Ziel und Ablaufdatum im Blick. Vorhandene Einträge bleiben unverändert. Das Anlegen ist noch nicht auf einem echten Gerät erprobt, siehe [Anleitung](docs/operations/ops-synology.md).
+
 ### Geändert
 
 - **Folien auch im Dienstbuch:** Die Präsentation für den Jahresbericht gibt es jetzt auch in der Anwesenheitsauswertung, direkt neben dem PDF. Voraussetzung ist wie bisher das Recht, die Jahresmeldung zu sehen.

@@ -13,7 +13,7 @@ JFCTL_VERSION=$(jq -r '.version // empty' "$JFCTL_HOME/../MANIFEST.json" 2>/dev/
 . "$JFCTL_HOME/lib/common.sh"
 # shellcheck source=lib/release.sh
 . "$JFCTL_HOME/lib/release.sh"
-for _lib in basic maintenance restic backup restore update install migrate departments database menu; do
+for _lib in basic maintenance restic backup restore update install migrate departments database synology menu; do
     # shellcheck source=/dev/null
     [ -f "$JFCTL_HOME/lib/$_lib.sh" ] && . "$JFCTL_HOME/lib/$_lib.sh"
 done
@@ -53,6 +53,7 @@ Befehle:
   maintenance list | run AUFGABE         Wiederkehrende Wartung (über systemd-Timer)
   migrate legacy-compose --from VERZ.    Alte Compose-Installation übernehmen
   departments list | move               Abteilungsdaten auswählen, Vorschau/gesicherter Umzug
+  synology [show | setup]                Reverse Proxy und Zertifikat in Synology DSM anlegen
   version                                Version von jfctl
 
 Optionen:

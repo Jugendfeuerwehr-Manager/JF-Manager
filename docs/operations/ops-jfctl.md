@@ -25,6 +25,7 @@ Ohne Argument öffnet `sudo jfctl` ein Menü. Jeder Menüpunkt ruft denselben Un
 | `jfctl workers hold \| release \| status` | Hintergrundaufträge anhalten oder freigeben |
 | `jfctl maintenance list \| run AUFGABE` | Wiederkehrende Wartung ([Wartungsplan](#wartungsplan)) |
 | `jfctl migrate legacy-compose --from VERZ.` | Übernahme einer alten Compose-Installation ([ops-migration.md](ops-migration.md)) |
+| `jfctl synology [show \| setup]` | Reverse Proxy und Zertifikat in Synology DSM anzeigen oder anlegen ([ops-synology.md](ops-synology.md)) |
 
 Optionen: `-y/--yes` beantwortet Ja/Nein-Fragen (nie die Bestätigung einer Datenersetzung), `--non-interactive` verbietet Rückfragen.
 

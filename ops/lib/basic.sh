@@ -112,6 +112,11 @@ cmd_doctor() {
     if ad_health_entry 3; then ok "Nginx antwortet"; else _bad "Nginx antwortet nicht"; fi
     if workers_held; then warn "Worker angehalten (nach Restore)"; elif ad_worker_running; then ok "Worker laufen"; else _bad "Worker laufen nicht"; fi
 
+    if [ "$JF_TLS" = proxy ] && syno_present; then
+        step "Synology DSM"
+        syno_doctor || problems=$((problems + 1))
+    fi
+
     step "Anwendung"
     if ad_manage check --deploy --fail-level ERROR >/dev/null 2>&1; then ok "manage.py check --deploy"; else _bad "manage.py check --deploy meldet Fehler"; fi
     if ad_manage migrate --check >/dev/null 2>&1; then ok "Keine offenen Migrationen"; else _bad "Offene oder fehlerhafte Migrationen"; fi
