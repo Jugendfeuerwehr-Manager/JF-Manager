@@ -75,6 +75,8 @@ class StatisticsProfile(models.Model):
         YOUTH = "JF", "Jugendfeuerwehr"
         CHILDREN = "KF", "Kinderfeuerwehr"
         OPERATIONAL = "EA", "Einsatzabteilung"
+        #: e.g. marching band or honorary members: no DJF report, says nothing about youth or operational
+        OTHER = "SO", "Sonstige Abteilung"
 
     department = models.OneToOneField(
         "departments.Department", on_delete=models.CASCADE, related_name="statistics_profile"

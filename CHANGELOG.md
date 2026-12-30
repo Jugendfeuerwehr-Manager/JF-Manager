@@ -4,9 +4,23 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+## [3.18.0] – 2026-12-30
+
+Vorlagen für Urkunden und Serienbriefe können eigene Felder haben. In der Jahresmeldung zählt der Übertritt in den Einsatz jetzt auch dann richtig, wenn jemand im Spielmannszug bleibt.
+
 ### Hinweise zum Update
 
-Eine kleine Datenbankmigration (Dokumentvorlagen), keine Änderung an Rollenvorlagen oder vergebenen Rechten.
+Zwei kleine Datenbankmigrationen (Dokumentvorlagen, Art der Abteilung), keine Änderung an Rollenvorlagen oder vergebenen Rechten. Als root:
+
+```bash
+jfctl backup create
+jfctl update --version 3.18.0
+jfctl doctor
+```
+
+- Bereits geöffnete Browserfenster und die installierte App nach dem Update einmal neu laden.
+- Habt ihr einen Spielmannszug, eine Altersabteilung oder Ähnliches als eigene Abteilung? Dann dort unter **Mitglieder › Jahresmeldung › Organisation** die Art **Sonstige Abteilung** wählen. Frühere Wechsel zeigt danach `jfctl admin check-memberships`, mit `--fix` werden sie korrigiert.
+- Wer von einer Version vor 3.12.0 aktualisiert, beachtet zusätzlich die Hinweise zu 3.12.0.
 
 ### Neu
 
@@ -17,6 +31,10 @@ Eine kleine Datenbankmigration (Dokumentvorlagen), keine Änderung an Rollenvorl
 ### Geändert
 
 - **Folien auch im Dienstbuch:** Die Präsentation für den Jahresbericht gibt es jetzt auch in der Anwesenheitsauswertung, direkt neben dem PDF. Voraussetzung ist wie bisher das Recht, die Jahresmeldung zu sehen.
+
+### Behoben
+
+- **Übertritt in den Einsatz mit Spielmannszug:** Wechselte jemand von der Jugend in den Einsatz und blieb im Spielmannszug, zählte das in der Jahresmeldung als sonstiger Abgang ohne Grund. Mit der neuen Art **Sonstige Abteilung** für den Spielmannszug zählt es als Abgang in die Einsatzabteilung.
 
 ### Dokumentation
 
