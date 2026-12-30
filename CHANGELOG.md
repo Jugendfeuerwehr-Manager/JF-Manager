@@ -4,6 +4,24 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+## [3.19.0] – 2026-12-30
+
+Der JF-Manager lässt sich mit einem Befehl installieren, und `jfctl` hat ein Menü mit Pfeiltasten. Auf einer Synology richtet es auch Reverse Proxy und Zertifikat ein.
+
+### Hinweise zum Update
+
+Keine Datenbankmigration, keine Änderung an Rollenvorlagen oder vergebenen Rechten. Als root:
+
+```bash
+jfctl backup create
+jfctl update --version 3.19.0
+jfctl doctor
+```
+
+- Ist das bisherige Menü von `jfctl` noch geöffnet, nach dem Update beenden und neu starten.
+- Das neue Menü und die Installation mit einem Befehl sind noch nicht auf einem echten Proxmox-Host, einer echten Synology oder einem frischen Server erprobt. Die Einzelbefehle von `jfctl` bleiben. Probleme bitte als [Issue](https://github.com/Jugendfeuerwehr-Manager/JF-Manager/issues) melden.
+- Wer von einer Version vor 3.12.0 aktualisiert, beachtet zusätzlich die Hinweise zu 3.12.0.
+
 ### Neu
 
 - **Installation mit einem Befehl:** Ein einziger Befehl lädt das neueste Release, prüft es und startet den Assistenten, auf einem Proxmox-Host samt eigenem Container. Der Assistent stellt weniger Fragen und zeigt Auswahllisten. [Anleitung](https://github.com/Jugendfeuerwehr-Manager/JF-Manager/blob/main/docs/operations/ops-install.md)
@@ -11,7 +29,7 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 - **Einstellungen mit Erklärung:** Unter **Konfiguration** steht zu jedem aufgeführten Parameter eine Erklärung mit Beispielen, und du kannst den Wert gleich ändern. Ohne Menü helfen `jfctl config list` und `jfctl config explain`.
 - **Nichts mehr vergessen nach Änderungen:** `jfctl` erkennt, wenn eine geänderte Einstellung noch einen Neustart oder einen anderen Befehl braucht, und erledigt das mit `jfctl apply`.
 - **Proxmox und Synology im Menü:** Auf einem Proxmox-Host öffnet der Installationsbefehl ein Menü für vorhandene JF-Manager-Container: verwalten, starten, Snapshot, zurücksetzen, sichern. Beim Anlegen wählst du Storage und Netzwerkbrücke aus Listen. Auf einer Synology führt das Menü von `jfctl` zu Reverse Proxy und Zertifikat.
-- **Reverse Proxy und Zertifikat auf der Synology:** `jfctl synology setup` legt beides nach einer Vorschau und Rückfrage in DSM an, `jfctl doctor` behält Ziel und Ablaufdatum im Blick. Vorhandene Einträge bleiben unverändert. Das Anlegen ist noch nicht auf einem echten Gerät erprobt, siehe [Anleitung](docs/operations/ops-synology.md).
+- **Reverse Proxy und Zertifikat auf der Synology:** `jfctl synology setup` legt beides nach einer Vorschau und Rückfrage in DSM an, `jfctl doctor` behält Ziel und Ablaufdatum im Blick. Vorhandene Einträge bleiben unverändert. Das Anlegen ist noch nicht auf einem echten Gerät erprobt, siehe [Anleitung](https://github.com/Jugendfeuerwehr-Manager/JF-Manager/blob/main/docs/operations/ops-synology.md).
 
 ## [3.18.0] – 2026-12-30
 
