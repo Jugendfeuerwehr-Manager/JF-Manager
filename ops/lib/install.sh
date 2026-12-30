@@ -81,6 +81,11 @@ install_collect() {
     valid_version "$JF_VERSION" || die "$EX_USAGE" "Ungültige Version '$JF_VERSION' (erwartet X.Y.Z). Branches werden nicht installiert."
     ask JF_DOMAIN "Domain der Anwendung (z. B. jf.example.org)" "$JF_DOMAIN"
     ask JF_TIMEZONE "Zeitzone" "$JF_TIMEZONE"
+    # DSM itself occupies ports 80 and 443 on a Synology.
+    if [ "$JF_NONINTERACTIVE" != 1 ] && [ "$JF_TLS" = caddy ] && syno_present; then
+        JF_TLS=proxy
+        : "${JF_TRUSTED_PROXY_ADDRS:=127.0.0.1 ::1}"
+    fi
     ask JF_TLS "HTTPS: caddy (integriert, Zertifikate automatisch) oder proxy (vorhandener Reverse Proxy)" "$JF_TLS"
     if [ "$JF_TLS" = caddy ]; then
         ask JF_ACME_EMAIL "Kontaktadresse für Zertifikate" "${JF_ACME_EMAIL:-$JF_ADMIN_EMAIL}"
@@ -405,4 +410,7 @@ JF-Manager $JF_VERSION ist eingerichtet: https://$JF_DOMAIN
   - Fachliche Einrichtung (Organisation, Abteilungen, Rollen, E-Mail) erfolgt in der Weboberfläche.
   - Prüfung jederzeit: jfctl doctor
 EOF
+    if [ "$JF_TLS" = proxy ] && syno_present; then
+        printf '  - Reverse Proxy und Zertifikat in DSM anlegen: jfctl synology setup\n'
+    fi
 }

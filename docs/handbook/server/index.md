@@ -27,6 +27,7 @@ Die öffentliche Oberfläche und API laufen unter derselben Herkunft. Eine Ände
 | --- | --- |
 | CLI, Rückgabecodes, Protokolle, Timer | [jfctl-Referenz](../../operations/ops-jfctl.md) |
 | Update, Backup, Restore und automatischer Rückfall | [Sicherung, Wiederherstellung und Updates](../../operations/ops-backup-restore-update.md) |
+| Reverse Proxy und Zertifikat auf einer Synology | [Synology](../../operations/ops-synology.md) |
 | Portainer, alte Compose-/Synology-Installation | [Migration mit konkreter Portainer-Anleitung](../../operations/ops-migration.md) |
 | Paket, Prüfsummen und Herkunft | [Releasepakete](../../operations/ops-release.md) |
 | Sitzungen, Passkeys, MFA, SSO | [Anmeldesicherheit](../../operations/session-auth.md) |
