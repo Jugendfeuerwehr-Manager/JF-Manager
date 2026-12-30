@@ -28,7 +28,7 @@ Das Skript [`ops/install.sh`](https://github.com/Jugendfeuerwehr-Manager/JF-Mana
 1. fragt bei Bedarf über `sudo` nach root-Rechten,
 2. installiert nach Rückfrage fehlende Werkzeuge (Debian, Ubuntu) und auf Wunsch Docker,
 3. lädt das neueste Release (nie einen Branch) und prüft dessen Prüfsummen,
-4. startet den Assistenten, auf einem Proxmox-Host nach Rückfrage die [Einrichtung eines Containers](#proxmox-lxc).
+4. startet den Assistenten, auf einem Proxmox-Host nach Rückfrage die [Einrichtung und Verwaltung von Containern](#proxmox-lxc).
 
 Auf einem NAS muss Docker vorher über dessen Paketverwaltung installiert sein (Synology: Container Manager). Bricht die Installation ab, setzt derselbe Befehl sie fort. Eine vorhandene Installation verändert er nicht.
 
@@ -118,10 +118,24 @@ Die Datei muss root gehören und darf nur für den Besitzer lesbar sein; sonst b
 
 ## Proxmox-LXC
 
-Auf dem Proxmox-Host (nicht im Container):
+Auf dem Proxmox-Host (nicht im Container) genügt der [Installationsbefehl](#ablauf). Ohne ihn, mit geladenem und entpacktem Release:
 
 ```sh
 sudo ./jf-manager-$VERSION/ops/proxmox/jf-lxc.sh --release-dir .
 ```
 
-Das Skript fragt CT-ID, Hostname, IP (DHCP oder statisch mit Gateway) und anschließend die Angaben des Assistenten ab. Für die Ressourcen gelten Standardwerte: 2 CPU-Kerne, 2048 MiB RAM, 512 MiB Swap und 16 GB Platte auf `local-lvm`. Mit `--expert` fragt es zusätzlich Storage, Template-Storage, CPU, RAM, Swap, Plattengröße, Bridge, VLAN und DNS ab. Danach prüft es Proxmox-Version, freie CT-ID, Storage und Template, legt einen **unprivilegierten** Debian-13-Container an (`nesting=1` für systemd) und führt darin `jfctl install --mode native` mit einer geschützten Antwortdatei aus. Auf dem Host werden keine Anwendungsdienste installiert. Betrieb danach im Container: `pct enter <CT-ID>` und `jfctl …`.
+Das Skript fragt CT-ID, Hostname, IP (DHCP oder feste Adresse mit Gateway) und anschließend die Angaben des Assistenten ab. Storage und Netzwerkbrücke bietet es als Liste an, wenn der Host mehrere hat; gibt es nur einen, nimmt es diesen. Für die Ressourcen gelten Standardwerte: 2 CPU-Kerne, 2048 MiB RAM, 512 MiB Swap und 16 GB Platte. Mit `--expert` fragt es zusätzlich Template-Storage, CPU, RAM, Swap, Plattengröße, VLAN und DNS ab. Mit Antwortdatei gelten ohne eigene Angabe `local-lvm`, `local` und `vmbr0`. Danach prüft es Proxmox-Version, freie CT-ID, Storage und Template, legt einen **unprivilegierten** Debian-13-Container an (`nesting=1` für systemd) und führt darin `jfctl install --mode native` mit einer geschützten Antwortdatei aus. Auf dem Host werden keine Anwendungsdienste installiert. Betrieb danach im Container: `pct enter <CT-ID>` und `jfctl …`.
+
+### Vorhandene Container verwalten
+
+Gibt es auf dem Host schon einen Container für JF-Manager, öffnet derselbe Installationsbefehl ein Menü. Es erkennt Container am Proxmox-Tag `jf-manager`, ältere an der Beschreibung „JF-Manager …“. Fehlt beides, das Tag in Proxmox ergänzen. Angezeigt werden nur Container dieses Hosts, nicht die anderer Clusterknoten.
+
+| Eintrag | Wirkung |
+| --- | --- |
+| JF-Manager verwalten | Öffnet das Menü von `jfctl` im Container |
+| Starten, neu starten, herunterfahren | `pct start`, `pct reboot`, `pct shutdown` |
+| Snapshot anlegen | `pct snapshot`, zum Beispiel vor einem Update. Der Storage muss Snapshots können (LVM-thin, ZFS, Ceph) |
+| Auf einen Snapshot zurücksetzen | `pct rollback`. Alle Eingaben seit dem Snapshot gehen verloren, deshalb muss der Containername eingegeben werden |
+| Ganzen Container sichern | `vzdump` auf einen Storage, der Backups erlaubt |
+
+Snapshots und `vzdump` ersetzen die verschlüsselten Sicherungen von `jfctl` nicht. Sie enthalten auch die Geheimnisse der Installation im Klartext.

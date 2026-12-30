@@ -10,7 +10,7 @@ _menu_pause() {
     read -r _ || true
 }
 
-_menu_run() { # jfctl arguments -> status of the command
+_menu_exec() { # jfctl arguments -> status of the command
     local rc=0
     local -a flags=()
     [ "$JF_ASSUME_YES" != 1 ] || flags+=(--yes)
@@ -19,6 +19,12 @@ _menu_run() { # jfctl arguments -> status of the command
     "$BASH" "$JFCTL_SELF" "${flags[@]+"${flags[@]}"}" "$@" || rc=$?
     trap - INT
     [ "$rc" = 0 ] || printf '\n(Rückgabecode %s)\n' "$rc"
+    return "$rc"
+}
+
+_menu_run() { # like _menu_exec, keeps the output on screen
+    local rc=0
+    _menu_exec "$@" || rc=$?
     _menu_pause
     return "$rc"
 }
@@ -198,6 +204,39 @@ _menu_access() {
     done
 }
 
+_menu_on_synology() { declare -F syno_present >/dev/null && syno_present; }
+
+# DSM occupies ports 80 and 443, so its reverse proxy has to handle HTTPS.
+_menu_synology_switch() {
+    printf '\nDSM belegt die Ports 80 und 443. HTTPS übernimmt deshalb der Reverse Proxy von DSM,\nJF-Manager ist dahinter unter %s erreichbar.\n\n' "$JF_HTTP_BIND"
+    confirm_yes "Einstellungen ändern und JF-Manager neu starten?" || return 0
+    if _menu_exec config set JF_TRUSTED_PROXY_ADDRS "127.0.0.1 ::1" && _menu_exec config set JF_TLS proxy; then
+        _menu_exec apply || true
+    fi
+    _menu_pause
+}
+
+_menu_synology() {
+    local pos=0
+    while true; do
+        if [ "$JF_TLS" != proxy ]; then
+            choose "Synology" "" 0 "HTTPS auf den Reverse Proxy von DSM umstellen" || return 0
+            _menu_synology_switch
+            _menu_installed || return 0
+            [ "$JF_TLS" = proxy ] || return 0
+            continue
+        fi
+        choose "Synology: Reverse Proxy und Zertifikat" "" "$pos" \
+            "Zustand anzeigen" "Fehlendes einrichten" "Nur Reverse Proxy einrichten, ohne Zertifikat" || return 0
+        pos=$CHOICE
+        case $CHOICE in
+            0) _menu_run synology show || true ;;
+            1) _menu_run synology setup || true ;;
+            2) _menu_run synology setup --no-certificate || true ;;
+        esac
+    done
+}
+
 _menu_departments() {
     local from="" to="" areas="" target_name="" execute=""
     _menu_run departments list || return 0
@@ -290,6 +329,8 @@ _menu_remedy() { # message of doctor -> jfctl arguments, empty when unknown
         "Noch keine Sicherung"|"Letzte Sicherung fehlgeschlagen"*|"Letzte erfolgreiche Sicherung älter"*) echo "backup create" ;;
         "Backup-Timer nicht aktiv") echo "maintenance install-timers" ;;
         "Backend antwortet nicht"|"Nginx antwortet nicht"|"Worker laufen nicht") echo "restart" ;;
+        "Kein DSM-Reverse-Proxy für "*|"DSM-Reverse-Proxy hat kein gültiges Zertifikat"*) echo "synology setup" ;;
+        "DSM-Reverse-Proxy für "*" zeigt auf ein anderes Ziel"*) echo "synology show" ;;
         "Worker angehalten"*) echo "workers release" ;;
         "Datenbank-Zeichensatz "*" statt UTF8"*) echo "doctor" ;;
     esac
@@ -309,7 +350,7 @@ _menu_backup_age() { # last backup for the title line, read from the status file
 cmd_menu() {
     local pos=0 pending
     _menu_installed || _menu_not_installed || return 0
-    local -a items
+    local -a items extra
     while true; do
         items=("Status und Prüfung"
             "Starten, stoppen, neu starten"
@@ -319,9 +360,13 @@ cmd_menu() {
             "Konfiguration ansehen und ändern"
             "Zugänge"
             "Daten in andere Abteilung verschieben")
+        extra=()
+        if _menu_on_synology; then
+            extra+=(synology) items+=("Synology: Reverse Proxy und Zertifikat")
+        fi
         pending=$(pending_actions)
         # Last entry, so that the others keep their place.
-        [ -z "$pending" ] || items+=("! Geänderte Einstellungen übernehmen (${pending%%$'\t'*})")
+        [ -z "$pending" ] || extra+=(apply) items+=("! Geänderte Einstellungen übernehmen (${pending%%$'\t'*})")
         choose "JF-Manager – Betrieb ($JF_INSTANCE, Version ${JF_VERSION:-?}, $JF_MODE)" "$(_menu_backup_age)" "$pos" "${items[@]}" || return 0
         pos=$CHOICE
         case $CHOICE in
@@ -333,7 +378,7 @@ cmd_menu() {
             5) _menu_config ;;
             6) _menu_access ;;
             7) _menu_departments ;;
-            8) _menu_run apply || true ;;
+            *) case ${extra[CHOICE - 8]} in synology) _menu_synology ;; apply) _menu_run apply || true ;; esac ;;
         esac
         _menu_installed || true
     done

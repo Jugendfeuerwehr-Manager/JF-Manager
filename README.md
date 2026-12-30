@@ -55,7 +55,7 @@ Unterstützt werden **Docker Compose** mit vorgebauten Releaseimages und **Debia
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/Jugendfeuerwehr-Manager/JF-Manager/main/ops/install.sh)"
 ```
 
-Das Skript lädt das neueste Release, prüft die Prüfsummen und startet den Installationsassistenten. Auf einem Proxmox-Host legt es einen eigenen Container an. Der Weg [Schritt für Schritt](docs/operations/ops-install.md#schritt-für-schritt) ohne Skript ist ebenfalls beschrieben.
+Das Skript lädt das neueste Release, prüft die Prüfsummen und startet den Installationsassistenten. Auf einem Proxmox-Host legt es einen eigenen Container an und verwaltet vorhandene. Der Weg [Schritt für Schritt](docs/operations/ops-install.md#schritt-für-schritt) ohne Skript ist ebenfalls beschrieben.
 
 Der Assistent sammelt Angaben, prüft das System und zeigt vor der Installation eine Zusammenfassung. Danach:
 

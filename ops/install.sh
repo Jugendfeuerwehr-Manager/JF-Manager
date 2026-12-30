@@ -125,7 +125,7 @@ main() {
 
     local ops="$WORK/jf-manager-$VERSION/ops" rc=0
     if have pveversion; then
-        confirm "Proxmox erkannt. Einen eigenen Container für JF-Manager anlegen?" ||
+        confirm "Proxmox erkannt. JF-Manager in einem eigenen Container einrichten oder verwalten?" ||
             fail "Auf dem Proxmox-Host selbst wird nichts installiert. Bitte in einer VM oder einem Container ausführen."
         download
         # Global options do not exist there, --yes is understood.

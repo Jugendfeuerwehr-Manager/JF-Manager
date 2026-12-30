@@ -3,6 +3,7 @@
 # Runs on the Proxmox host. Creates an unprivileged Debian 13 container and
 # runs exactly the native installation core (jfctl install --mode native)
 # inside it. Installs nothing on the host besides the container template.
+# With a terminal and existing JF-Manager containers it offers to manage them.
 #
 # Usage: jf-lxc.sh [--release-dir DIR] [--version X.Y.Z] [--answers FILE] [--expert] [--yes]
 #   --answers: KEY=VALUE file (root, 0600) with CT_* keys below and the
@@ -13,6 +14,10 @@ umask 077
 SELF_DIR=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)
 # shellcheck source=../lib/common.sh
 . "$SELF_DIR/../lib/common.sh"
+# shellcheck source=../lib/tui.sh
+. "$SELF_DIR/../lib/tui.sh"
+# shellcheck source=host-menu.sh
+. "$SELF_DIR/host-menu.sh"
 JF_LOG_DIR=${JFCTL_LOG_DIR:-/var/log/jf-manager-lxc}
 
 CT_KEYS=(CT_ID CT_HOSTNAME CT_STORAGE CT_TEMPLATE_STORAGE CT_CORES CT_MEMORY CT_SWAP CT_DISK_GB
@@ -30,7 +35,7 @@ while [ $# -gt 0 ]; do
         --answers) answers=$2; shift 2 ;;
         --expert) expert=1; shift ;;
         -y|--yes) JF_ASSUME_YES=1; shift ;;
-        -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
         *) die "$EX_USAGE" "Unbekannte Option: $1" ;;
     esac
 done
@@ -62,24 +67,57 @@ if [ "${pve_version:-0}" -ge 9 ]; then ok "Proxmox VE $(pveversion | cut -d/ -f2
 else warn "Proxmox VE $(pveversion | cut -d/ -f2): Referenzplattform ist Proxmox VE 9.x"; fi
 [ "$(dpkg --print-architecture)" = amd64 ] || die "$EX_PRECHECK" "Referenzplattform ist amd64."
 
+if [ "$JF_NONINTERACTIVE" != 1 ] && [ "$JF_ASSUME_YES" != 1 ] && [ -t 0 ]; then host_menu || exit 0; fi
+
+# choose_existing VAR "Frage" NAME… -> asks only when there is a real choice.
+# Not every host has the names Proxmox uses by default (e.g. local-zfs).
+choose_existing() {
+    local var=$1 question=$2 name found=0; shift 2
+    local -a options=()
+    [ $# -gt 0 ] || return 0
+    for name in "$@"; do
+        [ "$name" != "${!var}" ] || found=1
+        options+=("$name|$name")
+    done
+    if [ $# -gt 1 ]; then ask_choice "$var" "$question" "${options[@]}" || die "$EX_ABORTED" "$cancelled"; return 0; fi
+    # Without a terminal the preflight reports a wrong name instead.
+    if [ "$found" = 0 ] && [ "$JF_NONINTERACTIVE" != 1 ] && [ -t 0 ]; then printf -v "$var" '%s' "$1"; fi
+}
+storages() { pvesm status -content "$1" 2>/dev/null | awk 'NR > 1 && $3 == "active" {print $1}'; }
+bridges() { ip -o link show type bridge 2>/dev/null | awk -F': ' '{print $2}' | grep -Ev '^(fwbr|docker|br-)' || true; }
+
 # --- Questions -----------------------------------------------------------------------
 step "Angaben für den Container"
+cancelled="Abgebrochen – nichts verändert."
 : "${CT_ID:=$(pvesh get /cluster/nextid 2>/dev/null || echo 200)}"
 : "${CT_HOSTNAME:=jf-manager}" "${CT_STORAGE:=local-lvm}" "${CT_TEMPLATE_STORAGE:=local}"
 : "${CT_CORES:=2}" "${CT_MEMORY:=2048}" "${CT_SWAP:=512}" "${CT_DISK_GB:=16}"
 : "${CT_BRIDGE:=vmbr0}" "${CT_IP:=dhcp}" "${CT_GATEWAY:=}" "${CT_DNS:=}" "${CT_VLAN:=}"
 ask CT_ID "CT-ID" "$CT_ID"
 ask CT_HOSTNAME "Hostname" "$CT_HOSTNAME"
-ask CT_IP "IPv4 (dhcp oder CIDR, z. B. 192.168.1.50/24)" "$CT_IP"
-[ "$CT_IP" = dhcp ] || ask CT_GATEWAY "Gateway" "$CT_GATEWAY"
+ip_mode=dhcp; [ "$CT_IP" = dhcp ] || ip_mode=static
+ask_choice ip_mode "Welche IP-Adresse bekommt der Container?" \
+    "dhcp|Automatisch vom Router (DHCP)" \
+    "static|Feste Adresse" || die "$EX_ABORTED" "$cancelled"
+if [ "$ip_mode" = dhcp ]; then CT_IP=dhcp CT_GATEWAY=""
+else
+    [ "$CT_IP" != dhcp ] || CT_IP=""
+    ask CT_IP "IPv4-Adresse mit Netzgröße, z. B. 192.168.1.50/24" "$CT_IP"
+    ask CT_GATEWAY "Gateway (Adresse des Routers)" "$CT_GATEWAY"
+fi
+mapfile -t names < <(storages rootdir)
+choose_existing CT_STORAGE "Auf welchem Storage soll der Container liegen?" "${names[@]+"${names[@]}"}"
+mapfile -t names < <(bridges)
+choose_existing CT_BRIDGE "An welche Netzwerkbrücke kommt der Container?" "${names[@]+"${names[@]}"}"
+mapfile -t names < <(storages vztmpl)
+if [ "$expert" = 1 ] || ! printf '%s\n' "${names[@]+"${names[@]}"}" | grep -qx "$CT_TEMPLATE_STORAGE"; then
+    choose_existing CT_TEMPLATE_STORAGE "Auf welchem Storage liegen Templates?" "${names[@]+"${names[@]}"}"
+fi
 if [ "$expert" = 1 ]; then
-    ask CT_STORAGE "Storage für das Root-Dateisystem" "$CT_STORAGE"
-    ask CT_TEMPLATE_STORAGE "Storage für Templates" "$CT_TEMPLATE_STORAGE"
     ask CT_CORES "CPU-Kerne" "$CT_CORES"
     ask CT_MEMORY "RAM (MiB)" "$CT_MEMORY"
     ask CT_SWAP "Swap (MiB)" "$CT_SWAP"
     ask CT_DISK_GB "Plattengröße (GB)" "$CT_DISK_GB"
-    ask CT_BRIDGE "Netzwerkbrücke" "$CT_BRIDGE"
     ask CT_VLAN "VLAN-Tag (leer = keiner)" "$CT_VLAN"
     ask CT_DNS "DNS-Server (leer = vom Host)" "$CT_DNS"
 fi
@@ -89,11 +127,13 @@ step "Angaben für JF-Manager (werden im Container nicht erneut abgefragt)"
 : "${JF_TIMEZONE:=Europe/Berlin}" "${JF_ADMIN_USER:=admin}" "${JF_ADMIN_EMAIL:=}"
 : "${JF_BACKUP_REPO:=/var/backups/jf-manager/restic}" "${JF_BACKUP_PASSWORD:=}" "${JF_ADMIN_PASSWORD:=}"
 : "${JF_HTTP_BIND:=0.0.0.0:8080}" "${JF_TRUSTED_PROXY_ADDRS:=}" "${JF_INSTANCE:=$CT_HOSTNAME}"
-ask JF_VERSION "Releaseversion (X.Y.Z)" "$JF_VERSION"
+[ -n "$JF_VERSION" ] || ask JF_VERSION "Releaseversion (X.Y.Z)" ""
 valid_version "$JF_VERSION" || die "$EX_USAGE" "Ungültige Version '$JF_VERSION'."
 JF_VERSION=${JF_VERSION#v}
 ask JF_DOMAIN "Domain" "$JF_DOMAIN"
-ask JF_TLS "HTTPS: caddy (integriert) oder proxy (vorhandener Reverse Proxy)" "$JF_TLS"
+ask_choice JF_TLS "Wer kümmert sich um HTTPS?" \
+    "caddy|JF-Manager selbst, Zertifikate kommen automatisch (Ports 80 und 443)" \
+    "proxy|Ein vorhandener Reverse Proxy" || die "$EX_ABORTED" "$cancelled"
 if [ "$JF_TLS" = caddy ]; then ask JF_ACME_EMAIL "Kontaktadresse für Zertifikate" "$JF_ACME_EMAIL"
 else
     ask JF_HTTP_BIND "Adresse:Port für Nginx im Container" "$JF_HTTP_BIND"
@@ -185,7 +225,7 @@ fi
 step "Container $CT_ID anlegen"
 create_args=(--hostname "$CT_HOSTNAME" --ostype debian --unprivileged 1 --features nesting=1
     --cores "$CT_CORES" --memory "$CT_MEMORY" --swap "$CT_SWAP"
-    --rootfs "$CT_STORAGE:$CT_DISK_GB" --net0 "$net0" --onboot 1
+    --rootfs "$CT_STORAGE:$CT_DISK_GB" --net0 "$net0" --onboot 1 --tags jf-manager
     --description "JF-Manager $JF_VERSION (jfctl, nativer Betrieb)")
 [ -n "$CT_DNS" ] && create_args+=(--nameserver "$CT_DNS")
 # Proxmox unpacks the template as the mapped container root (uid 100000): with the
@@ -230,7 +270,7 @@ ip=$(pct exec "$CT_ID" -- hostname -I 2>/dev/null | awk '{print $1}')
 cat <<EOF
 
 JF-Manager läuft in Container $CT_ID ($CT_HOSTNAME, ${ip:-IP unbekannt}).
-  Verwaltung:   pct enter $CT_ID   und dort   jfctl
+  Verwaltung:   Installationsbefehl erneut aufrufen (Menü) oder  pct enter $CT_ID  und dort  jfctl
   DNS:          $JF_DOMAIN → ${ip:-<IP des Containers>}$([ "$JF_TLS" = proxy ] && echo " (über den Reverse Proxy)")
   Backup-Passwort im Container: /etc/jf-manager/backup.pass – zusätzlich außerhalb aufbewahren.
 EOF

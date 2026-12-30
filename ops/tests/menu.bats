@@ -213,3 +213,36 @@ JSON'
     [ ! -e "$JFCTL_ETC/jfctl.conf" ]
     [[ $output != *"Text did not appear"* ]]
 }
+
+# A copy of jfctl with a stand-in for lib/synology.sh.
+synology_jfctl() {
+    cp -r "$OPS_DIR" "$BATS_TEST_TMPDIR/ops"
+    cat >"$BATS_TEST_TMPDIR/ops/lib/synology.sh" <<'LIB'
+syno_present() { return 0; }
+syno_doctor() { warn "Kein DSM-Reverse-Proxy für jf.example.org (anlegen: jfctl synology setup)"; }
+cmd_synology() { echo "SYNOLOGY $*"; }
+LIB
+    export JFCTL_UNDER_TEST="$BATS_TEST_TMPDIR/ops/jfctl"
+}
+syno_keys() { run python3 "$BATS_TEST_DIRNAME/pty_keys.py" 24x80 "$JFCTL_UNDER_TEST" "$@"; }
+
+@test "Synology has its own entry, other systems do not" {
+    keys "1 von 8" 'q'
+    [[ $output != *Synology* ]]
+    synology_jfctl
+    sed -i "s/^JF_TLS=.*/JF_TLS=proxy/" "$JFCTL_ETC/jfctl.conf"
+    grep -q '^JF_TLS=proxy' "$JFCTL_ETC/jfctl.conf" || echo "JF_TLS=proxy" >>"$JFCTL_ETC/jfctl.conf"
+    syno_keys "1 von 9" '\e[F\r' "Fehlendes einrichten" '\e[B\r' "SYNOLOGY setup" '' "Weiter mit" '\r' "2 von 3" 'q' "9 von 9" 'q'
+    [ "$status" -eq 0 ]
+}
+
+@test "Synology with built-in HTTPS is switched to the DSM proxy" {
+    synology_jfctl
+    sed -i '/^JF_TLS=/d;/^JF_TRUSTED_PROXY_ADDRS=/d' "$JFCTL_ETC/jfctl.conf"
+    echo "JF_TLS=caddy" >>"$JFCTL_ETC/jfctl.conf"
+    echo "JF_ACME_EMAIL=it@example.org" >>"$JFCTL_ETC/jfctl.conf"
+    syno_keys "1 von 9" '\e[F\r' "umstellen" '\r' "neu starten? [j/N]" 'j\r' "Weiter mit" '\r' "Zustand anzeigen" 'q' "9 von" 'q'
+    grep -qx "JF_TLS=proxy" "$JFCTL_ETC/jfctl.conf"
+    grep -q "^JF_TRUSTED_PROXY_ADDRS=.*127.0.0.1 ::1" "$JFCTL_ETC/jfctl.conf"
+    started apply
+}

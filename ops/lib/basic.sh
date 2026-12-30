@@ -68,6 +68,18 @@ cmd_logs() {
     ad_logs "${services[@]+"${services[@]}"}"
 }
 
+# What this installation runs on, for the overview.
+platform_label() {
+    local dsm=${JFCTL_SYNO_VERSION_FILE:-/etc.defaults/VERSION} label
+    if grep -qs '^productversion=' "$dsm"; then
+        printf 'Synology DSM %s' "$(sed -n 's/^productversion="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' "$dsm")"
+        return 0
+    fi
+    label=$(sed -n 's/^PRETTY_NAME="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' /etc/os-release 2>/dev/null) || label=""
+    printf '%s' "${label:-Linux}"
+    [ "$(systemd-detect-virt -c 2>/dev/null)" != lxc ] || printf ' im LXC-Container (z. B. Proxmox)'
+}
+
 cmd_doctor() {
     require_installed; load_adapter
     local problems=0 free key mode v db_enc
@@ -77,6 +89,7 @@ cmd_doctor() {
     info Instanz "$JF_INSTANCE ($JF_MODE)"
     info Version "${JF_VERSION:-?}"
     info Adresse "${JF_DOMAIN:-–}"
+    info Umgebung "$(platform_label)"
 
     step "Konfiguration"
     for f in "$JF_CONF" "$JF_APP_ENV" "$JF_SECRETS_ENV"; do
