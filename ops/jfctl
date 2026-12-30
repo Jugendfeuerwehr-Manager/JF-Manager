@@ -13,7 +13,7 @@ JFCTL_VERSION=$(jq -r '.version // empty' "$JFCTL_HOME/../MANIFEST.json" 2>/dev/
 . "$JFCTL_HOME/lib/common.sh"
 # shellcheck source=lib/release.sh
 . "$JFCTL_HOME/lib/release.sh"
-for _lib in basic maintenance restic backup restore update install migrate departments database menu; do
+for _lib in basic config-help maintenance restic backup restore update install migrate departments database tui menu; do
     # shellcheck source=/dev/null
     [ -f "$JFCTL_HOME/lib/$_lib.sh" ] && . "$JFCTL_HOME/lib/$_lib.sh"
 done
@@ -46,6 +46,7 @@ Befehle:
                                          Verschlüsselte Sicherungen (Restic)
   restore <backup-id> [--confirm NAME]   Wiederherstellung mit Vorabprüfung
   config [show | set KEY WERT | edit]    Betriebsangaben anzeigen/ändern
+  config list | explain KEY              Parameter mit Erklärung und Beispielen
   admin bootstrap | recover | reset-mfa  Erstes Administratorkonto / Zugang wiederherstellen /
                                          Zwei-Faktor-Anmeldung zurücksetzen (auch Admin-Konten)
   admin check-memberships [--fix]        Falsche Zu- und Abgänge im Mitgliedschaftsverlauf anzeigen/korrigieren

@@ -2,7 +2,7 @@
 
 Gilt ab OPS-03. `jfctl` ist der einzige Weg für Installation, Betrieb, Sicherung, Wiederherstellung und Updates – für Docker Compose und Debian 13 nativ gleichermaßen. Fachliche Einstellungen (Abteilungen, Rollen, E-Mail-Vorlagen, SSO …) erfolgen in der Weboberfläche.
 
-Ohne Argument öffnet `sudo jfctl` ein Menü. Jeder Menüpunkt ruft denselben Unterbefehl auf, der sich auch in Skripten verwenden lässt.
+Ohne Argument öffnet `sudo jfctl` ein [Menü](#menü). Jeder Menüpunkt ruft denselben Unterbefehl auf, der sich auch in Skripten verwenden lässt.
 
 ## Befehle
 
@@ -17,6 +17,8 @@ Ohne Argument öffnet `sudo jfctl` ein Menü. Jeder Menüpunkt ruft denselben Un
 | `jfctl backup create \| list \| init \| verify [ID]` | Verschlüsselte Sicherung mit Restic; `init` legt ein fehlendes Repository an. Restic verwaltet `jfctl` selbst (`JF_RESTIC`, [Installation › Restic](ops-install.md#restic)) |
 | `jfctl restore <ID>` | Wiederherstellung mit Vorabprüfung und ausdrücklicher Bestätigung |
 | `jfctl config show` | Betriebsangaben und Anwendungswerte (Geheimnisse maskiert) |
+| `jfctl config list` | Alle erklärten Parameter mit aktuellem Wert oder Standard |
+| `jfctl config explain KEY` | Erklärung, Standard, Beispielwerte und wann eine Änderung wirkt |
 | `jfctl config set KEY WERT` | Ändert eine Betriebsangabe (`JF_DOMAIN`, `JF_TLS`, `JF_BACKUP_*` …) oder einen Infrastrukturwert der Anwendung (`EMAIL_*`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS` …); Schlüssel nur über `config edit` |
 | `jfctl config edit` | Bearbeitet `app.env` im Editor; Syntaxprüfung vor dem Speichern |
 | `jfctl admin bootstrap` | Legt das erste Administrationskonto an, sofern noch keines existiert |
@@ -29,6 +31,23 @@ Ohne Argument öffnet `sudo jfctl` ein Menü. Jeder Menüpunkt ruft denselben Un
 Optionen: `-y/--yes` beantwortet Ja/Nein-Fragen (nie die Bestätigung einer Datenersetzung), `--non-interactive` verbietet Rückfragen.
 
 `jfctl` funktioniert auch bei gestoppter oder defekter Webanwendung: Verwaltungsbefehle starten dafür einen eigenen kurzlebigen Prozess (`docker compose run` bzw. `manage.py` als Dienstbenutzer).
+
+## Menü
+
+| Taste | Wirkung |
+| --- | --- |
+| Pfeil auf/ab (auch `k`/`j`) | Eintrag wählen |
+| Bild auf/ab, Pos1, Ende | In langen Listen blättern |
+| Eingabe, Pfeil rechts | Öffnen |
+| `q`, Escape, Pfeil links | Zurück, im Hauptmenü beenden |
+
+- **Sicherungen** listet alle Sicherungen, die neueste zuerst. Die gewählte lässt sich prüfen oder wiederherstellen. Die Wiederherstellung verlangt weiterhin den Instanznamen.
+- **Konfiguration** zeigt die Parameter nach Themen mit ihrem aktuellen Wert. Zu jedem gibt es eine Erklärung, den Standard und Beispiele; ein neuer Wert lässt sich gleich eintragen. Geheimnisse erscheinen dort nicht.
+- Strg+C bricht einen laufenden Befehl ab und führt zurück ins Menü.
+
+Das Menü braucht nur Bash und kein zusätzliches Paket. Kann das Terminal keine Pfeiltasten-Liste darstellen (`TERM=dumb`), erscheinen dieselben Einträge nummeriert. `sudo JFCTL_PLAIN=1 jfctl` erzwingt das, zum Beispiel für Screenreader.
+
+Neue Parameter bekommen ihre Erklärung in `ops/lib/config-help.sh`; `ops/tests/menu.bats` prüft, dass jeder änderbare `JF_…`-Wert erklärt ist und jedes Beispiel angenommen wird.
 
 ## Datenbank-Zeichensatz UTF8
 

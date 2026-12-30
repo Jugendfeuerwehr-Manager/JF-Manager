@@ -166,6 +166,8 @@ cmd_config() {
                 case $key in *KEY*|*PASSWORD*|*SECRET*|*TOKEN*) printf '  %-28s ***\n' "$key" ;;
                     *) printf '  %-28s %s\n' "$key" "$(kv_get "$JF_APP_ENV" "$key")" ;; esac
             done ;;
+        list) config_list ;;
+        explain) config_explain "${2:-}" ;;
         set)
             need_root; acquire_lock config
             local key=${2:-} value=${3-}
@@ -188,7 +190,7 @@ cmd_config() {
             kv_validate "$tmp" || { rm -f "$tmp"; die "$EX_USAGE" "Syntaxfehler, nichts geändert."; }
             install -m 600 "$tmp" "$JF_APP_ENV"; rm -f "$tmp"
             ok "app.env gespeichert. Wirksam nach: jfctl restart" ;;
-        *) die "$EX_USAGE" "jfctl config [show | set KEY WERT | edit]" ;;
+        *) die "$EX_USAGE" "jfctl config [show | list | explain KEY | set KEY WERT | edit]" ;;
     esac
 }
 

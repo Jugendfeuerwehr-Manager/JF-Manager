@@ -11,6 +11,7 @@ Eine kleine Datenbankmigration (Dokumentvorlagen), keine Änderung an Rollenvorl
 ### Neu
 
 - **Eigene Felder in Urkunden und Serienbriefen:** Schreibst du in eine Word- oder PowerPoint-Vorlage ein Feld, das der JF-Manager nicht kennt, etwa `{{ jahr }}`, fragt er beim Erstellen nach dem Inhalt. Der gilt für alle oder steht in einer Tabelle je Mitglied, in die sich auch Zellen aus Excel einfügen lassen. So passt dieselbe Vorlage jedes Jahr. Nach dem Hochladen zeigt der JF-Manager die gefundenen Felder und weist auf mögliche Tippfehler hin.
+- **Menü mit Pfeiltasten für den Server:** `sudo jfctl` öffnet jetzt ein Menü mit Untermenüs. Sicherungen lassen sich durchblättern und direkt prüfen oder wiederherstellen. Unter **Konfiguration** steht zu jedem Parameter eine Erklärung mit Beispielen, und du kannst den Wert gleich ändern. Ohne Menü helfen `jfctl config list` und `jfctl config explain`. Zusätzliche Pakete sind nicht nötig.
 
 ### Geändert
 

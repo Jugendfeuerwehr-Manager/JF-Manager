@@ -204,17 +204,25 @@ backup_last_scheduled() {
     if [ "$(age_seconds "$oldest")" -gt "$BACKUP_MAX_AGE" ]; then echo never; fi
 }
 
-backup_list() {
+# One line per backup, newest first: ID, time (UTC), version, kind, host (tabs).
+backup_rows() {
     restic_env
     local json
     json=$(restic snapshots --tag jf-manager --json 2>/dev/null) || die "$EX_PRECHECK" "Repository $JF_BACKUP_REPO nicht lesbar."
-    printf '%-10s %-20s %-10s %-12s %s\n' ID "ZEIT (UTC)" VERSION ART HOST
     jq -r 'sort_by(.time) | reverse | .[] | [.short_id, (.time | sub("\\..*"; "")),
           ((.tags // []) | map(select(startswith("version="))) | first // "-" | sub("version="; "")),
           ((.tags // []) | map(select(startswith("kind="))) | first // "-" | sub("kind="; "")),
-          .hostname] | @tsv' <<<"$json" | while IFS=$'\t' read -r id time version kind host; do
+          .hostname] | @tsv' <<<"$json"
+}
+
+backup_list() {
+    local rows id time version kind host
+    rows=$(backup_rows) || exit $?
+    printf '%-10s %-20s %-10s %-12s %s\n' ID "ZEIT (UTC)" VERSION ART HOST
+    [ -n "$rows" ] || return 0
+    while IFS=$'\t' read -r id time version kind host; do
         printf '%-10s %-20s %-10s %-12s %s\n' "$id" "$time" "$version" "$kind" "$host"
-    done
+    done <<<"$rows"
 }
 
 # backup_fetch ID TARGET -> restores the snapshot into TARGET and sets
