@@ -11,7 +11,7 @@ from django.db import transaction
 
 from members.models import Member
 from membership.models import MembershipEvent
-from membership.services.lifecycle import operational_department_ids
+from membership.services.lifecycle import DepartmentKinds
 
 Kind = MembershipEvent.Kind
 JOINS, EXITS = MembershipEvent.JOIN_KINDS, MembershipEvent.EXIT_KINDS
@@ -80,14 +80,18 @@ def _unassigned(departments, events):
             yield Finding(event, "Eintrag ohne Abteilung: der Abteilung zuordnen", {"department": departments[0]})
 
 
-def _operational_transfers(member, departments, events, operational):
+def _operational_transfers(member, departments, events, kinds):
     """Moves from the youth into an Einsatzabteilung that were logged as an exit without reason."""
     current = {department.pk for department in departments}
-    if not current or not current <= operational:
+    if not kinds.only_operational(current):
         return
-    entered = [event.date for event in events if event.kind in JOINS and event.department_id in current]
+    entered = [
+        event.date
+        for event in events
+        if event.kind in JOINS and event.department_id in current and event.department_id in kinds.operational
+    ]
     for event in events:
-        if event.department_id is None or event.department_id in operational or not _bare_exit(event):
+        if event.department_id is None or not kinds.is_youth(event.department_id) or not _bare_exit(event):
             continue
         if event.date == member.left_at or not any(day <= event.date for day in entered):
             continue
@@ -97,7 +101,7 @@ def _operational_transfers(member, departments, events, operational):
 def check(members=None):
     """The findings of all (or the given) members, ready for ``repair``."""
     members = members if members is not None else Member.objects.all()
-    operational = operational_department_ids()
+    kinds = DepartmentKinds.load()
     findings = []
     for member in members.filter(membership_events__isnull=False).distinct().order_by("pk"):
         events = list(member.membership_events.select_related("department").order_by("date", "pk"))
@@ -107,7 +111,7 @@ def check(members=None):
             *_undone_transfers(member, events),
             *_moves_after_leaving(member, events),
             *_unassigned(departments, events),
-            *_operational_transfers(member, departments, events, operational),
+            *_operational_transfers(member, departments, events, kinds),
         ):
             if finding.event.pk in handled:
                 continue

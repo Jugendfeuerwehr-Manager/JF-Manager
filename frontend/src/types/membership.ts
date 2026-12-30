@@ -9,7 +9,7 @@ export type ExitKind = 'exit_ea' | 'exit_other'
 export type MovementKind = JoinKind | ExitKind | 'stage_changed'
 
 /** Kind of a department; moving from the youth into an `EA` counts as an exit into the Einsatzabteilung. */
-export type OrgKind = 'JF' | 'KF' | 'EA'
+export type OrgKind = 'JF' | 'KF' | 'EA' | 'SO'
 
 export type ExitReason =
   | 'relocation'
