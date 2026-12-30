@@ -7,6 +7,27 @@ _download() { # url dest
     curl -fsSL --proto '=https' --tlsv1.2 --retry 3 --retry-delay 2 -o "$2" "$1"
 }
 
+# Published releases of the project on GitHub (JSON) -> file
+releases_fetch() {
+    curl -fsSL --proto '=https' --tlsv1.2 --max-time 20 -o "$1" \
+        "https://api.github.com/repos/$JF_GITHUB_REPO/releases?per_page=100" 2>/dev/null &&
+        jq -e 'type == "array"' "$1" >/dev/null 2>&1
+}
+
+# Final releases above the installed version -> "version<TAB>date", newest first
+releases_newer() { # file
+    local version date
+    jq -r '.[] | select((.draft or .prerelease) | not) |
+        [(.tag_name | ltrimstr("v")), (.published_at[8:10] + "." + .published_at[5:7] + "." + .published_at[0:4])] | @tsv' "$1" |
+        while IFS=$'\t' read -r version date; do
+            if valid_version "$version" && [ "$(version_cmp "$version" "$JF_VERSION")" = 1 ]; then printf '%s\t%s\n' "$version" "$date"; fi
+        done | sort -rV
+}
+
+release_notes() { # file version -> notes as plain text
+    jq -r --arg tag "v$2" '.[] | select(.tag_name == $tag) | .body // ""' "$1" | tr -d '\000-\010\013-\037\177'
+}
+
 # release_fetch VERSION [LOCAL_DIR] -> prints directory with the verified files
 release_fetch() {
     local version=${1#v} local_dir=${2:-} dir name

@@ -183,6 +183,7 @@ EOF
             die "$EX_VERIFY" "Backend antwortet nach der Wiederherstellung nicht. Vorheriger Stand: Datenbank jf_manager_before_restore, Sicherung ${RESTORE_SAFETY_SNAPSHOT:-–}."
         fi
         ad_entry_start
+        applied_record
         ad_health_entry 30 || warn "Nginx antwortet nicht (jfctl logs frontend)"
     fi
     [ "${FETCH_FROM_DIR:-0}" = 1 ] || rm -rf "$staging"

@@ -6,6 +6,11 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ### Neu
 
+- **Installation mit einem Befehl:** Ein einziger Befehl lädt das neueste Release, prüft es und startet den Assistenten, auf einem Proxmox-Host samt eigenem Container. Der Assistent stellt weniger Fragen und zeigt Auswahllisten. [Anleitung](https://github.com/Jugendfeuerwehr-Manager/JF-Manager/blob/main/docs/operations/ops-install.md)
+- **Menü für den Server:** `sudo jfctl` öffnet ein farbiges Menü mit Pfeiltasten. Status und Prüfung erscheinen als Liste, bei Problemen schlägt sie den passenden Befehl vor. Sicherungen lassen sich durchblättern, prüfen und wiederherstellen. Beim Update wählst du aus den Releases auf GitHub und kannst vorher die Neuerungen lesen. Zusätzliche Pakete sind nicht nötig.
+- **Einstellungen mit Erklärung:** Unter **Konfiguration** steht zu jedem aufgeführten Parameter eine Erklärung mit Beispielen, und du kannst den Wert gleich ändern. Ohne Menü helfen `jfctl config list` und `jfctl config explain`.
+- **Nichts mehr vergessen nach Änderungen:** `jfctl` erkennt, wenn eine geänderte Einstellung noch einen Neustart oder einen anderen Befehl braucht, und erledigt das mit `jfctl apply`.
+- **Proxmox und Synology im Menü:** Auf einem Proxmox-Host öffnet der Installationsbefehl ein Menü für vorhandene JF-Manager-Container: verwalten, starten, Snapshot, zurücksetzen, sichern. Beim Anlegen wählst du Storage und Netzwerkbrücke aus Listen. Auf einer Synology führt das Menü von `jfctl` zu Reverse Proxy und Zertifikat.
 - **Reverse Proxy und Zertifikat auf der Synology:** `jfctl synology setup` legt beides nach einer Vorschau und Rückfrage in DSM an, `jfctl doctor` behält Ziel und Ablaufdatum im Blick. Vorhandene Einträge bleiben unverändert. Das Anlegen ist noch nicht auf einem echten Gerät erprobt, siehe [Anleitung](docs/operations/ops-synology.md).
 
 ## [3.18.0] – 2026-12-30

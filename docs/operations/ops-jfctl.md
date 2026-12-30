@@ -2,7 +2,7 @@
 
 Gilt ab OPS-03. `jfctl` ist der einzige Weg für Installation, Betrieb, Sicherung, Wiederherstellung und Updates – für Docker Compose und Debian 13 nativ gleichermaßen. Fachliche Einstellungen (Abteilungen, Rollen, E-Mail-Vorlagen, SSO …) erfolgen in der Weboberfläche.
 
-Ohne Argument öffnet `sudo jfctl` ein Menü. Jeder Menüpunkt ruft denselben Unterbefehl auf, der sich auch in Skripten verwenden lässt.
+Ohne Argument öffnet `sudo jfctl` ein [Menü](#bedienung-im-terminal). Jeder Menüpunkt ruft denselben Unterbefehl auf, der sich auch in Skripten verwenden lässt.
 
 ## Befehle
 
@@ -14,9 +14,13 @@ Ohne Argument öffnet `sudo jfctl` ein Menü. Jeder Menüpunkt ruft denselben Un
 | `jfctl start \| stop \| restart` | Anwendung starten/stoppen; `start` wartet auf Backend und Nginx |
 | `jfctl logs [dienst] [-f] [-n N]` | Protokolle der Dienste (`backend`, `worker`, `push-worker`, `frontend`, nativ `web`, `worker`, `push`, `nginx`); `jfctl logs jfctl` zeigt das eigene Protokoll |
 | `jfctl update --version X.Y.Z` | Geprüfter Releasewechsel ([ops-backup-restore-update.md](ops-backup-restore-update.md)) |
+| `jfctl update --list` | Neuere Releases auf GitHub mit Datum |
 | `jfctl backup create \| list \| init \| verify [ID]` | Verschlüsselte Sicherung mit Restic; `init` legt ein fehlendes Repository an. Restic verwaltet `jfctl` selbst (`JF_RESTIC`, [Installation › Restic](ops-install.md#restic)) |
 | `jfctl restore <ID>` | Wiederherstellung mit Vorabprüfung und ausdrücklicher Bestätigung |
 | `jfctl config show` | Betriebsangaben und Anwendungswerte (Geheimnisse maskiert) |
+| `jfctl config list` | Alle erklärten Parameter mit aktuellem Wert oder Standard |
+| `jfctl config explain KEY` | Erklärung, Standard, Beispielwerte und wann eine Änderung wirkt |
+| `jfctl apply [--list]` | Zeigt [offene Folgeschritte](#offene-folgeschritte) nach Änderungen und führt sie nach Rückfrage aus |
 | `jfctl config set KEY WERT` | Ändert eine Betriebsangabe (`JF_DOMAIN`, `JF_TLS`, `JF_BACKUP_*` …) oder einen Infrastrukturwert der Anwendung (`EMAIL_*`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS` …); Schlüssel nur über `config edit` |
 | `jfctl config edit` | Bearbeitet `app.env` im Editor; Syntaxprüfung vor dem Speichern |
 | `jfctl admin bootstrap` | Legt das erste Administrationskonto an, sofern noch keines existiert |
@@ -30,6 +34,43 @@ Ohne Argument öffnet `sudo jfctl` ein Menü. Jeder Menüpunkt ruft denselben Un
 Optionen: `-y/--yes` beantwortet Ja/Nein-Fragen (nie die Bestätigung einer Datenersetzung), `--non-interactive` verbietet Rückfragen.
 
 `jfctl` funktioniert auch bei gestoppter oder defekter Webanwendung: Verwaltungsbefehle starten dafür einen eigenen kurzlebigen Prozess (`docker compose run` bzw. `manage.py` als Dienstbenutzer).
+
+## Bedienung im Terminal
+
+| Taste | Wirkung |
+| --- | --- |
+| Pfeil auf/ab (auch `k`/`j`) | Eintrag wählen |
+| Bild auf/ab, Pos1, Ende | In langen Listen blättern |
+| Eingabe, Pfeil rechts | Öffnen |
+| `q`, Escape, Pfeil links | Zurück, im Hauptmenü beenden |
+
+- **Status und Prüfung** führt `jfctl doctor` aus und zeigt das Ergebnis als Liste. Bei einem Problem oder Hinweis erklärt die Eingabetaste, was los ist, und bietet wenn möglich den passenden Befehl an.
+- **Auf neue Version aktualisieren** listet die neueren Releases von GitHub. Zu jedem lassen sich die Neuerungen lesen, danach startet `jfctl update` mit dieser Version. Vorabversionen erscheinen nicht.
+- **Sicherungen** listet alle Sicherungen, die neueste zuerst. Die gewählte lässt sich prüfen oder wiederherstellen. Die Wiederherstellung verlangt weiterhin den Instanznamen.
+- **Konfiguration** zeigt die Parameter nach Themen mit ihrem aktuellen Wert. Zu jedem gibt es eine Erklärung, den Standard und Beispiele; ein neuer Wert lässt sich gleich eintragen. Geheimnisse erscheinen dort nicht.
+- **Synology** erscheint nur auf einer Synology. Dort lassen sich Reverse Proxy und Zertifikat von DSM ansehen und einrichten ([ops-synology.md](ops-synology.md)). Läuft HTTPS noch über JF-Manager selbst, bietet der Eintrag zuerst die Umstellung an.
+- **Proxmox:** Auf dem Host öffnet der Installationsbefehl ein eigenes Menü für [vorhandene Container](ops-install.md#vorhandene-container-verwalten). Im Container ist `jfctl` wie auf jedem anderen Server zu bedienen.
+- Strg+C bricht einen laufenden Befehl ab und führt zurück ins Menü.
+
+Das Menü braucht nur Bash und kein zusätzliches Paket. Kann das Terminal keine Pfeiltasten-Liste darstellen (`TERM=dumb`), erscheinen dieselben Einträge nummeriert. `sudo JFCTL_PLAIN=1 jfctl` erzwingt das, zum Beispiel für Screenreader.
+
+Farben unterstützen nur: Symbole und Text sagen dasselbe. `NO_COLOR=1` schaltet sie ab, in Protokollen und bei umgeleiteter Ausgabe erscheinen sie nie.
+
+Neue Parameter bekommen ihre Erklärung in `ops/lib/config-help.sh`; `ops/tests/menu.bats` prüft, dass jeder änderbare `JF_…`-Wert erklärt ist und jedes Beispiel angenommen wird.
+
+## Offene Folgeschritte
+
+Manche Änderungen wirken erst nach einem weiteren Befehl. `jfctl` erkennt das und nennt ihn nach dem Speichern, in `jfctl status`, `jfctl doctor` und im Menü:
+
+| Änderung | Nötig |
+| --- | --- |
+| Werte in `app.env`, Adresse und HTTPS | `jfctl restart` |
+| `JF_BACKUP_SCHEDULE` | `jfctl maintenance install-timers` |
+| `JF_BACKUP_REPO` | `jfctl backup init` |
+
+`jfctl apply` führt alles Offene nach Rückfrage aus. Erkannt werden auch Änderungen, die mit einem Editor gemacht wurden: `/etc/jf-manager/applied.state` enthält je Einstellung eine Prüfsumme vom letzten Start, keine Werte. Nach dem Update von einer älteren Version beginnt der Vergleich mit dem nächsten Start oder der nächsten Änderung über `jfctl`.
+
+Ändert sich `JF_DOMAIN`, bietet `jfctl config set` an, die alte Domain auch in `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS` und `FRONTEND_URL` zu ersetzen.
 
 ## Datenbank-Zeichensatz UTF8
 

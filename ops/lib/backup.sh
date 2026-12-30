@@ -11,8 +11,10 @@ BACKUP_MAX_AGE=$((26 * 3600)) # doctor warns when the daily backup is older
 
 _backup_window_end() {
     step "Wartungsfenster beenden"
-    ad_app_start >/dev/null 2>&1 || warn "Backend/Worker ließen sich nicht starten (jfctl start)"
-    ad_entry_start >/dev/null 2>&1 || warn "Oberfläche ließ sich nicht starten (jfctl start)"
+    local started=1
+    ad_app_start >/dev/null 2>&1 || { started=0; warn "Backend/Worker ließen sich nicht starten (jfctl start)"; }
+    ad_entry_start >/dev/null 2>&1 || { started=0; warn "Oberfläche ließ sich nicht starten (jfctl start)"; }
+    [ "$started" = 0 ] || applied_record
 }
 
 restic_env() {
@@ -66,6 +68,7 @@ backup_repo_init() {
             ok "Backup-Repository angelegt ($JF_BACKUP_REPO)" ;;
         *) _backup_repo_die "$state" ;;
     esac
+    applied_repo
 }
 
 # Before any downtime: the repository is readable, or it is created when this
@@ -97,7 +100,7 @@ _backup_status() { # status snapshot message (the kind on success)
         prev_scheduled=$(jq -c '.last_scheduled // null' "$JF_STATE_DIR/last-backup.json" 2>/dev/null || echo null)
     fi
     if [ "$1" = ok ] && [ "$3" = scheduled ]; then prev_scheduled=$(json_str "$now"); fi
-    if [ "$1" = ok ]; then prev_success="{\"finished\": $(json_str "$now"), \"snapshot\": $(json_str "$2")}"; fi
+    if [ "$1" = ok ]; then applied_repo; prev_success="{\"finished\": $(json_str "$now"), \"snapshot\": $(json_str "$2")}"; fi
     state_write_json last-backup.json "{\"status\": $(json_str "$1"), \"finished\": $(json_str "$now"), \"snapshot\": $(json_str "$2"), \"message\": $(json_str "$3"), \"last_success\": $prev_success, \"last_scheduled\": $prev_scheduled}"
     write_ops_status
 }
@@ -204,17 +207,25 @@ backup_last_scheduled() {
     if [ "$(age_seconds "$oldest")" -gt "$BACKUP_MAX_AGE" ]; then echo never; fi
 }
 
-backup_list() {
+# One line per backup, newest first: ID, time (UTC), version, kind, host (tabs).
+backup_rows() {
     restic_env
     local json
     json=$(restic snapshots --tag jf-manager --json 2>/dev/null) || die "$EX_PRECHECK" "Repository $JF_BACKUP_REPO nicht lesbar."
-    printf '%-10s %-20s %-10s %-12s %s\n' ID "ZEIT (UTC)" VERSION ART HOST
     jq -r 'sort_by(.time) | reverse | .[] | [.short_id, (.time | sub("\\..*"; "")),
           ((.tags // []) | map(select(startswith("version="))) | first // "-" | sub("version="; "")),
           ((.tags // []) | map(select(startswith("kind="))) | first // "-" | sub("kind="; "")),
-          .hostname] | @tsv' <<<"$json" | while IFS=$'\t' read -r id time version kind host; do
+          .hostname] | @tsv' <<<"$json"
+}
+
+backup_list() {
+    local rows id time version kind host
+    rows=$(backup_rows) || exit $?
+    printf '%-10s %-20s %-10s %-12s %s\n' ID "ZEIT (UTC)" VERSION ART HOST
+    [ -n "$rows" ] || return 0
+    while IFS=$'\t' read -r id time version kind host; do
         printf '%-10s %-20s %-10s %-12s %s\n' "$id" "$time" "$version" "$kind" "$host"
-    done
+    done <<<"$rows"
 }
 
 # backup_fetch ID TARGET -> restores the snapshot into TARGET and sets
