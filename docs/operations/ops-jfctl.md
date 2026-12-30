@@ -2,7 +2,7 @@
 
 Gilt ab OPS-03. `jfctl` ist der einzige Weg für Installation, Betrieb, Sicherung, Wiederherstellung und Updates – für Docker Compose und Debian 13 nativ gleichermaßen. Fachliche Einstellungen (Abteilungen, Rollen, E-Mail-Vorlagen, SSO …) erfolgen in der Weboberfläche.
 
-Ohne Argument öffnet `sudo jfctl` ein [Menü](#menü). Jeder Menüpunkt ruft denselben Unterbefehl auf, der sich auch in Skripten verwenden lässt.
+Ohne Argument öffnet `sudo jfctl` ein [Menü](#bedienung-im-terminal). Jeder Menüpunkt ruft denselben Unterbefehl auf, der sich auch in Skripten verwenden lässt.
 
 ## Befehle
 
@@ -32,7 +32,7 @@ Optionen: `-y/--yes` beantwortet Ja/Nein-Fragen (nie die Bestätigung einer Date
 
 `jfctl` funktioniert auch bei gestoppter oder defekter Webanwendung: Verwaltungsbefehle starten dafür einen eigenen kurzlebigen Prozess (`docker compose run` bzw. `manage.py` als Dienstbenutzer).
 
-## Menü
+## Bedienung im Terminal
 
 | Taste | Wirkung |
 | --- | --- |
