@@ -3,7 +3,8 @@
 GET    my/calendar/          own subscriptions, never their addresses
 POST   my/calendar/          {name}: new address, returned once; needs a fresh confirmation
 DELETE my/calendar/<id>/     revoke
-GET    calendar/<token>.ics  the file for calendar apps, without login (see ``calendar_feed``)
+GET    calendar/<token>.ics  the file for calendar apps, without login (see ``calendar_feed`` and
+                             ``department_calendar``; both kinds of address share this path)
 """
 
 import logging
@@ -24,7 +25,8 @@ from rest_framework.views import APIView
 from portal.permissions import StaffAccountRequired
 from users.step_up import RecentReauthentication
 
-from . import calendar_feed
+from . import calendar_feed, department_calendar
+from .models import DepartmentCalendar
 from .service import ParticipationError
 from .staff_views import error_response
 from .throttles import PortalWriteThrottle
@@ -37,13 +39,23 @@ class SubscriptionInput(serializers.Serializer):
     name = serializers.CharField(max_length=60)
 
 
-def _payload(subscription):
+def address_payload(subscription):
     return {
         "id": subscription.pk,
         "name": subscription.name,
         "created_at": subscription.created_at,
         "last_used_at": subscription.last_used_at,
     }
+
+
+def created_response(payload, token):
+    """The only answer that ever contains the address."""
+    path = reverse("calendar-feed", kwargs={"token": token})
+    response = Response(
+        {**payload, "url": f"{settings.FRONTEND_URL.rstrip('/')}{path}"}, status=status.HTTP_201_CREATED
+    )
+    response["Cache-Control"] = "no-store"
+    return response
 
 
 class CalendarSubscriptionListView(APIView):
@@ -63,7 +75,7 @@ class CalendarSubscriptionListView(APIView):
                 "enabled": calendar_feed.feed_enabled(),
                 "max": calendar_feed.MAX_PER_ACCOUNT,
                 "unused_days": calendar_feed.UNUSED_DAYS,
-                "subscriptions": [_payload(subscription) for subscription in own],
+                "subscriptions": [address_payload(subscription) for subscription in own],
             }
         )
 
@@ -74,13 +86,7 @@ class CalendarSubscriptionListView(APIView):
             subscription, token = calendar_feed.create_subscription(request.user, data.validated_data["name"])
         except ParticipationError as error:
             return error_response(error)
-        path = reverse("calendar-feed", kwargs={"token": token})
-        response = Response(
-            {**_payload(subscription), "url": f"{settings.FRONTEND_URL.rstrip('/')}{path}"},
-            status=status.HTTP_201_CREATED,
-        )
-        response["Cache-Control"] = "no-store"
-        return response
+        return created_response(address_payload(subscription), token)
 
 
 class CalendarSubscriptionView(APIView):
@@ -116,6 +122,12 @@ class FeedSubscriptionThrottle(SimpleRateThrottle):
         return self.cache_format % {"scope": self.scope, "ident": self.subscription.pk}
 
 
+class DepartmentCalendarThrottle(FeedSubscriptionThrottle):
+    """Several monitors may share one address, and alarm software polls more often than calendar apps."""
+
+    scope, rate = "department_calendar_feed", "240/hour"
+
+
 def _answer(body, content_type="text/plain; charset=utf-8", status=200):
     response = HttpResponse(body, content_type=content_type, status=status)
     response["Cache-Control"] = "private, no-store"
@@ -132,7 +144,7 @@ def _too_many(throttle):
 
 @method_decorator(csrf_exempt, name="dispatch")  # other methods get 405, not a CSRF page
 class CalendarFeedView(View):
-    """Plain Django view on purpose: no DRF authentication, no session, one file for one account."""
+    """Plain Django view on purpose: no DRF authentication, no session, one file for one address."""
 
     http_method_names = ["get", "head"]
 
@@ -141,20 +153,27 @@ class CalendarFeedView(View):
         if not by_address.allow_request(request, self):
             return _too_many(by_address)
         # One answer for unknown, malformed, revoked, expired, deactivated and switched off.
-        subscription = calendar_feed.subscription_for(token)
+        subscription = calendar_feed.subscription_for(token) or department_calendar.address_for(token)
         if subscription is None:
             return _answer("Nicht gefunden.", status=404)
-        by_subscription = FeedSubscriptionThrottle(subscription)
+        of_department = isinstance(subscription, DepartmentCalendar)
+        throttle = DepartmentCalendarThrottle if of_department else FeedSubscriptionThrottle
+        by_subscription = throttle(subscription)
         if not by_subscription.allow_request(request, self):
             return _too_many(by_subscription)
         try:
-            body = calendar_feed.render_calendar(subscription.user)
+            if of_department:
+                body = department_calendar.render_department_calendar(subscription.department)
+            else:
+                body = calendar_feed.render_calendar(subscription.user)
         except Exception:
             # Handled here: the generic error log would contain the path and with it the address.
-            logger.exception("calendar feed failed subscription=%s", subscription.pk)
+            kind = "department address" if of_department else "subscription"
+            logger.exception("calendar feed failed %s=%s", kind, subscription.pk)
             return _answer("Der Kalender ist vorübergehend nicht verfügbar.", status=503)
         if request.method == "GET":
             calendar_feed.mark_used(subscription)
         response = _answer(body, "text/calendar; charset=utf-8")
-        response["Content-Disposition"] = 'inline; filename="meine-dienste.ics"'
+        filename = "abteilungskalender.ics" if of_department else "meine-dienste.ics"
+        response["Content-Disposition"] = f'inline; filename="{filename}"'
         return response

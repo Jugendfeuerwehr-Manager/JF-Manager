@@ -4,6 +4,7 @@
 import apiClient from './index'
 import type { PaginatedResponse } from '@/types/common'
 import type {
+  DocumentEntries,
   DocumentPlaceholders,
   DocumentSampleKind,
   DocumentTemplate,
@@ -34,6 +35,6 @@ export const documentsApi = {
   download: (id: number) => apiClient.get<Blob>(`${BASE}${id}/download/`, { responseType: 'blob' }),
   sample: (kind: DocumentSampleKind) =>
     apiClient.get<Blob>(`${BASE}sample/`, { params: { kind }, responseType: 'blob' }),
-  generate: (id: number, memberIds: number[]) =>
-    apiClient.post<Blob>(`${BASE}${id}/generate/`, { member_ids: memberIds }, { responseType: 'blob' }),
+  generate: (id: number, memberIds: number[], entries?: DocumentEntries) =>
+    apiClient.post<Blob>(`${BASE}${id}/generate/`, { member_ids: memberIds, ...entries }, { responseType: 'blob' }),
 }

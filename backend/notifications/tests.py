@@ -152,6 +152,27 @@ class PushTests(TestCase):
         self.assertFalse(PushDelivery.objects.exists())
 
     @patch("pywebpush.webpush")
+    def test_delivery_goes_on_after_the_session_has_ended(self, send):
+        """#132: an expired sign-in must not silence the device; only signing out or switching off does."""
+        self.client.force_authenticate(None)
+        self.client.force_login(self.user)
+        subscription = self.subscribe()
+        session = self.client.session
+        session["_session_started_at"] = session["_session_last_activity"] = 0
+        session.save()
+        self.assertEqual(self.client.get("/api/v1/push/config/").status_code, 401)
+        PushDelivery.objects.create(subscription=subscription, kind="test", object_id=self.user.pk)
+        self.assertEqual(deliver_pending(), 1)
+        send.assert_called_once()
+
+    def test_reading_the_state_at_every_start_is_not_limited(self):
+        self.subscribe()
+        for _ in range(35):
+            response = self.client.get("/api/v1/push/subscription/", {"endpoint": self.endpoint})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.client.post("/api/v1/push/subscription/", self.payload, format="json").status_code, 201)
+
+    @patch("pywebpush.webpush")
     def test_payload_carries_the_number_of_the_bell(self, send):
         from .inbox import notify
         from .models import InboxRecipient

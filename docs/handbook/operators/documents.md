@@ -16,7 +16,9 @@ Du gestaltest eine Vorlage in Word oder PowerPoint und schreibst Platzhalter wie
 
     ![Dialog Dokument erstellen](../images/document-generate.png)
 
-3. **Word-Datei erstellen** oder **PowerPoint-Datei erstellen** lädt das Dokument herunter. Sieh es durch, bevor du druckst: Fehlt eine Angabe am Mitglied, bleibt die Stelle leer.
+3. Hat die Vorlage [eigene Felder](#eigene-felder), führt **Weiter** zu einem zweiten Schritt. Dort trägst du sie ein.
+
+4. **Word-Datei erstellen** oder **PowerPoint-Datei erstellen** lädt das Dokument herunter. Sieh es durch, bevor du druckst: Fehlt eine Angabe am Mitglied, bleibt die Stelle leer.
 
 Ein PDF speicherst du in Word oder PowerPoint über **Speichern unter**. Auf dem Handy gibt es keine Häkchen; dort grenzt du die Mitglieder über Suche und Filter ein.
 
@@ -34,11 +36,30 @@ Am schnellsten geht es mit einem Beispiel.
 
 *Unter den Vorlagen stehen alle Platzhalter, auch eure Zusatzfelder. Ein Klick kopiert sie.*
 
-Beim Hochladen prüft der JF-Manager die Datei. Bei einem Tippfehler nennt er die Stelle und macht einen Vorschlag:
+Beim Hochladen prüft der JF-Manager die Datei. Kann er etwas nicht füllen, nennt er die Stelle und macht einen Vorschlag:
 
-![Meldung zu einem unbekannten Platzhalter beim Hochladen](../images/document-upload-error.png)
+![Meldung zu einem falsch geschriebenen Platzhalter beim Hochladen](../images/document-upload-error.png)
 
 Zum Ändern lädst du die Vorlage herunter, bearbeitest sie und ersetzt die Datei über das Stiftsymbol.
+
+## Eigene Felder
+
+Manches weiß der JF-Manager nicht, etwa das Jahr des Wettbewerbs oder die Platzierung. Damit du die Vorlage nicht jedes Mal ändern musst, denkst du dir einen Namen aus und schreibst ihn wie jeden anderen Platzhalter hinein: `{{ jahr }}` oder `{{ jahr_der_ehrung }}`. Erlaubt sind Buchstaben, Ziffern und `_`, keine Leerzeichen.
+
+Nach dem Hochladen zeigt der JF-Manager, welche Felder er gefunden hat. Sieht eines nach einem Tippfehler aus, steht es dabei.
+
+![Meldung nach dem Hochladen mit den gefundenen eigenen Feldern](../images/document-custom-fields.png)
+
+Beim Erstellen füllst du die Felder aus. Für jedes Feld wählst du:
+
+- **Für alle gleich:** Ein Eintrag gilt für alle Mitglieder, zum Beispiel das Jahr.
+- **Je Mitglied:** Eine Tabelle zeigt eine Zeile je Mitglied. Hast du vorher schon etwas für alle eingetragen, steht es überall und du änderst nur die Ausnahmen.
+
+![Eigene Felder ausfüllen: das Jahr für alle gleich, die Widmung je Mitglied](../images/document-entries.png)
+
+**Werte aus Excel:** Kopiere dort die Zellen, klicke hier in das erste Feld und füge sie ein. Auch mehrere Spalten auf einmal gehen. Die Werte werden der Reihe nach verteilt, nicht nach Namen. Sortiere die Excel-Liste deshalb vorher wie die Tabelle.
+
+Leere Felder sind erlaubt, die Stelle bleibt dann frei. Die Einträge gelten nur für dieses eine Dokument und werden nicht gespeichert.
 
 ## Profilbild einsetzen
 
@@ -58,6 +79,7 @@ Das Profilbild wird passend zugeschnitten. Hat ein Mitglied keines, bleibt die S
 | Ziel | So schreibst du es |
 | --- | --- |
 | Angabe einsetzen | `{{ vorname }}`, eigenes Zusatzfeld: `{{ zusatz.schule }}` |
+| Eigenes Feld | `{{ jahr }}`, nur wenn ausgefüllt: `{% if platz %}{{ platz }}. Platz{% endif %}` |
 | Text nur manchmal | `{% if geschlecht == "Weiblich" %}Liebe{% else %}Lieber{% endif %}` |
 | Ganzer Absatz nur manchmal | ein Absatz mit `{%p if ausgetreten %}`, darunter der Text, darunter ein Absatz mit `{%p endif %}` |
 | Aufzählung im Satz | `{% for q in qualifikationen %}{{ q.name }} {% endfor %}` |

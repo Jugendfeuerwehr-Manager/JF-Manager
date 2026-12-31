@@ -13,7 +13,7 @@ JFCTL_VERSION=$(jq -r '.version // empty' "$JFCTL_HOME/../MANIFEST.json" 2>/dev/
 . "$JFCTL_HOME/lib/common.sh"
 # shellcheck source=lib/release.sh
 . "$JFCTL_HOME/lib/release.sh"
-for _lib in basic maintenance restic backup restore update install migrate departments database menu; do
+for _lib in basic config-help pending maintenance restic backup restore update install migrate departments database synology tui menu; do
     # shellcheck source=/dev/null
     [ -f "$JFCTL_HOME/lib/$_lib.sh" ] && . "$JFCTL_HOME/lib/$_lib.sh"
 done
@@ -42,10 +42,13 @@ Befehle:
   start | stop | restart                 Anwendung starten/stoppen
   logs [dienst] [-f] [-n ZEILEN]         Bereinigte Protokolle
   update --version X.Y.Z                 Geprüfter Releasewechsel mit Sicherung
+  update --list                          Neuere Releases auf GitHub anzeigen
   backup create | list | init | verify [ID]
                                          Verschlüsselte Sicherungen (Restic)
   restore <backup-id> [--confirm NAME]   Wiederherstellung mit Vorabprüfung
   config [show | set KEY WERT | edit]    Betriebsangaben anzeigen/ändern
+  config list | explain KEY              Parameter mit Erklärung und Beispielen
+  apply [--list]                         Offene Folgeschritte nach Änderungen ausführen
   admin bootstrap | recover | reset-mfa  Erstes Administratorkonto / Zugang wiederherstellen /
                                          Zwei-Faktor-Anmeldung zurücksetzen (auch Admin-Konten)
   admin check-memberships [--fix]        Falsche Zu- und Abgänge im Mitgliedschaftsverlauf anzeigen/korrigieren
@@ -53,6 +56,7 @@ Befehle:
   maintenance list | run AUFGABE         Wiederkehrende Wartung (über systemd-Timer)
   migrate legacy-compose --from VERZ.    Alte Compose-Installation übernehmen
   departments list | move               Abteilungsdaten auswählen, Vorschau/gesicherter Umzug
+  synology [show | setup]                Reverse Proxy und Zertifikat in Synology DSM anlegen
   version                                Version von jfctl
 
 Optionen:

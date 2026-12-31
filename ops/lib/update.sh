@@ -60,8 +60,23 @@ _update_rollback() { # reason
     die "$EX_ERROR" "Version $prev startet nach dem Rückrollen nicht. Anwendung bleibt gesperrt (jfctl logs, jfctl restore $snap)."
 }
 
+update_list() {
+    local file rows version date count=0
+    file=$(mktemp); releases_fetch "$file" || { rm -f "$file"; die "$EX_ERROR" "Releases auf GitHub nicht abrufbar."; }
+    rows=$(releases_newer "$file"); rm -f "$file"
+    printf 'Installiert: %s\n' "${JF_VERSION#v}"
+    while IFS=$'\t' read -r version date; do
+        [ -n "$version" ] || continue
+        [ "$count" != 0 ] || printf '\nVerfügbar:\n'
+        printf '  %-12s %s\n' "$version" "$date"; count=$((count + 1))
+    done <<<"$rows"
+    [ "$count" -gt 0 ] || ok "Die neueste Version ist installiert."
+}
+
 cmd_update() {
-    need_root; require_installed; load_adapter
+    require_installed
+    if [ "${1:-}" = --list ]; then update_list; return 0; fi
+    need_root; load_adapter
     local target="" release_dir="" current cmp rdir manifest
     while [ $# -gt 0 ]; do
         case $1 in
@@ -70,7 +85,7 @@ cmd_update() {
             *) die "$EX_USAGE" "Unbekannte Option: $1" ;;
         esac
     done
-    [ -n "$target" ] || die "$EX_USAGE" "jfctl update --version X.Y.Z"
+    [ -n "$target" ] || die "$EX_USAGE" "jfctl update --version X.Y.Z | --list"
     valid_version "$target" || die "$EX_USAGE" "Ungültige Version '$target'. Branches oder Commits werden nicht installiert."
     acquire_lock "update $target"
     current=${JF_VERSION#v}
@@ -156,6 +171,7 @@ cmd_update() {
     ad_entry_start
     ad_health_entry 60 || warn "Nginx antwortet nicht – Anwendung läuft, Oberfläche prüfen (jfctl logs frontend)"
     conf_save
+    applied_record
     _update_stage "done"
     release_prune
     write_ops_status

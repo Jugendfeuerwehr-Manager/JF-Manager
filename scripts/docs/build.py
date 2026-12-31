@@ -29,6 +29,7 @@ REFERENCE_FILES = [
             "ops-jfctl",
             "ops-backup-restore-update",
             "ops-migration",
+            "ops-synology",
             "ops-release",
             "production-security",
             "session-auth",

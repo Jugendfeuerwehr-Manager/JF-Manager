@@ -25,6 +25,9 @@
       <p v-if="data.organisation.org_kind === 'EA'" class="adm-page__lead">
         Diese Abteilung ist eine Einsatzabteilung. Eine Jahresmeldung an die Deutsche Jugendfeuerwehr ist für sie nicht nötig.
       </p>
+      <p v-else-if="data.organisation.org_kind === 'SO'" class="adm-page__lead">
+        Diese Abteilung ist weder Jugend- noch Einsatzabteilung. Eine Jahresmeldung an die Deutsche Jugendfeuerwehr ist für sie nicht nötig.
+      </p>
       <section class="report__status" :data-ok="data.ok" aria-live="polite">
         <p class="report__verdict">
           <i :class="data.ok ? 'pi pi-check-circle' : 'pi pi-exclamation-triangle'" aria-hidden="true"></i>
@@ -183,11 +186,12 @@
           <AdmField input-id="p-org" label="Organisations-ID (DJF)" hint="21 Zeichen, z. B. DE08215015001100001JF">
             <input id="p-org" v-model="profileDraft.djf_org_id" class="adm-input report__mono" maxlength="21" :disabled="!canEditProfile" />
           </AdmField>
-          <AdmField input-id="p-kind" label="Art" hint="Wechselt ein Mitglied aus der Jugend nur noch in eine Einsatzabteilung, zählt das als „Abgang in die Einsatzabteilung“.">
+          <AdmField input-id="p-kind" label="Art" hint="Wechselt ein Mitglied aus der Jugend in eine Einsatzabteilung, zählt das als „Abgang in die Einsatzabteilung“. Spielmannszug oder Altersabteilung sind sonstige Abteilungen und ändern daran nichts.">
             <select id="p-kind" v-model="profileDraft.org_kind" class="adm-input" :disabled="!canEditProfile">
               <option value="JF">Jugendfeuerwehr</option>
               <option value="KF">Kinderfeuerwehr</option>
               <option value="EA">Einsatzabteilung</option>
+              <option value="SO">Sonstige Abteilung (z. B. Spielmannszug)</option>
             </select>
           </AdmField>
           <AdmField input-id="p-founded" label="Gegründet am">
@@ -220,6 +224,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useDepartmentsStore } from '@/stores/departments'
 import { EXIT_REASON_LABELS, type GenderCounts, type StatisticsProfile } from '@/types/membership'
 import { askConfirmation } from '@/utils/confirmation'
+import { reportYears } from '@/utils/reportPeriod'
 
 const GENDERS = ['m', 'w', 'd'] as const
 const TABS = [
@@ -287,7 +292,7 @@ const now = new Date()
 const departmentId = ref<number>(departments.activeDepartmentId ?? departments.departments[0]?.id ?? 0)
 // Reports are due early in the following year; until March the previous year is the one to report.
 const year = ref(now.getMonth() < 3 ? now.getFullYear() - 1 : now.getFullYear())
-const years = Array.from({ length: 6 }, (_, index) => now.getFullYear() - index)
+const years = reportYears(now)
 const tab = ref<(typeof TABS)[number]['value']>('members')
 const supervisors = reactive({ m: 0, w: 0, d: 0 })
 const activities = ref<{ label: string; value: number }[]>([])

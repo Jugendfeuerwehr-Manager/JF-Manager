@@ -46,6 +46,17 @@ export function reportPeriod(range: Exclude<ReportRange, 'custom'>, today = new 
   return { date_from: isoDate(start), date_to: isoDate(today) }
 }
 
+/** The calendar year that covers most of a period of up to a year: the one its middle lies in. */
+export function mainYear(period: ReportPeriod): number {
+  const [from, to] = [period.date_from, period.date_to].map((day) => new Date(`${day}T12:00:00`).getTime())
+  return new Date((from! + to!) / 2).getFullYear()
+}
+
+/** The years an annual report can be made for, newest first. */
+export function reportYears(today = new Date()): number[] {
+  return Array.from({ length: 6 }, (_, index) => today.getFullYear() - index)
+}
+
 /** The same days one year earlier; 29 February becomes the 28th. */
 export function previousYear(period: ReportPeriod): ReportPeriod {
   const back = (value: string) => {

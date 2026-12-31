@@ -102,7 +102,7 @@ export const useTrainingPlannerStore = defineStore('trainingPlanner', () => {
       status: s.status, title: s.title, description: s.description, date: s.date,
       start_time: s.start_time, end_time: s.end_time, location: s.location,
       notes: s.notes, department: s.department, group_ids: s.groups.map((g) => g.id),
-      recurrence_rule: s.recurrence_rule, publish_justification: s.publish_justification ?? '',
+      recurrence_rule: s.recurrence_rule, in_calendar_feed: s.in_calendar_feed, publish_justification: s.publish_justification ?? '',
     }
   }
 

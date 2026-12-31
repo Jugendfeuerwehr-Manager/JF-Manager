@@ -99,14 +99,17 @@ export const useAnnualReportStore = defineStore('annualReport', () => {
     }
   }
 
-  async function downloadSlides(department: number, year: number) {
+  /** Tells whether the file was created; otherwise `error` says why not. */
+  async function downloadSlides(department: number, year: number): Promise<boolean> {
     creatingSlides.value = true
     error.value = null
     try {
       const { data } = await annualReportApi.createSlides(department, year, await organisationLogo())
       downloadBlob(data, `Jahresbericht ${year}.pptx`)
+      return true
     } catch (e) {
       error.value = getApiErrorMessage(await readBlobError(e), 'Folien konnten nicht erstellt werden')
+      return false
     } finally {
       creatingSlides.value = false
     }

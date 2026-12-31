@@ -69,7 +69,7 @@ api_patterns = [
     path("api/v1/portal/", include("portal.urls")),
     path("api/v1/my/", include("portal.self_urls")),
     path("api/v1/participation/", include("participation.urls")),
-    # Read by calendar apps without login; the only address of this kind (CAL-01, AGENTS.md rule 2).
+    # Read by calendar apps without login: own services or those of a department (CAL-01, AGENTS.md rule 2).
     path("api/v1/calendar/<str:token>.ics", CalendarFeedView.as_view(), name="calendar-feed"),
     path("api/v1/dashboard/summary/", DashboardSummaryView.as_view(), name="dashboard-summary"),
     path("api/v1/", include(api.urls)),

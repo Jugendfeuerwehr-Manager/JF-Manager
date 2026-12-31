@@ -15,7 +15,7 @@ Prüfe letzte erfolgreiche Sicherung, Speicherplatz, Erreichbarkeit, Timer und W
 
 ## Sicherung und Wiederherstellung
 
-Eine Sicherung hält Anwendung und Worker kurz an und enthält Datenbank, Uploads, Konfiguration, Schlüssel und Manifest. Das Backup-Passwort gehört zusätzlich außerhalb des Servers in einen geeigneten sicheren Speicher. Verwende ein Sicherungsziel auf einem anderen Gerät.
+Eine Sicherung läuft im laufenden Betrieb, die Anwendung bleibt dabei erreichbar. Sie enthält Datenbank, Uploads, Konfiguration, Schlüssel und Manifest. Das Backup-Passwort gehört zusätzlich außerhalb des Servers in einen geeigneten sicheren Speicher. Verwende ein Sicherungsziel auf einem anderen Gerät.
 
 Vor Restore Snapshot-ID, Zielinstanz und Version prüfen. Der Vorgang ersetzt Daten und verlangt ausdrücklich den Instanznamen. Danach werden Sitzungen verworfen und Worker bleiben angehalten. Prüfe Anmeldung, Datenbestand, Anhänge, E-Mail- und Synchronisationsaufträge, bevor du `sudo jfctl workers release` ausführst. Das verhindert ungeprüften Versand aus alten Warteschlangen.
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatRate, isIsoDate, isReportRange, periodTitle, previousYear, reportPeriod } from '../reportPeriod'
+import { formatRate, isIsoDate, isReportRange, mainYear, periodTitle, previousYear, reportPeriod } from '../reportPeriod'
 
 describe('reportPeriod', () => {
   const today = new Date(2026, 9, 7)
@@ -26,6 +26,12 @@ describe('reportPeriod', () => {
     expect(periodTitle({ date_from: '2025-01-01', date_to: '2025-12-31' }, today)).toBe('2025')
     expect(periodTitle({ date_from: '2026-01-01', date_to: '2026-10-07' }, today)).toBe('2026')
     expect(periodTitle({ date_from: '2026-01-01', date_to: '2026-06-30' }, today)).toBe('01.01.2026 bis 30.06.2026')
+  })
+
+  it('names the calendar year a period mostly lies in', () => {
+    expect(mainYear(reportPeriod('12m', today))).toBe(2026)
+    expect(mainYear(reportPeriod('12m', new Date(2026, 1, 15)))).toBe(2025)
+    expect(mainYear(reportPeriod('lastyear', today))).toBe(2025)
   })
 
   it('accepts only existing days', () => {

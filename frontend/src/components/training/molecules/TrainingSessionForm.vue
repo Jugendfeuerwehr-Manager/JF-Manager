@@ -45,6 +45,15 @@
 
       <NewServiceAudience v-if="!initialData?.id && !draftOnly && newDepartment" v-model="audience" :department="newDepartment" uid="training-audience" />
 
+      <div v-if="!hidden" class="field">
+        <div class="field-checkbox">
+          <Checkbox v-model="form.in_calendar_feed" input-id="training-calendar-feed" :binary="true" aria-describedby="training-calendar-feed-hint" />
+          <label for="training-calendar-feed">Im Kalender-Link der Abteilung zeigen</label>
+        </div>
+        <small id="training-calendar-feed-hint" class="hint">Angeschlossene Systeme wie Alamos FE2 erhalten Titel, Zeit, Ort und Beschreibung, sobald die Übung veröffentlicht ist.</small>
+      </div>
+      <p v-else class="hint">Diese Übung steht nicht im Kalender-Link der Abteilung, weil nur ausgewählte Personen sie sehen.</p>
+
       <Divider />
 
       <!-- Recurrence -->
@@ -120,6 +129,7 @@ interface SessionFormData {
   location: string
   notes: string
   group_ids: number[]
+  in_calendar_feed: boolean
   recurrence_rule: RecurrenceRule | null
 }
 
@@ -145,6 +155,7 @@ const groups = ref<{ id: number; name: string }[]>([])
 const hasRecurrence = ref(false)
 // Only while creating; later the "Teilnahme" of the service changes it (issue #57).
 const audience = ref(emptyAudience())
+const hidden = computed(() => props.initialData?.id ? !!props.initialData.restricted : audience.value.restricted)
 const newDepartment = computed(() => props.initialData?.department ?? useDepartmentsStore().activeDepartmentId)
 
 const form = ref<SessionFormData>({
@@ -156,6 +167,7 @@ const form = ref<SessionFormData>({
   location: '',
   notes: '',
   group_ids: [],
+  in_calendar_feed: true,
   recurrence_rule: null,
 })
 
@@ -230,6 +242,7 @@ function populateForm(data: Partial<TrainingSessionDetail>) {
     location: data.location ?? '',
     notes: data.notes ?? '',
     group_ids: data.groups?.map((g) => g.id) ?? [],
+    in_calendar_feed: data.in_calendar_feed ?? true,
     recurrence_rule: data.recurrence_rule ?? null,
   }
   hasRecurrence.value = !!data.recurrence_rule
@@ -294,7 +307,9 @@ async function submit() {
 .field-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; }
 .field label { font-size: 0.875rem; font-weight: 500; color: var(--text-color-secondary); }
 .field-checkbox { display: flex; align-items: center; gap: 0.5rem; }
+.field-checkbox { min-height: var(--jf-touch-target); }
 .field-checkbox label { font-size: 0.875rem; margin: 0; }
+.hint { margin: 0; color: var(--jf-color-text-muted); font-size: var(--jf-text-sm); }
 
 .form-actions {
   display: flex;

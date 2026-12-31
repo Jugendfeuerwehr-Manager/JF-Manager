@@ -85,11 +85,13 @@ export interface StaffResponses {
 }
 
 // ── Calendar subscription (CAL-01) ────────────────────────────────────────
+/** Also an address of a department; those say who created them. */
 export interface CalendarSubscription {
   id: number
   name: string
   created_at: string
   last_used_at: string | null
+  created_by_name?: string | null
 }
 
 export interface CalendarOverview {

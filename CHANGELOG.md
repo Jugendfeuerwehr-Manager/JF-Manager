@@ -4,9 +4,103 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+### Neu
+
+- **Kalender-Link für Monitor und Alarmierungssoftware:** Abteilungsjugendwarte und Jugendwarte legen in der **Ausbildung** über **Kalender-Link** eine geheime ICS-Adresse für ihre Abteilung an, die zum Beispiel Alamos FE2 abonnieren kann. Sie liefert die veröffentlichten Übungen mit Titel, Zeit, Ort und Beschreibung, aber ohne Zu- und Absagen und ohne Namen. In den Einstellungen einer Übung lässt sich der Haken **Im Kalender-Link der Abteilung zeigen** herausnehmen. Voraussetzung ist **Kalender-Abo erlauben** unter **Einstellungen → Dienste**. Mit FE2 selbst ist der Link noch nicht erprobt. [Anleitung](https://github.com/Jugendfeuerwehr-Manager/JF-Manager/blob/main/docs/handbook/operators/training.md)
+- Die Standardrollen Jugendwart und Abteilungsjugendwart erhalten beim Update das neue Recht **Kalender-Links verwalten**. Eigene Rollen bekommen es nicht automatisch.
+
 ### Geändert
 
 - **Bibliothek im Ablaufplan über die volle Höhe:** Die Bausteine stehen jetzt neben Kopfzeile und Plan statt nur neben dem Plan. So sind mehr Bausteine auf einen Blick zu sehen.
+
+## [3.20.0] – 2026-12-31
+
+Sicherungen laufen im Betrieb, ohne die Anwendung anzuhalten. Push-Mitteilungen schalten sich nach einem abgelaufenen Login beim Anmelden von selbst wieder ein.
+
+### Hinweise zum Update
+
+Keine Datenbankmigration, keine Änderung an Rollenvorlagen oder vergebenen Rechten. Als root:
+
+```bash
+jfctl backup create
+jfctl update --version 3.20.0
+jfctl doctor
+```
+
+- Bereits geöffnete Browserfenster und die installierte App nach dem Update einmal neu laden.
+- Wer beim Update gerade abgemeldet ist, schaltet Push auf dem Gerät einmal neu ein.
+- Die Sicherung im Betrieb ist noch nicht auf einem produktiven Server oder einer echten Synology erprobt, das erneute Einschalten von Push noch nicht auf einem echten iPhone. Probleme bitte als [Issue](https://github.com/Jugendfeuerwehr-Manager/JF-Manager/issues) melden.
+- Wer von einer Version vor 3.12.0 aktualisiert, beachtet zusätzlich die Hinweise zu 3.12.0.
+
+### Geändert
+
+- **Sicherung ohne Unterbrechung:** `jfctl backup create` und die nächtliche Sicherung halten die Anwendung nicht mehr an. Datenbank und Uploads passen trotzdem zusammen, und bestehende Sicherungen bleiben wiederherstellbar. Nur wenn die Uploads auf einem eigenen Laufwerk liegen, hält `jfctl` die Anwendung weiterhin kurz an und meldet das. Update und Wiederherstellung brauchen unverändert ein Wartungsfenster. Die erste Sicherung nach dem Update liest alle Uploads einmal neu ein und kann deshalb länger dauern, belegt aber kaum zusätzlichen Platz. [Beschreibung](https://github.com/Jugendfeuerwehr-Manager/JF-Manager/blob/main/docs/operations/ops-backup-restore-update.md)
+
+### Behoben
+
+- **Push bleibt nach dem Anmelden aktiv:** Nach dem Abmelden oder einer abgelaufenen Sitzung schaltet die App Push-Mitteilungen für dasselbe Konto von selbst wieder ein, mit der bisherigen Auswahl. Bisher musste man sie im Profil jedes Mal neu aktivieren. Verlangt das Gerät ein Antippen, erscheint oben ein Hinweis mit Knopf. Wer Push ausgeschaltet hat, bekommt es nicht ungefragt zurück. ([#132](https://github.com/Jugendfeuerwehr-Manager/JF-Manager/issues/132))
+- **Push bei abgelaufener Sitzung:** Wer beim erneuten Anmelden den Schritt mit dem zweiten Faktor abbrach, verlor dabei die Push-Mitteilungen auf dem Gerät. Sie laufen jetzt weiter.
+
+## [3.19.0] – 2026-12-30
+
+Der JF-Manager lässt sich mit einem Befehl installieren, und `jfctl` hat ein Menü mit Pfeiltasten. Auf einer Synology richtet es auch Reverse Proxy und Zertifikat ein.
+
+### Hinweise zum Update
+
+Keine Datenbankmigration, keine Änderung an Rollenvorlagen oder vergebenen Rechten. Als root:
+
+```bash
+jfctl backup create
+jfctl update --version 3.19.0
+jfctl doctor
+```
+
+- Ist das bisherige Menü von `jfctl` noch geöffnet, nach dem Update beenden und neu starten.
+- Das neue Menü und die Installation mit einem Befehl sind noch nicht auf einem echten Proxmox-Host, einer echten Synology oder einem frischen Server erprobt. Die Einzelbefehle von `jfctl` bleiben. Probleme bitte als [Issue](https://github.com/Jugendfeuerwehr-Manager/JF-Manager/issues) melden.
+- Wer von einer Version vor 3.12.0 aktualisiert, beachtet zusätzlich die Hinweise zu 3.12.0.
+
+### Neu
+
+- **Installation mit einem Befehl:** Ein einziger Befehl lädt das neueste Release, prüft es und startet den Assistenten, auf einem Proxmox-Host samt eigenem Container. Der Assistent stellt weniger Fragen und zeigt Auswahllisten. [Anleitung](https://github.com/Jugendfeuerwehr-Manager/JF-Manager/blob/main/docs/operations/ops-install.md)
+- **Menü für den Server:** `sudo jfctl` öffnet ein farbiges Menü mit Pfeiltasten. Status und Prüfung erscheinen als Liste, bei Problemen schlägt sie den passenden Befehl vor. Sicherungen lassen sich durchblättern, prüfen und wiederherstellen. Beim Update wählst du aus den Releases auf GitHub und kannst vorher die Neuerungen lesen. Zusätzliche Pakete sind nicht nötig.
+- **Einstellungen mit Erklärung:** Unter **Konfiguration** steht zu jedem aufgeführten Parameter eine Erklärung mit Beispielen, und du kannst den Wert gleich ändern. Ohne Menü helfen `jfctl config list` und `jfctl config explain`.
+- **Nichts mehr vergessen nach Änderungen:** `jfctl` erkennt, wenn eine geänderte Einstellung noch einen Neustart oder einen anderen Befehl braucht, und erledigt das mit `jfctl apply`.
+- **Proxmox und Synology im Menü:** Auf einem Proxmox-Host öffnet der Installationsbefehl ein Menü für vorhandene JF-Manager-Container: verwalten, starten, Snapshot, zurücksetzen, sichern. Beim Anlegen wählst du Storage und Netzwerkbrücke aus Listen. Auf einer Synology führt das Menü von `jfctl` zu Reverse Proxy und Zertifikat.
+- **Reverse Proxy und Zertifikat auf der Synology:** `jfctl synology setup` legt beides nach einer Vorschau und Rückfrage in DSM an, `jfctl doctor` behält Ziel und Ablaufdatum im Blick. Vorhandene Einträge bleiben unverändert. Das Anlegen ist noch nicht auf einem echten Gerät erprobt, siehe [Anleitung](https://github.com/Jugendfeuerwehr-Manager/JF-Manager/blob/main/docs/operations/ops-synology.md).
+
+## [3.18.0] – 2026-12-30
+
+Vorlagen für Urkunden und Serienbriefe können eigene Felder haben. In der Jahresmeldung zählt der Übertritt in den Einsatz jetzt auch dann richtig, wenn jemand im Spielmannszug bleibt.
+
+### Hinweise zum Update
+
+Zwei kleine Datenbankmigrationen (Dokumentvorlagen, Art der Abteilung), keine Änderung an Rollenvorlagen oder vergebenen Rechten. Als root:
+
+```bash
+jfctl backup create
+jfctl update --version 3.18.0
+jfctl doctor
+```
+
+- Bereits geöffnete Browserfenster und die installierte App nach dem Update einmal neu laden.
+- Habt ihr einen Spielmannszug, eine Altersabteilung oder Ähnliches als eigene Abteilung? Dann dort unter **Mitglieder › Jahresmeldung › Organisation** die Art **Sonstige Abteilung** wählen. Frühere Wechsel zeigt danach `jfctl admin check-memberships`, mit `--fix` werden sie korrigiert.
+- Wer von einer Version vor 3.12.0 aktualisiert, beachtet zusätzlich die Hinweise zu 3.12.0.
+
+### Neu
+
+- **Eigene Felder in Urkunden und Serienbriefen:** Schreibst du in eine Word- oder PowerPoint-Vorlage ein Feld, das der JF-Manager nicht kennt, etwa `{{ jahr }}`, fragt er beim Erstellen nach dem Inhalt. Der gilt für alle oder steht in einer Tabelle je Mitglied, in die sich auch Zellen aus Excel einfügen lassen. So passt dieselbe Vorlage jedes Jahr. Nach dem Hochladen zeigt der JF-Manager die gefundenen Felder und weist auf mögliche Tippfehler hin.
+
+### Geändert
+
+- **Folien auch im Dienstbuch:** Die Präsentation für den Jahresbericht gibt es jetzt auch in der Anwesenheitsauswertung, direkt neben dem PDF. Voraussetzung ist wie bisher das Recht, die Jahresmeldung zu sehen.
+
+### Behoben
+
+- **Übertritt in den Einsatz mit Spielmannszug:** Wechselte jemand von der Jugend in den Einsatz und blieb im Spielmannszug, zählte das in der Jahresmeldung als sonstiger Abgang ohne Grund. Mit der neuen Art **Sonstige Abteilung** für den Spielmannszug zählt es als Abgang in die Einsatzabteilung.
+
+### Dokumentation
+
+- **Beispiele für die Ersteinrichtung:** Das Handbuch zeigt für fünf Organisationen, von der einzelnen Jugendfeuerwehr bis zum Sportverein, welche Abteilungen, Gruppen und Rollen passen.
 
 ## [3.17.0] – 2026-12-28
 

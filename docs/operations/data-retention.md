@@ -31,6 +31,7 @@ Wer nicht auf die Frist für deaktivierte Benutzerkonten warten will: Superuser 
 | Erledigte Aufgaben und gelesene Hinweise im Eingang | 180 Tage | `purge_inbox` |
 | Kurztexte zu Ab- und Absagen (Mitglieder und Betreuende) | 90 Tage nach dem Dienst | `purge_registration_notes` |
 | Vermerke über versendete Erinnerungen | 90 Tage nach dem Dienst | `purge_registration_notes` |
+| Kalender-Links der Abteilung | 180 Tage ohne Abruf; sofort beim Widerrufen oder Löschen der Abteilung | `purge_registration_notes` bzw. sofort |
 | Kalender-Abos | 180 Tage ohne Abruf; sofort beim Widerrufen oder Deaktivieren des Kontos | `purge_registration_notes` bzw. sofort |
 | Elternzugang | endet, wenn kein minderjähriges Kind mehr verknüpft ist (volljährig, ausgetreten oder entfernt) | `portal_access_lifecycle` |
 | Portalzugang ohne Datensatz | endet sofort beim Löschen des Datensatzes, sonst im nächtlichen Lauf | Signal bzw. `portal_access_lifecycle` |

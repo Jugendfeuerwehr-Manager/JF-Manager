@@ -3,6 +3,8 @@
 Events are written per department: a member in two departments counts in both reports.
 """
 
+from dataclasses import dataclass
+
 from django.db import transaction
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
@@ -25,13 +27,29 @@ def _write(member, *, kind, on, by=None, department_ids=None, **fields):
     )
 
 
-def operational_department_ids():
-    """Departments of the kind "Einsatzabteilung"; moving there from the youth is an ``exit_ea``."""
-    return set(
-        StatisticsProfile.objects.filter(org_kind=StatisticsProfile.OrgKind.OPERATIONAL).values_list(
-            "department_id", flat=True
-        )
-    )
+@dataclass(frozen=True)
+class DepartmentKinds:
+    """Which departments decide whether a member moved from the youth into an Einsatzabteilung."""
+
+    operational: frozenset
+    #: "Sonstige Abteilung", e.g. a marching band: belonging to it does not keep anyone in the youth
+    other: frozenset
+
+    @classmethod
+    def load(cls):
+        kinds = StatisticsProfile.OrgKind
+        ids = {kinds.OPERATIONAL: set(), kinds.OTHER: set()}
+        rows = StatisticsProfile.objects.filter(org_kind__in=ids).values_list("org_kind", "department_id")
+        for kind, department_id in rows:
+            ids[kind].add(department_id)
+        return cls(frozenset(ids[kinds.OPERATIONAL]), frozenset(ids[kinds.OTHER]))
+
+    def is_youth(self, department_id):
+        return department_id not in self.operational and department_id not in self.other
+
+    def only_operational(self, department_ids):
+        """Whether the member belongs to an Einsatzabteilung and to no youth department."""
+        return any(pk in self.operational for pk in department_ids) and not any(map(self.is_youth, department_ids))
 
 
 def best_exit(events):
@@ -135,7 +153,8 @@ def record_stage_change(member, *, from_status, by=None, on=None):
 def record_department_changes(member, *, added, removed, by=None, on=None):
     """Moving between departments is a transfer: a join in the new one, an exit in the old one.
 
-    Moving from the youth into an Einsatzabteilung is an ``exit_ea``. Any other exit has no
+    Moving from the youth into an Einsatzabteilung is an ``exit_ea``, also for a member who
+    stays in a department of the kind "Sonstige Abteilung" (marching band). Any other exit has no
     reason yet; the annual report lists it so the leadership can complete it.
 
     Not every change is a transfer: a former member no longer moves, the first department of a
@@ -157,13 +176,13 @@ def record_department_changes(member, *, added, removed, by=None, on=None):
     added -= _undo(returned)
     removed -= _undo(mistaken)
 
-    operational = operational_department_ids()
-    to_operational = bool(current) and current <= operational
+    kinds = DepartmentKinds.load()
+    to_operational = kinds.only_operational(current)
     events = []
     if added:
         events += _write(member, kind=Kind.JOINED_OTHER_ORG, on=on, by=by, department_ids=sorted(added))
     for department_id in sorted(removed):
-        kind = Kind.EXIT_EA if to_operational and department_id not in operational else Kind.EXIT_OTHER
+        kind = Kind.EXIT_EA if to_operational and kinds.is_youth(department_id) else Kind.EXIT_OTHER
         events += _write(member, kind=kind, on=on, by=by, department_ids=[department_id])
     return events
 

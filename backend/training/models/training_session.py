@@ -50,6 +50,9 @@ class TrainingSession(models.Model):
     # Only selected people and planners know this service exists (issue #57, training.visibility).
     restricted = models.BooleanField(default=False, verbose_name="Nur für ausgewählte Personen")
 
+    # Read by systems that subscribed to the department (participation.department_calendar).
+    in_calendar_feed = models.BooleanField(default=True, verbose_name="Im Kalender-Link der Abteilung zeigen")
+
     # When it was published or last moved: reminders due before that moment are not sent later (NOTIF-04).
     reminders_from = models.DateTimeField(null=True, blank=True, editable=False)
 

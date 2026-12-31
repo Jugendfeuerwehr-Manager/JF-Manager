@@ -77,6 +77,8 @@ Betreuende haben eine eigene Auswertung und zählen nie zur Quote der Mitglieder
 
 **PDF für die Jahresdokumentation:** Mit **PDF erstellen** wählst du die Inhalte und siehst vor dem Herunterladen eine Vorschau. Name, Logo und Farbe kommen aus den Einstellungen. Das Raster steht im Querformat und verteilt sich bei vielen Personen auf mehrere Blätter. **Einzelnachweise** ergeben ein Blatt je Person mit Unterschriftenzeile; für eine einzelne Person gibt es den Nachweis auch nach einem Tipp auf ihren Namen. Hinweise wie „Geringe Teilnahme“ stehen nicht im PDF.
 
+**Folien für den Jahresbericht:** **Folien (PowerPoint)** lädt dieselbe Präsentation wie die Seite **Mitglieder → Jahresmeldung**. Du wählst das Berichtsjahr und, falls oben keine Abteilung gewählt ist, die Abteilung. Die Folien umfassen immer ein ganzes Kalenderjahr; Zeitraum, Personen und Gruppe der Auswertung gelten dafür nicht. Der Knopf erscheint nur mit dem Recht, die Jahresmeldung zu sehen. Was die Folien enthalten, steht unter [Folien für den Jahresbericht](admissions.md#folien-jahresbericht).
+
 **Excel:** Der Knopf lädt dieselbe Auswahl als Datei mit Blättern für Personen, Raster und Dienste. Er erscheint nur mit dem Recht, Mitglieder zu exportieren, verlangt eine frische Bestätigung deiner Anmeldung und wird protokolliert.
 
 Dienste, die nur ausgewählte Betreuende sehen, stehen in PDF und Excel als „Interner Dienst“ ohne Thema und Ort. Beide Dateien enthalten personenbezogene Daten: Gib sie nur an Berechtigte weiter.

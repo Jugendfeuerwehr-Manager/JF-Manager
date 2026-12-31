@@ -107,7 +107,8 @@ class CalendarFeed(BooleanPreference):
     name = "calendar_feed"
     verbose_name = "Kalender-Abos erlauben"
     help_text = (
-        "Verwaltende können ihre eigenen Dienste über eine geheime Adresse in einer Kalender-App abonnieren. "
+        "Verwaltende können ihre eigenen Dienste über eine geheime Adresse in einer Kalender-App abonnieren, "
+        "Abteilungsjugendwarte die Dienste ihrer Abteilung für andere Systeme wie einen Monitor freigeben. "
         "Aus: Alle Adressen liefern sofort nichts mehr."
     )
     default = False

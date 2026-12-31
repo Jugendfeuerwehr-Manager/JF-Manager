@@ -72,6 +72,7 @@ If you cannot edit sessions or library entries, ask an administrator to assign t
 - The response deadline is soft: later answers are marked late, from the start of the service they are frozen.
 - `notifications/reminders.py` sends two series: without an answer (relative to the deadline) and confirmed (relative to the start). It runs inside `send_push --loop`.
 - `participation/calendar_feed.py` renders the optional calendar subscription. It is a narrow exception to cookie sessions, see `docs/operations/session-auth.md`.
+- `participation/department_calendar.py` renders the services of a department for other systems (e.g. a station monitor), without answers or names. Sessions leave it with `in_calendar_feed=False`; copies and series carry the flag, exercise templates do not.
 - Everything is off until a department or the organisation switches it on (Settings → Services).
 
 ## Routes

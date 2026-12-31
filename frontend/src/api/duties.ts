@@ -39,3 +39,16 @@ export const calendarApi = {
     return apiClient.delete<void>(`/my/calendar/${id}/`)
   },
 }
+
+/** Addresses under which other systems read the services of a department. */
+export const departmentCalendarApi = {
+  overview(department: number) {
+    return apiClient.get<CalendarOverview>(`/participation/departments/${department}/calendars/`)
+  },
+  create(department: number, name: string) {
+    return apiClient.post<CreatedCalendarSubscription>(`/participation/departments/${department}/calendars/`, { name })
+  },
+  revoke(department: number, id: number) {
+    return apiClient.delete<void>(`/participation/departments/${department}/calendars/${id}/`)
+  },
+}

@@ -8,6 +8,7 @@
     >
       <template v-if="hasEntries" #actions>
         <Button v-if="mayExport" label="Excel" icon="pi pi-file-excel" severity="secondary" outlined :loading="store.exporting" @click="store.exportExcel()" />
+        <Button v-if="slidesDepartments.length" label="Folien (PowerPoint)" icon="pi pi-desktop" severity="secondary" outlined @click="slidesOpen = true" />
         <Button label="PDF erstellen" icon="pi pi-file-pdf" @click="pdfOpen = true" />
       </template>
     </OverviewHeader>
@@ -99,6 +100,13 @@
 
     <ReportPersonSheet v-if="store.report && selected" :report="store.report" :person="selected" @close="selected = null" />
     <ReportPdfSheet v-if="store.report && pdfOpen" :people="filters.people" @close="pdfOpen = false" />
+    <ReportSlidesSheet
+      v-if="slidesOpen"
+      :departments="slidesDepartments"
+      :active-department="departmentsStore.activeDepartmentId"
+      :period="period"
+      @close="slidesOpen = false"
+    />
   </AppPage>
 </template>
 
@@ -116,6 +124,7 @@ import ReportPdfSheet from '@/components/servicebook/organisms/ReportPdfSheet.vu
 import ReportPeopleList, { type PeopleSort } from '@/components/servicebook/organisms/ReportPeopleList.vue'
 import ReportPersonSheet from '@/components/servicebook/organisms/ReportPersonSheet.vue'
 import ReportServicesList from '@/components/servicebook/organisms/ReportServicesList.vue'
+import ReportSlidesSheet from '@/components/servicebook/organisms/ReportSlidesSheet.vue'
 import { useClientConfiguration } from '@/composables/useClientConfiguration'
 import { useQueryTableState } from '@/composables/useQueryTableState'
 import { useAttendanceReportStore } from '@/stores/attendanceReport'
@@ -123,7 +132,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useDepartmentsStore } from '@/stores/departments'
 import type { AttendanceReportParams, AttendanceReportPerson } from '@/types/servicebook'
 import { comparable, reportParts, type ReportGroupKey, type ReportPeople } from '@/utils/attendanceReport'
-import { canExport } from '@/utils/exportPermission'
+import { canExport, hasPermInDepartment } from '@/utils/exportPermission'
 import { isIsoDate, isReportRange, reportPeriod, type ReportPeriod } from '@/utils/reportPeriod'
 
 type Tab = 'overview' | 'people' | 'matrix' | 'services'
@@ -169,12 +178,19 @@ const show = ref<Show>(fromUrl('show', ['all', 'warnings']))
 const sort = ref<PeopleSort>(fromUrl('sort', ['name', 'high', 'low']))
 const selected = ref<AttendanceReportPerson | null>(null)
 const pdfOpen = ref(false)
+const slidesOpen = ref(false)
 
 const labels = computed<Record<ReportGroupKey, string>>(() => ({
   members: configuration.member_label,
   staff: configuration.staff_label,
 }))
 const mayExport = computed(() => canExport(auth.user, 'export_member', departmentsStore.activeDepartmentId))
+/** Where the person may see the annual report, within the selected department if there is one. */
+const slidesDepartments = computed(() => {
+  const { activeDepartmentId, departments } = departmentsStore
+  return departments.filter(({ id }) =>
+    (activeDepartmentId === null || id === activeDepartmentId) && hasPermInDepartment(auth.user, 'membership.view_annualreport', id))
+})
 const errorState = computed(() => (store.errorKind ? stateForError(store.errorKind) : null))
 
 /** Nothing while a custom period is incomplete or the wrong way round. */

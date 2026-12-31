@@ -41,6 +41,7 @@ nav:
       - Fehlerhilfe: handbook/operators/help.md
   - Administratoren:
       - Einrichtung und Konten: handbook/administrators/index.md
+      - Beispiele für die Ersteinrichtung: handbook/administrators/examples.md
       - Rollen und Delegation: handbook/administrators/roles.md
       - Einstellungen: handbook/administrators/settings.md
       - Integrationen: handbook/administrators/integrations.md
@@ -55,6 +56,7 @@ nav:
       - Installation: operations/ops-install.md
       - Aufbau: operations/ops-overview.md
       - jfctl-Referenz: operations/ops-jfctl.md
+      - Synology: operations/ops-synology.md
       - Sicherung und Updates: operations/ops-backup-restore-update.md
       - Migration und Portainer: operations/ops-migration.md
       - Releasepakete: operations/ops-release.md

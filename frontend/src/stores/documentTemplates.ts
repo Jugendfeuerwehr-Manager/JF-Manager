@@ -3,7 +3,9 @@ import { computed, ref } from 'vue'
 import { documentsApi } from '@/api/documents'
 import { membersApi, type MemberListParams } from '@/api/members'
 import type {
+  DocumentEntries,
   DocumentPlaceholders,
+  DocumentRecipient,
   DocumentSampleKind,
   DocumentTemplate,
   DocumentTemplateInput,
@@ -57,18 +59,18 @@ export const useDocumentTemplatesStore = defineStore('documentTemplates', () => 
     }
   }
 
-  /** Returns whether the template was saved; otherwise `error` says why. */
-  async function save(data: DocumentTemplateInput, id?: number): Promise<boolean> {
+  /** Returns the saved template; if there is none, `error` says why. */
+  async function save(data: DocumentTemplateInput, id?: number): Promise<DocumentTemplate | null> {
     saving.value = true
     error.value = null
     try {
       const saved = (id ? await documentsApi.update(id, data) : await documentsApi.create(data)).data
       const others = templates.value.filter((template) => template.id !== saved.id)
       templates.value = [...others, saved].sort((a, b) => a.name.localeCompare(b.name, 'de'))
-      return true
+      return saved
     } catch (e) {
       error.value = getApiErrorMessage(e, 'Vorlage konnte nicht gespeichert werden')
-      return false
+      return null
     } finally {
       saving.value = false
     }
@@ -107,25 +109,30 @@ export const useDocumentTemplatesStore = defineStore('documentTemplates', () => 
     return saveFile(() => documentsApi.sample(kind), SAMPLE_FILES[kind], 'Beispiel konnte nicht geladen werden')
   }
 
-  /** `members`: chosen ids, or the filters of the member list for all matches. */
-  async function generate(template: DocumentTemplate, members: number[] | MemberListParams): Promise<boolean> {
+  /** The members that match the filters of the member list; `null` if they could not be loaded. */
+  async function fetchRecipients(filters: MemberListParams): Promise<DocumentRecipient[] | null> {
+    error.value = null
+    try {
+      // One more than allowed: the server then refuses instead of leaving members out silently.
+      const params = { ...filters, offset: 0, limit: MAX_DOCUMENT_MEMBERS + 1 }
+      return (await membersApi.list(params)).data.results.map(({ id, name, lastname }) => ({ id, name, lastname }))
+    } catch (e) {
+      error.value = getApiErrorMessage(e, 'Mitglieder konnten nicht geladen werden')
+      return null
+    }
+  }
+
+  async function generate(template: DocumentTemplate, memberIds: number[], entries?: DocumentEntries): Promise<boolean> {
     generating.value = true
     try {
       return await saveFile(
-        async () => documentsApi.generate(template.id, await memberIds(members)),
+        () => documentsApi.generate(template.id, memberIds, entries),
         `${template.name.replace(/[\\/:*?"<>|]+/g, ' ').trim()} ${toIsoDateLocal(new Date())}${isPresentation(template) ? '.pptx' : '.docx'}`,
         'Dokument konnte nicht erstellt werden',
       )
     } finally {
       generating.value = false
     }
-  }
-
-  async function memberIds(members: number[] | MemberListParams): Promise<number[]> {
-    if (Array.isArray(members)) return members
-    // One more than allowed: the server then refuses instead of leaving members out silently.
-    const params = { ...members, offset: 0, limit: MAX_DOCUMENT_MEMBERS + 1 }
-    return (await membersApi.list(params)).data.results.map((member) => member.id)
   }
 
   function clearError() {
@@ -146,6 +153,7 @@ export const useDocumentTemplatesStore = defineStore('documentTemplates', () => 
     remove,
     downloadTemplate,
     downloadSample,
+    fetchRecipients,
     generate,
     clearError,
   }

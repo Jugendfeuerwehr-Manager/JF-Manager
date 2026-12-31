@@ -6,6 +6,7 @@
 - **Auftragsverarbeiter** (Art. 28) ist, wer die Installation für den Träger betreibt, ohne selbst über Zwecke zu entscheiden: externer Dienstleister, Rechenzentrum, ggf. eine ehrenamtliche Einzelperson mit eigenem Server. Dafür braucht es einen Vertrag ([Vorlage](templates/dpa-outline.md)).
 - **Unterauftragsverarbeiter:** Hoster, E-Mail-Versand (SMTP-Anbieter), Speicherort der Sicherungen, ggf. Push-Dienste der Browserhersteller (Inhalte Ende-zu-Ende-verschlüsselt, ohne Namen), Spond/Hi-Org bei aktivierter Synchronisation.
 - **Kalender-Abo** (standardmäßig aus): Abonniert eine Person ihre Dienste in einem Online-Kalender wie Google oder Outlook, ruft dessen Anbieter die Termine von seinen Servern ab. Diesen Dienst wählt die Person selbst. Der Träger entscheidet mit dem Schalter unter Einstellungen → Dienste, ob er das zulässt, und nennt den Abruf in seinen Datenschutzhinweisen.
+- **Kalender-Link einer Abteilung** (derselbe Schalter, standardmäßig aus): Ein vom Träger gewähltes System, zum Beispiel eine Alarmierungssoftware mit Monitor, ruft Titel, Zeit, Ort und Beschreibung der Übungen ab. Teilnehmende und Antworten sind nicht enthalten; in Titel und Beschreibung gehören deshalb keine personenbezogenen Angaben.
 
 ## Betroffene und Daten
 

@@ -43,7 +43,7 @@ def portrait():
     return output.getvalue()
 
 
-def member(number, first_name, last_name, birthday, photo, qualifications):
+def member(number, first_name, last_name, birthday, photo, qualifications, text):
     return {
         "vorname": first_name,
         "nachname": last_name,
@@ -56,6 +56,8 @@ def member(number, first_name, last_name, birthday, photo, qualifications):
         "abteilungen": "Jugendfeuerwehr Musterstadt-Mitte",
         "datum": "24.12.2026",
         "qualifikationen": qualifications,
+        "jahr": "2026",
+        "widmung": text,
         "foto": Photo(number, ContentFile(photo) if photo else None),
     }
 
@@ -67,8 +69,8 @@ def main(target):
         {"name": "Erste Hilfe", "erworben": "14.03.2026", "gueltig_bis": "14.03.2028"},
     ]
     members = [
-        member(1, "Lena", "Weber", "14.03.2014", portrait(), qualifications),
-        member(2, "Finn", "Berger", "02.08.2013", None, []),
+        member(1, "Lena", "Weber", "14.03.2014", portrait(), qualifications, "Danke für deine Hilfe beim Zeltlager."),
+        member(2, "Finn", "Berger", "02.08.2013", None, [], "Danke für deinen Einsatz beim Umwelttag."),
     ]
     files = []
     for kind in ("letter", "slides"):

@@ -158,7 +158,7 @@
     <DocumentGenerateDialog
       v-if="canCreateDocuments"
       :visible="showDocumentDialog"
-      :selected="selection.map((member) => member.id)"
+      :selected="selection"
       :filters="listParams()"
       :match-count="membersStore.pagination.count"
       @close="showDocumentDialog = false"
@@ -267,7 +267,7 @@ function onDocumentCreated(count: number) {
   toast.add({
     severity: 'success',
     summary: 'Dokument erstellt',
-    detail: `Word-Datei für ${count} ${count === 1 ? 'Mitglied' : 'Mitglieder'} heruntergeladen`,
+    detail: `Datei für ${count} ${count === 1 ? 'Mitglied' : 'Mitglieder'} heruntergeladen`,
     life: 3000,
   })
 }

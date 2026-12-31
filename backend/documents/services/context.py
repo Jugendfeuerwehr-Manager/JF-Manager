@@ -23,6 +23,14 @@ class MissingRights(Exception):
         self.labels = labels
 
 
+class MissingEntries(Exception):
+    """The template has fields of its own that the request does not mention."""
+
+    def __init__(self, keys):
+        super().__init__(", ".join(keys))
+        self.keys = keys
+
+
 def exportable_members(user, member_ids):
     """The members in the order of the ids, or ``None`` if one is unknown, anonymized or not exportable."""
     members = {
@@ -47,18 +55,32 @@ def _may_export(user, member):
     return any(all(scope._has_right_in_department(user, right, pk) for right in EXPORT_RIGHTS) for pk in departments)
 
 
-def build_contexts(request, members, usage):
-    """One context per member. Raises ``MissingRights`` instead of leaving gaps in a letter."""
+def build_contexts(request, members, usage, shared=None, individual=None):
+    """One context per member. Raises ``MissingRights`` instead of leaving gaps in a letter.
+
+    ``shared`` and ``individual`` (by member id) hold what the user entered for the template's own fields.
+    """
     denied = _denied(request, members, usage)
     if denied:
         raise MissingRights(denied)
     types = dict(MemberFieldDefinition.objects.filter(key__in=usage.extra).values_list("key", "field_type"))
     contexts = [_context(request.user, member, usage, types) for member in members]
+    _add_entries(contexts, members, usage.custom, shared or {}, individual or {})
     if usage.photo:
         # Like the photo in the member list, it needs no right beyond seeing the member.
         for number, (member, context) in enumerate(zip(members, contexts, strict=True), start=1):
             context[PHOTO] = Photo(number, member.avatar or None)
     return contexts
+
+
+def _add_entries(contexts, members, keys, shared, individual):
+    """An empty entry is a choice of the user, a missing one means that the browser knew an older template."""
+    entries = [{**shared, **individual.get(member.pk, {})} for member in members]
+    missing = [key for key in keys if any(key not in entry for entry in entries)]
+    if missing:
+        raise MissingEntries(missing)
+    for context, entry in zip(contexts, entries, strict=True):
+        context.update({key: _text(entry[key].strip()) for key in keys})
 
 
 def _denied(request, members, usage):

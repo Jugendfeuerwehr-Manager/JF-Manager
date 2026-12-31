@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import { brandingApi } from '@/api/branding'
+import PushRestoreHint from '@/components/notifications/PushRestoreHint.vue'
 import PortalNoticeBell from '@/components/portal/PortalNoticeBell.vue'
 import PortalPersonSwitcher from '@/components/portal/PortalPersonSwitcher.vue'
 import { useAuthStore } from '@/stores/auth'
@@ -68,7 +69,7 @@ onMounted(() => {
       <PortalPersonSwitcher />
     </header>
 
-    <main class="content"><RouterView /></main>
+    <main class="content"><PushRestoreHint /><RouterView /></main>
     <footer class="portal-footer"><LegalLinks :legal="branding?.legal" /></footer>
 
     <nav class="nav" aria-label="Portal">

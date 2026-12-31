@@ -16,7 +16,9 @@ _step_mark() { kv_set "$(_install_state)" "STEP_${1//-/_}" "done"; }
 
 _run_step() { # name function
     if _step_done "$1"; then ok "Schritt $1 bereits erledigt"; return 0; fi
-    step "Schritt: $1"
+    local i number=0
+    for i in "${!INSTALL_STEPS[@]}"; do [ "${INSTALL_STEPS[i]}" != "$1" ] || number=$((i + 1)); done
+    step "Schritt $number von ${#INSTALL_STEPS[@]}: $1"
     # Subshell with errexit: a function called in "||"/"if" context would run
     # without set -e and could continue after a failed command.
     local rc=0
@@ -44,11 +46,11 @@ load_answers() {
 }
 
 _resolve_latest() {
-    curl -fsSL --proto '=https' "https://api.github.com/repos/$JF_GITHUB_REPO/releases/latest" | jq -r '.tag_name // empty' | sed 's/^v//'
+    curl -fsSL --proto '=https' --max-time 20 "https://api.github.com/repos/$JF_GITHUB_REPO/releases/latest" | jq -r '.tag_name // empty' | sed 's/^v//'
 }
 
 install_collect() {
-    local expert=$1
+    local expert=$1 mode_given=${2:-0} cancelled="Abgebrochen – nichts wurde verändert."
     : "${JF_ACTION:=install}"
     : "${JF_ADMIN_USER:=admin}"
     : "${JF_ADMIN_EMAIL:=}"
@@ -60,7 +62,10 @@ install_collect() {
     conf_defaults
 
     step "Angaben"
-    ask JF_ACTION "Neuinstallation (install), Wiederherstellung aus Sicherung (restore) oder Übernahme eines Exports der Altinstallation (import)" "$JF_ACTION"
+    ask_choice JF_ACTION "Was möchtest du tun?" \
+        "install|JF-Manager neu installieren" \
+        "restore|Aus einer Sicherung wiederherstellen" \
+        "import|Export einer Altinstallation übernehmen" || die "$EX_ABORTED" "$cancelled"
     case $JF_ACTION in install|restore|import) ;; *) die "$EX_USAGE" "JF_ACTION muss install, restore oder import sein." ;; esac
     if [ "$JF_ACTION" = import ]; then
         ask JF_IMPORT_DIR "Exportverzeichnis (jfctl migrate legacy-compose)" "$JF_IMPORT_DIR"
@@ -69,9 +74,12 @@ install_collect() {
     if [ -z "$JF_MODE" ]; then
         if have docker && docker compose version >/dev/null 2>&1; then JF_MODE=compose; else JF_MODE=native; fi
     fi
-    ask JF_MODE "Betriebsmodus: compose (Docker) oder native (Debian 13)" "$JF_MODE"
+    [ "$mode_given" = 1 ] || ask_choice JF_MODE "Wie soll JF-Manager laufen?" \
+        "compose|In Docker-Containern" \
+        "native|Direkt auf Debian 13, ohne Docker" || die "$EX_ABORTED" "$cancelled"
     case $JF_MODE in compose|native) ;; *) die "$EX_USAGE" "JF_MODE muss compose oder native sein." ;; esac
-    ask JF_VERSION "Releaseversion (latest = neueste)" "${JF_VERSION:-latest}"
+    : "${JF_VERSION:=latest}"
+    [ "$expert" = 0 ] || ask JF_VERSION "Releaseversion (latest = neueste)" "$JF_VERSION"
     if [ "$JF_VERSION" = latest ]; then
         JF_VERSION=$(_resolve_latest) || true
         [ -n "$JF_VERSION" ] || die "$EX_PRECHECK" "Neueste Version nicht ermittelbar; bitte Version angeben."
@@ -80,8 +88,14 @@ install_collect() {
     JF_VERSION=${JF_VERSION#v}
     valid_version "$JF_VERSION" || die "$EX_USAGE" "Ungültige Version '$JF_VERSION' (erwartet X.Y.Z). Branches werden nicht installiert."
     ask JF_DOMAIN "Domain der Anwendung (z. B. jf.example.org)" "$JF_DOMAIN"
-    ask JF_TIMEZONE "Zeitzone" "$JF_TIMEZONE"
-    ask JF_TLS "HTTPS: caddy (integriert, Zertifikate automatisch) oder proxy (vorhandener Reverse Proxy)" "$JF_TLS"
+    # DSM itself occupies ports 80 and 443 on a Synology.
+    if [ "$JF_NONINTERACTIVE" != 1 ] && [ "$JF_TLS" = caddy ] && syno_present; then
+        JF_TLS=proxy
+        : "${JF_TRUSTED_PROXY_ADDRS:=127.0.0.1 ::1}"
+    fi
+    ask_choice JF_TLS "Wer kümmert sich um HTTPS?" \
+        "caddy|JF-Manager selbst, Zertifikate kommen automatisch (Ports 80 und 443)" \
+        "proxy|Ein vorhandener Reverse Proxy, z. B. auf dem NAS" || die "$EX_ABORTED" "$cancelled"
     if [ "$JF_TLS" = caddy ]; then
         ask JF_ACME_EMAIL "Kontaktadresse für Zertifikate" "${JF_ACME_EMAIL:-$JF_ADMIN_EMAIL}"
     else
@@ -89,6 +103,7 @@ install_collect() {
         ask JF_TRUSTED_PROXY_ADDRS "IP-Adresse(n) des Reverse Proxy (Leerzeichen-getrennt)" "$JF_TRUSTED_PROXY_ADDRS"
     fi
     if [ "$expert" = 1 ]; then
+        ask JF_TIMEZONE "Zeitzone" "$JF_TIMEZONE"
         ask JF_INSTANCE "Instanzname (für Bestätigungen)" "$JF_INSTANCE"
         ask JF_DATA_DIR "Datenverzeichnis" "$JF_DATA_DIR"
         ask JF_BACKUP_SCHEDULE "Backup-Zeitplan (systemd OnCalendar)" "$JF_BACKUP_SCHEDULE"
@@ -102,7 +117,7 @@ install_collect() {
         fi
     fi
     ask JF_BACKUP_REPO "Backup-Ziel (Restic-Repository: Pfad, sftp:…, s3:…)" "$JF_BACKUP_REPO"
-    ask JF_RESTIC "Sicherungsprogramm Restic: bundled (jfctl lädt die neueste offizielle Version und hält sie aktuell, empfohlen) oder system (selbst installiert)" "$JF_RESTIC"
+    [ "$expert" = 0 ] || ask JF_RESTIC "Sicherungsprogramm Restic: bundled (jfctl lädt die neueste offizielle Version und hält sie aktuell, empfohlen) oder system (selbst installiert)" "$JF_RESTIC"
     case $JF_RESTIC in bundled|system) ;; *) die "$EX_USAGE" "JF_RESTIC muss bundled oder system sein." ;; esac
     if [ "$JF_ACTION" = restore ]; then
         ask_secret JF_BACKUP_PASSWORD "Passwort des vorhandenen Backup-Repositorys"
@@ -113,7 +128,7 @@ install_collect() {
     else
         ask_secret JF_BACKUP_PASSWORD "Backup-Passwort"
         ask JF_ADMIN_USER "Benutzername des ersten Administrators" "$JF_ADMIN_USER"
-        ask JF_ADMIN_EMAIL "E-Mail des ersten Administrators" "$JF_ADMIN_EMAIL"
+        ask JF_ADMIN_EMAIL "E-Mail des ersten Administrators" "${JF_ADMIN_EMAIL:-$JF_ACME_EMAIL}"
         ask_secret JF_ADMIN_PASSWORD "Administratorpasswort"
     fi
     [ -n "$JF_BACKUP_PASSWORD" ] && register_secret "$JF_BACKUP_PASSWORD"
@@ -309,6 +324,7 @@ _inst_start() {
     ad_start
     ad_health_internal 120 || { err "Backend antwortet nicht"; return 1; }
     ad_health_entry 30 || { err "Nginx antwortet nicht"; return 1; }
+    applied_record
     ok "Anwendung läuft"
 }
 
@@ -333,13 +349,13 @@ _inst_verify() {
 
 cmd_install() {
     need_root
-    local answers="" expert=0 resume=0 ignore_memory_check=0
+    local answers="" expert=0 resume=0 ignore_memory_check=0 mode_given=0
     while [ $# -gt 0 ]; do
         case $1 in
             --answers) answers=$2; shift 2 ;;
             --expert) expert=1; shift ;;
             --ignore-memory-check) ignore_memory_check=1; shift ;;
-            --mode) JF_MODE=$2; shift 2 ;;
+            --mode) JF_MODE=$2; mode_given=1; shift 2 ;;
             --version) JF_VERSION=$2; shift 2 ;;
             --release-dir) JF_RELEASE_DIR=$2; shift 2 ;;
             *) die "$EX_USAGE" "Unbekannte Option: $1" ;;
@@ -367,7 +383,7 @@ cmd_install() {
         : "${JF_RELEASE_DIR:=$(kv_get "$(_install_state)" RELEASE_DIR || true)}"
         JF_IMPORT_DIR=$(kv_get "$(_install_state)" IMPORT_DIR || true)
     else
-        install_collect "$expert"
+        install_collect "$expert" "$mode_given"
     fi
     load_adapter
     install_preflight "$ignore_memory_check" || die "$EX_PRECHECK" "Vorabprüfung fehlgeschlagen – nichts wurde verändert."
@@ -405,4 +421,7 @@ JF-Manager $JF_VERSION ist eingerichtet: https://$JF_DOMAIN
   - Fachliche Einrichtung (Organisation, Abteilungen, Rollen, E-Mail) erfolgt in der Weboberfläche.
   - Prüfung jederzeit: jfctl doctor
 EOF
+    if [ "$JF_TLS" = proxy ] && syno_present; then
+        printf '  - Reverse Proxy und Zertifikat in DSM anlegen: jfctl synology setup\n'
+    fi
 }

@@ -3,7 +3,9 @@
 #   <data>/backup-staging/db.dump        pg_dump custom format
 #   <data>/backup-staging/manifest.json  version, mode, checksums, sizes
 #   <data>/backup-staging/config/        app.env (keys!), jfctl.conf, maintenance.conf
-#   <data>/uploads/                      private media and attachments
+#   <data>/backup-uploads/uploads/       private media and attachments
+#                                        (<data>/uploads/ in older backups)
+# The application keeps running, see _backup_hold_uploads.
 # The logical format is identical for Compose and native installs.
 
 BACKUP_FORMAT=1
@@ -11,8 +13,31 @@ BACKUP_MAX_AGE=$((26 * 3600)) # doctor warns when the daily backup is older
 
 _backup_window_end() {
     step "Wartungsfenster beenden"
-    ad_app_start >/dev/null 2>&1 || warn "Backend/Worker ließen sich nicht starten (jfctl start)"
-    ad_entry_start >/dev/null 2>&1 || warn "Oberfläche ließ sich nicht starten (jfctl start)"
+    local started=1
+    ad_app_start >/dev/null 2>&1 || { started=0; warn "Backend/Worker ließen sich nicht starten (jfctl start)"; }
+    ad_entry_start >/dev/null 2>&1 || { started=0; warn "Oberfläche ließ sich nicht starten (jfctl start)"; }
+    [ "$started" = 0 ] || applied_record
+}
+
+# Runs on every exit path, including failures (die -> exit).
+_backup_cleanup() {
+    rm -rf "$JF_DATA_DIR/backup-staging" "$JF_DATA_DIR/backup-uploads"
+    [ "${BACKUP_WINDOW_OPEN:-0}" = 0 ] || { BACKUP_WINDOW_OPEN=0; _backup_window_end; }
+}
+
+# Hard-links all uploads into the held copy: no extra space, and a file the
+# application deletes during the backup stays available. The application never
+# changes an upload in place, so linking once before and once after the
+# database dump covers the files the dump refers to.
+_backup_hold_uploads() { # source target
+    local try
+    mkdir -p "$2" || return 1
+    # cp also fails when a file disappears while it reads the directory.
+    for try in 1 2 3; do
+        cp -alf "$1/." "$2/" 2>/dev/null && return 0
+        [ "$try" = 3 ] || sleep 1
+    done
+    return 1
 }
 
 restic_env() {
@@ -66,9 +91,10 @@ backup_repo_init() {
             ok "Backup-Repository angelegt ($JF_BACKUP_REPO)" ;;
         *) _backup_repo_die "$state" ;;
     esac
+    applied_repo
 }
 
-# Before any downtime: the repository is readable, or it is created when this
+# Before any change: the repository is readable, or it is created when this
 # installation never completed a backup. A repository that is gone after
 # successful backups is not recreated silently (unmounted disk, changed path).
 backup_repo_ready() {
@@ -97,7 +123,7 @@ _backup_status() { # status snapshot message (the kind on success)
         prev_scheduled=$(jq -c '.last_scheduled // null' "$JF_STATE_DIR/last-backup.json" 2>/dev/null || echo null)
     fi
     if [ "$1" = ok ] && [ "$3" = scheduled ]; then prev_scheduled=$(json_str "$now"); fi
-    if [ "$1" = ok ]; then prev_success="{\"finished\": $(json_str "$now"), \"snapshot\": $(json_str "$2")}"; fi
+    if [ "$1" = ok ]; then applied_repo; prev_success="{\"finished\": $(json_str "$now"), \"snapshot\": $(json_str "$2")}"; fi
     state_write_json last-backup.json "{\"status\": $(json_str "$1"), \"finished\": $(json_str "$now"), \"snapshot\": $(json_str "$2"), \"message\": $(json_str "$3"), \"last_success\": $prev_success, \"last_scheduled\": $prev_scheduled}"
     write_ops_status
 }
@@ -105,22 +131,32 @@ _backup_status() { # status snapshot message (the kind on success)
 # backup_create KIND REASON [--in-window]
 #   KIND: scheduled | manual | pre-update | pre-restore | pre-department-move | pre-encoding
 #   --in-window: services are already stopped by the caller and stay stopped.
+# Without it the application stays available. Only when the uploads cannot be
+# hard-linked (separate mount) it is paused, or files could be missing.
 backup_create() {
-    local kind=$1 reason=$2 in_window=${3:-} staging dump snap was_running=0 out
+    local kind=$1 reason=$2 in_window=${3:-} staging dump snap out uploads held files bytes
+    local restic_args=()
     staging="$JF_DATA_DIR/backup-staging"
+    uploads=$(ad_uploads_dir)
+    held="$JF_DATA_DIR/backup-uploads/uploads"
     backup_repo_ready
 
-    rm -rf "$staging"; mkdir -p "$staging/config"; chmod 700 "$staging"
-    if [ "$in_window" != --in-window ]; then
-        ad_health_internal 1 && was_running=1
-        if [ "$was_running" = 1 ]; then
-            step "Wartungsfenster: Oberfläche und Worker anhalten"
+    BACKUP_WINDOW_OPEN=0
+    _backup_cleanup # leftovers of an interrupted run
+    trap _backup_cleanup EXIT
+    mkdir -p "$staging/config" "$JF_DATA_DIR/backup-uploads" "$uploads"
+    chmod 700 "$staging" "$JF_DATA_DIR/backup-uploads"
+    # Only when needed: "up" could recreate a running database container.
+    ad_pg_major >/dev/null 2>&1 || ad_db_start
+
+    if ! _backup_hold_uploads "$uploads" "$held"; then
+        rm -rf "$JF_DATA_DIR/backup-uploads"; held=""
+        if [ "$in_window" != --in-window ] && ad_health_internal 1; then
+            warn "Uploads lassen sich nicht im laufenden Betrieb festhalten (eigenes Laufwerk?) – die Anwendung wird für die Sicherung angehalten"
+            BACKUP_WINDOW_OPEN=1
             ad_app_stop
-            # Restart on every exit path, including failures (die -> exit).
-            trap _backup_window_end EXIT
         fi
     fi
-    ad_db_start
 
     step "Datenbank sichern"
     dump="$staging/db.dump"
@@ -132,9 +168,16 @@ backup_create() {
     install -m 600 "$JF_CONF" "$staging/config/jfctl.conf"
     [ -f "$JF_ETC/maintenance.conf" ] && install -m 600 "$JF_ETC/maintenance.conf" "$staging/config/maintenance.conf"
 
-    local uploads files bytes
-    uploads=$(ad_uploads_dir)
-    mkdir -p "$uploads"
+    if [ -n "$held" ]; then
+        if ! _backup_hold_uploads "$uploads" "$held"; then
+            _backup_status failed "" "Uploads nicht lesbar"
+            die "$EX_ERROR" "Uploads konnten nicht vollständig festgehalten werden – keine Sicherung erstellt."
+        fi
+        uploads=$held
+        # Linking changes the ctime; without this restic rereads every upload.
+        # Unknown to restic < 0.12 (JF_RESTIC=system).
+        if [[ $(restic backup --help 2>/dev/null) == *--ignore-ctime* ]]; then restic_args+=(--ignore-ctime); fi
+    fi
     files=$(find "$uploads" -type f | wc -l)
     bytes=$(du -sb "$uploads" | awk '{print $1}')
     jq -n --argjson format "$BACKUP_FORMAT" --arg instance "$JF_INSTANCE" --arg created "$(_ts)" \
@@ -148,26 +191,24 @@ backup_create() {
           uploads: {files: $files, bytes: $bytes}}' >"$staging/manifest.json"
 
     step "Verschlüsselte Sicherung schreiben ($JF_BACKUP_REPO)"
-    if ! out=$(restic backup --json --quiet --host "$JF_INSTANCE" \
+    if ! out=$(restic backup --json --quiet "${restic_args[@]+"${restic_args[@]}"}" --host "$JF_INSTANCE" \
             --tag jf-manager --tag "kind=$kind" --tag "version=${JF_VERSION#v}" \
             "$staging" "$uploads" 2>&1); then
         _backup_status failed "" "restic backup fehlgeschlagen"
-        rm -rf "$staging"
         die "$EX_ERROR" "Sicherung fehlgeschlagen: $(tail -n 3 <<<"$out")"
     fi
     snap=$(jq -r 'select(.message_type == "summary") | .snapshot_id' <<<"$out" | tail -1)
     if [ -z "$snap" ] || [ "$(jq -r 'select(.message_type == "summary") | .total_files_processed' <<<"$out" | tail -1)" -lt 2 ]; then
         _backup_status failed "" "Sicherung unvollständig"
-        rm -rf "$staging"
         die "$EX_ERROR" "Sicherung unvollständig – kein Erfolgsstatus."
     fi
-    rm -rf "$staging"
     snap=${snap:0:8}
     _backup_status ok "$snap" "$kind"
     ok "Sicherung $snap erstellt ($kind)"
     BACKUP_LAST_SNAPSHOT=$snap
 
-    if [ "$was_running" = 1 ]; then _backup_window_end; trap - EXIT; fi
+    _backup_cleanup
+    trap - EXIT
 
     if [ "$kind" = scheduled ] || [ "$kind" = manual ]; then backup_retention || warn "Aufräumen alter Sicherungen fehlgeschlagen (Sicherung $snap ist gültig)"; fi
 }
@@ -204,17 +245,25 @@ backup_last_scheduled() {
     if [ "$(age_seconds "$oldest")" -gt "$BACKUP_MAX_AGE" ]; then echo never; fi
 }
 
-backup_list() {
+# One line per backup, newest first: ID, time (UTC), version, kind, host (tabs).
+backup_rows() {
     restic_env
     local json
     json=$(restic snapshots --tag jf-manager --json 2>/dev/null) || die "$EX_PRECHECK" "Repository $JF_BACKUP_REPO nicht lesbar."
-    printf '%-10s %-20s %-10s %-12s %s\n' ID "ZEIT (UTC)" VERSION ART HOST
     jq -r 'sort_by(.time) | reverse | .[] | [.short_id, (.time | sub("\\..*"; "")),
           ((.tags // []) | map(select(startswith("version="))) | first // "-" | sub("version="; "")),
           ((.tags // []) | map(select(startswith("kind="))) | first // "-" | sub("kind="; "")),
-          .hostname] | @tsv' <<<"$json" | while IFS=$'\t' read -r id time version kind host; do
+          .hostname] | @tsv' <<<"$json"
+}
+
+backup_list() {
+    local rows id time version kind host
+    rows=$(backup_rows) || exit $?
+    printf '%-10s %-20s %-10s %-12s %s\n' ID "ZEIT (UTC)" VERSION ART HOST
+    [ -n "$rows" ] || return 0
+    while IFS=$'\t' read -r id time version kind host; do
         printf '%-10s %-20s %-10s %-12s %s\n' "$id" "$time" "$version" "$kind" "$host"
-    done
+    done <<<"$rows"
 }
 
 # backup_fetch ID TARGET -> restores the snapshot into TARGET and sets
@@ -237,7 +286,8 @@ backup_fetch() {
     FETCH_MANIFEST=$(find "$target" -path '*/backup-staging/manifest.json' -print -quit)
     [ -n "$FETCH_MANIFEST" ] || { err "Sicherung $id enthält kein JF-Manager-Manifest"; return 1; }
     FETCH_STAGING=$(dirname "$FETCH_MANIFEST")
-    FETCH_UPLOADS="$target$(jq -r .data_dir "$FETCH_MANIFEST")/uploads"
+    FETCH_UPLOADS="$target$(jq -r .data_dir "$FETCH_MANIFEST")/backup-uploads/uploads"
+    [ -d "$FETCH_UPLOADS" ] || FETCH_UPLOADS="$target$(jq -r .data_dir "$FETCH_MANIFEST")/uploads"
     [ -d "$FETCH_UPLOADS" ] || FETCH_UPLOADS=$(find "$target" -type d -name uploads -not -path '*/backup-staging/*' -print -quit)
 }
 

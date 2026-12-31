@@ -7,6 +7,8 @@ test.describe('Teilnahme am Computer', () => {
 
   test('keeps the switch in place between plan and participants', async ({ page }) => {
     await openParticipation(page, 'Stationsausbildung')
+    // The badge for new responses goes once they count as seen, which narrows the switch.
+    await expect(viewSwitch(page).getByRole('button', { name: 'Teilnahme', exact: true })).toBeVisible()
     const before = await viewSwitch(page).boundingBox()
     await viewSwitch(page).getByRole('button', { name: 'Ablauf' }).click()
     await expect(page).toHaveURL(/\/plan$/)
