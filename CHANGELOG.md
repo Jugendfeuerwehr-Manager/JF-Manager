@@ -8,13 +8,35 @@ Die Jahresmeldung fragt jetzt dasselbe ab wie das Statistikportal der Deutschen 
 
 ### Hinweise zum Update
 
-Für die Jahresmeldung ändern sich keine Rollen und Rechte. Vorhandene Dienste haben noch keine Zuordnung; das geht gesammelt unter **Mitglieder › Jahresmeldung › Dienste zuordnen**. Festgeschriebene Meldungen bleiben unverändert.
+Eine Datenbankmigration, keine Änderung an Rollenvorlagen oder vergebenen Rechten. Vorhandene Dienste haben noch keine Zuordnung; das geht gesammelt unter **Mitglieder › Jahresmeldung › Dienste zuordnen**. Festgeschriebene Meldungen bleiben unverändert.
 
 ### Neu
 
 - **Jahresmeldung wie im Portal:** Die Reiter Mitglieder, Altersstruktur, Aktivitäten und Aktivitäten Anzahl folgen dem Statistikportal. Neu sind die Unter-27-Jährigen in der Einsatzabteilung, die 16 Ja/Nein-Fragen und die Gruppenabende nach Art, mit Dauer, Betreuenden und Tagesveranstaltungen. Eine Liste zeigt, was für das Portal noch fehlt.
 - **Dienste zählen für die Statistik:** Bei jedem Dienst wählst du, als was er zählt oder dass er nicht zählt. Daraus entstehen Anzahl, Dauer und Ja-Antworten. Austritt und Abteilungswechsel zeigen weiterhin vorab, wo sie in der Jahresmeldung landen.
 - **Jahresmeldung abschaltbar:** Unter **Einstellungen › Module** lässt sie sich für die ganze Organisation ausschalten, zum Beispiel für Sportvereine. Folien für den Jahresbericht und Fragen zur Statistik verschwinden mit, Daten bleiben erhalten.
+
+## [3.21.0] – 2026-12-31
+
+Abteilungen können ihren Übungskalender über einen geheimen Link mit Monitoren und Alarmierungssoftware wie Alamos FE2 teilen.
+
+### Hinweise zum Update
+
+Drei Datenbankmigrationen (Kalender-Links, Übungen, neues Recht). Das neue Recht **Kalender-Links verwalten** erhalten nur die Standardrollen Jugendwart und Abteilungsjugendwart. Als root:
+
+```bash
+jfctl backup create
+jfctl update --version 3.21.0
+jfctl doctor
+```
+
+- Bereits geöffnete Browserfenster und die installierte App nach dem Update einmal neu laden.
+- Wer den Kalender-Link nutzen möchte, schaltet **Kalender-Abo erlauben** unter **Einstellungen → Dienste** ein, falls es noch aus ist.
+- Wer den Link kennt, sieht die veröffentlichten Übungen der Abteilung. Gebt ihn nur an Systeme weiter, die ihn brauchen.
+- Wer von einer Version vor 3.12.0 aktualisiert, beachtet zusätzlich die Hinweise zu 3.12.0.
+
+### Neu
+
 - **Kalender-Link für Monitor und Alarmierungssoftware:** Abteilungsjugendwarte und Jugendwarte legen in der **Ausbildung** über **Kalender-Link** eine geheime ICS-Adresse für ihre Abteilung an, die zum Beispiel Alamos FE2 abonnieren kann. Sie liefert die veröffentlichten Übungen mit Titel, Zeit, Ort und Beschreibung, aber ohne Zu- und Absagen und ohne Namen. In den Einstellungen einer Übung lässt sich der Haken **Im Kalender-Link der Abteilung zeigen** herausnehmen. Voraussetzung ist **Kalender-Abo erlauben** unter **Einstellungen → Dienste**. Mit FE2 selbst ist der Link noch nicht erprobt. [Anleitung](https://github.com/Jugendfeuerwehr-Manager/JF-Manager/blob/main/docs/handbook/operators/training.md)
 - Die Standardrollen Jugendwart und Abteilungsjugendwart erhalten beim Update das neue Recht **Kalender-Links verwalten**. Eigene Rollen bekommen es nicht automatisch.
 
