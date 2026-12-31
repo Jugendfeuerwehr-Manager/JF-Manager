@@ -1,4 +1,5 @@
 import { ref } from 'vue'
+import type { PushChoice } from '@/types/push'
 
 interface InstallPrompt extends Event {
   prompt(): Promise<void>
@@ -43,9 +44,36 @@ export function showAppBadge(count: number) {
   void navigator.setAppBadge(count).catch(() => { /* not installed or not allowed */ })
 }
 
-/** Ends this device's subscription and returns its former endpoint. */
-export async function disableDevicePush(): Promise<string | undefined> {
-  localStorage.removeItem('pushOwner')
+const OWNER_KEY = 'pushOwner'
+const CHOICE_KEY = 'pushChoice'
+
+/** The account that switched push on here; survives signing out, so signing in again restores it (#132). */
+export function pushOwner(): string | null {
+  return localStorage.getItem(OWNER_KEY)
+}
+
+export function rememberDevicePush(userId: number, choice: PushChoice) {
+  localStorage.setItem(OWNER_KEY, String(userId))
+  localStorage.setItem(CHOICE_KEY, JSON.stringify(choice))
+}
+
+/** Push stays off here until somebody switches it on again. */
+export function forgetDevicePush() {
+  localStorage.removeItem(OWNER_KEY)
+  localStorage.removeItem(CHOICE_KEY)
+}
+
+/** What was selected on this device; null for devices set up before it was kept. */
+export function rememberedPushChoice(): PushChoice | null {
+  try {
+    return JSON.parse(localStorage.getItem(CHOICE_KEY) ?? 'null') as PushChoice | null
+  } catch {
+    return null
+  }
+}
+
+/** Ends this device's subscription and returns its former endpoint; the owner stays remembered. */
+export async function endDevicePush(): Promise<string | undefined> {
   if (!pwaSupported) return undefined
   const worker = await navigator.serviceWorker.getRegistration('/')
   const subscription = await worker?.pushManager.getSubscription()
@@ -55,9 +83,10 @@ export async function disableDevicePush(): Promise<string | undefined> {
 
 /** Ends this device's subscription when it was set up by another account. */
 export async function discardForeignDevicePush(userId: number) {
-  const owner = localStorage.getItem('pushOwner')
+  const owner = pushOwner()
   if (owner === null || owner === String(userId)) return
-  await disableDevicePush()
+  forgetDevicePush()
+  await endDevicePush()
 }
 
 export async function installApp() {

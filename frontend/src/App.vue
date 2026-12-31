@@ -6,17 +6,19 @@ import AppConfirmDialog from '@/components/common/AppConfirmDialog.vue'
 import { useAppSettings } from '@/composables/useAppSettings'
 
 import { useAuthStore } from '@/stores/auth'
-import { discardForeignDevicePush } from '@/utils/pwa'
+import { useDevicePushStore } from '@/stores/devicePush'
 import StepUpDialog from '@/components/security/StepUpDialog.vue'
 import FileViewer from '@/components/common/FileViewer.vue'
 import NavigationProgress from '@/components/common/NavigationProgress.vue'
 
 const auth = useAuthStore()
-// The subscription outlives app restarts and expired sessions (#51); only an
-// explicit logout ends it. Another account signing in here drops the old one.
+const devicePush = useDevicePushStore()
+// The subscription outlives app restarts and expired sessions (issue 51); only an
+// explicit logout ends it. Signing in brings it back for the same account (issue 132)
+// and drops it for another one.
 watch(() => auth.user?.id, (userId) => {
   if (userId === undefined) return
-  void discardForeignDevicePush(userId).catch(() => {})
+  void devicePush.restore(userId)
 }, { immediate: true })
 
 const { websiteTitle, setDocumentTitle } = useAppSettings()

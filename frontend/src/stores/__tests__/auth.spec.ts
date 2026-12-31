@@ -6,7 +6,7 @@ import { userApi } from '@/api/user'
 import type { UserInfo } from '@/types/api'
 import { hardNavigate } from '@/utils/navigation'
 import router from '@/router'
-import { disableDevicePush } from '@/utils/pwa'
+import { endDevicePush } from '@/utils/pwa'
 import type { AxiosResponse, InternalAxiosRequestConfig } from 'axios'
 
 const mockFetchDepartments = vi.fn().mockResolvedValue(undefined)
@@ -24,7 +24,7 @@ vi.mock('@/router', () => ({
   }
 }))
 vi.mock('@/utils/navigation', () => ({ hardNavigate: vi.fn() }))
-vi.mock('@/utils/pwa', () => ({ disableDevicePush: vi.fn().mockResolvedValue(undefined), showAppBadge: vi.fn() }))
+vi.mock('@/utils/pwa', () => ({ endDevicePush: vi.fn().mockResolvedValue(undefined), showAppBadge: vi.fn() }))
 vi.mock('@/stores/departments', () => ({
   useDepartmentsStore: () => ({
     fetchDepartments: mockFetchDepartments,
@@ -326,12 +326,23 @@ describe('Auth Store', () => {
         store.session = { authenticated: true }
         store.user = createMockUser()
 
-        vi.mocked(disableDevicePush).mockResolvedValueOnce('https://web.push.apple.com/device')
+        vi.mocked(endDevicePush).mockResolvedValueOnce('https://web.push.apple.com/device')
 
         await store.logout()
 
-        expect(disableDevicePush).toHaveBeenCalled()
+        expect(endDevicePush).toHaveBeenCalled()
         expect(authApi.logout).toHaveBeenCalledWith('https://web.push.apple.com/device')
+      })
+
+      it('keeps the push subscription when the second login step is left (#132)', async () => {
+        vi.mocked(authApi.logout).mockResolvedValue(createMockAxiosResponse({ authenticated: false }))
+        const store = useAuthStore()
+        store.session = { authenticated: false, mfa_required: true }
+
+        await store.logout()
+
+        expect(endDevicePush).not.toHaveBeenCalled()
+        expect(authApi.logout).toHaveBeenCalledWith(undefined)
       })
     })
 
@@ -356,7 +367,7 @@ describe('Auth Store', () => {
 
         store.handleSessionExpired()
 
-        expect(disableDevicePush).not.toHaveBeenCalled()
+        expect(endDevicePush).not.toHaveBeenCalled()
       })
     })
 

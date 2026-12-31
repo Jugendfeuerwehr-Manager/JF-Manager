@@ -1,17 +1,24 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import { createPinia } from 'pinia'
+import { createPinia, setActivePinia } from 'pinia'
 import PrimeVue from 'primevue/config'
 import { AxiosError, type AxiosResponse } from 'axios'
 import api from '@/api'
+import { useAuthStore } from '@/stores/auth'
+import type { UserInfo } from '@/types/api'
 
-vi.mock('@/api', () => ({ default: { get: vi.fn(), post: vi.fn(), delete: vi.fn() } }))
+vi.mock('@/api', () => ({ default: { get: vi.fn(), post: vi.fn(), delete: vi.fn() }, onSessionProblem: vi.fn() }))
 vi.mock('@/utils/pwa', () => ({
+  pushOwner: vi.fn().mockReturnValue(null),
+  rememberedPushChoice: vi.fn().mockReturnValue(null),
+  rememberDevicePush: vi.fn(),
+  forgetDevicePush: vi.fn(),
+  discardForeignDevicePush: vi.fn(),
   pwaSupported: true,
   standalone: false,
   installPrompt: null,
   installApp: vi.fn(),
-  disableDevicePush: vi.fn(),
+  endDevicePush: vi.fn(),
   getWorker: vi.fn().mockResolvedValue({
     pushManager: {
       getSubscription: vi.fn().mockResolvedValue(null),
@@ -20,7 +27,7 @@ vi.mock('@/utils/pwa', () => ({
   }),
 }))
 
-// Both components read browser support once, while their module loads.
+// The store reads browser support once, when it is created.
 vi.stubGlobal('PushManager', class {})
 vi.stubGlobal('Notification', { requestPermission: vi.fn().mockResolvedValue('granted') })
 const { default: DeviceSettings } = await import('../DeviceSettings.vue')
@@ -46,7 +53,10 @@ describe.each([
     [{ detail: 'Bitte Push neu aktivieren.' }, 'Bitte Push neu aktivieren.'],
   ])('shows why the server rejected the device', async (data, message) => {
     vi.mocked(api.post).mockRejectedValue(badRequest(data))
-    const wrapper = mount(component, { global: { plugins: [createPinia(), PrimeVue] } })
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    useAuthStore().user = { id: 7 } as UserInfo
+    const wrapper = mount(component, { global: { plugins: [pinia, PrimeVue] } })
     await flushPromises()
 
     await wrapper.findAll('button').find((button) => button.text() === label)!.trigger('click')

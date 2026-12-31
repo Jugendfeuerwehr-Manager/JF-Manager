@@ -28,6 +28,10 @@ class PushSubscriptionView(APIView):
     permission_classes = [IsAuthenticated]
     throttle_classes = [PushThrottle]
 
+    def get_throttles(self):
+        # The app reads its own state at every start; only writes count against the limit.
+        return [] if self.request.method == "GET" else super().get_throttles()
+
     def get(self, request):
         subscription = PushSubscription.objects.filter(
             user=request.user, endpoint=request.query_params.get("endpoint")

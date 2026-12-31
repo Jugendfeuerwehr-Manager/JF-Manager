@@ -29,7 +29,7 @@ WEB_PUSH_SUBJECT=mailto:administration@eure-domain.de
 FRONTEND_URL=https://jf.eure-domain.de
 ```
 
-Private Schlüssel niemals in Git oder Frontend-Variablen ablegen. Schlüssel bei Updates beibehalten; nach einer Rotation müssen Nutzer die Geräte-Abonnements neu aktivieren. Ohne vollständige Konfiguration zeigt das Profil einen Hinweis statt eines wirkungslosen Aktivierungsknopfs.
+Private Schlüssel niemals in Git oder Frontend-Variablen ablegen. Schlüssel bei Updates beibehalten; nach einer Rotation kommen Mitteilungen auf einem Gerät erst wieder an, wenn dort die App angemeldet geöffnet wurde. Ohne vollständige Konfiguration zeigt das Profil einen Hinweis statt eines wirkungslosen Aktivierungsknopfs.
 
 ## Versand starten
 
@@ -83,9 +83,19 @@ Eine Website erfährt nur, ob sie gerade als App läuft, nicht ob die App auf de
 3. **Mein Profil → App & Mitteilungen** öffnen.
 4. Dienste und/oder Bestellungen auswählen, **Mitteilungen aktivieren** wählen und die Browserabfrage bestätigen.
 5. **Test senden** wählen. Trifft nichts ein, Worker, HTTPS, VAPID-Konfiguration und Browser-/Betriebssystemberechtigungen prüfen.
-6. **Ausschalten** beendet das Abonnement dieses Geräts. Abmelden beendet es ebenfalls, im Browser und auf dem Server; nach erneutem Login bewusst wieder aktivieren.
+6. **Ausschalten** beendet das Abonnement dieses Geräts. Abmelden beendet es ebenfalls, im Browser und auf dem Server.
 
 Abonnements gelten pro Konto und Browsergerät; höchstens zehn Geräte pro Konto. Ein weiteres Gerät ersetzt das am längsten angemeldete. Bei geteilten Geräten stets abmelden. Browserberechtigungen lassen sich nach einer Ablehnung in den Website-Einstellungen ändern. Push-Dienste erhalten die für die Zustellung nötigen Metadaten; die Nutzlast wird durch Web Push verschlüsselt.
+
+### Abgelaufene Sitzung und neue Anmeldung
+
+Der Versand hängt nicht an der Sitzung: Läuft der Login ab, kommen Mitteilungen auf dem Gerät weiter an. Erst das Öffnen verlangt wieder eine Anmeldung. Es enden nur Abonnements, bei denen sich jemand bewusst abmeldet, Push ausschaltet oder ein anderes Konto auf dem Gerät anmeldet, sowie solche von deaktivierten Konten.
+
+Nach jeder Anmeldung und bei jedem Start prüft die App das Abonnement (`stores/devicePush.ts`). War Push auf diesem Gerät für dasselbe Konto an und fehlt das Abonnement, richtet sie es mit der früheren Auswahl wieder ein. Das gilt nach dem Abmelden, nach einem Wechsel des VAPID-Schlüssels und wenn der Push-Dienst das alte Abonnement verworfen hat. Konto-ID und Auswahl stehen dafür im lokalen Speicher des Browsers.
+
+- Verlangt der Browser ein Antippen, zeigt die App oben den Hinweis **Mitteilungen aktivieren**.
+- Nach **Ausschalten**, nach **Ausgeschaltet lassen** im Hinweis oder nach der Anmeldung eines anderen Kontos bleibt Push aus.
+- Verwirft der Push-Dienst ein Abonnement, während niemand angemeldet ist, kommen Mitteilungen erst nach der nächsten Anmeldung wieder an.
 
 ## Update und Kontrolle
 

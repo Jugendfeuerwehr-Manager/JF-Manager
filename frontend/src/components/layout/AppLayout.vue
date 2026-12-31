@@ -18,6 +18,7 @@
     <main id="main-content" tabindex="-1" class="layout-main" :inert="menuVisible">
       <div class="layout-content" :class="{ 'layout-content--full-width': route.meta.fullWidth, 'layout-content--wide': route.meta.wide }">
         <AreaLine v-if="lineArea" :area="lineArea" :menu="isMobile" @open="menuVisible = true" />
+        <PushRestoreHint />
         <router-view :key="pageKey" />
       </div>
     </main>
@@ -48,6 +49,7 @@ import ModuleNavigation from './ModuleNavigation.vue'
 import QuickModuleDialog from './QuickModuleDialog.vue'
 import SettingsNavigation from '@/components/settings/organisms/SettingsNavigation.vue'
 import StaffNotificationBell from '@/components/notifications/StaffNotificationBell.vue'
+import PushRestoreHint from '@/components/notifications/PushRestoreHint.vue'
 import Button from 'primevue/button'
 import Menu from 'primevue/menu'
 import AppConfirmDialog from '@/components/common/AppConfirmDialog.vue'

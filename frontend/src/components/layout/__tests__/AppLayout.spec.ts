@@ -27,6 +27,7 @@ vi.mock('vue-router', () => ({ useRoute: () => reactive(route), useRouter: () =>
 
 const stubs = {
   StaffNotificationBell: { template: '<button class="bell-stub" />' },
+  PushRestoreHint: true,
   GlobalSearch: { template: '<div />' },
   AppTopbar: { template: '<div class="topbar-stub" />' },
   SettingsNavigation: { emits: ['modules'], template: '<nav class="settings-nav-stub"><button @click="$emit(\'modules\')" /></nav>' },
