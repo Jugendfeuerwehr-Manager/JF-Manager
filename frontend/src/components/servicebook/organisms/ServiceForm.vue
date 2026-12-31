@@ -101,11 +101,6 @@
       </div>
     </section>
 
-    <section v-if="asksForReport" class="form-card" aria-labelledby="service-report-title">
-      <h2 id="service-report-title">Jahresmeldung</h2>
-      <ServiceReportFields v-model:category="formData.report_category" v-model:topics="formData.report_topics" />
-    </section>
-
     <section class="form-card" aria-labelledby="service-followup-title">
       <h2 id="service-followup-title">Nachbereitung</h2>
       <div class="form-field">
@@ -113,6 +108,11 @@
         <Textarea id="events" v-model="formData.events" rows="3" auto-resize placeholder="Verletzungen, Schäden, Auffälligkeiten …" aria-describedby="events-hint" />
         <p id="events-hint" class="field-hint">Dienste mit Einträgen hier sind in der Übersicht als „Besonderheiten“ markiert.</p>
       </div>
+    </section>
+
+    <section v-if="asksForReport" class="form-card" aria-labelledby="service-report-title">
+      <h2 id="service-report-title">Jahresmeldung <span class="field-optional">(optional)</span></h2>
+      <ServiceReportFields v-model:category="formData.report_category" v-model:topics="formData.report_topics" />
     </section>
 
     <div class="action-bar">

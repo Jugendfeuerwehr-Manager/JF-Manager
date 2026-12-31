@@ -4,7 +4,8 @@ import ReportAnswers from '../ReportAnswers.vue'
 import ReportCounts from '../ReportCounts.vue'
 import ReportServices from '../ReportServices.vue'
 import type { ReportAnswer, ReportCount } from '@/types/membership'
-import type { Service } from '@/types/servicebook'
+import ServiceReportFields from '@/components/servicebook/molecules/ServiceReportFields.vue'
+import type { ReportTopic, Service } from '@/types/servicebook'
 
 const answer = (key: string, values: Partial<ReportAnswer> = {}): ReportAnswer =>
   ({ key, label: key, services: 0, computed: null, manual: null, value: null, ...values })
@@ -60,5 +61,13 @@ describe('ReportServices', () => {
     const wrapper = open()
     await wrapper.setProps({ services: services.map((entry) => (entry.id === 1 ? { ...entry, report_category: 'sport' as const } : entry)) })
     expect(wrapper.findAll('li')).toHaveLength(3)
+  })
+})
+
+describe('ServiceReportFields', () => {
+  it('keeps the rarely needed questions folded until one is answered', () => {
+    const render = (topics: ReportTopic[]) => mount(ServiceReportFields, { props: { category: '', topics } })
+    expect(render([]).get('details').attributes('open')).toBeUndefined()
+    expect(render(['recruiting']).get('details').attributes('open')).toBeDefined()
   })
 })

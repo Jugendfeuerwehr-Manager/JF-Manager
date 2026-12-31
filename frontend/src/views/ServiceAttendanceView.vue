@@ -44,7 +44,7 @@
             <div><dt>Ort</dt><dd>{{ service.place || '–' }}</dd></div>
             <div><dt>Leitung</dt><dd>{{ leaders || '–' }}</dd></div>
             <div><dt>Beschreibung</dt><dd class="service-facts__text">{{ service.description || '–' }}</dd></div>
-            <div v-if="annualReport"><dt>Jahresmeldung</dt><dd>{{ describe(service.report_category) || 'Noch nicht zugeordnet' }}</dd></div>
+            <div v-if="annualReport && describe(service.report_category)"><dt>Jahresmeldung</dt><dd>{{ describe(service.report_category) }}</dd></div>
             <div><dt>Besondere Vorkommnisse</dt><dd class="service-facts__text">{{ service.events || '–' }}</dd></div>
           </dl>
         </template>

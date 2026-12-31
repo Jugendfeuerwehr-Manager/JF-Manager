@@ -63,6 +63,12 @@ test.describe('als Administration', () => {
     await expect(entry).toHaveCount(0)
     await page.goto('/mitglieder/jahresmeldung')
     await expect(page.getByText('Die Jahresmeldung ist ausgeschaltet')).toBeVisible()
+    // Neither the service form nor the training planner asks about the statistics any more.
+    for (const [path, heading] of [['/servicebook/create', 'Nachbereitung'], ['/training', 'Ausbildung']]) {
+      await page.goto(path)
+      await expect(page.getByRole('heading', { name: heading }).first()).toBeVisible()
+      await expect(page.getByText(/Jahresmeldung|Statistik|Das war auch/)).toHaveCount(0)
+    }
     await flip()
     await expect(entry).toBeVisible()
     expect(failures).toEqual([])
