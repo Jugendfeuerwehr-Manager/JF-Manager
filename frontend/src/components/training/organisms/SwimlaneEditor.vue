@@ -1,5 +1,6 @@
 <template>
   <div class="swimlane-editor" @keydown="onEditorKeydown">
+    <div class="planner-main">
 
     <!-- ── Header (UX-09: shared workspace header, one main action, the rest by width) ── -->
     <WorkspaceHeader
@@ -208,30 +209,6 @@
           </div>
         </div>
       </div>
-
-      <!-- Library picker sidebar -->
-      <Transition name="slide-panel">
-        <div v-if="canManage && showLibraryPicker" class="library-panel" :style="{ '--library-width': `${libraryWidth}px` }">
-          <!-- UX-09: drag, arrow keys or double-click (default) change the width; remembered per user -->
-          <div
-            class="library-resizer"
-            role="separator"
-            tabindex="0"
-            aria-orientation="vertical"
-            aria-controls="planner-library"
-            aria-label="Breite der Bibliothek"
-            :aria-valuenow="libraryWidth"
-            :aria-valuemin="libraryMinWidth"
-            :aria-valuemax="libraryMaxWidth"
-            :aria-valuetext="`${libraryWidth} Pixel breit`"
-            v-tooltip.left="'Breite ändern: ziehen oder Pfeiltasten, Doppelklick setzt zurück'"
-            @pointerdown="startLibraryResize"
-            @keydown="onLibraryResizeKey"
-            @dblclick="resetLibraryWidth"
-          ></div>
-          <LibraryBlockPicker id="planner-library" @pick="addFromLibrary" @close="showLibraryPicker = false" />
-        </div>
-      </Transition>
     </div>
 
     <MobileBlockDetailSheet v-if="!canManage" :block="readingBlock" :session-start-min="sessionStartMin" @close="readingBlock = null" />
@@ -262,6 +239,31 @@
       :block="editingBlock"
       @saved="onBlockSaved"
     />
+    </div>
+
+    <!-- Library sidebar: full height next to header and plan, not only next to the plan -->
+    <Transition name="slide-panel">
+      <div v-if="canManage && showLibraryPicker" class="library-panel" :inert="plannerStore.saving || plannerStore.loading" :style="{ '--library-width': `${libraryWidth}px` }">
+        <!-- UX-09: drag, arrow keys or double-click (default) change the width; remembered per user -->
+        <div
+          class="library-resizer"
+          role="separator"
+          tabindex="0"
+          aria-orientation="vertical"
+          aria-controls="planner-library"
+          aria-label="Breite der Bibliothek"
+          :aria-valuenow="libraryWidth"
+          :aria-valuemin="libraryMinWidth"
+          :aria-valuemax="libraryMaxWidth"
+          :aria-valuetext="`${libraryWidth} Pixel breit`"
+          v-tooltip.left="'Breite ändern: ziehen oder Pfeiltasten, Doppelklick setzt zurück'"
+          @pointerdown="startLibraryResize"
+          @keydown="onLibraryResizeKey"
+          @dblclick="resetLibraryWidth"
+        ></div>
+        <LibraryBlockPicker id="planner-library" @pick="addFromLibrary" @close="showLibraryPicker = false" />
+      </div>
+    </Transition>
   </div>
 </template>
 
@@ -940,11 +942,20 @@ function setupInteract() {
 .planner-news { display: flex; flex-wrap: wrap; align-items: center; gap: var(--jf-space-1); margin: 0; padding: var(--jf-space-1) var(--jf-space-2); border: 1px solid var(--jf-color-border); border-left: 4px solid var(--jf-color-primary); border-radius: var(--jf-radius-sm); background: var(--jf-color-card); font-weight: var(--jf-weight-semibold); }
 .plan-conflict { padding: var(--jf-space-2); overflow: auto; max-height: 240px; }
 .swimlane-editor {
+  position: relative;
   display: flex;
-  flex-direction: column;
   height: 100%;
   background: var(--jf-color-card);
   overflow: hidden;
+}
+
+/* Everything except the library, which stands beside it over the full height. */
+.planner-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
 }
 
 /* Header (WorkspaceHeader): on phones status, "Speichern" and the menu share one row. */

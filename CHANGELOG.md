@@ -16,6 +16,28 @@ Eine Datenbankmigration, keine Änderung an Rollenvorlagen oder vergebenen Recht
 - **Dienste zählen für die Statistik:** Bei jedem Dienst wählst du, als was er zählt oder dass er nicht zählt. Daraus entstehen Anzahl, Dauer und Ja-Antworten. Austritt und Abteilungswechsel zeigen weiterhin vorab, wo sie in der Jahresmeldung landen.
 - **Jahresmeldung abschaltbar:** Unter **Einstellungen › Module** lässt sie sich für die ganze Organisation ausschalten, zum Beispiel für Sportvereine. Folien für den Jahresbericht und Fragen zur Statistik verschwinden mit, Daten bleiben erhalten.
 
+## [3.21.1] – 2026-12-31
+
+Im Ablaufplan einer Übung nutzt die Bibliothek jetzt die volle Höhe.
+
+### Hinweise zum Update
+
+Gegenüber 3.21.0 keine Datenbankmigration, keine Änderung an Rollenvorlagen oder vergebenen Rechten. Als root:
+
+```bash
+jfctl backup create
+jfctl update --version 3.21.1
+jfctl doctor
+```
+
+- Bereits geöffnete Browserfenster und die installierte App nach dem Update einmal neu laden.
+- Wer 3.21.0 überspringt, beachtet zusätzlich die Hinweise zu 3.21.0 mit drei Datenbankmigrationen und einem neuen Recht.
+- Wer von einer Version vor 3.12.0 aktualisiert, beachtet zusätzlich die Hinweise zu 3.12.0.
+
+### Geändert
+
+- **Bibliothek im Ablaufplan über die volle Höhe:** Die Bausteine stehen jetzt neben Kopfzeile und Plan statt nur neben dem Plan. So sind mehr Bausteine auf einen Blick zu sehen.
+
 ## [3.21.0] – 2026-12-31
 
 Abteilungen können ihren Übungskalender über einen geheimen Link mit Monitoren und Alarmierungssoftware wie Alamos FE2 teilen.
