@@ -135,6 +135,7 @@ class BrigadeSeeder:
         self._people()
         self._equipment()
         self._workshops()
+        self._clothing()
         self._operations()
         self._qualifications()
         self._training()
@@ -360,6 +361,14 @@ class BrigadeSeeder:
         record_fills(self.cylinders[:4], keeper, pressure=300, filled_at=self._at(self._day(-3), 19))
         for asset in self.cylinders[4:]:
             open_order(asset, title="Leere Flaschen aus der Übung", source="return", user=keeper)
+
+    def _clothing(self):
+        from departments.demo_clothing import ClothingSeeder
+
+        # Zuerst dieselben Personen wie beim Atemschutz (_qualifications), dann die übrigen Konten
+        people = [self.crew["atemschutzwart"], self.crew["fahrzeugfuehrung"], *self.members["einsatz-mitte"][:7]]
+        people += [self.crew[name] for name in ("einsatzleitung", "zugfuehrung", "funkzentrale")]
+        ClothingSeeder(self.today, self.mitte, people, self.accounts["atemschutzwart"]).run()
 
     # --- Einsätze -----------------------------------------------------------------------------------------
 

@@ -1,8 +1,10 @@
+from datetime import date
 from io import StringIO
 
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.core.management.base import CommandError
+from django.db.models import F
 from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
@@ -205,6 +207,25 @@ class SeedBrigadeTests(TestCase):
         self.assertTrue(Asset.objects.filter(vehicle__isnull=False).exists())
         for source in ("defect", "missing", "recall", "return", "due"):
             self.assertTrue(WorkOrder.objects.filter(source=source).exists(), source)
+
+    def test_protective_clothing_has_wearers_sets_inspections_and_laundry(self):
+        from equipment.models import Asset, AssetSet, InspectionSchedule, WorkOrder
+
+        clothing = Asset.objects.filter(group__code="KLD")
+        wearer = get_user_model().objects.get(username="fahrzeugfuehrung").account_link.member
+        worn = set(clothing.filter(member=wearer).values_list("name", flat=True))
+        self.assertLessEqual({"Einsatzjacke", "Einsatzhose", "Feuerwehrhelm", "Rettungsschlaufe"}, worn)
+        self.assertTrue(clothing.filter(member__isnull=True, storage_location__isnull=False).exists())
+        for bundle in AssetSet.objects.filter(name__startswith="Loop-System"):
+            self.assertEqual(bundle.members.count(), 3)
+            self.assertEqual(bundle.members.values("member").distinct().count(), 1)
+        today = date.today()
+        dues = InspectionSchedule.objects.filter(asset__in=clothing)
+        self.assertTrue(dues.filter(due_date__lt=today).exists())
+        self.assertTrue(dues.filter(due_date__gte=today).exists())
+        for source in ("due", "return", "defect"):
+            self.assertTrue(WorkOrder.objects.filter(asset__in=clothing, source=source).exists(), source)
+        self.assertTrue(clothing.filter(wash_count__gte=F("max_washes")).exists())
 
     def test_search_finds_the_records_of_the_fire_brigade(self):
         from django.test import RequestFactory

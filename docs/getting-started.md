@@ -118,7 +118,7 @@ versendet.
 | `kommunikation` | E-Mail-Versand (alle Abteilungen) |
 
 Der VS-Code-Task fragt, ob die Einsatzabteilung dazukommt. Mit `--feuerwehr` (`python demo.py --feuerwehr` oder `manage.py seed_demo --feuerwehr`) kommen Einsatzabteilungen, Geräte,
-Einsätze, Bereitschaft und eine Unfallmeldung dazu, und die zugehörigen Module sind eingeschaltet. Zusätzliche Konten:
+Schutzkleidung mit Sets, Prüfungen und Wäsche, Einsätze, Bereitschaft und eine Unfallmeldung dazu, und die zugehörigen Module sind eingeschaltet. Zusätzliche Konten:
 `einsatzleitung`, `zugfuehrung`, `funkzentrale`, `fahrzeugfuehrung`, `atemschutzwart`.
 
 Alle Konten haben dasselbe Passwort; es steht in `backend/.dev-demo-login` (nur lokal, nicht
