@@ -1,14 +1,14 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
+import { nextTick } from 'vue'
 import { createPinia } from 'pinia'
 import { createRouter, createMemoryHistory } from 'vue-router'
 import App from '../App.vue'
-import { disableDevicePush, discardForeignDevicePush } from '@/utils/pwa'
+import { useAuthStore } from '@/stores/auth'
+import type { UserInfo } from '@/types/api'
 
-vi.mock('@/utils/pwa', () => ({
-  disableDevicePush: vi.fn().mockResolvedValue(undefined),
-  discardForeignDevicePush: vi.fn().mockResolvedValue(undefined),
-}))
+const restore = vi.hoisted(() => vi.fn())
+vi.mock('@/stores/devicePush', () => ({ useDevicePushStore: () => ({ restore }) }))
 
 describe('App', () => {
   let pinia: ReturnType<typeof createPinia>
@@ -35,10 +35,12 @@ describe('App', () => {
     expect(wrapper.exists()).toBe(true)
   })
 
-  it('keeps the push subscription while the session is still loading (#51)', () => {
+  it('looks after push once the account is known, not before (#51, #132)', async () => {
     mount(App, { global: { plugins: [pinia, router] } })
 
-    expect(disableDevicePush).not.toHaveBeenCalled()
-    expect(discardForeignDevicePush).not.toHaveBeenCalled()
+    expect(restore).not.toHaveBeenCalled()
+    useAuthStore(pinia).user = { id: 7 } as UserInfo
+    await nextTick()
+    expect(restore).toHaveBeenCalledWith(7)
   })
 })

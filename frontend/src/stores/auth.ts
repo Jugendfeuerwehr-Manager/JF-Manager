@@ -8,7 +8,7 @@ import router from '@/router'
 import { getApiErrorMessage } from '@/utils/apiError'
 import { getPasskeyAssertion, passkeyErrorMessage } from '@/utils/webauthn'
 import { hardNavigate } from '@/utils/navigation'
-import { disableDevicePush, showAppBadge } from '@/utils/pwa'
+import { endDevicePush, showAppBadge } from '@/utils/pwa'
 import { useDepartmentsStore } from '@/stores/departments'
 import { forgetRecentRecords } from '@/utils/recentRecords'
 
@@ -229,8 +229,9 @@ export const useAuthStore = defineStore('auth', () => {
 
   /** Ends the server session, then reloads so no store keeps previous data. */
   async function logout(next?: string) {
-    // Only a deliberate logout ends this device's push subscription (#51).
-    const pushEndpoint = await disableDevicePush().catch(() => undefined)
+    // Only a deliberate logout ends this device's push subscription (#51). Leaving the second
+    // login step after an expired session is none: the subscription has to go on (#132).
+    const pushEndpoint = session.value?.authenticated ? await endDevicePush().catch(() => undefined) : undefined
     try {
       await authApi.logout(pushEndpoint)
     } catch {

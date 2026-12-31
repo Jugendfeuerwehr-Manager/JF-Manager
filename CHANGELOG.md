@@ -4,6 +4,11 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+### Behoben
+
+- **Push bleibt nach dem Anmelden aktiv:** Nach dem Abmelden oder einer abgelaufenen Sitzung schaltet die App Push-Mitteilungen für dasselbe Konto von selbst wieder ein, mit der bisherigen Auswahl. Bisher musste man sie im Profil jedes Mal neu aktivieren. Verlangt das Gerät ein Antippen, erscheint oben ein Hinweis mit Knopf. Wer Push ausgeschaltet hat, bekommt es nicht ungefragt zurück. ([#132](https://github.com/Jugendfeuerwehr-Manager/JF-Manager/issues/132))
+- **Push bei abgelaufener Sitzung:** Wer beim erneuten Anmelden den Schritt mit dem zweiten Faktor abbrach, verlor dabei die Push-Mitteilungen auf dem Gerät. Sie laufen jetzt weiter.
+
 ## [3.19.0] – 2026-12-30
 
 Der JF-Manager lässt sich mit einem Befehl installieren, und `jfctl` hat ein Menü mit Pfeiltasten. Auf einer Synology richtet es auch Reverse Proxy und Zertifikat ein.

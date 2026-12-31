@@ -118,7 +118,7 @@ Unter **Mein Profil → App & Mitteilungen** aktivierst du Mitteilungen freiwill
 
 **Dienste** betrifft neue oder geänderte Dienstbucheinträge. **Bestellungen** betrifft neue Bestellungen und Statuswechsel. Mitteilungen zu Diensten nennen Titel, Datum und Beginn, aber nie Mitgliedernamen; eure Organisation kann den Titel ausblenden. Öffne die Anwendung, um die berechtigten Details zu sehen.
 
-Die Auswahl gilt nicht automatisch für weitere Geräte. Nach dem Abmelden musst du Push auf dem Gerät erneut aktivieren. Wenn der Browser Mitteilungen blockiert, korrigiere die Freigabe in seinen Einstellungen. Meldet das Profil, dass Push noch nicht eingerichtet ist, muss die Administration zuerst die Serverkonfiguration und den Versand einrichten. Geräteeinstellungen, Browserunterstützung und Verbindung können die Zustellung beeinflussen.
+Die Auswahl gilt nicht automatisch für weitere Geräte. Läuft deine Anmeldung ab, kommen Mitteilungen weiter an. Meldest du dich selbst ab, enden sie; nach der nächsten Anmeldung mit demselben Konto sind sie mit deiner bisherigen Auswahl wieder aktiv. Wenn der Browser Mitteilungen blockiert, korrigiere die Freigabe in seinen Einstellungen. Meldet das Profil, dass Push noch nicht eingerichtet ist, muss die Administration zuerst die Serverkonfiguration und den Versand einrichten. Geräteeinstellungen, Browserunterstützung und Verbindung können die Zustellung beeinflussen.
 
 ![Persönliches Profil mit Zwei-Faktor-Anmeldung und Passkeys](../images/profile.png)
 
