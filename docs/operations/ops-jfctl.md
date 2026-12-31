@@ -139,7 +139,7 @@ Die Weboberfläche zeigt sie unter **Einstellungen → System → Betriebsstatus
 
 - `jfctl maintenance list` zeigt Aufgaben und Zustand, `enable`/`disable` schaltet einzelne Aufgaben, `run` führt sie sofort aus.
 - Läuft gerade ein Update, eine Wiederherstellung oder eine Sicherung, warten die Aufgaben und die geplante Sicherung bis zu 30 Minuten; danach enden sie mit Rückgabecode 4. Nur `sync-due` überspringt seinen Lauf ohne Fehler, der nächste folgt nach fünf Minuten. `sync-due` pausiert zusätzlich, solange Worker angehalten sind.
-- Wird der Zeitplan der Sicherung auf eine Uhrzeit verschoben, die heute schon vorbei ist, holt systemd den Lauf mit `jfctl maintenance install-timers` sofort nach. Die Anwendung ist dabei kurz nicht erreichbar.
+- Wird der Zeitplan der Sicherung auf eine Uhrzeit verschoben, die heute schon vorbei ist, holt systemd den Lauf mit `jfctl maintenance install-timers` sofort nach.
 - Ergebnisse stehen im Journal: `journalctl -u 'jf-manager-maint@*' -u jf-manager-backup`.
 
 ## Mitgliedschaftsverlauf prüfen

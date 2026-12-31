@@ -25,7 +25,7 @@ JF_CONFIG_HELP=(
     "TRUST_PROXY_SSL_HEADER|access|true|restart|true ; false|Vertraut der Angabe des Proxys, ob der Aufruf über HTTPS kam. Nur ausschalten, wenn kein Proxy davor steht."
 
     "JF_BACKUP_REPO|backup|/var/backups/jf-manager/restic|now|/var/backups/jf-manager/restic ; sftp:backup@nas.example.org:/jf-manager|Ziel der Sicherungen (Restic-Repository). Ein neues Ziel danach mit jfctl backup init anlegen. Alte Sicherungen bleiben am bisherigen Ort."
-    "JF_BACKUP_SCHEDULE|backup|*-*-* 02:30:00|timers|*-*-* 02:30:00 ; *-*-* 04:00:00 ; Sun *-*-* 03:00:00|Zeitplan der automatischen Sicherung in der Schreibweise von systemd: täglich 02:30, täglich 04:00, sonntags 03:00. Die Anwendung ist währenddessen kurz nicht erreichbar. jfctl doctor meldet, wenn die letzte Sicherung älter als 26 Stunden ist."
+    "JF_BACKUP_SCHEDULE|backup|*-*-* 02:30:00|timers|*-*-* 02:30:00 ; *-*-* 04:00:00 ; Sun *-*-* 03:00:00|Zeitplan der automatischen Sicherung in der Schreibweise von systemd: täglich 02:30, täglich 04:00, sonntags 03:00. Die Anwendung bleibt dabei erreichbar. jfctl doctor meldet, wenn die letzte Sicherung älter als 26 Stunden ist."
     "JF_BACKUP_KEEP_DAILY|backup|7|now|7 ; 14|So viele tägliche Sicherungen bleiben erhalten."
     "JF_BACKUP_KEEP_WEEKLY|backup|4|now|4 ; 8|So viele wöchentliche Sicherungen bleiben erhalten."
     "JF_BACKUP_KEEP_MONTHLY|backup|6|now|6 ; 12|So viele monatliche Sicherungen bleiben erhalten."
