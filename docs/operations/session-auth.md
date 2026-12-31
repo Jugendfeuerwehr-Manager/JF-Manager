@@ -53,7 +53,7 @@ Im Profil sieht jede Person ihre aktiven Sitzungen (gekürzte Browserkennung, An
 
 ## Kalender-Abo: Adresse ohne Anmeldung
 
-Kalender-Apps können sich nicht anmelden. Für sie gibt es die einzige Adresse, die ohne Sitzung persönliche Angaben liefert: `GET /api/v1/calendar/<geheimer Teil>.ics`. Die Funktion ist nach der Installation **aus**. Eingeschaltet wird sie unter Einstellungen → Dienste („Kalender-Abo erlauben“).
+Kalender-Apps können sich nicht anmelden. Für sie gibt es die einzige Adresse, die ohne Sitzung Dienste liefert: `GET /api/v1/calendar/<geheimer Teil>.ics`. Die Funktion ist nach der Installation **aus**. Eingeschaltet wird sie unter Einstellungen → Dienste („Kalender-Abo erlauben“).
 
 | Schutz | Umsetzung |
 | --- | --- |
@@ -67,7 +67,21 @@ Kalender-Apps können sich nicht anmelden. Für sie gibt es die einzige Adresse,
 | Protokolle | nginx und Django ersetzen den geheimen Teil durch `[redacted]`; für diese Adresse schreibt nginx kein Fehlerprotokoll |
 | Last | höchstens 60 Abrufe je Stunde und Abo, 120 je Minute und IP-Adresse |
 
-Rollen und Zuordnungen werden bei jedem Abruf neu geprüft. Eine Passwortänderung beendet Abos nicht. Bei Verdacht auf ein fremdes Gerät deshalb auch die Abos im Profil widerrufen; dort steht der letzte Abruf.
+### Kalender-Link einer Abteilung
+
+Unter demselben Pfad liest ein anderes System, zum Beispiel Alamos FE2 mit einem Monitor im Gerätehaus, die Dienste einer Abteilung. Schalter, Zufall, Hash, einmalige Anzeige, Step-up, Ablauf, 404-Antwort und Protokollmaskierung gelten unverändert. Abweichend:
+
+| Punkt | Umsetzung |
+| --- | --- |
+| Anlegen und Widerrufen | Recht `participation.manage_department_calendar` in dieser Abteilung (Standardrollen Abteilungsjugendwart und Jugendwart); höchstens 10 je Abteilung |
+| Inhalt | Titel, Zeit, Ort und Beschreibung veröffentlichter, abgeschlossener und abgesagter Übungen; keine Zu- oder Absagen, Namen, Gruppen, internen Notizen oder Abläufe |
+| Nicht enthalten | Entwürfe, Dienste für ausgewählte Personen und Übungen ohne den Haken „Im Kalender-Link der Abteilung zeigen“ (`in_calendar_feed`) |
+| Ende | Widerruf, Ausschalten für die Organisation, Deaktivieren der Abteilung, 180 Tage ohne Abruf. **Nicht** beim Ausscheiden der Person, die ihn angelegt hat: der Link gehört der Abteilung |
+| Last | höchstens 240 Abrufe je Stunde und Link |
+
+### Gemeinsame Grenzen
+
+Rollen und Zuordnungen werden beim persönlichen Abo bei jedem Abruf neu geprüft. Eine Passwortänderung beendet Abos nicht. Bei Verdacht auf ein fremdes Gerät deshalb auch die Abos im Profil widerrufen; dort steht der letzte Abruf.
 
 Zwei Grenzen lassen sich technisch nicht schließen: Wer die Adresse kennt, kann den Kalender lesen, und ein Kalenderdienst wie Google oder Apple speichert den Inhalt auf eigenen Servern. **Ein vorgeschalteter Reverse Proxy (`tls=proxy`) führt ein eigenes Zugriffsprotokoll.** Dort muss der Pfad `/api/v1/calendar/` ebenfalls maskiert oder vom Protokoll ausgenommen werden.
 
@@ -78,7 +92,7 @@ Folgende Aktionen verlangen eine frische Bestätigung mit Passwort und, falls ei
 - Schreibzugriffe auf Benutzer-, Gruppen-, Abteilungsrollen-, Rollenvorlagen- und Abteilungsverwaltung (`/api/v1/admin/…`, `/api/v1/departments/`)
 - Änderungen an E-Mail-, LDAP- und OIDC-Einstellungen sowie an LDAP-/OIDC-Zuordnungen
 - MFA einrichten, Wiederherstellungscodes erneuern, MFA deaktivieren
-- ein Kalender-Abo anlegen (das Widerrufen verlangt keine Bestätigung)
+- ein Kalender-Abo oder einen Kalender-Link der Abteilung anlegen (das Widerrufen verlangt keine Bestätigung)
 - XLSX-Exporte von Mitgliedern und Listen (abgewiesene Versuche erscheinen im Exportaudit mit 403)
 
 Die Oberfläche zeigt dafür einen Dialog und wiederholt die Aktion nach der Bestätigung automatisch. SSO-Konten ohne eigenes MFA bestätigen beim Anmeldedienst (siehe unten). Passwortwechsel verlangt ohnehin das bisherige Passwort.

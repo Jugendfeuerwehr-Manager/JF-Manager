@@ -1,6 +1,7 @@
 from django.urls import path, re_path
 
 from .defaults_views import CircleDetailView, CirclesView, DefaultsDetailView, DefaultsView
+from .department_calendar_views import DepartmentCalendarDetailView, DepartmentCalendarListView
 from .staff_response_views import StaffResponseDetailView, StaffResponsesView
 from .staff_views import (
     AssignmentPublishView,
@@ -28,6 +29,16 @@ urlpatterns = [
     re_path(r"^defaults/(?P<scope>org|[0-9]+)/$", DefaultsDetailView.as_view(), name="participation-defaults-detail"),
     path("circles/", CirclesView.as_view(), name="participation-circles"),
     path("circles/<int:pk>/", CircleDetailView.as_view(), name="participation-circle"),
+    path(
+        "departments/<int:department_id>/calendars/",
+        DepartmentCalendarListView.as_view(),
+        name="participation-department-calendars",
+    ),
+    path(
+        "departments/<int:department_id>/calendars/<int:pk>/",
+        DepartmentCalendarDetailView.as_view(),
+        name="participation-department-calendar",
+    ),
     path(
         "sessions/<int:session_id>/staff-responses/",
         StaffResponsesView.as_view(),

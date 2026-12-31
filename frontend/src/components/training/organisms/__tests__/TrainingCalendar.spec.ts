@@ -46,6 +46,7 @@ function mountCalendar() {
         TrainingSessionForm: true,
         SeriesDialog: true,
         TrainingTemplatesDialog: true,
+        DepartmentCalendarDialog: true,
       },
     },
   })

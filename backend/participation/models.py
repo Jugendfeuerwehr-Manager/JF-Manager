@@ -371,7 +371,19 @@ class TemplateParticipation(models.Model):
         verbose_name_plural = "Teilnahme der Übungsvorlagen"
 
 
-class CalendarSubscription(models.Model):
+class CalendarAddress(models.Model):
+    """What every secret calendar address has in common; see ``participation.calendar_feed``."""
+
+    name = models.CharField(max_length=60, verbose_name="Gerät oder Kalender")
+    token_hash = models.CharField(max_length=64, unique=True, editable=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    last_used_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        abstract = True
+
+
+class CalendarSubscription(CalendarAddress):
     """Address under which a calendar app reads the own services of one account (CAL-01, issue #57).
 
     Only the SHA-256 hash of the random address is stored; the address itself is shown once when it
@@ -379,10 +391,6 @@ class CalendarSubscription(models.Model):
     """
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="calendar_subscriptions")
-    name = models.CharField(max_length=60, verbose_name="Gerät oder Kalender")
-    token_hash = models.CharField(max_length=64, unique=True, editable=False)
-    created_at = models.DateTimeField(auto_now_add=True)
-    last_used_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         verbose_name = "Kalender-Abo"
@@ -391,3 +399,28 @@ class CalendarSubscription(models.Model):
 
     def __str__(self):
         return f"{self.name} ({self.user_id})"
+
+
+class DepartmentCalendar(CalendarAddress):
+    """Address under which another system (e.g. a station monitor) reads the services of a department.
+
+    It belongs to the department, not to the account that created it, so a monitor keeps working when
+    that person leaves. See ``participation.department_calendar``.
+    """
+
+    department = models.ForeignKey(
+        "departments.Department", on_delete=models.CASCADE, related_name="calendar_addresses", verbose_name="Abteilung"
+    )
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+
+    class Meta:
+        verbose_name = "Abteilungskalender"
+        verbose_name_plural = "Abteilungskalender"
+        ordering = ["-created_at", "-pk"]
+        default_permissions = ()
+        permissions = [("manage_department_calendar", "Kann Kalender-Links der Abteilung verwalten")]
+
+    def __str__(self):
+        return f"{self.name} ({self.department_id})"

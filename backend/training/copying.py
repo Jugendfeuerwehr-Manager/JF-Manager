@@ -63,6 +63,9 @@ def snapshot_hash(session):
     """Content fingerprint of a plan; status and date are compared separately."""
     data = {name: str(getattr(session, name)) for name in SESSION_FIELDS}
     data["groups"] = sorted(session.groups.values_list("pk", flat=True))
+    if not session.in_calendar_feed:
+        # Only the exception counts: fingerprints stored before this field existed stay valid.
+        data["in_calendar_feed"] = False
     data["blocks"] = []
     for block in session.blocks.order_by("start_offset_minutes", "position_order", "pk"):
         data["blocks"].append(
@@ -172,6 +175,7 @@ def copy_session(source, target_date, user, created, **overrides):
         **{
             **{field: getattr(source, field) for field in SESSION_FIELDS},
             "restricted": source.restricted,
+            "in_calendar_feed": source.in_calendar_feed,
             **overrides,
         },
     )

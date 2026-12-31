@@ -54,6 +54,11 @@ OBJECTS = {
         "Teilnahme der Vorlagen",
         "Anmeldeeinstellungen von Übungsvorlagen",
     ),
+    "participation.departmentcalendar": (
+        "service",
+        "Kalender-Links der Abteilung",
+        "Geheime Adressen, unter denen andere Systeme die Dienste einer Abteilung lesen",
+    ),
     "qualifications.qualification": ("service", "Qualifikationen", "Lehrgänge und Abzeichen von Mitgliedern"),
     "qualifications.qualificationtype": ("service", "Qualifikationsarten", "Auswahlwerte für Lehrgänge und Abzeichen"),
     "qualifications.specialtask": ("service", "Sonderaufgaben", "Übernommene Sonderaufgaben von Mitgliedern"),
@@ -268,6 +273,12 @@ TEXTS = {
         "Übungen, Bausteine und Pläne anlegen, ändern und für Mitglieder freigeben.",
         "Die gemeinsame Bibliothek pflegen – dafür gibt es ein eigenes Recht.",
     ),
+    "participation.manage_department_calendar": (
+        "Kalender-Links verwalten",
+        "Links anlegen und widerrufen, über die andere Systeme (z. B. ein Monitor) die Dienste der Abteilung ohne "
+        "Anmeldung lesen: Titel, Zeit, Ort und Beschreibung.",
+        "Zu- und Absagen oder Namen weitergeben – sie stehen nie in diesem Kalender.",
+    ),
     "training.can_manage_library": (
         "Bibliothek pflegen",
         "Bausteine der gemeinsamen Bibliothek anlegen, ändern und ordnen. Gilt für alle Abteilungen.",
@@ -413,6 +424,7 @@ SENSITIVE = frozenset(
 )
 
 NEEDS = {
+    "participation.manage_department_calendar": ("training.view_trainingsession",),
     "members.manage_member_table": ("members.view_member",),
     "members.view_member_birthday": ("members.view_member",),
     "members.view_member_contact": ("members.view_member",),

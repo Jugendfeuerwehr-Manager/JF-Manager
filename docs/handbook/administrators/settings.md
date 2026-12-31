@@ -42,7 +42,7 @@ Unter **Dienste & Übungen → Dienste** legst du fest, wie Dienste nach Zu- ode
 
 Werte einer Abteilung ändert, wer dort Übungen planen darf. Den Standard der Organisation ändern nur Konten, die das für alle Abteilungen dürfen.
 
-**Kalender-Abo erlauben** schaltet persönliche Kalenderadressen frei. Wer eine solche Adresse kennt, sieht die Diensttermine dieser Person ohne Anmeldung. Kläre vorher mit den Datenschutzverantwortlichen, ob ihr das zulasst. Ausschalten sperrt alle Adressen sofort. Steht vor dem JF-Manager ein eigener Reverse Proxy, muss er den Pfad `/api/v1/calendar/` in seinen Protokollen maskieren.
+**Kalender-Abo erlauben** schaltet persönliche Kalenderadressen frei. Wer eine solche Adresse kennt, sieht die Diensttermine dieser Person ohne Anmeldung. Derselbe Schalter gilt für den [Kalender-Link einer Abteilung](../operators/training.md#kalender-link-fur-monitor-und-alarmierungssoftware), den Abteilungsjugendwarte für andere Systeme wie einen Monitor anlegen. Kläre vorher mit den Datenschutzverantwortlichen, ob ihr das zulasst. Ausschalten sperrt alle Adressen sofort. Steht vor dem JF-Manager ein eigener Reverse Proxy, muss er den Pfad `/api/v1/calendar/` in seinen Protokollen maskieren.
 
 ### Handykarten
 

@@ -5,7 +5,7 @@ from django.utils import timezone
 
 from notifications.models import ReminderDispatch
 from participation.calendar_feed import expired
-from participation.models import Registration, StaffResponse
+from participation.models import DepartmentCalendar, Registration, StaffResponse
 
 RETENTION_DAYS = 90
 
@@ -26,14 +26,18 @@ class Command(BaseCommand):
             for model in (Registration, StaffResponse)
         ]
         reminders = ReminderDispatch.objects.filter(session__date__lt=cutoff)
-        subscriptions = expired()
+        subscriptions = [expired(), expired(model=DepartmentCalendar)]
         if dry_run:
-            counts = sum(queryset.count() for queryset in notes), reminders.count(), subscriptions.count()
+            counts = (
+                sum(queryset.count() for queryset in notes),
+                reminders.count(),
+                sum(queryset.count() for queryset in subscriptions),
+            )
         else:
             counts = (
                 sum(queryset.update(reason_note="") for queryset in notes),
                 reminders.delete()[0],
-                subscriptions.delete()[0],
+                sum(queryset.delete()[0] for queryset in subscriptions),
             )
         verb = "Würden gelöscht" if dry_run else "Gelöscht"
         self.stdout.write(

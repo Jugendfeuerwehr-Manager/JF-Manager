@@ -319,6 +319,8 @@ export interface PlanWarning {
 export interface TrainingSessionDetail {
   /** Hidden from everybody but selected staff and planners (issue #57). */
   restricted?: boolean
+  /** Read by systems that subscribed to the calendar link of the department. */
+  in_calendar_feed?: boolean
   status: TrainingStatus
   publish_justification?: string
   publish_warnings?: string[]
@@ -361,6 +363,7 @@ export interface TrainingSessionCreate extends NewServiceAudienceInput {
   location?: string
   notes?: string
   group_ids?: number[]
+  in_calendar_feed?: boolean
   department?: number | null
   recurrence_rule?: RecurrenceRule | null
 }
