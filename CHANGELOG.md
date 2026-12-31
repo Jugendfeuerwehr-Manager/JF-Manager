@@ -4,6 +4,28 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+## [3.21.1] – 2026-12-31
+
+Im Ablaufplan einer Übung nutzt die Bibliothek jetzt die volle Höhe.
+
+### Hinweise zum Update
+
+Gegenüber 3.21.0 keine Datenbankmigration, keine Änderung an Rollenvorlagen oder vergebenen Rechten. Als root:
+
+```bash
+jfctl backup create
+jfctl update --version 3.21.1
+jfctl doctor
+```
+
+- Bereits geöffnete Browserfenster und die installierte App nach dem Update einmal neu laden.
+- Wer 3.21.0 überspringt, beachtet zusätzlich die Hinweise zu 3.21.0 mit drei Datenbankmigrationen und einem neuen Recht.
+- Wer von einer Version vor 3.12.0 aktualisiert, beachtet zusätzlich die Hinweise zu 3.12.0.
+
+### Geändert
+
+- **Bibliothek im Ablaufplan über die volle Höhe:** Die Bausteine stehen jetzt neben Kopfzeile und Plan statt nur neben dem Plan. So sind mehr Bausteine auf einen Blick zu sehen.
+
 ## [3.21.0] – 2026-12-31
 
 Abteilungen können ihren Übungskalender über einen geheimen Link mit Monitoren und Alarmierungssoftware wie Alamos FE2 teilen.
@@ -27,10 +49,6 @@ jfctl doctor
 
 - **Kalender-Link für Monitor und Alarmierungssoftware:** Abteilungsjugendwarte und Jugendwarte legen in der **Ausbildung** über **Kalender-Link** eine geheime ICS-Adresse für ihre Abteilung an, die zum Beispiel Alamos FE2 abonnieren kann. Sie liefert die veröffentlichten Übungen mit Titel, Zeit, Ort und Beschreibung, aber ohne Zu- und Absagen und ohne Namen. In den Einstellungen einer Übung lässt sich der Haken **Im Kalender-Link der Abteilung zeigen** herausnehmen. Voraussetzung ist **Kalender-Abo erlauben** unter **Einstellungen → Dienste**. Mit FE2 selbst ist der Link noch nicht erprobt. [Anleitung](https://github.com/Jugendfeuerwehr-Manager/JF-Manager/blob/main/docs/handbook/operators/training.md)
 - Die Standardrollen Jugendwart und Abteilungsjugendwart erhalten beim Update das neue Recht **Kalender-Links verwalten**. Eigene Rollen bekommen es nicht automatisch.
-
-### Geändert
-
-- **Bibliothek im Ablaufplan über die volle Höhe:** Die Bausteine stehen jetzt neben Kopfzeile und Plan statt nur neben dem Plan. So sind mehr Bausteine auf einen Blick zu sehen.
 
 ## [3.20.0] – 2026-12-31
 
