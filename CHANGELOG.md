@@ -4,6 +4,10 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+### Geändert
+
+- **Sicherung ohne Unterbrechung:** `jfctl backup create` und die nächtliche Sicherung halten die Anwendung nicht mehr an. Datenbank und Uploads passen trotzdem zusammen, und bestehende Sicherungen bleiben wiederherstellbar. Nur wenn die Uploads auf einem eigenen Laufwerk liegen, hält `jfctl` die Anwendung weiterhin kurz an und meldet das. Update und Wiederherstellung brauchen unverändert ein Wartungsfenster. Die erste Sicherung nach dem Update liest alle Uploads einmal neu ein und kann deshalb länger dauern, belegt aber kaum zusätzlichen Platz. [Beschreibung](https://github.com/Jugendfeuerwehr-Manager/JF-Manager/blob/main/docs/operations/ops-backup-restore-update.md)
+
 ### Behoben
 
 - **Push bleibt nach dem Anmelden aktiv:** Nach dem Abmelden oder einer abgelaufenen Sitzung schaltet die App Push-Mitteilungen für dasselbe Konto von selbst wieder ein, mit der bisherigen Auswahl. Bisher musste man sie im Profil jedes Mal neu aktivieren. Verlangt das Gerät ein Antippen, erscheint oben ein Hinweis mit Knopf. Wer Push ausgeschaltet hat, bekommt es nicht ungefragt zurück. ([#132](https://github.com/Jugendfeuerwehr-Manager/JF-Manager/issues/132))

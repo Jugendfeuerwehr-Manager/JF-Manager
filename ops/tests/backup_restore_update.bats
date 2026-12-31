@@ -79,6 +79,51 @@ exit 0'
     [ "$(jq -r .last_success.snapshot "$BATS_TEST_TMPDIR/data/state/last-backup.json")" = abcdef12 ]
 }
 
+@test "backup never stops, starts or recreates a running service" {
+    run "$OPS_DIR/jfctl" backup create
+    [ "$status" -eq 0 ]
+    [ "$(grep -Ec "^docker .* (stop|start|restart|up|down|kill|rm)( |$)" "$BATS_TEST_TMPDIR/calls")" = 0 ]
+    [ ! -e "$BATS_TEST_TMPDIR/data/backup-staging" ]
+    [ ! -e "$BATS_TEST_TMPDIR/data/backup-uploads" ]
+}
+
+@test "backup keeps uploads deleted or added while it runs" {
+    uploads="$BATS_TEST_TMPDIR/data/uploads"; mkdir -p "$uploads/members"
+    echo old >"$uploads/members/old.jpg"; echo stays >"$uploads/members/stays.jpg"
+    export UPLOADS="$uploads"
+    jf_stub docker '
+case "$*" in
+  *"pg_dump"*) rm "$UPLOADS/members/old.jpg"; echo new >"$UPLOADS/members/new.jpg"; echo dumpdata ;;
+  *"SHOW server_version_num"*) echo 170004 ;;
+esac
+exit 0'
+    jf_stub restic '
+[ "$1" = backup ] || exit 0
+rm -f "$UPLOADS/members/stays.jpg"
+cp -a "${@: -1}" "$BATS_TEST_TMPDIR/saved"; cp "${@: -2:1}/manifest.json" "$BATS_TEST_TMPDIR/"
+printf "%s\n" "{\"message_type\":\"summary\",\"snapshot_id\":\"abcdef1234567890\",\"total_files_processed\":6}"'
+    run "$OPS_DIR/jfctl" backup create
+    [ "$status" -eq 0 ]
+    [ "$(cat "$BATS_TEST_TMPDIR/saved/members/"{old,stays,new}.jpg | paste -sd' ')" = "old stays new" ]
+    [ "$(jq -r .uploads.files "$BATS_TEST_TMPDIR/manifest.json")" = 3 ]
+    [ "$(ls "$uploads/members")" = new.jpg ]
+}
+
+@test "uploads that cannot be hard-linked: the application pauses and starts again" {
+    jf_stub cp 'case "$1" in -al*) exit 1 ;; esac; exec /bin/cp "$@"'
+    run "$OPS_DIR/jfctl" backup create
+    [ "$status" -eq 0 ]
+    [[ $output == *"nicht im laufenden Betrieb festhalten"* ]]
+    grep -q "stop frontend backend worker push-worker" "$BATS_TEST_TMPDIR/calls"
+    grep -q "^restic backup .*/data/uploads$" "$BATS_TEST_TMPDIR/calls"
+    [ "$(grep -n "up -d --no-deps frontend" "$BATS_TEST_TMPDIR/calls" | cut -d: -f1)" -gt "$(grep -n "^restic backup" "$BATS_TEST_TMPDIR/calls" | tail -1 | cut -d: -f1)" ]
+    # also after a failure
+    : >"$BATS_TEST_TMPDIR/calls"; export DUMP_FAILS=1
+    run "$OPS_DIR/jfctl" backup create
+    [ "$status" -eq 1 ]
+    grep -q "up -d --no-deps frontend" "$BATS_TEST_TMPDIR/calls"
+}
+
 @test "scheduled backup waits for a short task that holds the lock" {
     ( exec 9>"$JFCTL_LOCK_FILE"; flock 9; sleep 3 ) &
     sleep 1
@@ -160,7 +205,7 @@ exit 0'
     [ "$(jq -r .workers_held "$public")" = false ]
 }
 
-@test "unreachable repository or wrong password stops before the maintenance window" {
+@test "unreachable repository or wrong password stops before anything is touched" {
     mkdir -p "$BATS_TEST_TMPDIR/repo"; : >"$BATS_TEST_TMPDIR/repo/config"
     export REPO_STATE=unreachable
     run "$OPS_DIR/jfctl" backup create
@@ -170,7 +215,7 @@ exit 0'
     run "$OPS_DIR/jfctl" backup create
     [ "$status" -eq 3 ]
     [[ $output == *"Passwort für Backup-Repository"*"backup.pass"* ]]
-    ! grep -q "stop frontend" "$BATS_TEST_TMPDIR/calls"
+    ! grep -q "pg_dump" "$BATS_TEST_TMPDIR/calls"
     ! grep -q "^restic init" "$BATS_TEST_TMPDIR/calls"
 }
 
@@ -189,8 +234,8 @@ exit 0'
     [ "$status" -eq 0 ]
     [[ $output == *"fehlt und wird angelegt"* ]]
     [ "$(jq -r .status "$BATS_TEST_TMPDIR/data/state/last-backup.json")" = ok ]
-    # created before the window, then backed up
-    [ "$(grep -n "^restic init" "$BATS_TEST_TMPDIR/calls" | cut -d: -f1)" -lt "$(grep -n "stop frontend" "$BATS_TEST_TMPDIR/calls" | cut -d: -f1)" ]
+    # created before the dump, then backed up
+    [ "$(grep -n "^restic init" "$BATS_TEST_TMPDIR/calls" | cut -d: -f1)" -lt "$(grep -n "pg_dump" "$BATS_TEST_TMPDIR/calls" | cut -d: -f1)" ]
     grep -q "^restic backup" "$BATS_TEST_TMPDIR/calls"
 }
 
@@ -203,7 +248,7 @@ exit 0'
     [ "$status" -eq 3 ]
     [[ $output == *"zuletzt gesichert"*"jfctl backup init"* ]]
     ! grep -q "^restic init" "$BATS_TEST_TMPDIR/calls"
-    ! grep -q "stop frontend" "$BATS_TEST_TMPDIR/calls"
+    ! grep -q "pg_dump" "$BATS_TEST_TMPDIR/calls"
     run "$OPS_DIR/jfctl" backup init
     [ "$status" -eq 0 ]
     grep -q "^restic init" "$BATS_TEST_TMPDIR/calls"
