@@ -274,9 +274,9 @@ jobs:
       - name: Install PostgreSQL and bats
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends bats jq util-linux postgresql
+          apt-get install -y --no-install-recommends bats jq util-linux postgresql restic
 
-      - name: Database character set switch
+      - name: Database character set switch and backup under load
         run: JF_PG_INTEGRATION=1 bats ops/tests/integration
 
   ops:

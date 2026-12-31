@@ -4,6 +4,10 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+### Geändert
+
+- **Sicherung ohne Unterbrechung:** `jfctl backup create` und die nächtliche Sicherung halten die Anwendung nicht mehr an. Datenbank und Uploads passen trotzdem zusammen, und bestehende Sicherungen bleiben wiederherstellbar. Nur wenn die Uploads auf einem eigenen Laufwerk liegen, hält `jfctl` die Anwendung weiterhin kurz an und meldet das. Update und Wiederherstellung brauchen unverändert ein Wartungsfenster. Die erste Sicherung nach dem Update liest alle Uploads einmal neu ein und kann deshalb länger dauern, belegt aber kaum zusätzlichen Platz. [Beschreibung](https://github.com/Jugendfeuerwehr-Manager/JF-Manager/blob/main/docs/operations/ops-backup-restore-update.md)
+
 ## [3.19.0] – 2026-12-30
 
 Der JF-Manager lässt sich mit einem Befehl installieren, und `jfctl` hat ein Menü mit Pfeiltasten. Auf einer Synology richtet es auch Reverse Proxy und Zertifikat ein.
