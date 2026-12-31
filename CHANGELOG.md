@@ -4,6 +4,11 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+### Neu
+
+- **Kalender-Link für Monitor und Alarmierungssoftware:** Abteilungsjugendwarte und Jugendwarte legen in der **Ausbildung** über **Kalender-Link** eine geheime ICS-Adresse für ihre Abteilung an, die zum Beispiel Alamos FE2 abonnieren kann. Sie liefert die veröffentlichten Übungen mit Titel, Zeit, Ort und Beschreibung, aber ohne Zu- und Absagen und ohne Namen. In den Einstellungen einer Übung lässt sich der Haken **Im Kalender-Link der Abteilung zeigen** herausnehmen. Voraussetzung ist **Kalender-Abo erlauben** unter **Einstellungen → Dienste**. Mit FE2 selbst ist der Link noch nicht erprobt. [Anleitung](https://github.com/Jugendfeuerwehr-Manager/JF-Manager/blob/main/docs/handbook/operators/training.md)
+- Die Standardrollen Jugendwart und Abteilungsjugendwart erhalten beim Update das neue Recht **Kalender-Links verwalten**. Eigene Rollen bekommen es nicht automatisch.
+
 ### Geändert
 
 - **Sicherung ohne Unterbrechung:** `jfctl backup create` und die nächtliche Sicherung halten die Anwendung nicht mehr an. Datenbank und Uploads passen trotzdem zusammen, und bestehende Sicherungen bleiben wiederherstellbar. Nur wenn die Uploads auf einem eigenen Laufwerk liegen, hält `jfctl` die Anwendung weiterhin kurz an und meldet das. Update und Wiederherstellung brauchen unverändert ein Wartungsfenster. Die erste Sicherung nach dem Update liest alle Uploads einmal neu ein und kann deshalb länger dauern, belegt aber kaum zusätzlichen Platz. [Beschreibung](https://github.com/Jugendfeuerwehr-Manager/JF-Manager/blob/main/docs/operations/ops-backup-restore-update.md)

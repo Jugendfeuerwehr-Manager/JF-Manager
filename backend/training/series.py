@@ -235,6 +235,7 @@ def comparable(session):
     ]
     return {
         **{name: getattr(session, name) for name in SESSION_FIELDS},
+        "in_calendar_feed": session.in_calendar_feed,
         "groups": sorted(session.groups.values_list("pk", flat=True)),
         "blocks": blocks,
     }
@@ -253,6 +254,8 @@ def describe_changes(source, target):
         changes.append("Ort")
     if (new["description"], new["notes"]) != (old["description"], old["notes"]):
         changes.append("Beschreibung/Notizen")
+    if new["in_calendar_feed"] != old["in_calendar_feed"]:
+        changes.append(f"Im Kalender-Link der Abteilung: {'ja' if new['in_calendar_feed'] else 'nein'}")
     if new["groups"] != old["groups"]:
         changes.append("Gruppen")
     if new["blocks"] != old["blocks"]:
@@ -346,7 +349,7 @@ ACTIONS = ("update", "unchanged", "deviating", "history", "conflict")
 
 
 def replace_plan(target, source, user, files):
-    for name in SESSION_FIELDS:
+    for name in (*SESSION_FIELDS, "in_calendar_feed"):
         setattr(target, name, getattr(source, name))
     target.save()
     target.groups.set(source.groups.all())

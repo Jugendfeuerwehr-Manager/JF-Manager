@@ -50,6 +50,8 @@ PERMISSION_BLOCKS = {
     "member_anonymizer": ("members.anonymize_member",),
     # Shared table views and the fields on phone cards (issue #70).
     "member_table_editor": ("members.manage_member_table",),
+    # Secret calendar address of a department for other systems; leads only (user decision 31.12.2026).
+    "department_calendar_manager": ("participation.manage_department_calendar",),
     "member_field_editor": (
         "members.view_memberfielddefinition",
         "members.add_memberfielddefinition",
@@ -264,6 +266,7 @@ ROLE_SPECS = (
             "document_editor",
             "service_editor",
             "training_editor",
+            "department_calendar_manager",
             "library_editor",
             "qualification_editor",
             "task_editor",
@@ -271,7 +274,7 @@ ROLE_SPECS = (
             "leadership_delegation",
             "organization_scope",
         ),
-        version=15,
+        version=16,
     ),
     RoleSpec(
         "department_youth_director",
@@ -299,12 +302,13 @@ ROLE_SPECS = (
             "document_editor",
             "service_editor",
             "training_editor",
+            "department_calendar_manager",
             "library_editor",
             "qualification_editor",
             "task_editor",
             "delegation",
         ),
-        version=15,
+        version=16,
     ),
     RoleSpec(
         "youth_leader",

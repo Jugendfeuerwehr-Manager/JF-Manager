@@ -328,7 +328,7 @@ GET    /api/v1/training/library/{id}/media/
 DELETE /api/v1/training/library/{id}/media/?media_id={id}
 ```
 
-Sessions and service book entries carry `restricted`. A hidden service answers 404 to everybody who is neither selected nor planning.
+Sessions carry `in_calendar_feed` (default `true`): whether the calendar link of the department shows them. Sessions and service book entries carry `restricted`. A hidden service answers 404 to everybody who is neither selected nor planning.
 
 ### Staff answers, reminders and calendar
 
@@ -350,7 +350,10 @@ PUT    /api/v1/participation/circles/{id}/
 GET    /api/v1/my/calendar/
 POST   /api/v1/my/calendar/                          # step-up; the address is returned once
 DELETE /api/v1/my/calendar/{id}/
-GET    /api/v1/calendar/{token}.ics                  # no session; read only
+GET    /api/v1/participation/departments/{id}/calendars/            # links of a department for other systems
+POST   /api/v1/participation/departments/{id}/calendars/            # step-up; the address is returned once
+DELETE /api/v1/participation/departments/{id}/calendars/{link_id}/
+GET    /api/v1/calendar/{token}.ics                  # no session; read only; both kinds of address
 GET    /api/v1/training/library/{id}/attachments/
 POST   /api/v1/training/library/{id}/attachments/
 DELETE /api/v1/training/library/{id}/attachments/

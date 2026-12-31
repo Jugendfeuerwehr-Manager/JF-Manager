@@ -109,7 +109,7 @@ def parent_data(parent):
 
 
 def user_data(user):
-    from participation.models import CalendarSubscription, StaffResponse
+    from participation.models import CalendarSubscription, DepartmentCalendar, StaffResponse
     from servicebook.models import StaffAttendance
     from users.models import UserSession
 
@@ -127,6 +127,7 @@ def user_data(user):
         "anwesenheit": rows(StaffAttendance.objects.filter(person=user).select_related("service")),
         # Never the hash of the address: it is a credential.
         "kalender_abos": rows(CalendarSubscription.objects.filter(user=user), skip=("token_hash",)),
+        "angelegte_abteilungskalender": rows(DepartmentCalendar.objects.filter(created_by=user), skip=("token_hash",)),
         **_common("user", user),
     }
 

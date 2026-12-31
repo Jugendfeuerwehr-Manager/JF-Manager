@@ -1,7 +1,8 @@
 """Calendar subscription (CAL-01, issue #57): the own services of one account as an iCalendar file.
 
-Calendar apps cannot sign in, so the address itself is the secret. This is the only exception to
-"sessions only" (AGENTS.md, rule 2) and it is kept narrow:
+Calendar apps cannot sign in, so the address itself is the secret. This is an exception to "sessions
+only" (AGENTS.md, rule 2) and it is kept narrow. ``department_calendar`` reuses the address handling
+for the services of a department.
 
 * The address holds 256 random bits. Only its hash is stored, so neither the database nor a backup
   reveals a working address.
@@ -71,21 +72,38 @@ def _in_use(now=None):
     return Q(last_used_at__gte=since) | Q(last_used_at__isnull=True, created_at__gte=since)
 
 
-def usable(now=None):
-    """Subscriptions that have not expired from lack of use."""
-    return CalendarSubscription.objects.filter(_in_use(now))
+def usable(now=None, model=CalendarSubscription):
+    """Addresses that have not expired from lack of use."""
+    return model.objects.filter(_in_use(now))
 
 
-def expired(now=None):
+def expired(now=None, model=CalendarSubscription):
     """The opposite; the daily clean-up deletes them."""
-    return CalendarSubscription.objects.exclude(pk__in=usable(now).values("pk"))
+    return model.objects.exclude(pk__in=usable(now, model).values("pk"))
+
+
+def new_token():
+    """``(token, hash)``; only the hash may be stored."""
+    token = secrets.token_urlsafe(32)
+    return token, _hash(token)
+
+
+def with_token(token, model):
+    """Usable addresses for ``token``: one row, or none for anything that must not be answered."""
+    if not TOKEN_PATTERN.fullmatch(token) or not feed_enabled():
+        return model.objects.none()
+    return usable(model=model).filter(token_hash=_hash(token))
+
+
+def require_enabled():
+    if not feed_enabled():
+        raise ParticipationError("calendar_off", "Kalender-Abos sind in dieser Organisation nicht freigeschaltet.")
 
 
 def create_subscription(user, name):
     """``(subscription, token)``; the token is not stored and cannot be shown again."""
-    if not feed_enabled():
-        raise ParticipationError("calendar_off", "Kalender-Abos sind in dieser Organisation nicht freigeschaltet.")
-    token = secrets.token_urlsafe(32)
+    require_enabled()
+    token, token_hash = new_token()
     with transaction.atomic():
         get_user_model().objects.select_for_update().get(pk=user.pk)  # serialises the limit
         CalendarSubscription.objects.filter(user=user).exclude(pk__in=usable().values("pk")).delete()
@@ -93,7 +111,7 @@ def create_subscription(user, name):
             raise ParticipationError(
                 "limit", f"Mehr als {MAX_PER_ACCOUNT} Kalender-Abos sind nicht möglich. Bitte widerrufe ein altes."
             )
-        subscription = CalendarSubscription.objects.create(user=user, name=name, token_hash=_hash(token))
+        subscription = CalendarSubscription.objects.create(user=user, name=name, token_hash=token_hash)
     security_log.info("calendar subscription created user=%s subscription=%s", user.pk, subscription.pk)
     return subscription, token
 
@@ -114,13 +132,11 @@ def revoke_all(user_id, reason):
 
 def subscription_for(token):
     """The subscription behind ``token``, or None for anything that must not be answered."""
-    if not TOKEN_PATTERN.fullmatch(token) or not feed_enabled():
-        return None
     User = get_user_model()
     return (
-        usable()
+        with_token(token, CalendarSubscription)
         .select_related("user")
-        .filter(token_hash=_hash(token), user__is_active=True, user__account_kind=User.AccountKind.STAFF)
+        .filter(user__is_active=True, user__account_kind=User.AccountKind.STAFF)
         .first()
     )
 
@@ -129,11 +145,21 @@ def mark_used(subscription, now=None):
     now = now or timezone.now()
     last = subscription.last_used_at
     if last is None or now - last >= USED_WRITE_INTERVAL:
-        CalendarSubscription.objects.filter(pk=subscription.pk).update(last_used_at=now)
+        type(subscription).objects.filter(pk=subscription.pk).update(last_used_at=now)
 
 
 # ----------------------------------------------------------------------------- content
-def _line(text):
+def window(now=None):
+    """Services shared with calendars at all: no drafts, a limited period."""
+    today = timezone.localdate(now or timezone.now())
+    return TrainingSession.objects.filter(
+        status__in=SHOWN,
+        date__gte=today - timedelta(days=PAST_DAYS),
+        date__lte=today + timedelta(days=FUTURE_DAYS),
+    )
+
+
+def line(text):
     """One line without control characters; the library escapes the rest."""
     return re.sub(r"[\x00-\x1f\x7f\u2028\u2029]+", " ", text or "").strip()
 
@@ -163,12 +189,7 @@ def _member_entries(user, sessions):
 
 def entries_for(user, now=None):
     """``[(session, state, route)]`` of the account as staff and as linked member, each service once."""
-    today = timezone.localdate(now or timezone.now())
-    sessions = TrainingSession.objects.filter(
-        status__in=SHOWN,
-        date__gte=today - timedelta(days=PAST_DAYS),
-        date__lte=today + timedelta(days=FUTURE_DAYS),
-    )
+    sessions = window(now)
     entries = {
         duty.session.pk: (duty.session, duty.state, f"/ich/dienste/{duty.session.pk}")
         for duty in duties_for(user, sessions)
@@ -182,11 +203,10 @@ def _utc(day, clock):
     return timezone.make_aware(datetime.combine(day, clock)).astimezone(UTC)
 
 
-def _event(session, state, link, host):
+def base_event(session, host):
+    """Identity and time of a service; what else a calendar may know is up to the caller."""
     from icalendar import Event
 
-    cancelled = session.status == TrainingSession.Status.CANCELLED
-    title = HIDDEN_TITLE if session.restricted else _line(session.title)
     start, end = _utc(session.date, session.start_time), _utc(session.date, session.end_time)
     event = Event()
     event.add("uid", f"dienst-{session.pk}@{host}")
@@ -194,32 +214,48 @@ def _event(session, state, link, host):
     event.add("sequence", session.revision)
     event.add("dtstart", start)
     event.add("dtend", end if end > start else end + timedelta(days=1))
+    return event
+
+
+def _event(session, state, link, host):
+    cancelled = session.status == TrainingSession.Status.CANCELLED
+    title = HIDDEN_TITLE if session.restricted else line(session.title)
+    event = base_event(session, host)
     event.add("summary", f"Abgesagt: {title}" if cancelled else f"{MARKS[state]} {title}")
     event.add("status", "CANCELLED" if cancelled else ("TENTATIVE" if state == "open" else "CONFIRMED"))
     # A declined or cancelled service does not block the time.
     event.add("transp", "TRANSPARENT" if cancelled or state == "no" else "OPAQUE")
     # No CLASS: with "PRIVATE", Google shows subscribers only "busy" instead of the title (#95).
     if session.location and not session.restricted:
-        event.add("location", _line(session.location))
+        event.add("location", line(session.location))
     text = "Der Dienst fällt aus." if cancelled else f"Deine Rückmeldung: {LABELS[state]}"
     event.add("description", f"{text}\nAnsehen und ändern: {link}")
     event.add("url", link)
     return event
 
 
-def render_calendar(user, now=None):
-    """The iCalendar file as bytes."""
+def calendar_host():
+    return urlsplit(settings.FRONTEND_URL).hostname or "jf-manager"
+
+
+def new_calendar(product, name):
     from icalendar import Calendar
 
-    base_url = settings.FRONTEND_URL.rstrip("/")
-    host = urlsplit(base_url).hostname or "jf-manager"
     calendar = Calendar()
-    calendar.add("prodid", "-//JF-Manager//Meine Dienste//DE")
+    calendar.add("prodid", f"-//JF-Manager//{product}//DE")
     calendar.add("version", "2.0")
     calendar.add("calscale", "GREGORIAN")
     calendar.add("method", "PUBLISH")
-    calendar.add("x-wr-calname", "Meine Dienste")
+    calendar.add("x-wr-calname", name)
     calendar.add("x-published-ttl", "PT1H")
+    return calendar
+
+
+def render_calendar(user, now=None):
+    """The iCalendar file as bytes."""
+    base_url = settings.FRONTEND_URL.rstrip("/")
+    host = calendar_host()
+    calendar = new_calendar("Meine Dienste", "Meine Dienste")
     for session, state, route in entries_for(user, now):
         calendar.add_component(_event(session, state, f"{base_url}{route}", host))
     return calendar.to_ical()

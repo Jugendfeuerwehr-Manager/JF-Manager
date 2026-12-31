@@ -18,7 +18,7 @@
         v-model="formData.calendar_feed"
         label="Kalender-Abo erlauben"
         field-id="calendar_feed"
-        help-text="Betreuende können ihre eigenen Dienste über eine geheime Adresse in einer Kalender-App abonnieren. Die Adresse funktioniert ohne Anmeldung; Namen und Absagegründe stehen nie darin. Ausschalten sperrt sofort alle bestehenden Abos."
+        help-text="Betreuende können ihre eigenen Dienste über eine geheime Adresse in einer Kalender-App abonnieren. Abteilungsjugendwarte können in der Ausbildungsplanung einen Link für andere Systeme anlegen, zum Beispiel für einen Monitor. Die Adresse funktioniert ohne Anmeldung; Namen und Absagegründe stehen nie darin. Ausschalten sperrt sofort alle bestehenden Abos und Links."
         :disabled="!canEdit"
       />
     </form>

@@ -8,7 +8,7 @@ Jede Vorlage erhält einen unveränderlichen Schlüssel, Anzeigenamen, Beschreib
 
 | Schlüssel | Anzeigename | Bereich | Anfangs delegierbar | Permission-Bausteine |
 | --- | --- | --- | --- | --- |
-| `youth_director` | Jugendwart | Organisation | nein | `member_editor`, `member_anonymizer`, `member_field_editor`, `member_table_editor`, `admission_editor`, `admission_committee`, `annual_reporter`, `parent_editor`, `portal_inviter`, `portal_policy_editor`, `portal_reviewer`, `group_editor`, `list_editor`, `list_exporter`, `document_editor`, `service_editor`, `training_editor`, `library_editor`, `qualification_editor`, `task_editor`, `organization_scope`, `delegation`, `leadership_delegation` |
+| `youth_director` | Jugendwart | Organisation | nein | `member_editor`, `member_anonymizer`, `member_field_editor`, `member_table_editor`, `admission_editor`, `admission_committee`, `annual_reporter`, `parent_editor`, `portal_inviter`, `portal_policy_editor`, `portal_reviewer`, `group_editor`, `list_editor`, `list_exporter`, `document_editor`, `service_editor`, `training_editor`, `department_calendar_manager`, `library_editor`, `qualification_editor`, `task_editor`, `organization_scope`, `delegation`, `leadership_delegation` |
 | `department_youth_director` | Abteilungsjugendwart | Abteilung | nein | Dieselben Fachbausteine ohne `organization_scope` und `leadership_delegation`, mit `delegation` |
 | `youth_leader` | Jugendleiter | Abteilung | ja, nach Freigabe | `member_reader`, `member_birthday_reader`, `member_contact_reader`, `member_health_reader`, `parent_reader`, `group_reader`, `list_editor`, `service_editor`, `training_editor`, `qualification_reader` |
 | `supervisor` | Betreuer | Abteilung | ja, nach Freigabe | `member_reader`, `member_health_reader`, `parent_reader`, `service_reader`, `attendance_editor`, `training_reader` |
@@ -53,6 +53,7 @@ Die folgenden Namen existieren als Django-Modellpermissions. `view`/`add`/`chang
 | `service_editor` | `servicebook.view_service`, `servicebook.add_service`, `servicebook.change_service`, `servicebook.view_attendance`, `servicebook.add_attendance`, `servicebook.change_attendance` |
 | `training_reader` | `training.view_trainingsession`, `training.view_trainingblock` |
 | `training_editor` | `training.view_trainingsession`, `training.add_trainingsession`, `training.change_trainingsession`, `training.view_trainingblock`, `training.add_trainingblock`, `training.change_trainingblock`, `training.can_manage_training` |
+| `department_calendar_manager` | `participation.manage_department_calendar` (Kalender-Links der Abteilung für andere Systeme, ab Vorlagenversion 16) |
 | `library_editor` | `training.view_libraryblock`, `training.add_libraryblock`, `training.change_libraryblock`, `training.view_libraryblockcategory`, `training.add_libraryblockcategory`, `training.change_libraryblockcategory`, `training.view_libraryblocktag`, `training.add_libraryblocktag`, `training.change_libraryblocktag`, `training.can_manage_library` |
 | `qualification_reader` | `qualifications.view_qualification`, `qualifications.view_specialtask` |
 | `qualification_editor` | `qualifications.view_qualification`, `qualifications.add_qualification`, `qualifications.change_qualification`, `qualifications.view_qualificationtype` |

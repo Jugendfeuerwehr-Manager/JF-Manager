@@ -119,6 +119,7 @@ class TrainingSessionDetailSerializer(serializers.ModelSerializer):
             "recurrence_rule",
             "department",
             "restricted",
+            "in_calendar_feed",
             "staff_circles",
             "staff_users",
             "staff_request",

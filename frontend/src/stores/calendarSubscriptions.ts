@@ -1,25 +1,35 @@
-/** Calendar subscriptions of the own account (CAL-01, issue #57). */
+/** Secret calendar addresses: of the own account (CAL-01, issue #57) and of a department. */
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import { calendarApi } from '@/api/duties'
+import { calendarApi, departmentCalendarApi } from '@/api/duties'
 import type { CalendarOverview, CreatedCalendarSubscription } from '@/types/duties'
 import { getApiErrorMessage } from '@/utils/apiError'
 
-export const useCalendarSubscriptionsStore = defineStore('calendarSubscriptions', () => {
+interface AddressApi {
+  overview(): Promise<{ data: CalendarOverview }>
+  create(name: string): Promise<{ data: CreatedCalendarSubscription }>
+  revoke(id: number): Promise<unknown>
+}
+interface AddressErrors { load: string, confirm: string, create: string, revoke: string }
+
+function addressState(api: AddressApi, errors: AddressErrors) {
   const overview = ref<CalendarOverview | null>(null)
   const loading = ref(false)
   const saving = ref(false)
   const error = ref<string | null>(null)
+  let latest = 0
 
   async function fetchOverview() {
+    const request = ++latest
     loading.value = true
     error.value = null
     try {
-      overview.value = (await calendarApi.overview()).data
+      const { data } = await api.overview()
+      if (request === latest) overview.value = data
     } catch (err) {
-      error.value = getApiErrorMessage(err, 'Deine Kalender-Abos konnten nicht geladen werden.')
+      if (request === latest) error.value = getApiErrorMessage(err, errors.load)
     } finally {
-      loading.value = false
+      if (request === latest) loading.value = false
     }
   }
 
@@ -31,17 +41,15 @@ export const useCalendarSubscriptionsStore = defineStore('calendarSubscriptions'
     saving.value = true
     error.value = null
     try {
-      const { data } = await calendarApi.create(name)
+      const { data } = await api.create(name)
       if (overview.value) {
-        const { id, name: saved, created_at, last_used_at } = data
-        overview.value = { ...overview.value, subscriptions: [...overview.value.subscriptions, { id, name: saved, created_at, last_used_at }] }
+        const { url: _secret, ...saved } = data
+        overview.value = { ...overview.value, subscriptions: [...overview.value.subscriptions, saved] }
       }
       return data
     } catch (err) {
       const code = (err as { response?: { data?: { code?: string } } }).response?.data?.code
-      error.value = code === 'reauthentication_required'
-        ? 'Bitte bestätige zuerst deine Anmeldung, um ein Kalender-Abo anzulegen.'
-        : getApiErrorMessage(err, 'Das Kalender-Abo konnte nicht angelegt werden.')
+      error.value = code === 'reauthentication_required' ? errors.confirm : getApiErrorMessage(err, errors.create)
       return null
     } finally {
       saving.value = false
@@ -52,11 +60,11 @@ export const useCalendarSubscriptionsStore = defineStore('calendarSubscriptions'
     saving.value = true
     error.value = null
     try {
-      await calendarApi.revoke(id)
+      await api.revoke(id)
       if (overview.value) overview.value = { ...overview.value, subscriptions: overview.value.subscriptions.filter(item => item.id !== id) }
       return true
     } catch (err) {
-      error.value = getApiErrorMessage(err, 'Das Kalender-Abo konnte nicht widerrufen werden.')
+      error.value = getApiErrorMessage(err, errors.revoke)
       return false
     } finally {
       saving.value = false
@@ -64,4 +72,34 @@ export const useCalendarSubscriptionsStore = defineStore('calendarSubscriptions'
   }
 
   return { overview, loading, saving, error, fetchOverview, create, revoke }
+}
+
+export const useCalendarSubscriptionsStore = defineStore('calendarSubscriptions', () => addressState(calendarApi, {
+  load: 'Deine Kalender-Abos konnten nicht geladen werden.',
+  confirm: 'Bitte bestätige zuerst deine Anmeldung, um ein Kalender-Abo anzulegen.',
+  create: 'Das Kalender-Abo konnte nicht angelegt werden.',
+  revoke: 'Das Kalender-Abo konnte nicht widerrufen werden.',
+}))
+
+/** Always the addresses of one department, chosen with ``open``. */
+export const useDepartmentCalendarStore = defineStore('departmentCalendar', () => {
+  const department = ref(0)
+  const state = addressState({
+    overview: () => departmentCalendarApi.overview(department.value),
+    create: name => departmentCalendarApi.create(department.value, name),
+    revoke: id => departmentCalendarApi.revoke(department.value, id),
+  }, {
+    load: 'Die Kalender-Links der Abteilung konnten nicht geladen werden.',
+    confirm: 'Bitte bestätige zuerst deine Anmeldung, um einen Kalender-Link anzulegen.',
+    create: 'Der Kalender-Link konnte nicht angelegt werden.',
+    revoke: 'Der Kalender-Link konnte nicht widerrufen werden.',
+  })
+
+  async function open(id: number) {
+    department.value = id
+    state.overview.value = null
+    await state.fetchOverview()
+  }
+
+  return { ...state, department, open }
 })

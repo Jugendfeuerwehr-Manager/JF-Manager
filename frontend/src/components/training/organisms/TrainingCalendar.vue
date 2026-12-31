@@ -18,6 +18,7 @@
           @update:model-value="setView"
         />
         <Button icon="pi pi-book" label="Bibliothek" text severity="secondary" @click="router.push('/training/library')" />
+        <Button v-if="canShareCalendar" icon="pi pi-link" label="Kalender-Link" text severity="secondary" @click="showCalendarLinks = true" />
         <Button v-if="canCreate" icon="pi pi-bookmark" label="Vorlagen" severity="secondary" outlined @click="openTemplates(null)" />
         <Button v-if="canCreate" icon="pi pi-plus" label="Übung erstellen" @click="openCreate" />
       </div>
@@ -150,6 +151,7 @@
     </AppDialog>
 
     <TrainingTemplatesDialog v-model:visible="showTemplates" :default-date="templateDate" :department="departmentsStore.activeDepartmentId" @created="(created) => router.push(`/training/sessions/${created.id}/plan`)" />
+    <DepartmentCalendarDialog v-if="canShareCalendar" v-model:visible="showCalendarLinks" />
     <SeriesDialog v-model:visible="showSeries" :session-id="seriesSessionId" @changed="loadSessions" />
 
     <!-- Day detail panel -->
@@ -209,6 +211,7 @@ import StateView from '@/components/common/StateView.vue'
 import { RESTRICTED_LABEL } from '@/utils/duties'
 import TrainingSessionForm from '../molecules/TrainingSessionForm.vue'
 import SeriesDialog from '../molecules/SeriesDialog.vue'
+import DepartmentCalendarDialog from './DepartmentCalendarDialog.vue'
 import TrainingTemplatesDialog from './TrainingTemplatesDialog.vue'
 import { useTrainingStore } from '@/stores/training'
 import { useParticipationStore } from '@/stores/participation'
@@ -234,6 +237,7 @@ const newCount = (session: TrainingCalendarSession) => participationStore.newRes
 const departmentsStore = useDepartmentsStore()
 const auth = useAuthStore()
 const canCreate = computed(() => auth.hasPerm('training.can_manage_training'))
+const canShareCalendar = computed(() => auth.hasPerm('participation.manage_department_calendar'))
 
 const today = new Date()
 // `?month=YYYY-MM` (e.g. from the planner's back link) selects the initial month.
@@ -246,6 +250,7 @@ const showDayDetail = ref(false)
 const showSeries = ref(false)
 const seriesSessionId = ref<number | null>(null)
 const showTemplates = ref(false)
+const showCalendarLinks = ref(false)
 const templateDate = ref<string | null>(null)
 
 function openTemplates(date: string | null) {

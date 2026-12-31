@@ -26,6 +26,16 @@ Mit dem Veröffentlichen entsteht im **Dienstbuch** der zugehörige Dienst. Ein 
 
 **Serie** ergänzt fehlende Termine einer wiederkehrenden Übung nach einer vollständigen Vorschau; vorhandene Termine, Dienste und Anwesenheiten bleiben unberührt. **Dieser und folgende** überträgt einen gespeicherten Stand auf spätere Termine; abweichende oder bereits gehaltene Termine bleiben, sofern du sie nicht ausdrücklich einbeziehst. Unter **Weitere Aktionen** speicherst du eine Übung als **Vorlage** oder **kopierst** sie auf ein anderes Datum; Kopien besitzen eigene Bilder und Anhänge.
 
+### Kalender-Link für Monitor und Alarmierungssoftware
+
+Systeme wie **Alamos FE2** können einen Kalender per ICS-Link abonnieren und zum Beispiel auf einem Monitor im Gerätehaus zeigen. Abteilungsjugendwarte und Jugendwarte legen dafür in der **Ausbildung** über **Kalender-Link** eine Adresse für ihre Abteilung an und tragen sie im anderen System ein.
+
+- Der Link enthält veröffentlichte, abgeschlossene und abgesagte Übungen der letzten 30 Tage und des kommenden Jahres mit Titel, Zeit, Ort und **Beschreibung**. Zu- und Absagen, Namen, Gruppen, interne Notizen und der Ablauf stehen nie darin. Schreibe deshalb nichts Persönliches in Titel und Beschreibung.
+- Soll eine Übung nicht erscheinen, nimm in ihren Einstellungen (**Weitere Aktionen → Einstellungen der Übung**) oder schon beim Erstellen den Haken **Im Kalender-Link der Abteilung zeigen** heraus und speichere den Plan. Neue und bestehende Übungen haben den Haken zunächst. Kopien und Serientermine übernehmen ihn, Vorlagen nicht. Entwürfe und Dienste für ausgewählte Personen erscheinen ohnehin nicht.
+- Die Adresse wird nur einmal angezeigt. Behandle sie wie ein Passwort: Wer sie kennt, sieht die Termine ohne Anmeldung. **Widerrufen** sperrt sie sofort, nach 180 Tagen ohne Abruf läuft sie ab.
+- Der Link gehört der Abteilung und funktioniert weiter, wenn die Person ausscheidet, die ihn angelegt hat. Lege nach einem Wechsel bei Bedarf einen neuen an und widerrufe den alten.
+- Voraussetzung ist **Kalender-Abo erlauben** unter **Einstellungen → Dienste**. Wie oft der Kalender aktualisiert wird, bestimmt das andere System.
+
 ### Durchführen
 
 Am Übungstag startest du über **Durchführen** – auf der Heute-Karte im Dienstbuch, im Planer oder in der mobilen Planansicht. Die Ansicht ist für das Telefon gemacht: oben der aktuelle Abschnitt mit Restzeit und was danach kommt, darunter alle Stationen mit der Gruppe jetzt und danach, Ort und Ausbildern. **Meine Station** zeigt dir als Ausbilder deine Station mit Lernziel, Ablauf, Sicherheit und einer Materialliste zum Abhaken. Das Abhaken gilt nur auf deinem Gerät. Mit den Pfeilen blätterst du durch die Abschnitte, ohne etwas zu ändern; die aktuelle Zeit stammt von der Uhr deines Geräts.

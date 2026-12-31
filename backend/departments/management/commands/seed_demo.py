@@ -1049,6 +1049,20 @@ class Command(BaseCommand):
         config.staff_circles.set([circle])
         sync_linked_service(meeting)
 
+        # Planned like any other service, but not for the calendar link of the department (e.g. a monitor).
+        planning = TrainingSession.objects.create(
+            title="Planungsabend Jahresprogramm",
+            date=self.today + timedelta(days=16),
+            start_time=time(19, 0),
+            end_time=time(20, 30),
+            location="Besprechungsraum",
+            department=mitte,
+            created_by=leader,
+            status=TrainingSession.Status.PUBLISHED,
+            in_calendar_feed=False,
+        )
+        sync_linked_service(planning)
+
         exercise = TrainingSession.objects.get(title="Stationsausbildung Wasserförderung", department=mitte)
         set_staff_response(exercise.pk, carer.pk, "yes", actor=carer)
         # Some answers with and without a reason; the others have not answered yet.
