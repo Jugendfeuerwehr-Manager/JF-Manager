@@ -40,6 +40,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useDepartmentsStore } from '@/stores/departments'
 import { useInboxStore } from '@/stores/inbox'
 import { useAppSettings } from '@/composables/useAppSettings'
+import { useClientConfiguration } from '@/composables/useClientConfiguration'
 import { useTheme } from '@/composables/useTheme'
 import AppTopbar from './AppTopbar.vue'
 import AreaLine from './AreaLine.vue'
@@ -75,6 +76,7 @@ const settings = useSettingsStore()
 /** Another department or record gets a fresh page: detail pages read the id once, when they are created. */
 const pageKey = computed(() => `${departmentsStore.activeDepartmentId ?? 'all'}:${route.params.id ?? ''}`)
 useSessionTimeout()
+const { refresh: refreshConfiguration } = useClientConfiguration()
 const { navHidden } = useWorkspaceNavigation()
 const { narrow } = useSidebarWidth()
 const { areas, settingsItem, activeItem, activeArea } = useModuleNavigation()
@@ -132,7 +134,7 @@ function onSearchShortcut(event: KeyboardEvent) {
 }
 function handleResize() { isMobile.value = window.innerWidth < 1024; if (!isMobile.value) menuVisible.value = false }
 watch(() => route.path, () => { menuVisible.value = false; showModules.value = false })
-onMounted(() => { window.addEventListener('resize', handleResize); window.addEventListener('keydown', onSearchShortcut); inbox.startPolling(); if (!authStore.mfaSetupRequired) void duties.fetchDuties(); preloadModules(router, [...areas.value.flatMap(area => area.items.map(item => item.to)), settingsItem.value.to]) })
+onMounted(() => { window.addEventListener('resize', handleResize); window.addEventListener('keydown', onSearchShortcut); inbox.startPolling(); if (!authStore.mfaSetupRequired) void duties.fetchDuties(); void refreshConfiguration().catch(() => { /* Existing labels remain usable when offline. */ }); preloadModules(router, [...areas.value.flatMap(area => area.items.map(item => item.to)), settingsItem.value.to]) })
 onUnmounted(() => { window.removeEventListener('resize', handleResize); window.removeEventListener('keydown', onSearchShortcut); search.close(); inbox.stopPolling() })
 </script>
 <style scoped>

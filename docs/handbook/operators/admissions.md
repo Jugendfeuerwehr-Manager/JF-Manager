@@ -71,16 +71,40 @@ Austritte erfasst du im Mitglied über **Austritt erfassen**, mit Datum, Art und
    eigene Abteilung für den Einsatzdienst, wähle für sie dort die Art **Einsatzabteilung**. Wechsel
    aus der Jugend dorthin zählen dann als Abgang in die Einsatzabteilung. Abteilungen wie
    Spielmannszug oder Altersabteilung bekommen die Art **Sonstige Abteilung**.
-3. Betreuer:innen und Aktivitäten trägst du von Hand ein; alles andere wird aus den Mitgliedsdaten
-   berechnet.
-4. Ist die Ampel rot, nennt die Meldung den Widerspruch; unter **Hinweise** stehen die betroffenen
+3. Die Reiter **Mitglieder**, **Altersstruktur**, **Aktivitäten** und **Aktivitäten Anzahl** heißen
+   wie im Statistikportal und fragen dasselbe in derselben Reihenfolge ab. Oben steht unter **Noch
+   offen für das Portal**, was fehlt. Ein Tipp darauf öffnet die passende Stelle.
+4. Ordne unter **Dienste zuordnen** offene Dienste zu, siehe
+   [Woher die Zahlen kommen](#woher-die-zahlen-kommen).
+5. Ist die Ampel rot, nennt die Meldung den Widerspruch; unter **Hinweise** stehen die betroffenen
    Mitglieder.
-5. Übertrage die Werte mit den Kopier-Knöpfen ins Statistikportal und **schreibe** die Meldung
+6. Übertrage die Werte mit den Kopier-Knöpfen ins Statistikportal und **schreibe** die Meldung
    nach dem Stichtag **fest**. Das Folgejahr rechnet dann mit diesen Zahlen weiter.
 
 ![Jahresmeldung mit Plausibilitätsprüfung, Bereichen und Kopier-Knöpfen je Wert](../images/annual-report.png)
 
 *Die Zeilen stehen in derselben Reihenfolge wie im Statistikportal der DJF. **Excel** lädt die Werte als Tabelle herunter.*
+
+### Woher die Zahlen kommen
+
+| Reiter im Portal | Woher der Wert kommt | Was du dafür tust |
+| --- | --- | --- |
+| Mitglieder | Mitgliedsdaten, Zugänge und Abgänge | Beim Austritt Art und Grund wählen. Betreuer:innen trägst du ein. |
+| Altersstruktur | Geburtsdatum am 31.12. | Unter 27-Jährige in der Einsatzabteilung trägst du ein (bis einschließlich 26 Jahre). Führt ihr die Einsatzabteilung im JF-Manager und darfst du ihre Mitglieder sehen, steht ein Vorschlag daneben. |
+| Aktivitäten | Haken bei **Das war auch …** am Dienst | Ein Haken genügt für ein Ja. Den Rest beantwortest du mit **Ja** oder **Nein**. Im Portal trägst du bei der Antwort eine 1 und im anderen Feld eine 0 ein. |
+| Aktivitäten Anzahl | Art und Dauer der Dienste, anwesende Betreuende | Vor- und Nachbereitung sowie Stunden für sonstige Arbeit schätzt du und trägst sie ein. |
+
+Jeder Dienst zählt genau einmal, und zwar als das, was du bei **Zählt in der Statistik als** wählst: als eine der sieben Arten von Gruppenabenden, als Tagesveranstaltung oder gar nicht. Tagesveranstaltungen zählen nach Tagen, ein Zeltlager von Freitag bis Sonntag also als drei. **Zählt nicht** passt zum Beispiel für eine Besprechung.
+
+Das wählst du beim [Anlegen des Dienstes](services.md#einen-dienst-dokumentieren) oder später gesammelt unter **Dienste zuordnen**. Haben weitere offene Dienste dasselbe Thema, übernimmst du die Auswahl mit einem Tipp für alle. Abgesagte, noch nicht begonnene und vertrauliche Dienste zählen nicht mit.
+
+![Liste der Dienste eines Jahres mit der Auswahl, als was jeder Dienst in der Statistik zählt](../images/annual-report-services.png)
+
+*Dienste ohne Auswahl fehlen in den Zahlen, bis du sie zuordnest.*
+
+Einen berechneten Wert kannst du überschreiben. Dann steht **von Hand** darunter, und dein Wert gilt, bis du den berechneten wieder übernimmst.
+
+**Kein Bedarf?** Die Administration schaltet die Jahresmeldung unter **Einstellungen › Module** für die ganze Organisation ab, siehe [Einstellungen](../administrators/settings.md).
 
 <a id="folien-jahresbericht"></a>
 
@@ -91,7 +115,7 @@ Mit **Folien (PowerPoint)** lädst du eine fertige Präsentation für die Hauptv
 - das Jahr in Zahlen, Zu- und Abgänge und die Altersstruktur
 - die Entwicklung über mehrere Jahre, sobald Zahlen für mindestens drei Jahre vorliegen (Vorjahr, Berichtsjahr und eine festgeschriebene ältere Meldung)
 - Teilnahme je Monat und die am besten besuchten Dienste mit Platz für drei Fotos
-- erworbene Abzeichen und Qualifikationen und eure Werte aus **Aktivitäten**
+- erworbene Abzeichen und Qualifikationen und eure Werte aus **Aktivitäten Anzahl › Eigene Zahlen**
 - Felder für den Ausblick und eine Schlussfolie
 
 ![Vier Folien: Titel mit Feuerwehrhelm, Zu- und Abgänge, Altersspanne und Teilnahme je Monat](../images/annual-slides.png)

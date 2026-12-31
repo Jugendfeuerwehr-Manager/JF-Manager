@@ -23,6 +23,7 @@ const FIELDS: { page: SettingsPageId; label: string; words?: string }[] = [
   { page: 'general', label: 'Logo', words: 'bild wappen' },
   { page: 'general', label: 'Farbe', words: 'farbschema design' },
   { page: 'vocabulary', label: 'Modulnamen und Bezeichnungen', words: 'mitglieder dienste betreuende trainer ausbilder umbenennen' },
+  { page: 'modules', label: 'Jahresmeldung abschalten', words: 'modul ausschalten statistik djf jugendfeuerwehr verein sport' },
   { page: 'login', label: 'Texte der Anmeldeseite', words: 'login begrüßung' },
   { page: 'privacy', label: 'Impressum', words: 'rechtliches' },
   { page: 'privacy', label: 'Datenschutzerklärung', words: 'dsgvo' },

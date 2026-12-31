@@ -23,6 +23,10 @@
     "script": "scripts/docs/capture-features.cjs",
     "scope": "Stocktaking, leave, DJF card, membership history, annual report, service with training session."
   },
+  "annual_report": {
+    "captured_on": "2026-12-31",
+    "scope": "annual-report.png, annual-report-services.png: annual report of the synthetic demo data."
+  },
   "annual_slides": {
     "captured_on": "2026-12-28",
     "scope": "annual-slides.png: four slides of the annual report file made from the synthetic demo data."

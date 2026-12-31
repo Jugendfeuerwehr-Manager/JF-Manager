@@ -35,7 +35,8 @@ def create_service_with_training_session(user, data):
 
     The exercise owns the shared fields (time, topic, place, description,
     department), exactly as if it had been published in the training calendar;
-    lead and events exist only on the service and are added afterwards.
+    lead, events and the annual-report fields exist only on the service and are
+    added afterwards.
     """
     start, end = _validate(user, data)
     session = TrainingSession.objects.create(
@@ -62,5 +63,10 @@ def create_service_with_training_session(user, data):
     if data.get("events"):
         service.events = data["events"]
         service.save(update_fields=["events"])
+    report = {name: data[name] for name in ("report_category", "report_topics") if data.get(name)}
+    if report:
+        for name, value in report.items():
+            setattr(service, name, value)
+        service.save(update_fields=list(report))
     service.operations_manager.set(data.get("operations_manager", []))
     return service

@@ -171,7 +171,9 @@ export const useServicebookStore = defineStore('servicebook', () => {
           training_session: response.data.training_session,
           operations_manager: response.data.operations_manager,
           attendance_summary: response.data.attendance_summary,
-          has_events: response.data.has_events
+          has_events: response.data.has_events,
+          report_category: response.data.report_category,
+          report_topics: response.data.report_topics
         }
       }
       
@@ -213,7 +215,9 @@ export const useServicebookStore = defineStore('servicebook', () => {
           training_session: response.data.training_session,
           operations_manager: response.data.operations_manager,
           attendance_summary: response.data.attendance_summary,
-          has_events: response.data.has_events
+          has_events: response.data.has_events,
+          report_category: response.data.report_category,
+          report_topics: response.data.report_topics
         }
       }
       

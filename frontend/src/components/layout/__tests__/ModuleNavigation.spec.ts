@@ -11,6 +11,7 @@ const { duties } = vi.hoisted(() => ({ duties: { duties: [] as unknown[], openCo
 vi.mock('@/stores/duties', () => ({ useDutiesStore: () => duties }))
 const route = vi.hoisted(() => ({ path: '/members/42' }))
 vi.mock('vue-router', () => ({ useRoute: () => route }))
+import { useClientConfiguration } from '@/composables/useClientConfiguration'
 import { useSidebarWidth } from '@/composables/useSidebarWidth'
 function render() { return mount(ModuleNavigation, { global: { stubs: { RouterLink: { props: ['to'], template: '<a :href="to"><slot /></a>' } } } }) }
 const hrefs = (wrapper: ReturnType<typeof render>) => wrapper.findAll('a').map(link => link.attributes('href'))
@@ -22,6 +23,12 @@ describe('Module navigation', () => {
     expect(wrapper.findAll('.pages a').map(link => link.attributes('href'))).toEqual(['/members', '/parents', '/groups', '/lists', '/mitglieder/jahresmeldung', '/portal-verwaltung'])
     expect(wrapper.get('.pages a[href="/members"]').attributes('aria-current')).toBe('page')
     expect(wrapper.get('a[href="/"]').attributes('aria-current')).toBeUndefined()
+  })
+  it('hides the annual report once the organisation switched it off', () => {
+    const { configuration } = useClientConfiguration()
+    configuration.annual_report_enabled = false
+    expect(hrefs(render())).not.toContain('/mitglieder/jahresmeldung')
+    configuration.annual_report_enabled = true
   })
   it.each([
     ['/inventory', '/inventory'], ['/inventory/lending', '/inventory/lending'], ['/inventory/categories', '/inventory/items'],

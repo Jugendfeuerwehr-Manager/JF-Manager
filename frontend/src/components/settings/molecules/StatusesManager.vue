@@ -2,7 +2,7 @@
   <SettingsCategoryCard
     wide
     title="Mitgliedstatus"
-    description="Stufen der Mitgliedschaft. Die Kategorie bestimmt, wie eine Stufe in der Jahresmeldung zählt. Reihenfolge per Ziehen oder mit den Pfeilen ändern."
+    :description="`Stufen der Mitgliedschaft. ${annualReport ? 'Die Kategorie bestimmt, wie eine Stufe in der Jahresmeldung zählt. ' : ''}Reihenfolge per Ziehen oder mit den Pfeilen ändern.`"
     icon="pi pi-tag"
   >
     <div class="statuses-manager">
@@ -165,6 +165,7 @@
 </template>
 
 <script setup lang="ts">
+import { useAnnualReportModule } from '@/composables/useAnnualReportModule'
 import { ref, onMounted } from 'vue'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
@@ -179,6 +180,8 @@ import type { Status, StatusCategory } from '@/types/members'
 import { STATUS_CATEGORY_LABELS } from '@/types/membership'
 import { useDepartmentsStore } from '@/stores/departments'
 import { getApiErrorMessage } from '@/utils/apiError'
+
+const { enabled: annualReport } = useAnnualReportModule()
 
 interface Props {
   canEdit: boolean

@@ -7,6 +7,49 @@ from members.models import Member
 from users.models import CustomUser
 
 
+class ReportCategory(models.TextChoices):
+    """How a service counts in the DJF annual report; the portal asks for numbers per category."""
+
+    TECHNICAL = "technical", "Feuerwehrtechnische Ausbildung"
+    COMPETITION = "competition", "Wettbewerbstraining"
+    GAMES = "games", "Spiele und Kreatives"
+    OTHER_GROUP = "other_group", "Mit anderem Verein oder Gruppe"
+    SPORT = "sport", "Sport"
+    FIRST_AID = "first_aid", "Erste Hilfe und Prävention"
+    MISC = "misc", "Sonstiges"
+    DAY_EVENT = "day_event", "Tages- oder Sonderveranstaltung"
+    NOT_COUNTED = "not_counted", "Zählt nicht mit"
+
+
+#: The categories the portal counts as "Gruppenabende".
+GROUP_EVENINGS = [
+    ReportCategory.TECHNICAL,
+    ReportCategory.COMPETITION,
+    ReportCategory.GAMES,
+    ReportCategory.OTHER_GROUP,
+    ReportCategory.SPORT,
+    ReportCategory.FIRST_AID,
+    ReportCategory.MISC,
+]
+
+
+class ReportTopic(models.TextChoices):
+    """Yes/no questions of the DJF annual report that a single service can answer with yes."""
+
+    COMMUNITY = "community", "Teilnahme am Gemeinschaftsleben"
+    EXTERNAL_EDUCATION = "external_education", "Teilnahme an externen Bildungsveranstaltungen"
+    INTERNAL_EDUCATION = "internal_education", "Teilnahme an internen Bildungsveranstaltungen"
+    INTERNATIONAL = "international", "Aktivitäten: internationale Jugendarbeit"
+    ENVIRONMENT = "environment", "Aktivitäten: Natur / Umweltschutz"
+    RECRUITING = "recruiting", "Aktivitäten: aktive Mitgliederwerbung"
+    SCHOOLS = "schools", "Aktivitäten: an der Schule/Kindergärten"
+    YOUTH_FLAME = "youth_flame", "Wettbewerbe: Jugendflamme"
+    NATIONAL_COMPETITION = "national_competition", "Wettbewerbe: Bundeswettbewerb"
+    ACHIEVEMENT_BADGE = "achievement_badge", "Wettbewerbe: Leistungsspange"
+    CTIF = "ctif", "Wettbewerbe: CTIF"
+    STATE_COMPETITION = "state_competition", "Wettbewerbe: landesspezifischer Wettbewerb"
+
+
 class Service(models.Model):
     start = models.DateTimeField(verbose_name="Start", null=False, blank=False)
     end = models.DateTimeField(verbose_name="Ende", null=False, blank=False)
@@ -34,6 +77,11 @@ class Service(models.Model):
     )
     # Copy of TrainingSession.restricted: the entry stays hidden when the exercise is deleted (issue #57).
     restricted = models.BooleanField(default=False, editable=False, verbose_name="Nur für ausgewählte Personen")
+    # Empty = nobody decided yet; the annual report lists these services as open.
+    report_category = models.CharField(
+        max_length=20, choices=ReportCategory.choices, blank=True, verbose_name="Zählt in der Jahresmeldung als"
+    )
+    report_topics = models.JSONField(default=list, blank=True, verbose_name="Beantwortet in der Jahresmeldung")
 
     def has_events(self):
         return bool(self.events and len(self.events) > 0)

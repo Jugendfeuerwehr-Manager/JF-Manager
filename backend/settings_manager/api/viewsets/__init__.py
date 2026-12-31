@@ -30,6 +30,7 @@ from ..serializers import (
     LDAPSettingsSerializer,
     LoginPageSettingsSerializer,
     MemberSettingsSerializer,
+    ModulesSettingsSerializer,
     OIDCDiscoveryResultSerializer,
     OIDCSettingsSerializer,
     OrderSettingsSerializer,
@@ -105,6 +106,7 @@ class SettingsViewSet(viewsets.ViewSet):
             "prefix": "general",
             "fields": ["member_label", "staff_label", "service_label", "training_label"],
         },
+        "modules": {"prefix": "modules", "fields": ["annual_report_enabled"]},
         "login": {
             "prefix": "general",
             "fields": ["login_eyebrow", "login_headline", "login_intro", "login_footer", "login_help"],
@@ -256,6 +258,10 @@ class SettingsViewSet(viewsets.ViewSet):
     @action(detail=False, methods=["get", "patch"])
     def vocabulary(self, request):
         return self._preference_category(request, "vocabulary", VocabularySettingsSerializer)
+
+    @action(detail=False, methods=["get", "patch"])
+    def modules(self, request):
+        return self._preference_category(request, "modules", ModulesSettingsSerializer)
 
     @action(detail=False, methods=["get", "patch"])
     def login(self, request):
@@ -442,8 +448,8 @@ class SettingsViewSet(viewsets.ViewSet):
         if user.is_superuser:
             return True
 
-        # Training defaults, vocabulary and login texts belong to general organisation configuration.
-        if category in {"training", "vocabulary", "login"}:
+        # Training defaults, vocabulary, login texts and modules belong to general organisation configuration.
+        if category in {"training", "vocabulary", "login", "modules"}:
             category = "general"
         # Check specific permission
         permission = f"settings_manager.{permission_type}_{category}_settings"

@@ -122,6 +122,13 @@ class TrainingSettingsSerializer(serializers.Serializer):
         return data
 
 
+class ModulesSettingsSerializer(serializers.Serializer):
+    annual_report_enabled = serializers.BooleanField(
+        required=False,
+        help_text="Aus: Seite, Hinweise und Felder zur Jahresmeldung sind überall ausgeblendet. Daten bleiben erhalten.",
+    )
+
+
 class VocabularySettingsSerializer(serializers.Serializer):
     member_label = serializers.CharField(required=False, max_length=80)
     staff_label = serializers.CharField(required=False, max_length=80)

@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from membership.models import AnnualReport, StatisticsProfile
+from membership.services.report_activities import ANSWER_ROWS, COUNT_ROWS
 
 
 class StatisticsProfileSerializer(serializers.ModelSerializer):
@@ -45,12 +46,34 @@ class ActivitySerializer(serializers.Serializer):
     value = serializers.IntegerField(min_value=0, max_value=99999)
 
 
+def _known(values, rows):
+    """Entered values by key; ``null`` takes a value back, so the computed one counts again."""
+    known = {key for key, _label in rows}
+    unknown = set(values) - known
+    if unknown:
+        raise serializers.ValidationError(f"Unbekanntes Feld: {', '.join(sorted(unknown))}")
+    return {key: value for key, value in values.items() if value is not None}
+
+
 class ManualSerializer(ReportQuerySerializer):
     supervisors = CountsSerializer(required=False)
-    activities = ActivitySerializer(many=True, required=False, default=list)
+    under_27 = CountsSerializer(required=False, allow_null=True)
+    answers = serializers.DictField(child=serializers.BooleanField(allow_null=True), required=False)
+    counts = serializers.DictField(
+        child=serializers.IntegerField(min_value=0, max_value=99999, allow_null=True), required=False
+    )
+    # Own numbers for the slides; the portal does not ask for them.
+    activities = ActivitySerializer(many=True, required=False)
+
+    def validate_answers(self, value):
+        return _known(value, ANSWER_ROWS)
+
+    def validate_counts(self, value):
+        return _known(value, COUNT_ROWS)
 
     def validate(self, attrs):
-        supervisors = attrs.get("supervisors")
-        if supervisors is not None:
-            supervisors["total"] = supervisors["m"] + supervisors["w"] + supervisors["d"]
+        for name in ("supervisors", "under_27"):
+            counts = attrs.get(name)
+            if counts is not None:
+                counts["total"] = counts["m"] + counts["w"] + counts["d"]
         return attrs

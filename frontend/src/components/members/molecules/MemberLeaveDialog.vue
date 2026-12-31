@@ -24,7 +24,7 @@
         <p v-if="error" class="leave-form__error" role="alert"><i class="pi pi-exclamation-circle" aria-hidden="true"></i>{{ error }}</p>
       </div>
 
-      <fieldset class="leave-form__field leave-form__kinds">
+      <fieldset v-if="annualReport" class="leave-form__field leave-form__kinds">
         <legend>Art des Abgangs</legend>
         <label v-for="(label, value) in EXIT_KIND_LABELS" :key="value" class="leave-form__radio">
           <RadioButton v-model="kind" :input-id="`leave-kind-${value}`" :value="value" name="leave-kind" />
@@ -32,7 +32,7 @@
         </label>
       </fieldset>
 
-      <div v-if="kind === 'exit_other'" class="leave-form__field">
+      <div v-if="annualReport && kind === 'exit_other'" class="leave-form__field">
         <label for="leave-reason">Grund <span class="leave-form__optional">(für die Jahresmeldung)</span></label>
         <Select
           v-model="exitReason"
@@ -87,6 +87,7 @@ import Button from 'primevue/button'
 import RadioButton from 'primevue/radiobutton'
 import type { Status } from '@/types/members'
 import { EXIT_KIND_LABELS, EXIT_REASON_LABELS, type ExitKind, type ExitReason, type LeavePayload } from '@/types/membership'
+import { useAnnualReportModule } from '@/composables/useAnnualReportModule'
 import { toIsoDateLocal } from '@/utils/dateParsing'
 
 interface Props {
@@ -104,6 +105,7 @@ const props = withDefaults(defineProps<Props>(), { joined: null, loading: false 
 const emit = defineEmits<Emits>()
 const visible = defineModel<boolean>({ required: true })
 
+const { enabled: annualReport } = useAnnualReportModule()
 const leftAt = ref<Date | null>(new Date())
 const statusId = ref<number | null>(null)
 const kind = ref<ExitKind>('exit_other')

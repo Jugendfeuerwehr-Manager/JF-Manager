@@ -101,6 +101,11 @@
       </div>
     </section>
 
+    <section v-if="asksForReport" class="form-card" aria-labelledby="service-report-title">
+      <h2 id="service-report-title">Jahresmeldung</h2>
+      <ServiceReportFields v-model:category="formData.report_category" v-model:topics="formData.report_topics" />
+    </section>
+
     <section class="form-card" aria-labelledby="service-followup-title">
       <h2 id="service-followup-title">Nachbereitung</h2>
       <div class="form-field">
@@ -140,7 +145,9 @@ import Checkbox from 'primevue/checkbox'
 import NewServiceAudience from '@/components/participation/NewServiceAudience.vue'
 import UserChipSelector from '@/components/servicebook/atoms/UserChipSelector.vue'
 import { audienceInput, emptyAudience } from '@/types/staffAudience'
-import type { ServiceFormData, ServiceDetail } from '@/types/servicebook'
+import ServiceReportFields from '@/components/servicebook/molecules/ServiceReportFields.vue'
+import { useAnnualReportModule } from '@/composables/useAnnualReportModule'
+import type { ReportCategory, ReportTopic, ServiceFormData, ServiceDetail } from '@/types/servicebook'
 import { useUsersStore } from '@/stores/users'
 import { useDepartmentsStore } from '@/stores/departments'
 import { useAuthStore } from '@/stores/auth'
@@ -189,6 +196,8 @@ const formData = ref<{
   events: string
   operations_manager_ids: number[]
   department: DepartmentChoice
+  report_category: ReportCategory | ''
+  report_topics: ReportTopic[]
 }>({
   start: null,
   end: null,
@@ -197,7 +206,9 @@ const formData = ref<{
   description: '',
   events: '',
   operations_manager_ids: [],
-  department: departmentsStore.activeDepartmentId
+  department: departmentsStore.activeDepartmentId,
+  report_category: '',
+  report_topics: []
 })
 
 const errors = ref<Record<string, string>>({})
@@ -301,7 +312,9 @@ watch(
         description: newData.description || '',
         events: newData.events || '',
         operations_manager_ids: newData.operations_manager?.map((m) => m.id) || [],
-        department: newData.department ?? (authStore.isOrgWide ? ORGANISATION : null)
+        department: newData.department ?? (authStore.isOrgWide ? ORGANISATION : null),
+        report_category: newData.report_category ?? '',
+        report_topics: [...(newData.report_topics ?? [])]
       }
     }
   },
@@ -315,6 +328,10 @@ const showDepartment = computed(
     departmentsStore.departments.length > 1 &&
     (departmentsStore.activeDepartmentId === null || (!!props.initialData && props.initialData.department == null))
 )
+
+/** Only departments that report to the Deutsche Jugendfeuerwehr are asked how a service counts. */
+const { appliesTo } = useAnnualReportModule()
+const asksForReport = computed(() => appliesTo(typeof formData.value.department === 'number' ? formData.value.department : null))
 
 const createTrainingSession = ref(false)
 const audience = ref(emptyAudience())
@@ -372,6 +389,9 @@ const handleSubmit = () => {
     operations_manager_ids: formData.value.operations_manager_ids.length
       ? formData.value.operations_manager_ids
       : undefined,
+    ...(asksForReport.value
+      ? { report_category: formData.value.report_category, report_topics: formData.value.report_topics }
+      : {}),
     ...(showDepartment.value && formData.value.department != null
       ? { department: formData.value.department === ORGANISATION ? null : formData.value.department }
       : {}),

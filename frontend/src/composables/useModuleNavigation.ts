@@ -19,6 +19,8 @@ export interface NavItem {
   to: string
   permission?: string
   own?: 'member' | 'children' | 'duties'
+  /** Setting that hides the entry when the organisation switched the module off. */
+  module?: 'annual_report_enabled'
   /** Other addresses that belong to this entry. */
   also?: string[]
   tabs?: NavTab[]
@@ -40,7 +42,7 @@ const ALL_AREAS: NavArea[] = [
     { label: 'Eltern', icon: 'pi pi-user', to: '/parents', permission: 'view_parent' },
     { label: 'Gruppen', icon: 'pi pi-sitemap', to: '/groups', permission: 'members.view_group' },
     { label: 'Listen', icon: 'pi pi-list-check', to: '/lists', permission: 'view_memberlist' },
-    { label: 'Jahresmeldung', icon: 'pi pi-chart-bar', to: '/mitglieder/jahresmeldung', permission: 'membership.view_annualreport' },
+    { label: 'Jahresmeldung', icon: 'pi pi-chart-bar', to: '/mitglieder/jahresmeldung', permission: 'membership.view_annualreport', module: 'annual_report_enabled' },
     { label: 'Portal', icon: 'pi pi-id-card', to: '/portal-verwaltung', permission: 'portal.invite_portal_account' },
   ] },
   { id: 'admission', label: 'Aufnahme', icon: 'pi pi-user-plus', items: [
@@ -126,6 +128,7 @@ export function useModuleNavigation() {
   /** The entry as this account may use it, or nothing. */
   function allowed(item: NavItem): NavItem[] {
     if (item.own && !ownVisible(item.own)) return []
+    if (item.module && !configuration[item.module]) return []
     if (!permitted(item)) return []
     if (!item.tabs) return [renamed(item)]
     const tabs = item.tabs.filter(permitted)

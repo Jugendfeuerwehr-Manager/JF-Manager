@@ -6,6 +6,11 @@
     <p v-if="kind === 'vocabulary'">
       Passe die Modulnamen in der Navigation und die Bezeichnung für Betreuende an deine Organisation an.
     </p>
+    <p v-if="kind === 'modules'">
+      Schalte ab, was deine Organisation nicht braucht. Die Jahresmeldung richtet sich an Jugendfeuerwehren; ein
+      Sportverein kann darauf verzichten. Mit ihr verschwinden auch die Folien für den Jahresbericht und die Angaben
+      zur Statistik bei Mitgliedern und Diensten. Vorhandene Daten bleiben erhalten.
+    </p>
     <p v-if="kind === 'login'">
       Texte der öffentlichen Anmeldeseite. Nur reiner Text, Zeilenumbrüche bleiben erhalten; ein
       leeres Feld blendet den Text aus.
@@ -307,7 +312,7 @@ async function save() {
     values.value = response.data
     reset()
     success.value = 'Einstellungen gespeichert.'
-    if (['training', 'vocabulary'].includes(props.kind))
+    if (['training', 'vocabulary', 'modules'].includes(props.kind))
       void refresh().catch(() => {
         /* New clients still read saved DB defaults. */
       })

@@ -39,6 +39,7 @@ const SETTINGS_GROUPS: { label: string; topics: { key: string; pages: SettingsPa
   ] },
   { label: 'Organisation', topics: [
     { key: 'appearance', pages: ['general', 'vocabulary', 'login'], title: 'Auftritt', icon: 'pi pi-palette', description: 'Name, Logo, Farbe, Anmeldeseite, Bezeichnungen' },
+    { key: 'modules', pages: ['modules'] },
     { key: 'privacy', pages: ['privacy'] },
     { key: 'setup', pages: ['setup', 'catalog'], title: 'Einrichtung', icon: 'pi pi-compass', description: 'Organisation Schritt für Schritt einrichten' },
   ] },
@@ -195,6 +196,7 @@ export const useSettingsStore = defineStore('settings', () => {
     for (const tab of [
       { id: 'setup' as const, title: 'Schritt für Schritt', icon: 'pi pi-compass', description: 'Organisation Schritt für Schritt einrichten' },
       { id: 'vocabulary' as const, title: 'Bezeichnungen', icon: 'pi pi-language', description: 'Module und Betreuende benennen' },
+      { id: 'modules' as const, title: 'Module', icon: 'pi pi-th-large', description: 'Jahresmeldung ein- oder ausschalten' },
       { id: 'login' as const, title: 'Anmeldeseite', icon: 'pi pi-sign-in', description: 'Texte der Anmeldeseite anpassen' },
       { id: 'training' as const, title: 'Übungsstandards', icon: 'pi pi-calendar', description: 'Zeiten und Bausteindauer für neue Übungen' },
       { id: 'security' as const, title: 'Sitzungen', icon: 'pi pi-shield', description: 'Wirksame Sicherheitsrichtlinien' },

@@ -168,7 +168,15 @@ Both build on the privacy module (`privacy.ConsentRecord`, `privacy.ConsentKind`
   and to no youth department (JF/KF). Other departments (SO, e.g. a marching band) do not matter for this.
 - `membership.services.annual_report.compute()` returns the portal fields: members at 31.12. by
   m/w/d, joins (new, other organisation, children's brigade), exits (Einsatzabteilung, other + six
-  reasons), age structure (under 5, 5–18, over 18), supervisors and activities entered by hand.
+  reasons), age structure (under 5, 5–18, over 18). Supervisors and under-27s in the Einsatzabteilung are entered by hand.
+- Activities come from the service book: `Service.report_category` (blank = undecided) says what a
+  service counts as, `Service.report_topics` which yes/no questions it answers.
+  `membership.services.report_activities` holds the rows of the portal tabs "Aktivitäten" and
+  "Aktivitäten Anzahl"; a value entered by hand wins over the computed one.
+  `servicebook.report_services` decides which services count: begun, not cancelled, not restricted.
+- The preference `modules__annual_report_enabled` switches the module off for the organisation.
+  `membership.module.AnnualReportModuleMixin` then answers 403 on the endpoints below; the frontend
+  hides everything about the statistics (`useAnnualReportModule`). Data stays.
 - `left_at` belongs to the member, movements belong to a department. `_Periods` combines them into the
   periods a member belonged to *this* department, with at most one join and one exit each: a leave
   after an earlier move counts only in the last department, opposite movements of the same day cancel

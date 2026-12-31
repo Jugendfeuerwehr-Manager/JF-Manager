@@ -9,10 +9,10 @@
         <span class="movement-preview__dot" aria-hidden="true"></span>
         <div>
           <p class="movement-preview__text">{{ movement.text }}</p>
-          <p class="movement-preview__report">
+          <p v-if="annualReport" class="movement-preview__report">
             {{ movement.report ?? 'Zählt in der Jahresmeldung nicht als Zu- oder Abgang' }}
           </p>
-          <p v-if="movement.warning" class="movement-preview__warning">
+          <p v-if="annualReport && movement.warning" class="movement-preview__warning">
             <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>{{ movement.warning }}
           </p>
         </div>
@@ -22,6 +22,7 @@
 </template>
 
 <script setup lang="ts">
+import { useAnnualReportModule } from '@/composables/useAnnualReportModule'
 import type { PlannedMovement } from '@/utils/membershipMovements'
 
 interface Props {
@@ -29,6 +30,7 @@ interface Props {
 }
 
 defineProps<Props>()
+const { enabled: annualReport } = useAnnualReportModule()
 </script>
 
 <style scoped>

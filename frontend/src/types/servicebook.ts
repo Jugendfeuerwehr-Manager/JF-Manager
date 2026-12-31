@@ -37,6 +37,48 @@ export const AttendanceStateColors: Record<AttendanceState, string> = {
   [AttendanceState.ABSENT]: 'danger',
 }
 
+/** How a service counts in the annual report (Jahresmeldung) of the Deutsche Jugendfeuerwehr. */
+export type ReportCategory =
+  | 'technical' | 'competition' | 'games' | 'other_group' | 'sport' | 'first_aid' | 'misc' | 'day_event' | 'not_counted'
+
+export const REPORT_CATEGORY_GROUPS: { label: string; options: { value: ReportCategory; label: string }[] }[] = [
+  { label: 'Gruppenabend', options: [
+    { value: 'technical', label: 'Feuerwehrtechnische Ausbildung' },
+    { value: 'competition', label: 'Wettbewerbstraining' },
+    { value: 'games', label: 'Spiele und Kreatives' },
+    { value: 'other_group', label: 'Mit anderem Verein oder Gruppe' },
+    { value: 'sport', label: 'Sport' },
+    { value: 'first_aid', label: 'Erste Hilfe und Prävention' },
+    { value: 'misc', label: 'Sonstiges' },
+  ] },
+  { label: 'Kein Gruppenabend', options: [
+    { value: 'day_event', label: 'Tages- oder Sonderveranstaltung' },
+    { value: 'not_counted', label: 'Zählt nicht mit' },
+  ] },
+]
+
+export const REPORT_CATEGORY_LABELS = Object.fromEntries(
+  REPORT_CATEGORY_GROUPS.flatMap((group) => group.options.map(({ value, label }) => [value, label]))
+) as Record<ReportCategory, string>
+
+/** Yes/no questions of the portal that one service can answer with yes. */
+export const REPORT_TOPIC_LABELS = {
+  community: 'Gemeinschaftsleben, z. B. Umzug oder Christbaumaktion',
+  external_education: 'Externe Bildungsveranstaltung',
+  internal_education: 'Interne Bildungsveranstaltung',
+  international: 'Internationale Jugendarbeit',
+  environment: 'Natur / Umweltschutz',
+  recruiting: 'Aktive Mitgliederwerbung',
+  schools: 'An Schule oder Kindergarten',
+  youth_flame: 'Jugendflamme',
+  national_competition: 'Bundeswettbewerb',
+  achievement_badge: 'Leistungsspange',
+  ctif: 'CTIF',
+  state_competition: 'Landesspezifischer Wettbewerb',
+} as const
+
+export type ReportTopic = keyof typeof REPORT_TOPIC_LABELS
+
 // ============================================================================
 // Core Models
 // ============================================================================
@@ -78,6 +120,9 @@ export interface Service {
   operations_manager: OperationsManager[]
   attendance_summary: AttendanceSummary
   has_events: boolean
+  /** Empty: nobody decided yet how it counts in the annual report. */
+  report_category?: ReportCategory | ''
+  report_topics?: ReportTopic[]
 }
 
 /**
@@ -115,6 +160,8 @@ export interface ServiceDetail {
   duration_minutes: number | null
   /** Feedback for parents can be written in the attendance (issue #58). */
   can_write_parent_notes?: boolean
+  report_category?: ReportCategory | ''
+  report_topics?: ReportTopic[]
 }
 
 /**
@@ -129,6 +176,8 @@ export interface ServiceFormData extends NewServiceAudienceInput {
   events?: string
   department?: number | null
   operations_manager_ids?: number[]
+  report_category?: ReportCategory | ''
+  report_topics?: ReportTopic[]
   /** Create only: also publish the exercise in the training calendar. */
   create_training_session?: boolean
 }
@@ -247,6 +296,9 @@ export interface ServiceListParams {
   start__lte?: string
   end__gte?: string
   end__lte?: string
+  department?: number
+  /** Only services the annual report of this year looks at. */
+  report_year?: number
 }
 
 /**

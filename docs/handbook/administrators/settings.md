@@ -11,6 +11,7 @@ Sobald du etwas änderst, erscheint unten eine Leiste mit **Speichern** und **Ve
 | Auftritt → Name & Farbe | Anwendungsname, Organisationsbezeichnung, Logo, Farbe | Logo ist öffentlich; keine privaten Dokumente hochladen |
 | Auftritt → Bezeichnungen | Modulnamen für Mitglieder, Dienstbuch und Ausbildungsplanung sowie der Begriff für Betreuende (z. B. Trainer oder Ausbilder) | Ändert Navigationstexte, Überschriften und Berichte, keine Daten oder Rechte |
 | Auftritt → Anmeldeseite | Überschrift, Einleitung, Kopf-/Fußzeile und Formularhinweis | Öffentlich sichtbarer reiner Text; leere Felder ausblenden |
+| Module | Jahresmeldung für die ganze Organisation ein- oder ausschalten | Aus: Menüpunkt, Folien für den Jahresbericht und Angaben zur Statistik an Mitgliedern und Diensten verschwinden; vorhandene Daten bleiben und sind nach dem Einschalten wieder da |
 | Mitglieder | Gruppen (eine oder mehrere pro Mitglied), Mitgliedstatus (Stufen und ihre Kategorie für die Jahresmeldung), Zusatzfelder, Eintragstypen | Kategorie einer Stufe bestimmt die Jahresmeldung; benutzte Zusatzfelder lassen sich nur deaktivieren; „Nur eine Gruppe“ lässt sich erst speichern, wenn niemand mehr in mehreren Gruppen ist |
 | Dienste & Übungen → Dienste | Standardzeiten, Rückmeldung der Betreuenden, Erinnerungen, Personenkreise, Titel in Push, Kalender-Abo | Beginn muss vor Ende liegen; Rückmeldung, Erinnerungen und Kalender-Abo sind zunächst aus |
 | Dienste & Übungen → Übungsstandards | Standardbeginn/-ende und Bausteindauer | Gilt für neue Übungen/Bausteine; Dauer 1–480 Minuten |

@@ -187,6 +187,7 @@ const labels = computed<Record<ReportGroupKey, string>>(() => ({
 const mayExport = computed(() => canExport(auth.user, 'export_member', departmentsStore.activeDepartmentId))
 /** Where the person may see the annual report, within the selected department if there is one. */
 const slidesDepartments = computed(() => {
+  if (!configuration.annual_report_enabled) return []
   const { activeDepartmentId, departments } = departmentsStore
   return departments.filter(({ id }) =>
     (activeDepartmentId === null || id === activeDepartmentId) && hasPermInDepartment(auth.user, 'membership.view_annualreport', id))

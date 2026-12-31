@@ -162,4 +162,6 @@ Jan Keller trainiert die U16 und hilft bei der U18 aus: **Trainer** in U16, **Co
 
 **Gemeinsames Training:** Üben U16 und U18 regelmäßig zusammen an Stationen, führe sie als Gruppen in einer Abteilung. Für ein gemeinsames Turnier reicht ein Dienst für **Alle Abteilungen**.
 
-**Weitere Sportarten:** Stelle die Sportart an den Anfang, etwa „Handball C-Jugend“. So bleiben die Mannschaften in der Liste zusammen. Die Jahresmeldung braucht ihr nicht, sie ist für die Deutsche Jugendfeuerwehr.
+**Weitere Sportarten:** Stelle die Sportart an den Anfang, etwa „Handball C-Jugend“. So bleiben die Mannschaften in der Liste zusammen.
+
+**Jahresmeldung ausschalten:** Sie ist für die Deutsche Jugendfeuerwehr. Schalte sie unter **Einstellungen → Module** ab, dann verschwinden auch die Fragen zur Statistik bei Austritten und Trainings.

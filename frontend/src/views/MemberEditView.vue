@@ -254,7 +254,7 @@
                 <p v-if="errors.joined" class="field__error" role="alert"><i class="pi pi-exclamation-circle" aria-hidden="true"></i>{{ errors.joined }}</p>
               </div>
 
-              <div v-if="formData.joined" class="field">
+              <div v-if="annualReport && formData.joined" class="field">
                 <label for="join_kind">Zugangsart <span class="field__optional">(Jahresmeldung)</span></label>
                 <Select
                   input-id="join_kind"
@@ -287,7 +287,7 @@
                 <p v-if="errors.left_at" class="field__error" role="alert"><i class="pi pi-exclamation-circle" aria-hidden="true"></i>{{ errors.left_at }}</p>
               </div>
 
-              <template v-if="formData.left_at">
+              <template v-if="annualReport && formData.left_at">
                 <div class="field">
                   <label for="exit_kind">Abgangsart <span class="field__optional">(Jahresmeldung)</span></label>
                   <Select
@@ -530,6 +530,7 @@ import PrivateAvatar from '@/components/common/PrivateAvatar.vue'
 import StateView from '@/components/common/StateView.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
 import MemberStatusBadge from '@/components/members/atoms/MemberStatusBadge.vue'
+import { useAnnualReportModule } from '@/composables/useAnnualReportModule'
 import MovementPreview from '@/components/membership/molecules/MovementPreview.vue'
 import {
   EXIT_KIND_LABELS,
@@ -682,6 +683,7 @@ const movementState = (): MovementFormState => ({
   exit_reason: formData.exit_kind === 'exit_other' ? formData.exit_reason : ''
 })
 const departmentKind = (id: number) => departmentsStore.departments.find((department) => department.id === id)?.org_kind
+const { enabled: annualReport } = useAnnualReportModule()
 const movements = computed(() =>
   plannedMovements(isEditMode.value ? loadedMovement.value : null, movementState(), {
     status: (id) => membersStore.statuses.find((status) => status.id === id)?.name ?? 'ohne Status',

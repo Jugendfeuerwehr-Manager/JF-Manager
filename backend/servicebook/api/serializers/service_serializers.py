@@ -4,7 +4,7 @@ from django.db.models import Count
 from rest_framework import serializers
 
 from members.models import Member
-from servicebook.models import Attendance, Service
+from servicebook.models import Attendance, ReportTopic, Service
 from servicebook.selectors import attendance_counts_by_service
 from users.models import CustomUser
 
@@ -57,6 +57,8 @@ class ServiceListSerializer(serializers.ModelSerializer):
             "operations_manager_ids",
             "attendance_summary",
             "has_events",
+            "report_category",
+            "report_topics",
         ]
 
     def _attendance_counts(self):
@@ -150,6 +152,8 @@ class ServiceDetailSerializer(serializers.ModelSerializer):
             "has_events",
             "duration_minutes",
             "can_write_parent_notes",
+            "report_category",
+            "report_topics",
         ]
 
     def get_can_write_parent_notes(self, obj) -> bool:
@@ -204,10 +208,21 @@ class ServiceDetailSerializer(serializers.ModelSerializer):
         return None
 
 
+class ReportFieldsMixin(serializers.Serializer):
+    """How the service counts in the DJF annual report."""
+
+    report_topics = serializers.ListField(
+        child=serializers.ChoiceField(choices=ReportTopic.choices), required=False, max_length=len(ReportTopic.choices)
+    )
+
+    def validate_report_topics(self, value):
+        return [topic for topic in ReportTopic.values if topic in value]
+
+
 STAFF_FIELDS = ("staff_circles", "staff_users", "staff_request")
 
 
-class ServiceCreateSerializer(serializers.ModelSerializer):
+class ServiceCreateSerializer(ReportFieldsMixin, serializers.ModelSerializer):
     """Serializer for creating new services."""
 
     operations_manager_ids = serializers.PrimaryKeyRelatedField(
@@ -236,6 +251,8 @@ class ServiceCreateSerializer(serializers.ModelSerializer):
             "events",
             "department",
             "operations_manager_ids",
+            "report_category",
+            "report_topics",
             "create_training_session",
             "restricted",
             "staff_circles",
@@ -261,7 +278,7 @@ class ServiceCreateSerializer(serializers.ModelSerializer):
         return super().create(validated_data)
 
 
-class ServiceUpdateSerializer(serializers.ModelSerializer):
+class ServiceUpdateSerializer(ReportFieldsMixin, serializers.ModelSerializer):
     """Serializer for updating services."""
 
     operations_manager_ids = serializers.PrimaryKeyRelatedField(
@@ -279,6 +296,8 @@ class ServiceUpdateSerializer(serializers.ModelSerializer):
             "events",
             "department",
             "operations_manager_ids",
+            "report_category",
+            "report_topics",
         ]
 
     def validate(self, data):
