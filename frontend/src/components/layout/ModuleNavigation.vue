@@ -39,7 +39,6 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import NavigationPages from './NavigationPages.vue'
-import { useClientConfiguration } from '@/composables/useClientConfiguration'
 import { useHoverFlyout } from '@/composables/useHoverFlyout'
 import { useModuleNavigation, type NavArea } from '@/composables/useModuleNavigation'
 import { useNavigationCounts } from '@/composables/useNavigationCounts'
@@ -47,8 +46,6 @@ import { useSidebarWidth } from '@/composables/useSidebarWidth'
 
 /** Desktop navigation: one line per area; the pages of the open area stand below it. */
 const emit = defineEmits<{ navigate: [] }>()
-const { refresh } = useClientConfiguration()
-onMounted(() => { void refresh().catch(() => { /* Existing labels remain usable when offline. */ }) })
 const route = useRoute()
 const { areas, settingsItem, activeItem, activeArea } = useModuleNavigation()
 const { countOfArea } = useNavigationCounts()

@@ -5,6 +5,7 @@ import apiClient from '@/api'
 const configuration = reactive({
   member_label: 'Mitglieder', staff_label: 'Betreuende', service_label: 'Dienstbuch', training_label: 'Ausbildung',
   training_start_time: '18:00', training_end_time: '20:00', default_block_duration_minutes: 15,
+  annual_report_enabled: true,
 })
 export function useClientConfiguration() {
   async function refresh() {

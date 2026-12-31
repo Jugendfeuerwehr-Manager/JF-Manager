@@ -19,6 +19,7 @@ from rest_framework.exceptions import ValidationError
 from members.models import Member, Status
 from membership.models import AnnualReport, MembershipEvent, StatisticsProfile
 from membership.services.lifecycle import best_exit
+from membership.services.report_activities import apply_manual, compute_activities
 
 Kind = MembershipEvent.Kind
 GENDERS = {"male": "m", "female": "w", "diverse": "d"}
@@ -47,13 +48,18 @@ def _add(counter, gender):
     counter["total"] += 1
 
 
-def _age_key(member, day):
+def _age(member, day):
     if member.birthday is None:
         return None
     if member.anonymized_at is not None:
-        age = day.year - member.birthday.year  # only the birth year is kept
-    else:
-        age = day.year - member.birthday.year - ((day.month, day.day) < (member.birthday.month, member.birthday.day))
+        return day.year - member.birthday.year  # only the birth year is kept
+    return day.year - member.birthday.year - ((day.month, day.day) < (member.birthday.month, member.birthday.day))
+
+
+def _age_key(member, day):
+    age = _age(member, day)
+    if age is None:
+        return None
     if age < 5:
         return "lt5"
     if age > 18:
@@ -380,6 +386,7 @@ def compute(department, year):
         "warnings": warnings,
         "approximated_ages": approximated,
         "suggestions": _suggestions(department, year),
+        **compute_activities(department, year),
     }
 
 
@@ -399,17 +406,30 @@ def report_for(department, year):
     if report is not None and report.state == AnnualReport.State.FINAL:
         return report, report.data
     data = compute(department, year)
-    data["manual"] = report.manual if report else {}
-    return report, data
+    return report, apply_manual(data, report.manual if report else {})
+
+
+def under_27(department, year):
+    """Members of an Einsatzabteilung younger than 27 at the reference date."""
+    profile, _ = StatisticsProfile.objects.get_or_create(department=department)
+    reference, counts = date(year, 12, 31), _counter()
+    periods = _Periods(department, profile)
+    for member in periods.members:
+        age, gender = _age(member, reference), GENDERS.get(member.gender)
+        if gender is None or age is None or age >= 27 or not periods.in_stock(member, reference):
+            continue
+        _add(counts, gender)
+    return counts
 
 
 def save_manual(department, year, manual):
+    """Store the values entered by hand; parts that are not in ``manual`` keep their values."""
     report, _ = AnnualReport.objects.get_or_create(
         department=department, year=year, defaults={"reference_date": date(year, 12, 31)}
     )
     if report.state == AnnualReport.State.FINAL:
         raise ValidationError({"detail": "Die Jahresmeldung ist festgeschrieben."})
-    report.manual = manual
+    report.manual = {**report.manual, **manual}
     report.save(update_fields=["manual", "updated_at"])
     return report
 
@@ -430,7 +450,7 @@ def finalize(department, year, *, by=None):
         data = compute(department, year)
         # The trace names members; it helps while preparing, the sealed numbers do not need it.
         data.pop("movement_details", None)
-        data["manual"] = report.manual
+        apply_manual(data, report.manual)
         report.data = data
         report.state = AnnualReport.State.FINAL
         report.finalized_at = timezone.now()

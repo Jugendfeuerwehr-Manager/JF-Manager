@@ -126,9 +126,42 @@ export interface ReportWarning {
   message: string
 }
 
+/** What was entered by hand. Saving sends only the changed parts. */
 export interface ReportManual {
   supervisors?: GenderCounts
+  under_27?: GenderCounts | null
+  /** null takes the value back, so the services decide again */
+  answers?: Record<string, boolean | null>
+  counts?: Record<string, number | null>
+  /** Own numbers for the slides; the portal does not ask for them. */
   activities?: { label: string; value: number }[]
+}
+
+/** A yes/no question of the portal; ``value`` null means nobody answered it yet. */
+export interface ReportAnswer {
+  key: string
+  label: string
+  /** How many services answer it with yes; null if no service can. */
+  services: number | null
+  computed: true | null
+  manual: boolean | null
+  value: boolean | null
+}
+
+export interface ReportCount {
+  key: string
+  label: string
+  computed: number | null
+  manual: number | null
+  value: number | null
+}
+
+export interface ReportOpen {
+  services: number
+  activities: number
+  activity_counts: number
+  supervisors: number
+  under_27: number
 }
 
 /** One member behind a movement row of the annual report. */
@@ -162,12 +195,18 @@ export interface AnnualReportData {
   approximated_ages: number
   suggestions: { supervisors: number; services: number }
   manual: ReportManual
+  /** Missing in reports finalized before the activities were counted. */
+  activities?: ReportAnswer[]
+  activity_counts?: ReportCount[]
+  open?: ReportOpen
 }
 
 export interface AnnualReportResponse {
   state: 'draft' | 'final'
   finalized_at?: string | null
   data: AnnualReportData
+  /** Members under 27 per Einsatzabteilung; empty without the right to read them there. */
+  under_27_suggestions?: (GenderCounts & { department: number; name: string })[]
 }
 
 export interface StatisticsProfile {

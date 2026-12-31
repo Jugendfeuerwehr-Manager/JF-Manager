@@ -14,6 +14,7 @@ from departments.models import Department
 from jf_manager_backend.permissions import DepartmentRoleModelPermissions
 from portal.permissions import StaffAccountRequired
 from servicebook.models import Attendance, Service
+from servicebook.report_services import report_services
 from servicebook.services.training_link import create_service_with_training_session
 from training.visibility import visible_services
 
@@ -72,6 +73,16 @@ class ServiceViewSet(DepartmentScopeViewSetMixin, viewsets.ModelViewSet):
         # stays with organisation-wide rights.
         include_central = permission == "servicebook.view_service"
         return filter_by_permission(queryset, self.request.user, permission, include_central=include_central)
+
+    def filter_queryset(self, queryset):
+        """``report_year`` lists what the annual report of that year looks at."""
+        queryset = super().filter_queryset(queryset)
+        year = self.request.query_params.get("report_year") if self.action == "list" else None
+        if not year:
+            return queryset
+        if not (year.isascii() and year.isdigit() and 2000 <= int(year) <= 2100):
+            raise ValidationError({"report_year": "Ungültiges Berichtsjahr."})
+        return report_services(queryset, int(year))
 
     def get_serializer_class(self):
         """Return appropriate serializer based on action."""

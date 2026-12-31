@@ -18,6 +18,8 @@
       </template>
     </OverviewHeader>
 
+    <StateView v-if="!enabled" kind="empty" title="Die Jahresmeldung ist ausgeschaltet" message="Die Administration kann sie unter Einstellungen › Module wieder einschalten." />
+    <template v-else>
     <p v-if="store.error" class="adm-page__error" role="alert">{{ store.error }}</p>
     <p v-if="store.loading && !data" class="adm-page__lead">Berechne …</p>
 
@@ -41,6 +43,12 @@
           {{ data.warnings.length }} Hinweise zu Mitgliedsdaten.
           <button type="button" class="report__link" @click="tab = 'warnings'">Anzeigen</button>
         </p>
+        <div v-if="todo.length && !isFinal" class="report__todo">
+          <p>Noch offen für das Portal:</p>
+          <ul>
+            <li v-for="entry in todo" :key="entry.text"><button type="button" class="report__link" @click="tab = entry.tab">{{ entry.text }}</button></li>
+          </ul>
+        </div>
         <div class="report__actions">
           <AdmButton icon="pi pi-file-excel" :loading="store.saving" @click="store.downloadXlsx(departmentId, year)">Excel</AdmButton>
           <AdmButton
@@ -68,8 +76,8 @@
       </section>
 
       <nav class="adm-filters" aria-label="Bereiche der Jahresmeldung">
-        <AdmButton v-for="entry in TABS" :key="entry.value" :aria-pressed="tab === entry.value" @click="tab = entry.value">
-          {{ entry.label }}<template v-if="entry.value === 'warnings' && data.warnings.length"> ({{ data.warnings.length }})</template>
+        <AdmButton v-for="entry in tabs" :key="entry.value" :aria-pressed="tab === entry.value" @click="tab = entry.value">
+          {{ entry.label }}<template v-if="entry.count"> ({{ entry.count }})</template>
         </AdmButton>
       </nav>
 
@@ -79,23 +87,13 @@
             <tr><th scope="col">Mitglieder Berichtsjahr</th><th scope="col">M</th><th scope="col">W</th><th scope="col">D</th><th scope="col">Gesamt</th><th scope="col"><span class="sr-only">Zeile kopieren</span></th></tr>
           </thead>
           <tbody>
-            <tr>
-              <th scope="row">Anzahl Betreuer:innen <span class="report__hint">(Vorschlag: {{ data.suggestions.supervisors }} Personen mit Rolle)</span></th>
-              <td v-for="gender in GENDERS" :key="gender">
-                <input
-                  v-if="!isFinal && canEdit"
-                  v-model.number="supervisors[gender]"
-                  type="number"
-                  min="0"
-                  class="adm-input report__number"
-                  :aria-label="`Betreuer:innen ${gender.toUpperCase()}`"
-                  @change="saveManual"
-                />
-                <CopyValue v-else :value="supervisors[gender]" />
-              </td>
-              <td><CopyValue :value="supervisors.m + supervisors.w + supervisors.d" /></td>
-              <td><CopyRow :values="[supervisors.m, supervisors.w, supervisors.d]" /></td>
-            </tr>
+            <GenderInputRow
+              label="Anzahl Betreuer:innen"
+              :hint="`(${data.suggestions.supervisors} Personen mit Rolle im JF-Manager)`"
+              :counts="data.manual?.supervisors"
+              :editable="editable"
+              @change="save({ supervisors: $event })"
+            />
             <ReportLine label="Anzahl Mitglieder" :row="data.members" strong />
             <ReportLine v-for="row in data.movements" :key="row.key" :label="`Anzahl ${row.label}`" :row="row" />
             <tr v-for="reason in data.exit_reasons" :key="reason.key" class="report__sub">
@@ -151,6 +149,14 @@
           </thead>
           <tbody>
             <ReportLine v-for="row in data.age" :key="row.key" :label="`Anzahl mit Alter ${row.label}`" :row="row" />
+            <GenderInputRow label="Anzahl der unter 27-Jährigen in der Einsatzabteilung" :counts="data.manual?.under_27" :editable="editable" @change="save({ under_27: $event })">
+              <template v-if="editable">
+                <span v-for="entry in store.report?.under_27_suggestions ?? []" :key="entry.department" class="report__suggestion">
+                  {{ entry.name }}: {{ entry.m }} m · {{ entry.w }} w · {{ entry.d }} d
+                  <button type="button" class="report__link" @click="save({ under_27: { m: entry.m, w: entry.w, d: entry.d, total: entry.total } })">übernehmen</button>
+                </span>
+              </template>
+            </GenderInputRow>
           </tbody>
         </table>
         <p v-if="data.approximated_ages" class="report__foot report__hint">
@@ -158,19 +164,42 @@
         </p>
       </section>
 
-      <section v-else-if="tab === 'activities'" class="adm-card" aria-label="Aktivitäten">
-        <p class="adm-page__lead">
-          Zählwerte, die das Portal unter „Aktivitäten“ abfragt. Im Dienstbuch stehen für {{ year }}
-          {{ data.suggestions.services }} Dienste.
-        </p>
-        <div v-for="(activity, index) in activities" :key="index" class="report__activity">
-          <input v-model="activity.label" class="adm-input" :disabled="isFinal || !canEdit" aria-label="Bezeichnung" placeholder="z. B. Anzahl Übungsdienste" @change="saveManual" />
-          <input v-model.number="activity.value" type="number" min="0" class="adm-input report__number" :disabled="isFinal || !canEdit" aria-label="Wert" @change="saveManual" />
-          <CopyValue :value="activity.value" />
-          <AdmButton v-if="!isFinal && canEdit" variant="danger" icon="pi pi-times" aria-label="Entfernen" @click="removeActivity(index)" />
-        </div>
-        <AdmButton v-if="!isFinal && canEdit" icon="pi pi-plus" @click="activities.push({ label: '', value: 0 })">Wert hinzufügen</AdmButton>
-      </section>
+      <ReportAnswers
+        v-else-if="tab === 'activities' && data.activities"
+        :answers="data.activities"
+        :editable="editable"
+        @answer="save({ answers: { ...data.manual.answers, ...$event } })"
+      />
+
+      <template v-else-if="tab === 'counts'">
+        <ReportCounts
+          v-if="data.activity_counts"
+          :counts="data.activity_counts"
+          :editable="editable"
+          @count="save({ counts: { ...data.manual.counts, ...$event } })"
+        />
+        <section class="adm-card" aria-labelledby="own-numbers">
+          <h2 id="own-numbers">Eigene Zahlen</h2>
+          <p class="adm-page__lead">Fragt das Portal nicht ab. Sie erscheinen in euren Folien, z. B. „Euro beim Christbaumsammeln“.</p>
+          <div v-for="(activity, index) in activities" :key="index" class="report__activity">
+            <input v-model="activity.label" class="adm-input" :disabled="!editable" aria-label="Bezeichnung" @change="saveActivities" />
+            <input v-model.number="activity.value" type="number" min="0" class="adm-input report__number" :disabled="!editable" aria-label="Wert" @change="saveActivities" />
+            <AdmButton v-if="editable" variant="danger" icon="pi pi-times" aria-label="Entfernen" @click="removeActivity(index)" />
+          </div>
+          <AdmButton v-if="editable" icon="pi pi-plus" @click="activities.push({ label: '', value: 0 })">Zahl hinzufügen</AdmButton>
+        </section>
+      </template>
+
+      <ReportServices
+        v-else-if="tab === 'services'"
+        :services="store.services"
+        :loading="store.servicesLoading"
+        :saving="store.saving"
+        :editable="mayAssign"
+        @assign="assign"
+      />
+
+      <p v-else-if="tab === 'activities'" class="adm-page__lead">Diese festgeschriebene Meldung stammt aus der Zeit vor den Aktivitäten.</p>
 
       <section v-else-if="tab === 'warnings'" class="adm-card" aria-label="Hinweise">
         <p v-if="!data.warnings.length" class="adm-page__lead">Keine Hinweise.</p>
@@ -208,6 +237,7 @@
         </form>
       </section>
     </template>
+    </template>
   </AppPage>
 </template>
 
@@ -219,57 +249,36 @@ import AdmButton from '@/components/admissions/atoms/AdmButton.vue'
 import AdmField from '@/components/admissions/atoms/AdmField.vue'
 import '@/components/admissions/atoms/admInput.css'
 import '@/components/admissions/atoms/admPage.css'
+import StateView from '@/components/common/StateView.vue'
+import CopyValue from '@/components/membership/atoms/CopyValue.vue'
+import GenderInputRow from '@/components/membership/molecules/GenderInputRow.vue'
+import ReportAnswers from '@/components/membership/organisms/ReportAnswers.vue'
+import ReportCounts from '@/components/membership/organisms/ReportCounts.vue'
+import ReportServices from '@/components/membership/organisms/ReportServices.vue'
+import { useAnnualReportModule } from '@/composables/useAnnualReportModule'
 import { useAnnualReportStore } from '@/stores/annualReport'
 import { useAuthStore } from '@/stores/auth'
 import { useDepartmentsStore } from '@/stores/departments'
-import { EXIT_REASON_LABELS, type GenderCounts, type StatisticsProfile } from '@/types/membership'
+import { EXIT_REASON_LABELS, type GenderCounts, type ReportManual, type StatisticsProfile } from '@/types/membership'
+import type { ReportCategory, Service } from '@/types/servicebook'
 import { askConfirmation } from '@/utils/confirmation'
+import { hasPermInDepartment } from '@/utils/exportPermission'
 import { reportYears } from '@/utils/reportPeriod'
 
 const GENDERS = ['m', 'w', 'd'] as const
+/** The first four are the pages of the portal; the others help to get there. */
 const TABS = [
   { value: 'members', label: 'Mitglieder' },
-  { value: 'trace', label: 'Nachweis' },
   { value: 'age', label: 'Altersstruktur' },
   { value: 'activities', label: 'Aktivitäten' },
+  { value: 'counts', label: 'Aktivitäten Anzahl' },
+  { value: 'services', label: 'Dienste zuordnen' },
+  { value: 'trace', label: 'Nachweis' },
   { value: 'warnings', label: 'Hinweise' },
   { value: 'profile', label: 'Organisation' }
 ] as const
+type Tab = (typeof TABS)[number]['value']
 const COUNTED = { trial: 'Probezeit / Anwärter', active: 'Aktiv', passive: 'Passiv' }
-
-const CopyValue = defineComponent({
-  props: { value: { type: Number, default: 0 } },
-  setup(props) {
-    const copied = ref(false)
-    async function copy() {
-      await navigator.clipboard.writeText(String(props.value ?? 0))
-      copied.value = true
-      setTimeout(() => (copied.value = false), 1200)
-    }
-    return () =>
-      h('button', { type: 'button', class: 'report__copy', title: 'Wert kopieren', 'aria-label': `${props.value} kopieren`, onClick: copy }, [
-        h('span', String(props.value ?? 0)),
-        h('i', { class: copied.value ? 'pi pi-check' : 'pi pi-copy', 'aria-hidden': 'true' })
-      ])
-  }
-})
-
-const CopyRow = defineComponent({
-  props: { values: { type: Array as PropType<number[]>, required: true } },
-  setup(props) {
-    const copied = ref(false)
-    async function copy() {
-      // Tab-separated so the three values can be pasted into consecutive fields or a spreadsheet.
-      await navigator.clipboard.writeText(props.values.join('\t'))
-      copied.value = true
-      setTimeout(() => (copied.value = false), 1200)
-    }
-    return () =>
-      h('button', { type: 'button', class: 'report__copy report__copy--row', title: 'M, W, D kopieren', 'aria-label': 'Zeile kopieren', onClick: copy }, [
-        h('i', { class: copied.value ? 'pi pi-check' : 'pi pi-clone', 'aria-hidden': 'true' })
-      ])
-  }
-})
 
 const ReportLine = defineComponent({
   props: { label: { type: String, required: true }, row: { type: Object as PropType<GenderCounts>, required: true }, strong: Boolean },
@@ -279,12 +288,13 @@ const ReportLine = defineComponent({
         h('th', { scope: 'row' }, props.label),
         ...GENDERS.map((gender) => h('td', [h(CopyValue, { value: props.row[gender] })])),
         h('td', [h(CopyValue, { value: props.row.total })]),
-        h('td', [h(CopyRow, { values: GENDERS.map((gender) => props.row[gender]) })])
+        h('td', [h(CopyValue, { row: GENDERS.map((gender) => props.row[gender]) })])
       ])
   }
 })
 
 const store = useAnnualReportStore()
+const { enabled } = useAnnualReportModule()
 const auth = useAuthStore()
 const departments = useDepartmentsStore()
 
@@ -293,8 +303,7 @@ const departmentId = ref<number>(departments.activeDepartmentId ?? departments.d
 // Reports are due early in the following year; until March the previous year is the one to report.
 const year = ref(now.getMonth() < 3 ? now.getFullYear() - 1 : now.getFullYear())
 const years = reportYears(now)
-const tab = ref<(typeof TABS)[number]['value']>('members')
-const supervisors = reactive({ m: 0, w: 0, d: 0 })
+const tab = ref<Tab>('members')
 const activities = ref<{ label: string; value: number }[]>([])
 const profileDraft = reactive<Omit<StatisticsProfile, 'id' | 'department'>>({
   djf_org_id: '',
@@ -308,35 +317,67 @@ const isFinal = computed(() => store.report?.state === 'final')
 const failedChecks = computed(() => data.value?.checks.filter((check) => !check.ok) ?? [])
 const afterReferenceDate = computed(() => new Date() > new Date(`${year.value}-12-31T23:59:59`))
 const canEdit = computed(() => auth.hasPerm('membership.change_annualreport'))
+const editable = computed(() => canEdit.value && !isFinal.value)
 const canFinalize = computed(() => auth.hasPerm('membership.finalize_annualreport'))
 const canEditProfile = computed(() => auth.hasPerm('membership.change_statisticsprofile') || auth.hasPerm('membership.add_statisticsprofile'))
 
 const formatDate = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString('de-DE') : '')
 
-function load() {
-  if (!departmentId.value) return
-  store.load(departmentId.value, year.value)
+const seesServices = computed(() => hasPermInDepartment(auth.user, 'servicebook.view_service', departmentId.value))
+/** A service of the whole organisation is changed by those who look after all departments. */
+function mayAssign(service: Service) {
+  if (isFinal.value) return false
+  if (service.department == null) return auth.isOrgWide && auth.hasPerm('servicebook.change_service')
+  return hasPermInDepartment(auth.user, 'servicebook.change_service', service.department)
 }
 
-async function saveManual() {
-  if (isFinal.value) return
-  await store
-    .saveManual(departmentId.value, year.value, {
-      supervisors: { ...supervisors, total: supervisors.m + supervisors.w + supervisors.d },
-      activities: activities.value.filter((activity) => activity.label.trim())
-    })
-    .catch(() => undefined)
+const tabs = computed(() => {
+  const counts: Partial<Record<Tab, number>> = { warnings: data.value?.warnings.length }
+  if (!isFinal.value) counts.services = data.value?.open?.services
+  return TABS.filter((entry) => entry.value !== 'services' || (seesServices.value && !isFinal.value))
+    .map((entry) => ({ ...entry, count: counts[entry.value] ?? 0 }))
+})
+
+/** What is still missing before the numbers can go into the portal. */
+const todo = computed<{ tab: Tab; text: string }[]>(() => {
+  const open = data.value?.open
+  if (!open) return []
+  const some = (count: number, one: string, many: string) => (count === 1 ? `1 ${one}` : `${count} ${many}`)
+  return [
+    { count: open.supervisors, tab: 'members' as const, text: 'Anzahl der Betreuer:innen' },
+    { count: open.under_27, tab: 'age' as const, text: 'Unter 27-Jährige in der Einsatzabteilung' },
+    { count: open.services, tab: seesServices.value ? 'services' as const : 'counts' as const, text: some(open.services, 'Dienst ohne Zuordnung', 'Dienste ohne Zuordnung') },
+    { count: open.activities, tab: 'activities' as const, text: some(open.activities, 'Frage unter „Aktivitäten“', 'Fragen unter „Aktivitäten“') },
+    { count: open.activity_counts, tab: 'counts' as const, text: some(open.activity_counts, 'Wert unter „Aktivitäten Anzahl“', 'Werte unter „Aktivitäten Anzahl“') }
+  ].filter((entry) => entry.count)
+})
+
+function load() {
+  if (!enabled.value || !departmentId.value) return
+  store.load(departmentId.value, year.value)
+  if (seesServices.value) store.loadServices(departmentId.value, year.value)
 }
+
+function assign(ids: number[], category: ReportCategory | '') {
+  store.assignServices(departmentId.value, year.value, ids, { report_category: category }).catch(() => undefined)
+}
+
+async function save(manual: ReportManual) {
+  if (!editable.value) return
+  await store.saveManual(departmentId.value, year.value, manual).catch(() => undefined)
+}
+
+const saveActivities = () => save({ activities: activities.value.filter((activity) => activity.label.trim()) })
 
 function removeActivity(index: number) {
   activities.value.splice(index, 1)
-  saveManual()
+  saveActivities()
 }
 
 async function finalize() {
   if (!await askConfirmation({
     header: `Jahresmeldung ${year.value} festschreiben?`,
-    message: 'Die Zahlen werden versiegelt und ändern sich danach nicht mehr.',
+    message: `${todo.value.length ? `Noch offen: ${todo.value.map((entry) => entry.text).join(', ')}. ` : ''}Die Zahlen werden versiegelt und ändern sich danach nicht mehr.`,
     acceptLabel: 'Festschreiben',
     danger: true,
   })) return
@@ -352,7 +393,6 @@ async function saveProfile() {
 
 watch(data, (value) => {
   if (!value) return
-  Object.assign(supervisors, { m: 0, w: 0, d: 0, ...(value.manual?.supervisors ?? {}) })
   activities.value = (value.manual?.activities ?? []).map((activity) => ({ ...activity }))
 })
 watch(
@@ -366,7 +406,7 @@ watch(
     })
   }
 )
-watch([departmentId, year], load)
+watch([departmentId, year, enabled], load)
 onMounted(load)
 </script>
 
@@ -521,30 +561,35 @@ onMounted(load)
   font-family: var(--jf-font-mono);
 }
 
-:deep(.report__copy) {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  min-height: 36px;
-  padding: 0 0.5rem;
-  border: 1px solid transparent;
-  border-radius: var(--jf-radius-sm);
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
+.report__todo {
+  color: var(--jf-color-text);
 }
 
-:deep(.report__copy:hover),
-:deep(.report__copy:focus-visible) {
-  border-color: var(--jf-color-border);
-  background: var(--jf-color-ground);
-  outline: none;
+.report__todo p {
+  margin: 0;
 }
 
-:deep(.report__copy i) {
-  font-size: 0.75rem;
-  color: var(--jf-color-text-muted);
+.report__todo ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--jf-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.report__todo button {
+  min-height: var(--jf-touch-target, 44px);
+  padding: 0;
+  text-align: left;
+}
+
+.report__suggestion {
+  display: block;
+  font-weight: normal;
+}
+
+.report__suggestion button {
+  min-height: var(--jf-touch-target, 44px);
 }
 </style>

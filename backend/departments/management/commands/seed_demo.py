@@ -183,6 +183,7 @@ class Command(BaseCommand):
         self.seed_applications()
         self.seed_attachments()
         self.seed_attendance_history()
+        self.seed_report_categories()
         self.seed_annual_reports()
 
     def seed_organisation(self):
@@ -1142,6 +1143,31 @@ class Command(BaseCommand):
                 )
                 self.attendance(service, code, Attendance, StaffAttendance)
 
+    def seed_report_categories(self):
+        """How the services count in the annual report; some stay open, as in real life."""
+        from servicebook.models import Service
+
+        plan = {
+            "technical": [
+                "Gerätekunde",
+                "Knoten und Stiche",
+                "Wasserförderung",
+                "Fahrzeugkunde",
+                "Löschangriff",
+                "Funk und Kommunikation",
+                "Leinen und Leitern",
+                "Technische Hilfe",
+            ],
+            "first_aid": ["Erste Hilfe", "Unfallverhütung", "Brandschutzerziehung"],
+            "games": ["Spieleabend", "Nachtwanderung"],
+            "sport": ["Sport und Spiel", "Orientierungsmarsch"],
+            "day_event": ["Berufsfeuerwehrtag"],
+        }
+        for category, topics in plan.items():
+            Service.objects.filter(topic__in=topics).update(report_category=category)
+        Service.objects.filter(topic="Brandschutzerziehung").update(report_topics=["schools"])
+        Service.objects.filter(topic="Berufsfeuerwehrtag").update(report_topics=["community", "recruiting"])
+
     def seed_annual_reports(self):
         """Leaves, finalized earlier years and activities, so that report and slides have a history."""
         from members.models import Member
@@ -1182,6 +1208,8 @@ class Command(BaseCommand):
             year,
             {
                 "supervisors": {"m": 3, "w": 2, "d": 0, "total": 5},
+                "counts": {"preparation": 45},
+                "answers": {"youth_flame": True, "ctif": False},
                 "activities": [
                     {"label": "Tage Zeltlager", "value": 7},
                     {"label": "Euro beim Christbaumsammeln", "value": 1240},

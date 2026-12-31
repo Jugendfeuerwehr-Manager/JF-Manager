@@ -21,6 +21,7 @@
         <StatusBadge v-if="attendanceTotal" severity="success" icon="pi pi-users" :label="attendanceLabel" />
         <StatusBadge v-else-if="isStarted" severity="warning" icon="pi pi-user-plus" label="Anwesenheit offen" />
         <StatusBadge v-if="service.has_events" severity="info" icon="pi pi-flag" label="Besonderheiten" />
+        <StatusBadge v-if="reportLabel" severity="neutral" icon="pi pi-chart-bar" :label="reportLabel" />
         <span v-if="operationsManagerNames" class="service-row__managers"><i class="pi pi-user" aria-hidden="true"></i>{{ operationsManagerNames }}</span>
       </div>
     </div>
@@ -60,6 +61,7 @@ import TrainingStatusBadge from '@/components/training/atoms/TrainingStatusBadge
 import RestrictedBadge from '@/components/common/RestrictedBadge.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
 import DepartmentTag from '@/components/departments/atoms/DepartmentTag.vue'
+import { useAnnualReportModule } from '@/composables/useAnnualReportModule'
 import type { Service } from '@/types/servicebook'
 
 interface Props {
@@ -84,6 +86,10 @@ defineEmits<Emits>()
 
 /** Services for the whole organisation always say so. */
 const departmentVisible = computed(() => props.service.department === null || props.showDepartment)
+
+/** How the service counts in the annual report, as soon as somebody has decided. */
+const { enabled: annualReport, describe } = useAnnualReportModule()
+const reportLabel = computed(() => (annualReport.value ? describe(props.service.report_category) : ''))
 
 const start = computed(() => new Date(props.service.start))
 const end = computed(() => new Date(props.service.end))

@@ -160,6 +160,10 @@ const MOBILE = {width: 390, height: 844};
 
     await open('/mitglieder/jahresmeldung', 'Jahresmeldung');
     await shot('annual-report');
+    await page.getByRole('navigation', {name: 'Bereiche der Jahresmeldung'}).getByRole('button', {name: 'Dienste zuordnen'}).click();
+    await page.getByText('Nur offene zeigen').click();
+    await settle();
+    await shot('annual-report-services');
     await open('/servicebook/create', 'Ausbildungskalender');
     await shot('service-training', page.locator('.action-bar'));
 

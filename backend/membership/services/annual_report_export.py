@@ -11,8 +11,8 @@ HEADER = PatternFill("solid", fgColor="1F3A6B")
 HEADER_FONT = Font(bold=True, color="FFFFFF")
 
 
-def _header(sheet, row, title):
-    for column, value in enumerate((title, "M", "W", "D", "Gesamt"), start=1):
+def _header(sheet, row, title, columns=("M", "W", "D", "Gesamt")):
+    for column, value in enumerate((title, *columns), start=1):
         cell = sheet.cell(row=row, column=column, value=value)
         cell.fill = HEADER
         cell.font = HEADER_FONT
@@ -49,9 +49,27 @@ def build_workbook(data):
     for age in data["age"]:
         row = _line(sheet, row, f"Anzahl mit Alter {age['label']}", age)
 
+    row = _line(sheet, row, "Anzahl der unter 27 jährigen in der Einsatzabteilung", manual.get("under_27") or {})
+
+    # Reports finalized before 3.21 do not have these parts.
+    if data.get("activities"):
+        row = _header(sheet, row + 1, "Aktivitäten", ("Ja", "Nein"))
+        for activity in data["activities"]:
+            write_safe_cell(sheet, row, 1, activity["label"])
+            if activity["value"] is not None:
+                sheet.cell(row=row, column=2, value=int(activity["value"]))
+                sheet.cell(row=row, column=3, value=int(not activity["value"]))
+            row += 1
+    if data.get("activity_counts"):
+        row = _header(sheet, row + 1, "Aktivitäten Anzahl", ("Anzahl",))
+        for count in data["activity_counts"]:
+            write_safe_cell(sheet, row, 1, count["label"])
+            sheet.cell(row=row, column=2, value=count["value"])
+            row += 1
+
     activities = manual.get("activities") or []
     if activities:
-        row = _header(sheet, row + 1, "Aktivitäten")
+        row = _header(sheet, row + 1, "Eigene Zahlen (nicht im Portal)")
         for activity in activities:
             row = _line(sheet, row, activity.get("label", ""), {"total": activity.get("value")})
 

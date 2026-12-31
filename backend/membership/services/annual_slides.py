@@ -399,7 +399,7 @@ class _Deck:
             return
         slide = self._slide(
             "Das haben wir außerdem geschafft",
-            "Die Werte stammen aus der Jahresmeldung, Bereich „Aktivitäten“. Dort lassen sie sich ergänzen.",
+            "Die Werte stammen aus der Jahresmeldung, Bereich „Aktivitäten Anzahl“. Dort lassen sie sich ergänzen.",
             kicker="Aktivitäten",
         )
         per_row = len(rows) if len(rows) <= 3 else (len(rows) + 1) // 2

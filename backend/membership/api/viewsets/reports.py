@@ -21,6 +21,7 @@ from membership.api.serializers.reports import (
     StatisticsProfileSerializer,
 )
 from membership.models import AnnualReport, StatisticsProfile
+from membership.module import AnnualReportModuleMixin
 from membership.services import annual_report
 from membership.services.annual_report_export import build_workbook
 from membership.services.annual_slides import build_slides
@@ -34,6 +35,7 @@ ATTENDANCE_PERMISSIONS = ("servicebook.view_attendance", "servicebook.change_att
 
 
 class AnnualReportViewSet(
+    AnnualReportModuleMixin,
     ExportAuditMixin,
     DepartmentScopeViewSetMixin,
     BasePermissionedViewSet,
@@ -54,6 +56,15 @@ class AnnualReportViewSet(
             raise PermissionDenied("Keine Berechtigung für diese Abteilung.")
         return department, query.validated_data["year"]
 
+    def _under_27_suggestions(self, user, year):
+        """The Einsatzabteilungen know these numbers; only for accounts that may read their members."""
+        operational = Department.objects.filter(statistics_profile__org_kind=StatisticsProfile.OrgKind.OPERATIONAL)
+        return [
+            {"department": department.pk, "name": department.name, **annual_report.under_27(department, year)}
+            for department in operational
+            if self._has_right_in_department(user, "members.view_member", department.pk)
+        ]
+
     @extend_schema(summary="Report numbers for a department and year (stored if final, else computed)")
     # Reading is checked per requested department (the parameter is not a right on its own).
     @action(detail=False, methods=["get"], permission_classes=[IsAuthenticated])
@@ -65,10 +76,13 @@ class AnnualReportViewSet(
                 "state": report.state if report else "draft",
                 "finalized_at": getattr(report, "finalized_at", None),
                 "data": data,
+                "under_27_suggestions": self._under_27_suggestions(request.user, year),
             }
         )
 
-    @extend_schema(summary="Save the values entered by hand (supervisors, activities)", request=ManualSerializer)
+    @extend_schema(
+        summary="Save the values entered by hand; parts left out keep their values", request=ManualSerializer
+    )
     @action(detail=False, methods=["post"], permission_classes=[IsAuthenticated])
     def manual(self, request):
         department, year = self._department(request, request.data, "membership.change_annualreport")
@@ -135,7 +149,9 @@ class AnnualReportViewSet(
         return response
 
 
-class StatisticsProfileViewSet(DepartmentScopeViewSetMixin, BasePermissionedViewSet, viewsets.ModelViewSet):
+class StatisticsProfileViewSet(
+    AnnualReportModuleMixin, DepartmentScopeViewSetMixin, BasePermissionedViewSet, viewsets.ModelViewSet
+):
     queryset = StatisticsProfile.objects.select_related("department")
     serializer_class = StatisticsProfileSerializer
     filterset_fields = ["department"]

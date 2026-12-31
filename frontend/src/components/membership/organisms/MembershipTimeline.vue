@@ -2,7 +2,7 @@
   <section class="timeline" aria-labelledby="membership-timeline-heading">
     <header class="timeline__head">
       <h2 id="membership-timeline-heading">Mitgliedschaft</h2>
-      <p class="timeline__hint">Zugänge, Stufenwechsel und Abgänge. Daraus entsteht die Jahresmeldung.</p>
+      <p class="timeline__hint">Zugänge, Stufenwechsel und Abgänge.<template v-if="annualReport"> Daraus entsteht die Jahresmeldung.</template></p>
     </header>
 
     <p v-if="store.loading" class="timeline__state">Lade Verlauf …</p>
@@ -26,9 +26,9 @@
             <template v-if="event.exit_reason_label"> · Grund: {{ event.exit_reason_label }}</template>
             <template v-if="event.created_by_name"> · eingetragen von {{ event.created_by_name }}</template>
           </p>
-          <p class="timeline__meta timeline__report">{{ reportLine(event) }}</p>
+          <p v-if="annualReport" class="timeline__meta timeline__report">{{ reportLine(event) }}</p>
 
-          <div v-if="needsReason(event)" class="timeline__fix">
+          <div v-if="annualReport && needsReason(event)" class="timeline__fix">
             <label :for="`reason-${event.id}`">Grund fehlt für die Jahresmeldung</label>
             <select
               v-if="canEdit"
@@ -48,7 +48,7 @@
               Falschen Eintrag entfernen
             </button>
             <template v-else>
-              <span>Eintrag löschen? Er zählt dann in keiner offenen Jahresmeldung mehr.</span>
+              <span>Eintrag löschen?<template v-if="annualReport"> Er zählt dann in keiner offenen Jahresmeldung mehr.</template></span>
               <button type="button" class="timeline__button timeline__button--danger" :disabled="savingId === event.id" @click="remove(event)">
                 Löschen
               </button>
@@ -63,6 +63,7 @@
 
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
+import { useAnnualReportModule } from '@/composables/useAnnualReportModule'
 import { useMembershipStore } from '@/stores/membership'
 import { EXIT_KIND_LABELS, EXIT_REASON_LABELS, type ExitReason, type MembershipEvent } from '@/types/membership'
 
@@ -73,6 +74,7 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), { canEdit: false })
 const store = useMembershipStore()
+const { enabled: annualReport } = useAnnualReportModule()
 const savingId = ref<number | null>(null)
 const confirmingId = ref<number | null>(null)
 

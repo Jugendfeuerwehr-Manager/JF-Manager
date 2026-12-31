@@ -9,6 +9,7 @@ service = Section("service")
 email = Section("email")  # New section for email settings
 training = Section("training")
 orders = Section("orders")  # New section for order settings
+modules = Section("modules")
 
 
 @global_preferences_registry.register
@@ -97,6 +98,16 @@ class PushShowTitle(BooleanPreference):
     name = "push_show_title"
     verbose_name = "Titel in Push-Mitteilungen zeigen"
     help_text = "Aus: Push-Mitteilungen auf dem Sperrbildschirm nennen nur Datum und Uhrzeit eines Dienstes."
+    default = True
+    required = False
+
+
+@global_preferences_registry.register
+class AnnualReportModule(BooleanPreference):
+    section = modules
+    name = "annual_report_enabled"
+    verbose_name = "Jahresmeldung (Deutsche Jugendfeuerwehr)"
+    help_text = "Aus: Seite, Hinweise und Felder zur Jahresmeldung sind überall ausgeblendet. Daten bleiben erhalten."
     default = True
     required = False
 

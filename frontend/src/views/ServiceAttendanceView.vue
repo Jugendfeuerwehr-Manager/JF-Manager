@@ -44,6 +44,7 @@
             <div><dt>Ort</dt><dd>{{ service.place || '–' }}</dd></div>
             <div><dt>Leitung</dt><dd>{{ leaders || '–' }}</dd></div>
             <div><dt>Beschreibung</dt><dd class="service-facts__text">{{ service.description || '–' }}</dd></div>
+            <div v-if="annualReport && describe(service.report_category)"><dt>Jahresmeldung</dt><dd>{{ describe(service.report_category) }}</dd></div>
             <div><dt>Besondere Vorkommnisse</dt><dd class="service-facts__text">{{ service.events || '–' }}</dd></div>
           </dl>
         </template>
@@ -117,6 +118,7 @@ import { useServiceRegistrationsStore } from '@/stores/serviceRegistrations'
 import { useServicebookStore } from '@/stores/servicebook'
 import { useAuthStore } from '@/stores/auth'
 import { useClientConfiguration } from '@/composables/useClientConfiguration'
+import { useAnnualReportModule } from '@/composables/useAnnualReportModule'
 import { useToast } from 'primevue/usetoast'
 import type { ServiceFormData } from '@/types/servicebook'
 import { getApiErrorMessage } from '@/utils/apiError'
@@ -125,6 +127,7 @@ import { getApiErrorMessage } from '@/utils/apiError'
 // attendance, staff and notes. The route only picks the first tab.
 type TabId = 'details' | 'registrations' | 'attendance' | 'staff' | 'events'
 const { configuration } = useClientConfiguration()
+const { enabled: annualReport, describe } = useAnnualReportModule()
 const tabs = computed<Array<{ id: TabId; label: string }>>(() => [
   { id: 'details', label: 'Dienstdaten' },
   { id: 'registrations', label: 'Meldungen' },

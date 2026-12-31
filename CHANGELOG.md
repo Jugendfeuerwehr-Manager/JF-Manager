@@ -4,6 +4,18 @@ Alle nennenswerten Änderungen je Version. Der Abschnitt einer Version wird beim
 
 ## [Unreleased]
 
+Die Jahresmeldung fragt jetzt dasselbe ab wie das Statistikportal der Deutschen Jugendfeuerwehr und rechnet die Aktivitäten aus dem Dienstbuch aus.
+
+### Hinweise zum Update
+
+Eine Datenbankmigration, keine Änderung an Rollenvorlagen oder vergebenen Rechten. Vorhandene Dienste haben noch keine Zuordnung; das geht gesammelt unter **Mitglieder › Jahresmeldung › Dienste zuordnen**. Festgeschriebene Meldungen bleiben unverändert.
+
+### Neu
+
+- **Jahresmeldung wie im Portal:** Die Reiter Mitglieder, Altersstruktur, Aktivitäten und Aktivitäten Anzahl folgen dem Statistikportal. Neu sind die Unter-27-Jährigen in der Einsatzabteilung, die 16 Ja/Nein-Fragen und die Gruppenabende nach Art, mit Dauer, Betreuenden und Tagesveranstaltungen. Eine Liste zeigt, was für das Portal noch fehlt.
+- **Dienste zählen für die Statistik:** Bei jedem Dienst wählst du, als was er zählt oder dass er nicht zählt. Daraus entstehen Anzahl, Dauer und Ja-Antworten. Austritt und Abteilungswechsel zeigen weiterhin vorab, wo sie in der Jahresmeldung landen.
+- **Jahresmeldung abschaltbar:** Unter **Einstellungen › Module** lässt sie sich für die ganze Organisation ausschalten, zum Beispiel für Sportvereine. Folien für den Jahresbericht und Fragen zur Statistik verschwinden mit, Daten bleiben erhalten.
+
 ## [3.21.1] – 2026-12-31
 
 Im Ablaufplan einer Übung nutzt die Bibliothek jetzt die volle Höhe.

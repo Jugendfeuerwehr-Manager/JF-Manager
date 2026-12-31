@@ -17,6 +17,7 @@ CATEGORY_LABELS = {
     "training": "Übungsstandards",
     "vocabulary": "Bezeichnungen",
     "login": "Anmeldeseite",
+    "modules": "Module",
     "order": "Bestellbenachrichtigungen",
     "email": "E-Mail-Versand",
     "ldap": "Verzeichnisanmeldung",
@@ -39,6 +40,7 @@ FIELD_LABELS = {
     "service_end_time": "Standardende",
     "push_show_title": "Titel in Push-Mitteilungen zeigen",
     "calendar_feed": "Kalender-Abos erlauben",
+    "annual_report_enabled": "Jahresmeldung (Deutsche Jugendfeuerwehr)",
     "training_start_time": "Standardbeginn neuer Übungen",
     "training_end_time": "Standardende neuer Übungen",
     "default_block_duration_minutes": "Bausteindauer (Minuten)",
@@ -116,6 +118,7 @@ SERIALIZERS = {
             "training": "TrainingSettingsSerializer",
             "vocabulary": "VocabularySettingsSerializer",
             "login": "LoginPageSettingsSerializer",
+            "modules": "ModulesSettingsSerializer",
             "order": "OrderSettingsSerializer",
             "ldap": "LDAPSettingsSerializer",
             "oidc": "OIDCSettingsSerializer",
@@ -158,7 +161,7 @@ def configuration_catalog(view, request, categories):
 
     result = {}
     for category in categories:
-        permission_category = "general" if category in {"training", "vocabulary", "login"} else category
+        permission_category = "general" if category in {"training", "vocabulary", "login", "modules"} else category
         if category in {"security", "push"}:
             permission_category = "all"
         runtime = effective_policy() if category == "security" else effective_push() if category == "push" else {}
